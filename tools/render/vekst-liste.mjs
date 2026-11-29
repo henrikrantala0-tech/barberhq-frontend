@@ -48,7 +48,7 @@ const browser = await chromium.launch();
 const sjekker = []; const sjekk = (navn, ok, detalj='') => sjekker.push({ navn, ok:!!ok, detalj });
 const bilder = [];
 
-async function aapne({ plan, bredde, tema }) {
+async function aapne({ plan, bredde, tema, kt }) {
   const ctx = await browser.newContext({ viewport:{ width:bredde, height:900 }, deviceScaleFactor:2, reducedMotion:'reduce' });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.clock.setFixedTime(NAA);
@@ -61,7 +61,7 @@ async function aapne({ plan, bredde, tema }) {
     if (p === '/api/dashboard/billing/status') return J(plan==='vekst'
       ? { effective_plan:'vekst', effective_plan_grunn:'subscription', subscription_status:'active', plan:'vekst', page_status:'live', needs_attention:false }
       : { effective_plan:'basis', effective_plan_grunn:'gratis', page_status:'live', needs_attention:false, sms_pakke_kan_kjopes:true, sms_saldo:0, sms_paaminnelser_sendes:false });
-    if (p === '/api/dashboard/stats') return J(STATS);
+    if (p === '/api/dashboard/stats') return J(kt ? { ...STATS, kommer_tilbake:kt } : STATS);   // kt: «Kommer tilbake» {tilbake, av}
     if (p === '/api/dashboard/settings') return J(plan==='vekst' ? SETTINGS : { ...SETTINGS, sms_paaminnelse_enabled:false, sms_rebooking_enabled:false });
     if (p === '/api/dashboard/attribution') return J({ paaVei:PAAVEI, hentetInn: plan==='vekst' ? HENTET : undefined });
     if (p === '/api/dashboard/winback') return J(WINBACK);
@@ -176,6 +176,60 @@ for (const bredde of [320, 375]) {
   await page.screenshot({ path:fil, fullPage:true, clip:{ x:0, y:Math.max(0,r.top-56), width:bredde, height:(r.bunn-r.top)+80 } }); bilder.push(fil);
   await ctx.close();
 }
+
+// «Kommer tilbake» (steg 6, 29.11.2026): rad to i KPI-boksen, samme stil som radene rundt, etiketter i vanlig skrift alle tre,
+// ⓘ med 44 px trykkflate som folder ut forklaringen, skjult under 10 kunder / uten felt, aldri ordet «rebooking».
+const KT_FORKLARING = 'Andelen av kundene som var hos deg for minst 6 uker siden, som har booket igjen — uansett hvordan de booket.';
+const ktMaal = page => page.evaluate(() => {
+  const rader = [...document.querySelectorAll('#vekstStats .stat')], i = document.getElementById('ktInfo'), f = document.getElementById('ktForklaring');
+  const stil = r => { const l = getComputedStyle(r.querySelector('.l')), v = getComputedStyle(r.querySelector('.v'));
+    return [l.textTransform, l.fontSize, l.fontWeight, l.color, v.fontSize, v.fontWeight, v.color].join(' '); };
+  const ib = i && i.getBoundingClientRect(), ia = i && getComputedStyle(i, '::after');
+  return { etiketter: rader.map(r => r.querySelector('.l').textContent.trim()),
+    kt: rader[1] && rader[1].id === 'kommerTilbake' ? { v: rader[1].querySelector('.v').textContent.replace(/\s+/g, ' ').trim(), sub: rader[1].querySelector('.sub').textContent.trim() } : null,
+    stiler: [...new Set(rader.map(stil))],
+    trykk: ib ? [ib.width - parseFloat(ia.left) - parseFloat(ia.right), ib.height - parseFloat(ia.top) - parseFloat(ia.bottom)] : null,
+    ikon: !!(i && i.querySelector('use[href="ikoner.svg#info"]')), utvidet: i && i.getAttribute('aria-expanded'),
+    forklaring: f && f.checkVisibility() ? f.textContent : null,
+    rebooking: /rebooking/i.test(document.getElementById('vekstStats').innerText + ' ' + (i ? i.getAttribute('aria-label') : '')),
+    of: document.documentElement.scrollWidth - innerWidth };
+});
+for (const bredde of [320, 375]) {
+  const k = `Kommer tilbake ${bredde}`;
+  { const { ctx, page, errs } = await aapne({ plan:'vekst', bredde, tema:'dark', kt:{ tilbake:19, av:30 } });
+    await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(700);
+    let m = await ktMaal(page);
+    sjekk(`${k}: rad to, mellom «Kunder i snitt per måned» og «Klipp totalt»`, JSON.stringify(m.etiketter)==='["Kunder i snitt per måned","Kommer tilbake","Klipp totalt"]', JSON.stringify(m.etiketter));
+    sjekk(`${k}: «63 %» og «19 av 30 kunder»`, m.kt && m.kt.v==='63 %' && m.kt.sub==='19 av 30 kunder', JSON.stringify(m.kt));
+    sjekk(`${k}: samme stil på alle tre radene, etiketter i vanlig skrift, blått tall`, m.stiler.length===1 && /^none /.test(m.stiler[0]) && / rgb\(77, 139, 255\)$/.test(m.stiler[0]), JSON.stringify(m.stiler));
+    sjekk(`${k}: ⓘ er info-ikonet med ≥ 44×44 trykkflate, lukket fra start`, m.ikon && m.trykk && m.trykk[0]>=44 && m.trykk[1]>=44 && m.utvidet==='false' && m.forklaring===null, JSON.stringify([m.ikon, m.trykk, m.utvidet, m.forklaring]));
+    sjekk(`${k}: ingen «rebooking» i boksen`, !m.rebooking);
+    await page.click('#ktInfo'); await page.waitForTimeout(150); m = await ktMaal(page);
+    sjekk(`${k}: trykk på ⓘ viser forklaringen`, m.utvidet==='true' && m.forklaring===KT_FORKLARING, JSON.stringify([m.utvidet, m.forklaring]));
+    const r = await page.evaluate(() => { const b = document.getElementById('vekstStats').getBoundingClientRect(); return { y:b.top+scrollY, h:b.height }; });
+    const fil = path.join(OUT, `kommer-tilbake-forklaring-${bredde}.png`);
+    await page.screenshot({ path:fil, fullPage:true, clip:{ x:0, y:Math.max(0, r.y-16), width:bredde, height:r.h+32 } }); bilder.push(fil);
+    await page.click('#ktInfo'); await page.waitForTimeout(100); m = await ktMaal(page);
+    sjekk(`${k}: nytt trykk lukker forklaringen`, m.utvidet==='false' && m.forklaring===null);
+    sjekk(`${k}: ingen pageerror / overflow`, errs.length===0 && m.of<=0, errs.join('|').slice(0,120)+' of='+m.of);
+    await ctx.close(); }
+  for (const [navn, kt, ventEtiketter, ventKt] of [
+    ['9 kunder (under 10) → ingen rad', { tilbake:6, av:9 }, 2, null],
+    ['uten felt (eldre backend) → ingen rad', null, 2, null],
+    ['10 av 10 → «100 %»', { tilbake:10, av:10 }, 3, { v:'100 %', sub:'10 av 10 kunder' }],
+    ['1 av 12 → «8 %» (avrundet)', { tilbake:1, av:12 }, 3, { v:'8 %', sub:'1 av 12 kunder' }] ]) {
+    const { ctx, page, errs } = await aapne({ plan:'vekst', bredde, tema:'dark', kt });
+    await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(600);
+    const m = await ktMaal(page);
+    sjekk(`${k}: ${navn}`, m.etiketter.length===ventEtiketter && JSON.stringify(m.kt)===JSON.stringify(ventKt) && errs.length===0, JSON.stringify([m.etiketter, m.kt, errs]));
+    await ctx.close(); }
+}
+{ // Gratis: «Kommer tilbake» er volum, ikke en Vekst-funksjon → vises (ingen lås, ingen skjold)
+  const { ctx, page } = await aapne({ plan:'basis', bredde:375, tema:'dark', kt:{ tilbake:19, av:30 } });
+  await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(700);
+  const m = await ktMaal(page);
+  sjekk('Kommer tilbake Gratis: vises som på Vekst', m.kt && m.kt.v==='63 %', JSON.stringify(m.kt));
+  await ctx.close(); }
 
 await browser.close(); server.close();
 const feil = sjekker.filter(s => !s.ok);

@@ -1286,6 +1286,17 @@
      Seksjoner (.vk-sek) med 32px imellom og .ovs-etikett-etiketter. Hver funksjon = én rad: 16px vertikal padding,
      hårlinje (--ov-hair) under, navn 15/600, beskrivelse 13/400 dempet/1.45. Høyre side har ÉN ting: bryter
      (Automatikk), chevron (Personlig, antall foran på Vinn tilbake) eller «Lag story» (Del). Gratis: lås + «Vekst». */
+  /* «Kommer tilbake» (steg 6, 29.11.2026): rad to i KPI-boksen øverst i Vekst (renderVekstKpi), samme stil som radene rundt.
+     ⓘ = 24 px ikon i etiketten med 44 px trykkflate (::after); forklaringen folder ut under «19 av 30 kunder». */
+  .kt-info{position:relative;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0;margin:-6px 0 -6px -1px;border:0;background:none;color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .kt-info::after{content:"";position:absolute;left:-10px;right:-10px;top:-10px;bottom:-10px}
+  .kt-info .ikon{width:15px;height:15px}
+  .kt-info[aria-expanded="true"]{color:var(--ink)}
+  @media (hover:hover){ .kt-info:hover{color:var(--ink)} }
+  html.tastatur .kt-info:focus{outline:2px solid #4d8bff;outline-offset:2px;border-radius:50%}
+  .kt-info:focus{outline:none}
+  .kt-forklaring{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2);max-width:40ch}
+  .kt-forklaring[hidden]{display:none}
   #vekst .vk-sek{margin-top:32px}
   #vekst .vk-etikett{margin:0 0 6px}
   #vekstStats .stat .l{font-weight:600}   /* KPI-boksene beholdes; bare vekten følger vekt-regelen (etikett = 600) */
@@ -5481,10 +5492,32 @@ function renderVekstKpi(stats){
   // Snitt + Klipp totalt vises som før. [oversettelse: sv/da/en]
   var bestSub=(months.length>=2 && rec)?("Beste måned: "+monthLbl(rec.ym)+" med "+rec.customers):""; // full måned, liten forbokstav (MONTHS)
   var snittSub=bestSub?('<div class="sub mut">'+bestSub+'</div>'):''; // tom .sub ville gitt et fantom-gap
+  // Etikettene i vanlig skrift alle tre (Henrik 29.11: én stil — «KLIPP TOTALT» sto i versaler).
   wrap.innerHTML=
      '<div class="stat"><div class="l l-plain">Kunder i snitt per måned</div><div class="v info">'+avg+'</div>'+snittSub+'</div>'
-    +'<div class="stat"><div class="l">Klipp totalt</div><div class="v info">'+klipp.toLocaleString("no-NO")+'</div><div class="sub mut">gjennom hele historikken</div></div>';
+    +kommerTilbakeStat(stats)
+    +'<div class="stat"><div class="l l-plain">Klipp totalt</div><div class="v info">'+klipp.toLocaleString("no-NO")+'</div><div class="sub mut">gjennom hele historikken</div></div>';
 }
+// «Kommer tilbake» (steg 6, 29.11.2026): rad to i boksen. Andelen av kundene med første fullførte besøk for minst 6 uker
+// siden som har et senere besøk (fullført eller booket) — regnet i backend (/stats.kommer_tilbake {tilbake, av},
+// KOMMER_TILBAKE_SQL), følger ingen periodevelger. Under 10 slike kunder, manglende felt eller feil → ingen rad (boksen har to).
+// Ikke «Rebooking»: utfallet uansett hvordan kunden booket. [oversettelse: sv/da/en]
+function kommerTilbakeStat(stats){
+  var k=stats&&stats.kommer_tilbake;
+  if(!k || typeof k.av!=='number' || typeof k.tilbake!=='number' || k.av<10) return '';
+  var pst=Math.round(k.tilbake/k.av*100);
+  return '<div class="stat" id="kommerTilbake"><div class="l l-plain">Kommer tilbake'
+      +'<button type="button" class="kt-info" id="ktInfo" aria-expanded="false" aria-controls="ktForklaring" aria-label="Hva betyr «Kommer tilbake»?">'
+      +'<svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#info"></use></svg></button></div>'
+    +'<div class="v info">'+pst+'<span class="u"> %</span></div>'
+    +'<div class="sub mut">'+k.tilbake+' av '+k.av+' kunder</div>'
+    +'<p class="kt-forklaring" id="ktForklaring" hidden>Andelen av kundene som var hos deg for minst 6 uker siden, som har booket igjen — uansett hvordan de booket.</p>'
+    +'</div>';
+}
+document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#ktInfo'); if(!b) return;
+  var f=$("#ktForklaring"); if(!f) return;
+  var apen=b.getAttribute('aria-expanded')!=='true'; b.setAttribute('aria-expanded',String(apen)); f.hidden=!apen;
+});
 
 // Måneds-diagram: SAMME glidende fargeskala som Oversikt — colorForRatio(customers/max),
 // relativt til beste måned i visningen. Funksjonen er DELT, ikke kopiert; endrer du ankerne
@@ -5548,11 +5581,12 @@ function renderMonthChart(stats){
   stolpeEntre(el);   // felles entré (samme som Oversikt) — starter når diagrammet kommer til syne
 }
 
+
 async function loadVekst(){
   var stats=await api.statsDaily(); // EKTE /stats (months/record_customers_month/completed_all_time). Tom {daily:[]} ved feil → KPI 0 / tomt diagram, ingen krasj.
   renderVekstKpi(stats);
   renderMonthChart(stats);
-  loadMomentum();        // basis + synlig → skjold på #momentumCard
+  loadMomentum();       // basis + synlig → skjold på #momentumCard
   skjoldVekstFlater();   // basis → skjold på rebooking/vinn tilbake/verving-accordionene
 }
 
