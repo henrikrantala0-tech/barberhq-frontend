@@ -114,10 +114,10 @@ async function skuddSeksjon(page,navn,bredde){   // bare I DAG (lettere å se de
 }
 const idag=page=>page.evaluate(()=>({
   neste:(document.querySelector('#idagInnhold .idag-neste .idag-tid')||{}).textContent||null,
-  rader:[...document.querySelectorAll('#idagInnhold .idag-rader .up-time')].map(e=>e.textContent),
+  rader:[...document.querySelectorAll('#upcomingList .kom-rad.idag .up-time')].map(e=>e.textContent),   // «Senere i dag» i boksen (29.11)
   tom:(document.querySelector('#idagInnhold .idag-tom')||{}).textContent||null,
   igjen:document.getElementById('idagAntall').textContent,
-  knapper:document.querySelectorAll('#ovsIdag [data-ki], #ovsKommende [data-ki]').length,
+  knapper:document.querySelectorAll('#ovsIdag [data-ki]').length,
   passerte:/Tidligere i dag|09:00|10:00|11:30|13:00/.test(document.getElementById('idagInnhold').textContent),
   tekst:document.getElementById('idagInnhold').textContent,
   overflow:document.documentElement.scrollWidth-innerWidth}));

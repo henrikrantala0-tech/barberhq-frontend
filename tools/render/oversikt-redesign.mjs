@@ -1,11 +1,12 @@
 // Oversikt-redesign (17.11.2026) — render + vakter for hele Oversikt-fanen.
 //
-// Kilde: oversikt-vekst / oversikt-gratis (.dc.html, Henrik). Tre rammefrie seksjoner: I DAG → KOMMENDE → NØKKELTALL
+// Kilde: oversikt-vekst / oversikt-gratis (.dc.html, Henrik). Seksjoner: I DAG (med boksen for resten av dagen + de neste dagene, 29.11) → NØKKELTALL → SISTE BOOKINGER
 // («Hentet inn av BarberHQ» er fjernet 27.11.2026 — tallene står i Vekst-kortet på Konto, se konto-vekst.mjs).
 // Testen tegner tre tilstander på 320/375/1280 i mørk OG lys modus, og sjekker det som ikke synes på øyemål:
 //   - I dag: passerte timer skjules, «N igjen», neste booking stort, «Neste kunde · om …» fra fast klokke,
 //     «Tjeneste · varighet», alle passert → «Ingen flere bookinger i dag.»
-//   - Kommende: dager etter i dag, «N neste 7 dager», «Onsdag 18. nov», ingen avlyste, ingen utenfor 7 døgn.
+//   - Boksen i I dag: «Senere i dag» (dagens rader etter neste) + dagene etter i dag («Onsdag 18. nov»), daglinjer i vanlig skrift
+//     og grå (ikke versaler), ingen avlyste, ingen utenfor 7 døgn. Ingen egen Kommende-seksjon.
 //   - Nøkkeltall: .ovs-seg valgt = nøytral flate (aldri blå), tallfargene arvet (Kunder --info, omsetning
 //     #35d07a), ÉN linje under tallene, 110px stolpeområde (felles .stolpe, se stolper-felles.mjs), 0-dag = 3px, dybde-gradient i stolpens egen farge (se stolper-dybde.mjs).
 //   - Ingen «Hentet inn»-seksjon og ingen /attribution-kall fra Oversikt (Vekst og Gratis).
@@ -177,11 +178,12 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
     return {
       idagAntall: q('#idagAntall').textContent,
       idagTid: q('.idag-tid')?.textContent, idagNavn: q('.idag-navn')?.textContent, idagSvc: q('.idag-svc')?.textContent,
-      idagOm: q('.idag-om')?.textContent, idagRader: qa('#idagInnhold .up-row .up-name').map(e=>e.textContent),
+      idagOm: q('.idag-om')?.textContent, idagRader: qa('#upcomingList .kom-rad.idag .up-name').map(e=>e.textContent),
       idagTekst: q('#ovsIdag').textContent,
-      komAntall: q('#kommendeAntall').textContent,
-      komDager: qa('#upcomingList .kom-dag').map(e=>e.textContent),
-      komNavn: qa('#upcomingList .up-name').map(e=>e.textContent),
+      komSeksjon: !!q('#ovsKommende, #kommendeAntall'),
+      komDager: qa('#upcomingList .kom-dag').map(e=>e.innerText),
+      komDagStil: (()=>{ const e=q('#upcomingList .kom-dag'); const c=getComputedStyle(e); return [c.fontSize,c.fontWeight,c.textTransform,c.color].join(' '); })(),
+      komNavn: qa('#upcomingList .kom-rad:not(.idag) .up-name').map(e=>e.textContent),
       etiketter: qa('#oversikt .ovs-etikett').map(e=>e.innerText),
       etikettStil: (()=>{ const e=q('#ovsIdagH'); const c=getComputedStyle(e); return [c.fontSize,c.fontWeight,c.letterSpacing,c.color].join(' '); })(),
       segValgtBg: cs(valgt,'backgroundColor'), segValgtFarge: cs(valgt,'color'),
@@ -208,12 +210,13 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
   sjekk('I dag: neste = 11:30 Jonas Berg', d.idagTid==='11:30' && /Jonas Berg/.test(d.idagNavn), d.idagTid+' '+d.idagNavn);
   sjekk('I dag: «Fade · 40 min»', d.idagSvc==='Fade · 40 min', d.idagSvc);
   sjekk('I dag: «Neste kunde · om 1 t 20 min»', d.idagOm==='Neste kunde · om 1 t 20 min', d.idagOm);
-  sjekk('I dag: resten som rader (Emre, Theo)', JSON.stringify(d.idagRader)==='["Emre Yilmaz","Theo Nilsen"]', JSON.stringify(d.idagRader));
+  sjekk('I dag: resten under «Senere i dag» i boksen (Emre, Theo)', JSON.stringify(d.idagRader)==='["Emre Yilmaz","Theo Nilsen"]', JSON.stringify(d.idagRader));
   sjekk('I dag: passert/avlyst vises ikke', !/Ola Nordmann|Avlyst Person/.test(d.idagTekst));
-  sjekk('Kommende: «4 neste 7 dager»', d.komAntall==='4 neste 7 dager', d.komAntall);
-  sjekk('Kommende: dagsoverskrifter', JSON.stringify(d.komDager)==='["Onsdag 18. nov","Torsdag 19. nov","Lørdag 21. nov"]', JSON.stringify(d.komDager));
-  sjekk('Kommende: ingen i dag/avlyst/utenfor vindu', !d.komNavn.some(n=>/Emre|Avlyst|Utenfor/.test(n)), JSON.stringify(d.komNavn));
-  sjekk('Etiketter i versaler, rekkefølge', JSON.stringify(d.etiketter)==='["I DAG · TIRSDAG 17. NOV","KOMMENDE","NØKKELTALL","SISTE BOOKINGER"]', JSON.stringify(d.etiketter));
+  sjekk('Ingen egen Kommende-seksjon', !d.komSeksjon);
+  sjekk('Boksen: daglinjer «Senere i dag» + dagene', JSON.stringify(d.komDager)==='["Senere i dag","Onsdag 18. nov","Torsdag 19. nov","Lørdag 21. nov"]', JSON.stringify(d.komDager));
+  sjekk('Boksen: daglinjer som Siste (12.5px/500, ikke versaler, grå)', d.komDagStil==='12.5px 500 none rgb(138, 138, 138)', d.komDagStil);
+  sjekk('Boksen: de neste dagene uten i dag/avlyst/utenfor vindu', !d.komNavn.some(n=>/Emre|Avlyst|Utenfor/.test(n)), JSON.stringify(d.komNavn));
+  sjekk('Etiketter i versaler, rekkefølge', JSON.stringify(d.etiketter)==='["I DAG · TIRSDAG 17. NOV","NØKKELTALL","SISTE BOOKINGER"]', JSON.stringify(d.etiketter));
   sjekk('Etikett-stil 11.5px/600/#8a8a8a', /^11\.5px 600 .* rgb\(138, 138, 138\)$/.test(d.etikettStil), d.etikettStil);
   sjekk('Seg valgt = #262626 (ikke blå), hvit tekst', d.segValgtBg==='rgb(38, 38, 38)' && d.segValgtFarge==='rgb(255, 255, 255)', d.segValgtBg+' / '+d.segValgtFarge);
   sjekk('Seg-container ≥44px (trykkflate)', d.segHoyde>=44, d.segHoyde);

@@ -1,4 +1,4 @@
-// Oversikt › «Siste bookinger» + liten blå «Ny» etter navnet i I dag og Kommende (Oversikt-utvidelsen, steg 2 — 29.11.2026).
+// Oversikt › «Siste bookinger» + liten blå «Ny» etter navnet i I dag (neste + boksen) (Oversikt-utvidelsen, steg 2 — 29.11.2026).
 //
 // Kontrakt: GET /api/dashboard/bookings (30 dager bakover, med created_at + kilde) mater alt. POST /api/dashboard/oversikt/sett
 // → {forrige, sett}: bookinger fra bookingsiden med created_at > forrige får «Ny». «Kom ikke»/«Angre» = PATCH
@@ -13,7 +13,7 @@
 //     «Kom ikke» = 13 px som tjenesteteksten, uten ramme/flate, trykkflate ≥ 44 px
 //   • trykk → PATCH ikke_mott, «Kom ikke» blir «Angre», pris grå gjennomstreket, ingen merkelapp, radhøyden står, detaljflaten åpnes ikke,
 //     /stats hentes på nytt; Angre → PATCH bekreftet; PATCH 500 → feil i vinduet
-//   • «Ny»: bare bookinger fra bookingsiden laget etter «forrige» — rett etter navnet i I dag (neste + rader) og Kommende;
+//   • «Ny»: bare bookinger fra bookingsiden laget etter «forrige» — rett etter navnet i I dag (neste + «Senere i dag» og de neste dagene i boksen);
 //     manuelle og eldre uten; liten og blå; raden blir ikke høyere; forrige null / 500 → ingen «Ny»; ÉN POST ved lasting, ingen
 //     ny innen ett minutt ved fanebytte
 //   • tomt: ny barber → seksjonen skjult; historikk uten timer siste 30 dager → «Ingen bookinger de siste 30 dagene.»;
@@ -163,10 +163,10 @@ const prikker=page=>page.evaluate(()=>{
   const m=document.querySelector('.ny-merke');
   return {
     idagNeste:ny(document.querySelector('#idagInnhold .idag-neste .idag-navn')),
-    idagRader:[...document.querySelectorAll('#idagInnhold .idag-rader .up-row')].map(r=>[r.querySelector('.up-time').textContent,ny(r.querySelector('.up-name'))]),
-    kommende:[...document.querySelectorAll('#upcomingList .up-row')].map(r=>[r.querySelector('.up-time').textContent,ny(r.querySelector('.up-name'))]),
+    idagRader:[...document.querySelectorAll('#upcomingList .kom-rad.idag')].map(r=>[r.querySelector('.up-time').textContent,ny(r.querySelector('.up-name'))]),
+    kommende:[...document.querySelectorAll('#upcomingList .kom-rad:not(.idag)')].map(r=>[r.querySelector('.up-time').textContent,ny(r.querySelector('.up-name'))]),
     siste:document.querySelectorAll('#ovsSiste .ny-merke').length,
-    hoyder:[...document.querySelectorAll('#upcomingList .up-row')].map(r=>Math.round(r.getBoundingClientRect().height)),
+    hoyder:[...document.querySelectorAll('#upcomingList .kom-rad')].map(r=>Math.round(r.getBoundingClientRect().height)),
     farge:m?getComputedStyle(m).color:null, fs:m?getComputedStyle(m).fontSize:null};
 });
 
@@ -199,7 +199,7 @@ for(const bredde of [320,375]){
   sjekk(p.idagNeste,`${k}: «Ny» rett etter navnet på neste (14:30, ny fra bookingsiden)`,JSON.stringify(p));
   sjekk(p.farge==='rgb(77, 139, 255)'&&p.fs==='12px',`${k}: «Ny» liten og blå (12 px, #4d8bff)`,JSON.stringify([p.farge,p.fs]));
   sjekk(JSON.stringify(p.idagRader)==='[["16:00",false],["17:30",false]]',`${k}: ingen «Ny» på manuell (16:00) og gammel (17:30)`,JSON.stringify(p.idagRader));
-  sjekk(JSON.stringify(p.kommende)==='[["10:00",true],["12:00",false]]',`${k}: Kommende: «Ny» på ny (onsdag 10:00), ikke på gammel`,JSON.stringify(p.kommende));
+  sjekk(JSON.stringify(p.kommende)==='[["10:00",true],["12:00",false]]',`${k}: de neste dagene: «Ny» på ny (onsdag 10:00), ikke på gammel`,JSON.stringify(p.kommende));
   sjekk(p.siste===0,`${k}: ingen «Ny» i Siste bookinger`);
   sjekk(new Set(p.hoyder).size===1,`${k}: rad med «Ny» er like høy som uten`,JSON.stringify(p.hoyder));
   sjekk(s.sett===1,`${k}: ÉN POST /oversikt/sett ved lasting`,s.sett);
@@ -207,7 +207,6 @@ for(const bredde of [320,375]){
   await skudd(page,'oversikt',bredde);
   await skuddSek(page,'#ovsSiste','siste-for',bredde);
   await skuddSek(page,'#ovsIdag','idag-ny',bredde);
-  await skuddSek(page,'#ovsKommende','kommende-ny',bredde);
 
   // følger ikke periodevelgeren
   const for1=JSON.stringify((await siste(page)).rader.map(x=>x.id));
@@ -342,7 +341,7 @@ for(const bredde of [320,375]){
 // ── 5) Lys modus, 375 ─────────────────────────────────────────────────────────────────────────────────
 { const {ctx,page,s}=await nySide(375,{bookinger:REALISTISK(),stats:STATS},{tema:'light'});
   await skuddSek(page,'#ovsSiste','siste-lys',375);
-  await skuddSek(page,'#ovsKommende','kommende-lys',375);
+  await skuddSek(page,'#ovsIdag','idag-lys',375);
   sjekk(s.errs.length===0,'lys: ingen pageerror',s.errs.join(' | '));
   await ctx.close();
 }

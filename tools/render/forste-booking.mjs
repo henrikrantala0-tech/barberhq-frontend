@@ -4,8 +4,8 @@
 // teller («Legg til booking» = kilde 'manuell' gjør ikke). Mangler har_bookingside_booking, brukes har_booking.
 // Verifiserer (måler tekst, rekkefølge og synlighet med checkVisibility, ikke bare bilde):
 //   • ny barber (live, ingen bookingside-booking): seksjonen RETT under I DAG, rammefri (ingen kant/bakgrunn/radius),
-//     låste tekster, tre steg, ingen kryss, ingen pris/Vekst; Kommende skjult uten kommende bookinger og synlig med en
-//     manuell booking; Nøkkeltall skjult til minst én fullført booking; story-inngangen i I DAG skjult OG ikke meldt
+//     låste tekster, tre steg, ingen kryss, ingen pris/Vekst; de neste dagene (boksen i I DAG, før egen Kommende-seksjon) skjult uten
+//     kommende bookinger og synlig med en manuell booking; Nøkkeltall skjult til minst én fullført booking; story-inngangen i I DAG skjult OG ikke meldt
 //     til backend (POST /ledige/vist); hjemskjerm-kortet (iPhone) venter
 //   • kopier → utklippstavla + melding nederst («Svar kopiert» / «Lenke kopiert»), knappeteksten står; «Lag story» åpner
 //     generatoren; INGEN skrivende kall fra seksjonen (POST /aktivering/steg finnes ikke lenger)
@@ -98,7 +98,7 @@ const tilstand=page=>page.evaluate(()=>{
   return {
     rekke:[...document.getElementById('oversikt').children].filter(v).map(e=>e.id||e.className),
     fb:v(fb), steg:v(document.getElementById('fbFull')), inne:v(document.getElementById('fbInne')),
-    tekst:fb.innerText, kommende:v(document.getElementById('ovsKommende')), tall:v(document.getElementById('ovsTall')),
+    tekst:fb.innerText, kommende:v(document.querySelector('#upcomingList .kom-ramme'))||v(document.querySelector('#upcomingList > .up-empty')), tall:v(document.getElementById('ovsTall')),
     story:v(document.getElementById('storyOpenOversikt'))||v(document.getElementById('storyLedigeLinje'))||v(document.getElementById('storyFullt')),
     hs:v(document.getElementById('hsKort')),
     ramme:[cs.borderTopWidth,cs.borderLeftWidth,cs.borderRightWidth,cs.backgroundColor,cs.borderTopLeftRadius].join(' '),
@@ -128,7 +128,7 @@ for(const bredde of [320,375,1280]){
   sjekk(!/\bkr\b|Vekst|Oppgrader|Ferdig|Vis stegene|Lenka er delt/.test(t.tekst),`${k}: ingen pris/Vekst/kryss-tekst`,norm(t.tekst));
   sjekk(t.kryss===0,`${k}: ingen kryss eller krympet visning`,t.kryss);
   sjekk(t.ramme==='0px 0px 0px rgba(0, 0, 0, 0) 0px',`${k}: rammefri (ingen kant/bakgrunn/radius)`,t.ramme);
-  sjekk(!t.kommende,`${k}: Kommende skjult uten kommende bookinger`);
+  sjekk(!t.kommende,`${k}: ingen bokser/tekst for de neste dagene uten kommende bookinger`);
   sjekk(!t.tall,`${k}: Nøkkeltall skjult uten fullført booking`);
   sjekk(!t.story,`${k}: story-inngangen i I DAG skjult`);
   sjekk(!s.skriv.some(x=>/ledige\/vist/.test(x)),`${k}: skjult story-linje meldes ikke som vist`,s.skriv.join(','));
@@ -178,7 +178,7 @@ for(const c of KILDER){
   const t=await tilstand(page);
   sjekk(t.fb===c.fb&&(!c.fb||t.steg),`${c.id}: seksjonen ${c.fb?'vises':'skjult'}`,JSON.stringify({fb:t.fb,steg:t.steg,inne:t.inne}));
   sjekk(!t.inne,`${c.id}: ingen «Første booking er inne.» uten å ha sett stegene`);
-  if(c.kommende!==undefined) sjekk(t.kommende===c.kommende,`${c.id}: Kommende ${c.kommende?'vises (alle kilder)':'skjult'}`);
+  if(c.kommende!==undefined) sjekk(t.kommende===c.kommende,`${c.id}: de neste dagene ${c.kommende?'vises i boksen (alle kilder)':'skjult'}`);
   if(!c.fb) sjekk(t.story,`${c.id}: story-inngangen i I DAG står som før`);
   sjekk(s.errs.length===0,`${c.id}: ingen pageerror`,s.errs.join(' | '));
   await ctx.close();
@@ -194,7 +194,7 @@ for(const bredde of [320,375,1280]){
   const m=await page.evaluate(()=>{const p=document.getElementById('fbInne');return {farge:getComputedStyle(p).color,
     good:getComputedStyle(document.documentElement).getPropertyValue('--good').trim(),hake:!!p.querySelector('use[href$="#hake"]')};});
   sjekk(m.hake,`${k}: hake-ikon`);
-  sjekk(t.kommende,`${k}: Kommende viser bookingen`);
+  sjekk(t.kommende,`${k}: boksen i I DAG viser bookingen`);
   sjekk(!t.tall,`${k}: Nøkkeltall fortsatt skjult (ingen fullført booking)`);
   sjekk(t.story,`${k}: story-inngangen i I DAG er tilbake`);
   if(bredde<720) sjekk(t.hs,`${k}: hjemskjerm-kortet vises nå`);

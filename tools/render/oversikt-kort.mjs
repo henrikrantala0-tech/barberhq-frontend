@@ -122,7 +122,7 @@ for (const id of Object.keys(TILSTANDER)) for (const tema of ['dark','light']) f
     if (!vekter.has(r.vekt)) vekter.set(r.vekt, new Map());
     const key = r.navn+' '+r.str; if (!vekter.get(r.vekt).has(key)) vekter.get(r.vekt).set(key, r.tekst);
   }
-  const h = await page.evaluate(() => { const o = document.getElementById('ovsKommende'); const nav = document.querySelector('.bunn-nav'); return Math.ceil((o ? o.getBoundingClientRect().top : 700) + (nav && nav.offsetParent ? nav.getBoundingClientRect().height : 0)); });   // + bunnmenyen (sticky), så den ikke dekker siste kort
+  const h = await page.evaluate(() => { const o = document.getElementById('ovsIdag'); const nav = document.querySelector('.bunn-nav'); return Math.ceil((o ? o.getBoundingClientRect().bottom : 700) + (nav && nav.offsetParent ? nav.getBoundingClientRect().height : 0)); });   // + bunnmenyen (sticky), så den ikke dekker siste kort
   await page.setViewportSize({ width:bredde, height:Math.max(h, 400) }); await page.waitForTimeout(150);
   const fil = path.join(OUT, `${id}-${tema}-${bredde}.png`); await page.screenshot({ path:fil }); bilder.push(fil);
   await ctx.close();

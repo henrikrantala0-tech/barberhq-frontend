@@ -66,6 +66,7 @@
     /* Oversikt-redesign (17.11.2026): hårlinjer, segmentvelger, knappramme, 0-stolpe og Hentet inn-stripa.
        Mørk tema = designets verdier nøyaktig (under html[data-theme="dark"]); her lyse motstykker. */
     --ov-hair:#ebebeb;
+    --svc-lys:#5c5c5c;   /* tjeneste under hvitt navn (I dag-radene): lysere enn --mut, ikke så sterk som --ink-2; 6,6:1 på #fff */
     --komikke:#b8433a;--komikke-bg:rgba(184,67,58,.10);   /* «Kom ikke» (lys): mørkere motstykke, 5,3:1 på #fff */
     --tt-hair:rgba(0,0,0,.08);--tt-mut:rgba(0,0,0,.62);--tt-mut-2:rgba(0,0,0,.55);--tt-h2:rgba(0,0,0,.55);   /* Tjenester & tider (lys): kontrast ≥ 4,5 */
     --ov-seg-line:#e2e2e2;--ov-seg-sel:#e9e9e9;--ov-btn-line:#d4d4d4;--ov-null:#e2e2e2;
@@ -566,6 +567,7 @@
     --warn:#f5d93a;   /* sitron-/løvetann-gul for påminnelse-prikk; ~14:1 på mørk --surface/#0a0a0a */
     --violet:#b18cf0;--sky:#5cc4f0;   /* tjeneste-posisjon 5/6, lysere på mørk tema */
     --ov-hair:#1a1a1a;
+    --svc-lys:#ababab;   /* tjeneste under hvitt navn (I dag-radene): mellom --mut og --ink-2; 8,6:1 på #0a0a0a */
     --komikke:#e06c63;--komikke-bg:rgba(224,108,99,.13);   /* «Kom ikke»: dempet rød, samme lyshet som #4d8bff/#3ecf7e (6,4:1 på #0a0a0a) */
     --tt-hair:rgba(255,255,255,.08);--tt-mut:rgba(255,255,255,.55);--tt-mut-2:rgba(255,255,255,.4);--tt-h2:rgba(255,255,255,.45);
     --ov-seg-line:#1f1f1f;--ov-seg-sel:#262626;--ov-btn-line:#2a2a2a;--ov-null:#262626;
@@ -981,19 +983,23 @@
   .ideacard textarea:focus{outline:none;border-color:var(--info)}
   .idea-err{display:none;color:#c0594a;font-size:13px;margin-top:8px;line-height:1.45}
   .row .when.t{min-width:52px;font-weight:700;color:var(--info);font-size:14px}
-  /* Kommende: #upcomingList er bare verten — rammen og scrollen er .kom-ramme/.kom-boks (se KOMMENDE under). */
-  #upcomingList{background:none;border:none;padding:0}
+  /* #upcomingList (i I DAG, under «Neste kunde»): vert for boksen med resten av dagen + de neste dagene (se BOKSEN under). */
+  #upcomingList{background:none;border:none;padding:0;margin-top:20px}
+  #upcomingList:empty{display:none}
   /* «Åpne kalender» — ekte knapp (navigasjon, IKKE handling → ikke blå, ingen pil). Søsken UNDER
      beholderen (ikke sticky). ~12px over, 28px under → eneste signal om at lista slutter (ingen ramme). */
   /* Kort-flate (var(--card) finnes ikke i temaet → --surface = kort-fargen), IKKE hvit (hvit er reservert
      «Oppgrader til Vekst»). Leser som trykkbar flate mot panelets --bg, konkurrerer ikke med oppsalget. */
   /* «Åpne kalender» + «Legg til booking» side om side under Kommende — samme knapp, delt bredde. */
   /* Oversikt-redesign: «Åpne kalender» (hvit fyll — primær, tema-invertert) + «Legg til booking» (ramme), like brede, 46px. */
-  .up-knapper{display:flex;gap:10px;margin:18px 0 0}
-  .up-knapp{flex:1;min-width:0;height:46px;appearance:none;border:1px solid var(--ov-btn-line);border-radius:8px;background:transparent;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.01em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
-  .up-knapp:hover{border-color:var(--mut)}
-  .up-knapp.up-knapp-hoved{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-  .up-knapp.up-knapp-hoved:hover{opacity:.9}
+  /* «Åpne kalender» + «Legg til booking» (29.11, Henrik): rolige og like — ingen fylt knapp, skal ikke være det mest synlige.
+     44 px trykkflate, men rammen (::before) er bare 34 px høy; 13 px tekst. Samme stil på «Lag story» (.kl-story). */
+  .up-knapper{display:flex;gap:10px;margin:14px 0 0}
+  .up-knapp,.kl-story{position:relative;height:44px;appearance:none;border:0;background:transparent;font-family:inherit;font-size:13px;font-weight:600;color:var(--ink-2);letter-spacing:-.01em;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  .up-knapp{flex:1;min-width:0;padding:0 10px}
+  .up-knapp::before,.kl-story::before{content:"";position:absolute;left:0;right:0;top:5px;bottom:5px;border:1px solid var(--ov-btn-line);border-radius:8px;pointer-events:none;transition:background .15s}
+  @media (hover:hover){ .up-knapp:hover::before,.kl-story:hover::before{border-color:var(--mut)} }
+  .up-knapp:active::before,.kl-story:active::before{background:var(--ov-seg-sel);transition:none}
   /* Fast «Lag story»-inngang på Oversikt (under Kommende bookinger). Full-bredde, åpner SAMME generator-
      modal (#storyOverlay) som Vekst-kortet, i posisjon over Oversikt. Tall-linja kommer i Commit 2. */
   /* Tall-linje over «Lag story»-knappen (Commit 2): «Du har N ledige timer i dag/i morgen». Skjult (hidden) til /ledige svarer med antall>0. */
@@ -1030,7 +1036,9 @@
   .idag-navn{font-size:16px;font-weight:600;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
   .idag-svc{font-size:13px;color:var(--mut)}
   .idag-om{margin:12px 0 0;font-size:12.5px;font-weight:500;color:var(--info)}
-  .idag-rader{margin-top:20px}
+  /* «Senere i dag»-radene i boksen (29.11): hvite navn, tjenesten lysere grå (--svc-lys) — navnet leder. */
+  .kom-rad.idag .up-name{color:var(--ink)}
+  .kom-rad.idag .up-svc{color:var(--svc-lys)}
   /* Roligere vekt (Henrik 17.11): 800 bare på tall — tomtilstandene er tekst, 20px/600. */
   .idag-tom{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
   /* «Kom ikke» / «Angre» i booking-detaljflaten (kalenderen): nøytral rammeknapp 44px, full bredde. */
@@ -1083,11 +1091,12 @@
   .siste-ramme.ved-bunn::after{opacity:0}
   @media (prefers-reduced-motion:reduce){ .siste-ramme::after{transition:none} }
   .siste-tom{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
-  /* KOMMENDE (B1, valgt 29.11.2026): ramme rundt timene, samme geometri og scroll som Siste bookinger (8 px fra kanten,
-     innholdet i flukt, egen scroll, fade i bunnen, IKKE overscroll-behavior). Lav boks: ~4–5 rader før scroll. Tonet ned
-     så I DAG er viktigst: hvite klokkeslett (blått bare på «Neste kunde» og «Ny»), navn i normal vekt. Dagoverskrift i
-     versaler inni rammen, ingen linje mellom radene, dagene skilt med linje. Ingen kommende → ingen ramme, bare teksten.
-     Ledige tider (steg 5) nederst i rammen, nøytral tekst; uten bookinger står de rammefritt under teksten. */
+  /* BOKSEN I I DAG (29.11.2026, Henrik valgte den sammenslåtte): rett under «Neste kunde» én ramme med resten av dagens
+     timer («Senere i dag») og de neste dagene («Onsdag 2. des» …), rullende 7 døgn. Samme geometri og scroll som Siste
+     bookinger (8 px fra kanten, innholdet i flukt, egen scroll, fade i bunnen, IKKE overscroll-behavior). Daglinjene i
+     samme stil som Siste (vanlig skrift, grå). Dagene skilt med linje, ingen linje mellom radene. De neste dagene er tonet
+     ned (navn i normal vekt, --ink-2); «Senere i dag» har hvite navn. Ingen rader → ingen ramme, bare teksten.
+     «Neste ledige» + «Lag story» (steg 5) nederst i rammen; uten rader rammefritt under teksten. */
   .kom-ramme{margin:0 -16px;border:1px solid var(--ov-seg-line);border-radius:12px;background:var(--surface);overflow:hidden}
   .kom-rull{position:relative}
   .kom-boks{max-height:232px;overflow-y:auto;padding:0 15px 6px;-webkit-overflow-scrolling:touch}
@@ -1098,25 +1107,19 @@
   .kom-rull.ved-bunn::after{opacity:0}
   @media (prefers-reduced-motion:reduce){ .kom-rull::after{transition:none} }
   .kom-gruppe+.kom-gruppe{border-top:1px solid var(--line)}
-  .kom-dag{margin:0;padding:14px 0 2px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+  .kom-dag{margin:0;padding:14px 0 2px;font-size:12.5px;font-weight:500;color:var(--mut)}   /* som .up-day i Siste */
   .kom-rad{border-top:0;padding:12px 0;gap:14px}
   .kom-rad .up-name{font-weight:400}
-  /* Ledige tider: «Neste ledige» + «Lag story» ved siden av, så maks tre dager med tidsrom. Nøytral tekst, aldri grønn. */
+  /* Ledige tider: «Neste ledige» + «Lag story» ved siden av (steg 5 er bare dette, Henrik 29.11). Nøytral tekst, aldri grønn. */
   .kl{border-top:1px solid var(--line);padding:14px 15px 16px}
   .kl.kl-fri{border-top:0;padding:0;margin-top:16px}
   .kl-hode{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .kl-neste{display:flex;flex-direction:column;gap:3px;min-width:0}
   .kl-etikett{font-size:12.5px;font-weight:500;color:var(--mut)}
   .kl-neste-tid{font-size:16px;font-weight:600;letter-spacing:-.015em;color:var(--ink)}
-  .kl-story{flex-shrink:0;height:44px;padding:0 16px;appearance:none;border:1px solid var(--ov-btn-line);border-radius:8px;background:transparent;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:-.01em;cursor:pointer;white-space:nowrap}
-  @media (hover:hover){ .kl-story:hover{border-color:var(--mut)} }
-  .kl-dager{margin-top:12px;display:flex;flex-direction:column;gap:8px}
-  .kl-dag{display:flex;gap:12px;font-size:13.5px;line-height:1.45}
-  .kl-dagnavn{width:74px;flex-shrink:0;color:var(--mut)}
-  .kl-tider{flex:1;min-width:0;color:var(--ink-2);font-variant-numeric:tabular-nums}
-  .kl-tid{white-space:nowrap}
-  .kl-sep{color:var(--mut)}
+  .kl-story{flex-shrink:0;padding:0 14px}
   .kl-fullt{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
+  .kom-tom{margin:0;padding:14px 0 8px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
   /* «Intern utvidelse»-form (FASIT): rammet boks, full bredde, sentrert, chevron ▾/▴, dempet
      farge. Delt av Kommende bookinger, Siste bookinger, Verving og SMS-logg. padding 12px gir
      ≥44px trykkhøyde. */
@@ -1255,7 +1258,6 @@
   .ovs-sek{padding:28px 0;border-bottom:1px solid var(--ov-hair)}
   .ovs-sek.ovs-sek-sist{border-bottom:0;padding-bottom:32px}
   .ovs-sek-hode{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:18px}
-  #ovsKommende .ovs-sek-hode{margin-bottom:14px}
   .ovs-etikett{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);line-height:1.3}
   .ovs-etikett-alene{margin-bottom:14px}
   .ovs-hode-tall{font-size:12.5px;color:var(--mut);white-space:nowrap}
@@ -1459,6 +1461,7 @@
   .hs-kort .btn:hover,#oversikt .sms-tilbud #smsTilbudSe:hover{opacity:.9}
   /* Mens stegene vises, bor story-inngangen bare i steg 3 — den vanlige i I DAG skjules (Henrik 27.11). */
   #oversikt.fb-aktiv #storyLedigeLinje,#oversikt.fb-aktiv #storyOpenOversikt,#oversikt.fb-aktiv #storyFullt{display:none}
+  #oversikt.fb-aktiv #upcomingList>.up-empty{display:none}   /* mens stegene står: ingen «Ingen bookinger de neste 7 dagene.» (som da Kommende var skjult) */
   .hs-kort-tekst + .hs-steg{margin-top:12px}
   .hs-installer{margin-top:14px}
 
@@ -2124,6 +2127,8 @@
     <section class="ovs-sek" id="ovsIdag" aria-labelledby="ovsIdagH">
       <div class="ovs-sek-hode"><h2 class="ovs-etikett" id="ovsIdagH">I dag<span id="idagDato"></span></h2><span class="ovs-hode-tall" id="idagAntall"></span></div>
       <div id="idagInnhold"><div class="loading">Laster …</div></div>
+      <!-- Resten av i dag («Senere i dag») + de neste dagene i ÉN boks (renderUpcoming). Ingen egen Kommende-seksjon (29.11). -->
+      <div id="upcomingList"></div>
       <!-- Story-inngang (ÉN komponent — SAMME #storyOverlay som Vekst-kortet). Linje OG lenke vises KUN når
            /ledige gir vis_banner=true for i dag eller i morgen (loadStoryLedigeLinje — dagens regel, uendret).
            Begge false / 404 / feil → verken lenke eller linje (stille). -->
@@ -2184,12 +2189,6 @@
       <p class="fb-inne" id="fbInne" role="status" hidden><svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg>Første booking er inne.</p>
     </section>
 
-    <!-- 2. KOMMENDE — dag-gruppert, rullende 7 dager etter i dag (maks 20 rader). Rammefri scroll-beholder
-         med fast max-height (dagens scroll-oppførsel). Dagsoverskriftene scroller med innholdet. -->
-    <section class="ovs-sek" id="ovsKommende" aria-labelledby="ovsKommendeH">
-      <div class="ovs-sek-hode"><h2 class="ovs-etikett" id="ovsKommendeH">Kommende</h2><span class="ovs-hode-tall" id="kommendeAntall"></span></div>
-      <div id="upcomingList"><div class="loading">Laster …</div></div>
-    </section>
 
     <!-- 3. NØKKELTALL — periodevelger (.ovs-seg, delt med Hentet inn) + to tall + ÉN dempet linje + diagram.
          Pillene styrer KPI/diagram (curPeriod/ym), ikke Kommende og ikke Hentet inn. Tredje pille er et
@@ -4523,8 +4522,8 @@ async function loadUpcoming(){
     settUpcoming(await api.bookings());
   }catch(e){
     feilMedRetry($("#idagInnhold"),'Klarte ikke å laste bookinger.',loadUpcoming);
-    var ul=$("#upcomingList"); if(ul) ul.innerHTML='<p class="up-empty">Klarte ikke å laste bookinger.</p>';
-    ['#idagAntall','#kommendeAntall'].forEach(function(s){ var el=$(s); if(el) el.textContent=''; });
+    var ul=$("#upcomingList"); if(ul) ul.innerHTML='';   // boksen står i I dag → feilen + «Prøv igjen» står én gang (over)
+    var ia=$("#idagAntall"); if(ia) ia.textContent='';
   }
 }
 // Delt av lastingen OG «Legg til booking» (ny booking legges inn lokalt, uten ny henting) → samme filtre.
@@ -4554,7 +4553,6 @@ function discountPill(b){
   var label=rd.rolle==='verver'?'Verve-bonus':'Velkomstrabatt'; // ny kunde = velkomstrabatt (matcher løftet på bookingsida) · verver = verve-bonus
   return ' <span class="rpill blue">'+label+' · '+(rd.pct||0)+'%</span>';
 }
-// Rad (I dag + Kommende): klokkeslett · navn · tjeneste høyrestilt. Hele raden åpner detaljflaten (data-bk, body-delegert).
 // «Ny siden sist» (steg 2): liten blå «Ny» etter navnet på en booking fra bookingsiden laget etter forrige gang barberen så Oversikt. Bookinger barberen
 // la inn selv (kilde 'manuell') får ingen prikk. _sistSett = null (aldri sett / ikke hentet / feil) → ingen prikker.
 var _sistSett=null, _sistSettKallAt=0;
@@ -4563,8 +4561,6 @@ function erNyBooking(b){
   var t=Date.parse(b.created_at); return !isNaN(t)&&t>_sistSett;
 }
 function nyMerke(b){ return erNyBooking(b)?'<span class="ny-merke">Ny</span>':''; }
-function upRow(b){return '<div class="up-row" data-bk="'+esc(String(b.id))+'"><span class="up-time">'+timeOnly(b.start)+'</span>'
-  +'<span class="up-name">'+esc(b.name)+nyMerke(b)+discountPill(b)+'</span><span class="up-svc">'+esc(b.service||"")+'</span></div>';}
 // «1 t 20 min» / «40 min» / «2 t». Felles for varighet og nedtelling.
 function tMinTekst(min){
   min=Math.max(0,Math.round(min));
@@ -4582,6 +4578,7 @@ function renderIdag(){
   var igjen=idag.filter(function(x){return new Date(x.start).getTime()>now;})
                 .sort(function(a,c){return new Date(a.start)-new Date(c.start);});
   if(ant) ant.textContent=igjen.length+' igjen';
+  _idagRest=igjen.slice(1);   // resten av dagen står i boksen under («Senere i dag», renderUpcoming)
   if(!igjen.length){
     host.innerHTML='<p class="idag-tom">'+(idag.length?'Ingen flere bookinger i dag.':'Ingen bookinger i dag.')+'</p>';
     return;
@@ -4593,30 +4590,29 @@ function renderIdag(){
       +'<span class="idag-tid">'+timeOnly(b.start)+'</span>'
       +'<div class="idag-hvem"><span class="idag-navn">'+esc(b.name)+nyMerke(b)+discountPill(b)+'</span>'+(svc?'<span class="idag-svc">'+svc+'</span>':'')+'</div>'
     +'</div>'
-    +'<p class="idag-om">Neste kunde · om '+tMinTekst(Math.ceil((start-now)/60000))+'</p>'
-    +(igjen.length>1?'<div class="idag-rader">'+igjen.slice(1).map(upRow).join('')+'</div>':'');
+    +'<p class="idag-om">Neste kunde · om '+tMinTekst(Math.ceil((start-now)/60000))+'</p>';
 }
 function renderUpcoming(){
   renderIdag();
   var today=osloTodayKey();
   var kommende=_upcoming.filter(function(x){return osloDayKey(x.start)>today;});
-  var ant=$("#kommendeAntall"); if(ant) ant.textContent=kommende.length+' neste 7 dager';
-  _kommendeAntall=kommende.length; oppdaterOversiktSeksjoner();
   var byKey={}, keys=[];
   kommende.slice(0,20).forEach(function(x){var k=osloDayKey(x.start); if(!byKey[k]){byKey[k]=[];keys.push(k);} byKey[k].push(x);});
-  var gammel=$("#komBoks"), topp=gammel?gammel.scrollTop:0;   // ny tegning beholder scroll-posisjonen
-  var ledige=komLedigeHtml();
-  $("#upcomingList").innerHTML = keys.length
-    ? '<div class="kom-ramme"><div class="kom-rull"><div class="kom-boks" id="komBoks" tabindex="0" aria-label="Kommende bookinger">'
-        +keys.map(function(k){ return '<div class="kom-gruppe"><p class="kom-dag">'+upDagOverskrift(k)+'</p>'+byKey[k].map(komRad).join('')+'</div>'; }).join('')
-      +'</div></div>'+(ledige?'<div class="kl">'+ledige+'</div>':'')+'</div>'
-    : '<p class="up-empty">Ingen bookinger de neste 7 dagene.</p>'+(ledige?'<div class="kl kl-fri">'+ledige+'</div>':'');
-  var boks=$("#komBoks"); if(boks){ boks.scrollTop=topp; fadeVedBunn(boks,boks.parentNode); }
+  var host=$("#upcomingList"); if(!host) return;
+  var gammel=$("#komBoks"), topp=gammel?gammel.scrollTop:0, ledige=komLedigeHtml();   // ny tegning beholder scroll-posisjonen
+  var grupper=(_idagRest.length?'<div class="kom-gruppe"><p class="kom-dag">Senere i dag</p>'+_idagRest.map(function(b){ return komRad(b,true); }).join('')+'</div>':'')
+    +keys.map(function(k){ return '<div class="kom-gruppe"><p class="kom-dag">'+upDagOverskrift(k)+'</p>'+byKey[k].map(komRad).join('')+'</div>'; }).join('');
+  if(grupper){
+    if(!keys.length) grupper+='<p class="kom-tom">Ingen bookinger de neste 7 dagene.</p>';
+    host.innerHTML='<div class="kom-ramme"><div class="kom-rull"><div class="kom-boks" id="komBoks" tabindex="0" aria-label="Senere i dag og de neste dagene">'+grupper+'</div></div>'
+      +(ledige?'<div class="kl">'+ledige+'</div>':'')+'</div>';
+    var boks=$("#komBoks"); boks.scrollTop=topp; fadeVedBunn(boks,boks.parentNode);
+  } else host.innerHTML='<p class="up-empty">Ingen bookinger de neste 7 dagene.</p>'+(ledige?'<div class="kl kl-fri">'+ledige+'</div>':'');
   renderSiste();
 }
 // Rad i Kommende: klokkeslett · navn (+ «Ny»/rabatt) · tjeneste høyrestilt. Hele raden er knappen → detaljflaten (data-bk).
-function komRad(b){
-  return '<div class="up-row kom-rad" data-bk="'+esc(String(b.id))+'" role="button" tabindex="0" aria-label="'+esc(timeOnly(b.start)+' '+b.name+(b.service?', '+b.service:''))+'">'
+function komRad(b,idag){
+  return '<div class="up-row kom-rad'+(idag===true?' idag':'')+'" data-bk="'+esc(String(b.id))+'" role="button" tabindex="0" aria-label="'+esc(timeOnly(b.start)+' '+b.name+(b.service?', '+b.service:''))+'">'
     +'<span class="up-time">'+timeOnly(b.start)+'</span><span class="up-name">'+esc(b.name)+nyMerke(b)+discountPill(b)+'</span><span class="up-svc">'+esc(b.service||'')+'</span></div>';
 }
 // Fade i bunnen av en scroll-boks (Kommende + Siste): borte når man er nede.
@@ -4624,20 +4620,18 @@ function fadeVedBunn(boks,ramme){
   var f=function(){ ramme.classList.toggle('ved-bunn', boks.scrollTop+boks.clientHeight>=boks.scrollHeight-2); };
   boks.addEventListener('scroll',f,{passive:true}); f();
 }
-// LEDIGE TIDER (steg 5 — ikke bygget ennå): _ledige fylles av steg 5 fra samme kilde som «Lag story». null → ingenting vises,
-// aldri oppdiktede tider. Form: {neste:"i morgen 10:00", dager:[{kort:"I morgen", tider:[["10:00","12:00"],…]}]} eller {fullt:true}.
+// LEDIGE TIDER (steg 5 — ikke bygget ennå): bare «Neste ledige: i morgen 10:00» + «Lag story» (Henrik 29.11, ingen dagsliste).
+// _ledige fylles av steg 5 fra samme kilde som «Lag story». null → ingenting vises, aldri oppdiktede tider.
+// Form: {neste:"i morgen 10:00"} eller {fullt:true}.
 var _ledige=null;
 function komLedigeHtml(){
   var s=_ledige; if(!s) return '';
   if(s.fullt) return '<p class="kl-fullt">Fullbooket de neste dagene.</p>';
   return '<div class="kl-hode"><div class="kl-neste"><span class="kl-etikett">Neste ledige</span><span class="kl-neste-tid">'+esc(s.neste)+'</span></div>'
-      +'<button type="button" class="kl-story" data-kl-story>Lag story</button></div>'
-    +'<div class="kl-dager">'+s.dager.slice(0,3).map(function(d){
-      return '<div class="kl-dag"><span class="kl-dagnavn">'+esc(d.kort)+'</span><span class="kl-tider">'
-        +d.tider.map(function(t){ return '<span class="kl-tid">'+esc(t[0])+'–'+esc(t[1])+'</span>'; }).join('<span class="kl-sep"> · </span>')+'</span></div>';
-    }).join('')+'</div>';
+      +'<button type="button" class="kl-story" data-kl-story>Lag story</button></div>';
 }
 document.addEventListener('click',function(e){ var k=e.target.closest&&e.target.closest('[data-kl-story]'); if(k&&window.aapneStory) window.aapneStory(); });
+var _idagRest=[];   // dagens timer etter «Neste kunde» (renderIdag) → «Senere i dag» i boksen
 // ── SISTE BOOKINGER (steg 2, utseende A4b valgt 29.11.2026) ──────────────────────────────────────────────
 // Timer som har skjedd (samme regel som «Kom ikke»: ikke avlyst, start ≤ nå), nyeste først, gruppert på Oslo-dag
 // («I dag» / «I går» / «Fredag 27. nov»). Kilde: _bookingerKilde (GET /bookings, 30 dager bakover) — ingen egen henting.
@@ -4727,7 +4721,7 @@ setInterval(function(){
   if(document.hidden) return;
   settIdagDato();
   var o=document.getElementById('oversikt');
-  if(o && o.classList.contains('active') && _bookingerKilde.length){ renderIdag(); renderSiste(); }   // en time som starter flytter seg fra I dag til Siste bookinger
+  if(o && o.classList.contains('active') && _bookingerKilde.length) renderUpcoming();   // en time som starter flytter seg fra I dag til Siste bookinger
 },60000);
 settIdagDato();
 /* Beregn VISNINGS-status fra rå status + tid.
@@ -9686,15 +9680,11 @@ function fbTegn(kort){
   var ov=$("#oversikt"); if(ov) ov.classList.toggle('fb-aktiv',steg);
   oppdaterOversiktSeksjoner();
 }
-// Hvilke Oversikt-seksjoner som står (27.11.2026). KOMMENDE: mens stegene vises, bare når det finnes kommende bookinger
-// (alle kilder, også «Legg til booking»). NØKKELTALL: skjult til minst én fullført booking (/stats.completed_all_time;
+// Hvilke Oversikt-seksjoner som står (27.11.2026; Kommende er slått inn i I DAG 29.11). NØKKELTALL: skjult til minst én fullført booking (/stats.completed_all_time;
 // ukjent/feil → vist som før). Siste synlige seksjon får .ovs-sek-sist (ingen hårlinje under).
-var _kommendeAntall=null;   // satt av renderUpcoming
 var _ovsFullforte=null;     // completed_all_time fra /stats (loadOversikt)
 function oppdaterOversiktSeksjoner(){
   var ov=$("#oversikt"); if(!ov) return;
-  var steg=ov.classList.contains('fb-aktiv');
-  var kom=$("#ovsKommende"); if(kom) kom.hidden = steg && !(_kommendeAntall>0);
   var tall=$("#ovsTall"); if(tall) tall.hidden = (_ovsFullforte===0);
   // Siste bookinger: når det finnes passerte timer i vinduet, eller barberen har historikk (da står «Ingen bookinger de
   // siste 30 dagene.»). Ny barber uten noe → skjult, som Nøkkeltall.
