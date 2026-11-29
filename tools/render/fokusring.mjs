@@ -12,7 +12,7 @@
 //   2. Tab til det samme målet → ring (2px, #4d8bff eller --info) på akkurat det elementet.
 //   3. Skrivefelt: trykk gir kantfarge, ingen ring.
 // Skjermbilder fra WebKit (iPhone-motoren): trykk-* og tab-* per mål og bredde → .render-ut/fokusring/
-// Alt under /api/** mockes; den delte datovelgeren leveres fra backend-repoet på disk (som legg-til-booking.mjs).
+// Alt under /api/** mockes; den delte datovelgeren leveres slik prod serverer den (fixtures/datovelger.mjs).
 //   node tools/render/fokusring.mjs
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,12 +20,11 @@ import path from 'node:path';
 import { chromium, webkit } from 'playwright';
 import { sjekk, ferdig } from './fixtures/sjekk.mjs';
 import { statiskeGoogleFonter } from './fixtures/webkit-fonter.mjs';   // WebKit/Windows tegner ellers fet Inter tynt
+import { datovelgerSvar } from './fixtures/datovelger.mjs';           // datovelgeren slik prod serverer den (ikoner satt inn)
 
 const ROOT = process.env.BHQ_SITE || path.resolve(import.meta.dirname, '../../site');   // BHQ_SITE: kjør mot en annen kopi (bites-kontroll)
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut/fokusring');
 fs.rmSync(OUT, { recursive:true, force:true }); fs.mkdirSync(OUT, { recursive:true });
-const KLIENT = process.env.BHQ_KLIENT || path.resolve(import.meta.dirname, '../../../barberhq-backend/barberhq-backend/src/klient');
-if (!fs.existsSync(path.join(KLIENT, 'datovelger.js'))) { console.error(`Fant ikke datovelger.js i ${KLIENT} — sett BHQ_KLIENT.`); process.exit(1); }
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp' };
 const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]));
   fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end('404'); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
@@ -44,8 +43,7 @@ async function aapne(motor, w, touch) {
   const prod = [], mocket = new Set(); page.on('request', q => { if (new URL(q.url()).hostname === 'api.trybarberhq.com') prod.push(q); });
   await page.clock.setFixedTime(new Date('2026-11-12T09:00:00Z'));
   if (motor === 'webkit') await statiskeGoogleFonter(page);
-  await page.route('**/book/_/datovelger.*', route => { const n = new URL(route.request().url()).pathname.split('/').pop();
-    return route.fulfill({ status:200, contentType:n.endsWith('.css') ? 'text/css' : 'application/javascript', body:fs.readFileSync(path.join(KLIENT, n)) }); });
+  await page.route('**/book/_/datovelger.*', route => route.fulfill(datovelgerSvar(route.request().url())));
   await page.route('**/api/**', route => { mocket.add(route.request());
     const u = new URL(route.request().url()), p = u.pathname, J = x => route.fulfill({ status:200, contentType:'application/json', body:JSON.stringify(x) });
     if (p === '/api/dashboard/profile') return J({ slug:'grand-barber', email:'g@b.no', hasPassword:true, name:'Henrik', shop:'Grand Barber', booking_horizon_days:28 });

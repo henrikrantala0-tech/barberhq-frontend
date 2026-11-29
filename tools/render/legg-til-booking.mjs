@@ -9,7 +9,7 @@
 // Sjekker @320 og @375:
 //   1. Tom modal fra Oversikt: dato = i dag, klokkeslett viser dempet «00:00» (value tom, ingen «--:--»), knappen grå.
 //   2. Datovelgeren er den DELTE BhqDatovelger (backend src/klient/datovelger.*, lastet fra /book/_/ på eget domene —
-//      testen leverer backendens filer fra disk): i dag valgt + nøytral (ingen blå/aksent), før i dag deaktivert,
+//      testen leverer dem slik prod serverer dem, fixtures/datovelger.mjs): i dag valgt + nøytral (ingen blå/aksent), før i dag deaktivert,
 //      ← deaktivert i inneværende måned. Dashbordet har ingen egen kopi igjen.
 //   3. Dato valgt: tatte tider fra /bookings/dag (bookinger + pause), sortert, med åpningstid.
 //   4. Overlapp: rød linje som navngir bookingen, kollisjonsraden markert, knappen grå.
@@ -29,6 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { sjekk, ferdig } from './fixtures/sjekk.mjs';
+import { datovelgerSvar } from './fixtures/datovelger.mjs';   // datovelgeren slik prod serverer den (ikoner satt inn)
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut/legg-til-booking');
@@ -44,14 +45,9 @@ const server = http.createServer((q, r) => {
 await new Promise(r => server.listen(0, r));
 const PORT = server.address().port;
 
-// Den delte datovelgeren (BhqDatovelger) bor i backend (src/klient/datovelger.{js,css}) og serveres på /book/_/… gjennom
-// Netlify-proxyen. Lokalt finnes ingen proxy, så testen leverer backendens egne filer fra disk (søsterrepoet) — samme
-// innhold som prod serverer. BHQ_KLIENT overstyrer stien.
-const KLIENT = process.env.BHQ_KLIENT || path.resolve(import.meta.dirname, '../../../barberhq-backend/barberhq-backend/src/klient');
-if (!fs.existsSync(path.join(KLIENT, 'datovelger.js')) || !fs.existsSync(path.join(KLIENT, 'datovelger.css'))) {
-  console.error(`Fant ikke datovelger.js/.css i ${KLIENT} — sjekk ut barberhq-backend (med BhqDatovelger) ved siden av, eller sett BHQ_KLIENT.`);
-  process.exit(1);
-}
+// Den delte datovelgeren (BhqDatovelger) bor i backend og serveres på /book/_/… gjennom Netlify-proxyen. Lokalt finnes
+// ingen proxy, så testen leverer den gjennom backendens egen kilde (fixtures/datovelger.mjs → datovelger-kilde.cjs) —
+// samme innhold som prod, med ikonene satt inn. BHQ_KLIENT overstyrer stien til backendens src/klient.
 
 const NAA = new Date('2026-11-12T09:00:00Z');   // torsdag 12.11.2026 10:00 Oslo (UTC+1)
 const IDAG = '2026-11-12', LOR = '2026-11-14';
@@ -93,11 +89,10 @@ async function aapne(w, st) {
   page.on('request', q => { if (new URL(q.url()).hostname === 'api.trybarberhq.com') prod.push(q); });
   await page.clock.setFixedTime(NAA);
   await page.route('**/book/_/datovelger.*', route => {
-    const u = route.request().url(), navn = new URL(u).pathname.split('/').pop();
+    const u = route.request().url();
     st.dvKall.push(u);
     if (st.dvFeil) return route.fulfill({ status:404, contentType:'text/plain', body:'404' });
-    return route.fulfill({ status:200, contentType:navn.endsWith('.css') ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8',
-                           body:fs.readFileSync(path.join(KLIENT, navn)) });
+    return route.fulfill(datovelgerSvar(u));
   });
   await page.route('**/api/**', async route => {
     mocket.add(route.request());
