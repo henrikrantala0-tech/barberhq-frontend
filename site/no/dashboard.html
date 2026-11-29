@@ -66,6 +66,7 @@
     /* Oversikt-redesign (17.11.2026): hårlinjer, segmentvelger, knappramme, 0-stolpe og Hentet inn-stripa.
        Mørk tema = designets verdier nøyaktig (under html[data-theme="dark"]); her lyse motstykker. */
     --ov-hair:#ebebeb;
+    --komikke:#b8433a;--komikke-bg:rgba(184,67,58,.10);   /* «Kom ikke» (lys): mørkere motstykke, 5,3:1 på #fff */
     --tt-hair:rgba(0,0,0,.08);--tt-mut:rgba(0,0,0,.62);--tt-mut-2:rgba(0,0,0,.55);--tt-h2:rgba(0,0,0,.55);   /* Tjenester & tider (lys): kontrast ≥ 4,5 */
     --ov-seg-line:#e2e2e2;--ov-seg-sel:#e9e9e9;--ov-btn-line:#d4d4d4;--ov-null:#e2e2e2;
     /* Enkeltdager (Tjenester & tider): statusprikkene + valgt dag. Mørk tema = designets verdier nøyaktig;
@@ -221,16 +222,6 @@
   .row.avlyst{opacity:.55} .row.avlyst .name{text-decoration:line-through}
   /* No-show: tydelig annerledes enn Fullført (dempet tekst + gjennomstreket navn), men Angre-knappen holdes skarp */
   .row.noshow .name{text-decoration:line-through;color:var(--mut)} .row.noshow .when{color:var(--mut)}
-  .noshowbtn{appearance:none;border:1px solid var(--line-2);background:var(--surface);font:inherit;font-size:12px;font-weight:500;color:var(--mut);padding:4px 9px;border-radius:6px;cursor:pointer;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:5px;transition:color .12s,border-color .12s,background .12s;position:relative}
-  .noshowbtn .x{font-size:13px;line-height:1;font-weight:600}
-  /* AKTIV = booking er markert no-show. Knappen forblir (undobtn er borte); trykk angrer.
-     Samme uttrykk som :hover, men som KLASSE (utenfor @media hover) så den vises på touch. */
-  .noshowbtn.aktiv{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
-  /* Hover KUN på enheter med ekte peker: på touch «henger» :hover igjen etter trykk og
-     gir en falsk «markert»-tilstand på sist-trykkede knapp (bare én om gangen). */
-  @media (hover:hover){
-  .noshowbtn:hover{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
-  }
   .empty{padding:38px 24px;text-align:center;color:var(--mut)}
   .empty i{font-size:26px;opacity:.5}.empty p{margin-top:8px;font-size:13px}
 
@@ -276,7 +267,7 @@
   /* 44px trykkflate uten å endre visuell størrelse: usynlig ::after sentreres på knappen
      og tvinges til minst 44x44 (min-width/height) mens knappen beholder sin egen størrelse.
      Klikk på ::after bobler til knappen. Gjelder små ikon-/tekstknapper. WCAG 2.5.5. */
-  .slot-act-btn::after,.noshowbtn::after,.verv-btn::after,.pause-modal-close::after,body.fokus .fokus-x::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
+  .slot-act-btn::after,.verv-btn::after,.pause-modal-close::after,body.fokus .fokus-x::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
   .slot-menu-btn:hover{background:var(--bad)}
   .slot-popup{position:fixed;z-index:300;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 24px rgba(0,0,0,.55);min-width:136px;overflow:hidden;display:none}
   .slot-popup.open{display:block}
@@ -575,6 +566,7 @@
     --warn:#f5d93a;   /* sitron-/løvetann-gul for påminnelse-prikk; ~14:1 på mørk --surface/#0a0a0a */
     --violet:#b18cf0;--sky:#5cc4f0;   /* tjeneste-posisjon 5/6, lysere på mørk tema */
     --ov-hair:#1a1a1a;
+    --komikke:#e06c63;--komikke-bg:rgba(224,108,99,.13);   /* «Kom ikke»: dempet rød, samme lyshet som #4d8bff/#3ecf7e (6,4:1 på #0a0a0a) */
     --tt-hair:rgba(255,255,255,.08);--tt-mut:rgba(255,255,255,.55);--tt-mut-2:rgba(255,255,255,.4);--tt-h2:rgba(255,255,255,.45);
     --ov-seg-line:#1f1f1f;--ov-seg-sel:#262626;--ov-btn-line:#2a2a2a;--ov-null:#262626;
     --ed-gronn:#3ecf7e;--ed-blaa:#4d8bff;
@@ -1048,6 +1040,14 @@
   .idag-rader{margin-top:20px}
   /* Roligere vekt (Henrik 17.11): 800 bare på tall — tomtilstandene er tekst, 20px/600. */
   .idag-tom{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
+  /* «Kom ikke» / «Angre» i booking-detaljflaten (kalenderen): nøytral rammeknapp 44px, full bredde. */
+  .ki-knapp{height:44px;width:100%;padding:0 14px;appearance:none;border:1px solid var(--ov-btn-line);border-radius:8px;background:transparent;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:-.01em;cursor:pointer;white-space:nowrap}
+  .ki-knapp:disabled{opacity:.5;cursor:default}
+  .ki-knapp.angre{font-weight:500;color:var(--ink-2)}
+  @media (hover:hover){   /* bare ekte peker: :hover henger igjen etter trykk på telefon */
+    .ki-knapp:hover{border-color:var(--mut)}
+    .ki-knapp.angre:hover{color:var(--ink);text-decoration:underline}
+  }
   @media (max-width:375px){ #upcomingList{max-height:362px} }
   /* «Intern utvidelse»-form (FASIT): rammet boks, full bredde, sentrert, chevron ▾/▴, dempet
      farge. Delt av Kommende bookinger, Siste bookinger, Verving og SMS-logg. padding 12px gir
@@ -3148,7 +3148,7 @@
   /* Tynnere vekt + dempet + tabular-nums (tallene får lik bredde). Navnet forblir det øyet treffer. */
   .cal-block .blk-time{flex:0 0 auto;font-size:10.5px;font-weight:400;color:var(--mut);line-height:1.2;font-variant-numeric:tabular-nums}
   .cal-block .blk-svc{display:block;font-size:10.5px;color:var(--mut);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cal-block.noshow{background:var(--bad-bg);border-color:var(--bad);border-left-color:var(--bad)}
+  .cal-block.noshow{background:var(--komikke-bg);border-color:var(--komikke);border-left-color:var(--komikke)}   /* «Kom ikke» (samme rød som merkelappen) */
   .cal-block.noshow .blk-name{text-decoration:line-through;color:var(--mut)}
   .cal-day.closed{background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 6px,var(--surface) 6px,var(--surface) 12px)}
   .cal-head-stengt{color:var(--mut-2);font-weight:500}   /* stengt dag som likevel har bookinger */
@@ -3174,7 +3174,7 @@
   /* Rabatt-pill på egen linje under navnet — i head-en klemte den navnekolonnen på 320. */
   .bk-detail-badge{margin:2px 0 12px}
   .bk-detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-  .bk-detail-actions .noshowbtn{width:100%;justify-content:center;padding:11px}
+  .tag.komikke{background:var(--komikke-bg);color:var(--komikke)}
   .bk-detail-actions .row-err{text-align:center}
   /* ── «Legg til booking» (manuell booking) ──
      Knappen i kalenderens toppbar: primærflate (--ink) så den skiller seg fra lukk-knappen. Under 480px
@@ -4651,26 +4651,29 @@ function visRadFeil(container){
   container.appendChild(e);
   setTimeout(function(){ e.remove(); },3000);
 }
-// No-show / Angre er en ren toggle på samme endepunkt. Ved 200: oppdater raden IN-PLACE
-// (bytt No-show↔Angre + status-tag) uten å re-hente booking-lista; refresh KUN penge-
-// aggregatene (loadOversikt) — backend ekskluderer ikke_mott fra stats/attribusjon.
-async function handleBookingStatus(btn,status){
-  var id=btn.dataset.id, rowEl=btn.closest(".row");
-  var feilBoks=rowEl||btn.closest(".bk-detail-actions"); // modal har ingen .row → vis feil i handlingsraden
-  btn.disabled=true; // hindre dobbeltrykk mens kallet er i lufta
-  var ok=await api.setBookingStatus(id,status);
-  if(!ok){ btn.disabled=false; visRadFeil(feilBoks); return; } // feil/401 → apiFetch redirigerer; ellers vis feil i containeren (ikke stille)
-  var nystatus=(status==='ikke_mott')?'ikke_mott':'fullfort';
-  // Oppdater status i ALLE delte kilder (Siste, Kommende, kalenderen), så åpne flater
-  // — inkludert detaljflaten og kalenderblokka — blir konsistente uten re-henting.
-  [_upcoming,CAL.alle].forEach(function(arr){var x=arr&&arr.find(function(y){return String(y.id)===String(id);});if(x)x.status=nystatus;});
-  if(CAL.open) renderGrid();                         // kalenderblokka får .noshow
-  if(bkDetalj.openId===id) renderDetalj(id);         // detaljflatens tag + handlingsknapp bytter
-  loadOversikt();                                    // penge-KPI/attribusjon reflekterer endringen
-  if(status==='ikke_mott'){ showToast('Lagt i Vinn tilbake'); loadWinback(); } // umiddelbar feedback + oppdater nudge/badge
+// «Kom ikke» / «Angre» i booking-detaljflaten (kalenderen) — ÉN funksjon, ett endepunkt:
+//   PATCH /bookings/:id {status:'ikke_mott'} markerer; {status:'bekreftet'} angrer (backend godtar 'bekreftet' BARE
+//   fra 'ikke_mott'). Angre setter IKKE 'fullfort': det kjørte verving-/lojalitetsoppgjøret med en gang (irreversibelt),
+//   også før timen var over. 'bekreftet' = tilbake til det den var; oppgjøret tar den på vanlig måte (ends_at + 3 t).
+// Vises fra timens START (kunden kom ikke kl. 10 → markeres 10:05), også på tidligere dager. Tallene (Kunder,
+// omsetning, stolper …) ekskluderer ikke_mott i backend-spørringene; her hentes de bare på nytt (loadOversikt).
+function kanMarkeresKomIkke(b){ return !!b && b.status!=='avlyst' && new Date(b.start).getTime()<=Date.now(); }
+async function settKomIkke(btn){
+  var id=btn.dataset.id, paa=btn.dataset.ki==='paa';
+  var feilBoks=btn.closest('.bk-detail-actions');
+  btn.disabled=true;   // hindre dobbeltrykk mens kallet er i lufta
+  var ok=await api.setBookingStatus(id,paa?'ikke_mott':'bekreftet');
+  if(!ok){ btn.disabled=false; visRadFeil(feilBoks); return; }   // 401 → apiFetch redirigerer; ellers synlig feil i raden
+  var nystatus=paa?'ikke_mott':'bekreftet';
+  // Status i ALLE delte kilder (bookingsvaret, Kommende, kalenderen), så åpne flater blir konsistente uten ny henting.
+  [_bookingerKilde,_upcoming,CAL.alle].forEach(function(arr){var x=arr&&arr.find(function(y){return String(y.id)===String(id);});if(x)x.status=nystatus;});
+  if(CAL.open) renderGrid();                         // kalenderblokka får/mister .noshow
+  if(bkDetalj.openId===String(id)) renderDetalj(id); // detaljflatens merkelapp + knapp bytter
+  loadOversikt();                                    // tallene hentes på nytt fra backend
+  loadWinback();                                     // Vinn tilbake-lista (no-show-grenen); returnerer selv på Gratis
 }
 document.body.addEventListener("click",e=>{
-  const nb=e.target.closest(".noshowbtn"); if(nb){handleBookingStatus(nb, nb.classList.contains('aktiv')?'fullfort':'ikke_mott');return;} // aktiv = allerede no-show → angre
+  const ki=e.target.closest("[data-ki]"); if(ki){settKomIkke(ki);return;}   // «Kom ikke»/«Angre» (detaljflaten)
   // Rad-klikk åpner detaljflaten. STÅR ETTER no-show/angre (som return-er først), så
   // knappene inne i raden aldri fanges av rad-klikket — de virker som før.
   const rowBk=e.target.closest("[data-bk]"); if(rowBk){openDetalj(rowBk.dataset.bk);return;}
@@ -4680,8 +4683,7 @@ document.body.addEventListener("click",e=>{
 
 // ═══ KALENDER-OVERLEGG + DELT BOOKING-DETALJFLATE ═════════════════════════════
 // Rad-klikk (lister, data-bk) OG blokk-klikk (kalender, .cal-block[data-id]) → openDetalj(id).
-// No-show/angre i BEGGE flater gjenbruker .noshowbtn (toggler på .aktiv) → body-delegeringen over
-// (handleBookingStatus), som synker status til alle kilder + oppdaterer åpne flater.
+// «Kom ikke»/«Angre» i detaljflaten = [data-ki]-knappen → body-delegeringen over (settKomIkke).
 var CAL={open:false,built:false,dombuilt:false,active:0,alle:[],hours:[],svcIdx:{},minKey:0,maxKey:0,tick:null,viewKeys:null,viewY:null};
 var bkDetalj={openId:null};
 var PX_PER_MIN=1.8, CAL_HFALL=[480,1200]; // 08–20-ramme for ubundet åpen dag (NULL-tider). 1.8 → 15-min ≈ 27px (leselig navn)
@@ -4986,18 +4988,18 @@ function renderDetalj(id){
   bkDetalj.openId=String(id);
   var st=effectiveStatus(b),tagC='b',tagT='Booket';
   if(b.status==='avlyst'){tagC='avlyst';tagT='Avbestilt';}
-  else if(st==='noshow'){tagC='n';tagT='Ikke fullført';}else if(st==='fullfort'){tagC='f';tagT='Fullført';}else if(st==='venter'){tagC='v';tagT='Venter';}
+  else if(st==='noshow'){tagC='komikke';tagT='Kom ikke';}else if(st==='fullfort'){tagC='f';tagT='Fullført';}else if(st==='venter'){tagC='v';tagT='Venter';}
   var tid=dayHead(new Date(calDayKey(b.start)))+' · '+timeOnly(b.start)+(b.end?'–'+timeOnly(b.end):'');
   // Tillegg: egen rad (ikke slått inn i Tjeneste), så hovedtjenesten — som styrer blokkfargen —
   // står ren. Robust mot både strenger og {name}-objekter. Raden vises kun når det finnes tillegg.
   var tillegg=(b.addons||[]).map(function(a){return typeof a==='string'?a:(a&&a.name)||'';}).filter(Boolean);
   var tilleggRad=tillegg.length?'<div><dt>Tillegg</dt><dd>'+esc(tillegg.join(' + '))+'</dd></div>':'';
-  var handling='';   // demo: no-show feiler stille (requireWrite) → ingen knapp som ikke virker
-  if(!IS_DEMO&&b.status!=='avlyst'){
-    // Samme toggle-knapp som i lista: .aktiv når allerede no-show → trykk angrer.
-    if(st==='noshow'||st==='venter'||st==='fullfort')
-      handling='<button class="noshowbtn'+(st==='noshow'?' aktiv':'')+'" data-id="'+b.id+'"><span class="x">×</span> Marker no-show</button>';
-  }
+  var handling='';   // demo: skriving feiler stille (requireWrite) → ingen knapp som ikke virker
+  // «Kom ikke» / «Angre» (settKomIkke) — fra timens start, også tidligere dager.
+  if(!IS_DEMO&&kanMarkeresKomIkke(b))
+    handling=(b.status==='ikke_mott')
+      ? '<button type="button" class="ki-knapp angre" data-ki="av" data-id="'+esc(String(b.id))+'">Angre</button>'
+      : '<button type="button" class="ki-knapp" data-ki="paa" data-id="'+esc(String(b.id))+'">Kom ikke</button>';
   var tel=b.phone?'<a class="bk-detail-phone" href="tel:'+esc(b.phone)+'">'+esc(b.phone)+'</a>':'';
   // Pris: har bookingen verve-rabatt (backend sender price_after_nok, ferdig rundet), vis original
   // gjennomstreket + rabattert som hovedtall. Ingen prosentregning her. Fallback = listepris.
