@@ -198,8 +198,10 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
       sisteSek: qa('#oversikt section.ovs-sek').pop()?.id,
       ikonRects: document.querySelectorAll('#ic-oversikt rect').length,
       kort: qa('#oversikt .ovs-sek').filter(s=>{ const c=getComputedStyle(s); return parseFloat(c.borderTopWidth)>0 && parseFloat(c.borderLeftWidth)>0; }).length,
-      smaTrykk: qa('#oversikt button, #oversikt a').filter(e=>e.offsetParent && !e.closest('.perseg-meny') && !e.classList.contains('ovs-seg-btn') && e.getBoundingClientRect().height<44).map(e=>(e.id||e.className)+':'+Math.round(e.getBoundingClientRect().height)),
+      smaTrykk: qa('#oversikt button, #oversikt a').filter(e=>e.offsetParent && !e.closest('.perseg-meny') && !e.classList.contains('ovs-seg-btn') && trykkH(e)<44).map(e=>(e.id||e.className)+':'+Math.round(trykkH(e))),
     };
+    // Trykkflaten = det største av knappen og en absolutt plassert ::after (små tekstknapper som «Kom ikke» i Siste bookinger).
+    function trykkH(e){ const h=e.getBoundingClientRect().height, a=getComputedStyle(e,'::after'); return (a.content!=='none'&&a.position==='absolute')?Math.max(h,parseFloat(a.height)||0):h; }
     function norm2(s){ return (s||'').replace(/[\s  ]+/g,' ').trim(); }
   });
   sjekk('I dag: «3 igjen» (passert + avlyst telles ikke)', d.idagAntall==='3 igjen', d.idagAntall);
@@ -211,7 +213,7 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
   sjekk('Kommende: «4 neste 7 dager»', d.komAntall==='4 neste 7 dager', d.komAntall);
   sjekk('Kommende: dagsoverskrifter', JSON.stringify(d.komDager)==='["Onsdag 18. nov","Torsdag 19. nov","Lørdag 21. nov"]', JSON.stringify(d.komDager));
   sjekk('Kommende: ingen i dag/avlyst/utenfor vindu', !d.komNavn.some(n=>/Emre|Avlyst|Utenfor/.test(n)), JSON.stringify(d.komNavn));
-  sjekk('Etiketter i versaler, rekkefølge', JSON.stringify(d.etiketter)==='["I DAG · TIRSDAG 17. NOV","KOMMENDE","NØKKELTALL"]', JSON.stringify(d.etiketter));
+  sjekk('Etiketter i versaler, rekkefølge', JSON.stringify(d.etiketter)==='["I DAG · TIRSDAG 17. NOV","KOMMENDE","NØKKELTALL","SISTE BOOKINGER"]', JSON.stringify(d.etiketter));
   sjekk('Etikett-stil 11.5px/600/#8a8a8a', /^11\.5px 600 .* rgb\(138, 138, 138\)$/.test(d.etikettStil), d.etikettStil);
   sjekk('Seg valgt = #262626 (ikke blå), hvit tekst', d.segValgtBg==='rgb(38, 38, 38)' && d.segValgtFarge==='rgb(255, 255, 255)', d.segValgtBg+' / '+d.segValgtFarge);
   sjekk('Seg-container ≥44px (trykkflate)', d.segHoyde>=44, d.segHoyde);
@@ -223,7 +225,7 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
   sjekk('0-dag (søndag) = 3px', d.nullHoyde.length===1 && Math.round(d.nullHoyde[0])===3, JSON.stringify(d.nullHoyde));
   sjekk('Stolper med dybde-gradient (felles .stolpe)', d.gradient);
   sjekk('I dag-etikett under diagrammet er hvit', d.idagLbl==='rgb(255, 255, 255)', d.idagLbl);
-  sjekk('Ingen «Hentet inn»-seksjon; Nøkkeltall er siste seksjon', !d.hentetInn && d.sisteSek==='ovsTall', d.sisteSek);
+  sjekk('Ingen «Hentet inn»-seksjon; Siste bookinger er siste seksjon (under Nøkkeltall)', !d.hentetInn && d.sisteSek==='ovsSiste', d.sisteSek);
   sjekk('Oversikt henter ikke /attribution', st.attrKall.length===0, JSON.stringify(st.attrKall));
   sjekk('Ingen rammer rundt seksjonene', d.kort===0, d.kort);
   sjekk('Trykkflater ≥44px', d.smaTrykk.length===0, d.smaTrykk.join(', '));
