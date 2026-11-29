@@ -1215,6 +1215,7 @@
     border-right:1px solid #2a2a2a;border-bottom:1px solid #2a2a2a;transform:rotate(45deg);
     pointer-events:none;transition:left .09s ease-out}
   .chart-wrap.sel .chart-caret{display:block}
+  .cbar-col:not(.tom){cursor:pointer}   /* bare dager med omsetning eller klipp kan åpnes (tomme: ingen peker, se initChartTouch) */
   .chartbars.scanning .cbar-col{opacity:.34;transition:opacity .14s ease}
   .chartbars.scanning .cbar-col.active{opacity:1}
   .cbar-col.active .cbar-bar{animation:barlift .16s cubic-bezier(.34,1.56,.64,1) forwards}
@@ -4190,7 +4191,9 @@ function renderBarChart(data,period){
     // Siste stolpe er i dag i alle rullende visninger (uke/2uker/denne måneden) → hvit ukedag. Historisk måned: ingen.
     var idag=!historisk && i===sisteIdx;
     // Ingen tall over stolpen — beløpet står i HUD-kortet ved trykk (og overlappet hverandre på fullt månedsdiagram).
-    return '<div class="cbar-col'+(idag?' idag':'')+'"><div class="cbar-spor">'+stolpeHtml({ ratio:d.kr/max, hoyde:h, klasse:'cbar-bar' })+'</div><div class="'+lblCls+'">'+lbl+'</div></div>';
+    // Tom dag (.tom: 0 kr OG 0 klipp — ingenting skjedde): kan ikke velges — ingen boks, ingen løft/dimming, ingen peker
+    // (29.11.2026). En dag med fullførte klipp uten pris (0 kr) kan åpnes: boksen viser «0 kr · N klipp».
+    return '<div class="cbar-col'+(idag?' idag':'')+(d.kr>0||d.count>0?'':' tom')+'"><div class="cbar-spor">'+stolpeHtml({ ratio:d.kr/max, hoyde:h, klasse:'cbar-bar' })+'</div><div class="'+lblCls+'">'+lbl+'</div></div>';
   }).join("");
   chartDays=data; clearSel(); // lag 2: HUD leser herfra; nullstill til default ved (re)render
   stolpeEntre(cb);      // felles entré: hver (re)tegning — også periodebytte og tilbake til fanen — når diagrammet synes
@@ -4252,17 +4255,21 @@ function clearSel(){
 function initChartTouch(){
   _chartBars=$("#chartBars"); _chartWrap=document.querySelector('.chart-wrap');
   var scanning=false, downX=0, moved=false, tapClearIdx=-1;
+  // Tomme dager (.tom: 0 kr og 0 klipp) kan ikke velges: trykk på en tom stolpe gjør ingenting (valget står som det var),
+  // og under dra hoppes de over (forrige valgte stolpe står). Er alle tomme, kan ingen åpnes.
+  var erTom=function(i){ var c=_chartBars.querySelectorAll('.cbar-col')[i]; return !c || c.classList.contains('tom'); };
   _chartBars.addEventListener('pointerdown',function(e){
+    var i=colForX(e.clientX);
+    if(erTom(i)){ scanning=false; tapClearIdx=-1; return; }   // 0-stolpe: ingenting skjer
     scanning=true; downX=e.clientX; moved=false;
     try{_chartBars.setPointerCapture(e.pointerId);}catch(_){}
-    var i=colForX(e.clientX);
     if(i===selIdx){ tapClearIdx=i; }          // alt valgt → vent på pointerup for tap-vs-dra
     else { tapClearIdx=-1; selectBar(i); }
   });
   _chartBars.addEventListener('pointermove',function(e){
     if(!scanning) return;
     if(Math.abs(e.clientX-downX)>=8) moved=true; // ≥8px = dra/skann, ikke tap
-    if(moved){ tapClearIdx=-1; selectBar(colForX(e.clientX)); } // dra avbryter evt. toggle-clear
+    if(moved){ tapClearIdx=-1; var i=colForX(e.clientX); if(!erTom(i)) selectBar(i); } // dra avbryter evt. toggle-clear; 0-stolper hoppes over
   });
   _chartBars.addEventListener('pointerup',function(){
     if(tapClearIdx!==-1 && !moved) clearSel();  // tap på alt-valgt stolpe → fjern valg

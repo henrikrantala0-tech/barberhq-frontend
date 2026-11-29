@@ -97,7 +97,7 @@ const sjekker = [];
 const sjekk = (navn, ok, detalj='') => { sjekker.push({ navn, ok:!!ok, detalj }); };
 const bilder = [];
 
-async function aapne(t, { bredde, tema, naa=NAA, attrOverride=null }) {
+async function aapne(t, { bredde, tema, naa=NAA, attrOverride=null, statsOverride=null }) {
   const T = TILSTANDER[t];
   const ctx = await browser.newContext({ viewport:{ width:bredde, height:900 }, deviceScaleFactor:2, reducedMotion:'reduce' });
   const page = await ctx.newPage();
@@ -117,7 +117,7 @@ async function aapne(t, { bredde, tema, naa=NAA, attrOverride=null }) {
     if (route.request().method() !== 'GET') return J({ ok:true });   // skriv besvares lokalt, aldri videre
     if (p === '/api/dashboard/profile') return J({ hasPassword:true, name:'Henrik', shop:'Grand Barber', email:'test@example.no', slug:'grand-barber' });
     if (p === '/api/dashboard/billing/status') return J(bill(T.plan));
-    if (p === '/api/dashboard/stats') return J(T.stats);
+    if (p === '/api/dashboard/stats') return J(statsOverride || T.stats);
     if (p === '/api/dashboard/bookings') return J(T.bookinger);
     if (p === '/api/dashboard/attribution') { st.attrKall.push(u.searchParams.get('period')); return J(attrOverride || T.attr); }
     if (p === '/api/dashboard/aktivering') return J({ har_booking:true, steg:{} });
@@ -250,6 +250,36 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
   const v = await page.evaluate(() => ({ navn: getComputedStyle(document.getElementById('barberName')).fontSize }));
   sjekk('Navnet 20px også på Vekst-fanen (mobil)', v.navn==='20px', v.navn);
   sjekk('vekst-interaksjon: ingen pageerror', st.errs.length===0, st.errs.join(' | ').slice(0,160));
+  await ctx.close();
+}
+{ // Tomme dager (0 kr OG 0 klipp) kan ikke åpnes (29.11.2026): trykk gir ingen boks/løft/dimming, ingen peker, ikke fokuserbare.
+  // Stolper med verdi som før — også en dag med klipp men 0 kr (lørdag 14.11 her: 2 klipp uten pris) kan åpnes.
+  const statsOverride = { ...STATS_FULL, daily: STATS_FULL.daily.map(d => d.day==='2026-11-14' ? dag('2026-11-14', 0, 2) : d) };
+  const { ctx, page, st } = await aapne('vekst', { bredde:375, tema:'dark', statsOverride });
+  await page.evaluate(() => document.getElementById('chartBars').scrollIntoView({ block:'center' })); await page.waitForTimeout(1200);
+  const tilst = () => page.evaluate(() => { const cols = [...document.querySelectorAll('#chartBars .cbar-col')];
+    return { tom: cols.map(c => c.classList.contains('tom')), cursor: cols.map(c => getComputedStyle(c).cursor),
+      sel: document.querySelector('.chart-wrap').classList.contains('sel'), aktiv: cols.findIndex(c => c.classList.contains('active')),
+      scanning: document.getElementById('chartBars').classList.contains('scanning'),
+      fokus: document.querySelectorAll('#chartBars [tabindex], #chartBars button, #chartBars a').length }; });
+  const trykk = async i => { const p = await page.evaluate(i => { const r = document.querySelectorAll('#chartBars .cbar-col')[i].querySelector('.cbar-spor').getBoundingClientRect(); return { x:r.left+r.width/2, y:r.bottom-4 }; }, i);
+    await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(200); };
+  let t = await tilst(); const n = t.tom.indexOf(true), v = t.tom.indexOf(false);
+  sjekk('0-stolpe: finnes i testdata (søndag) og er merket .tom', n >= 0 && v >= 0, JSON.stringify(t.tom));
+  sjekk('0-stolpe: ingen peker-markør, verdi-stolper har peker', t.cursor[n]==='auto' && t.cursor[v]==='pointer', JSON.stringify(t.cursor));
+  sjekk('0-stolpe: ingenting i diagrammet kan fokuseres med tastatur', t.fokus===0, String(t.fokus));
+  await trykk(n); t = await tilst();
+  sjekk('0-stolpe: trykk gir ingen boks, ingen løft, ingen dimming', !t.sel && t.aktiv===-1 && !t.scanning, JSON.stringify(t));
+  await trykk(v); t = await tilst();
+  sjekk('verdi-stolpe: trykk åpner boksen som før', t.sel && t.aktiv===v, JSON.stringify(t));
+  await trykk(n); t = await tilst();
+  sjekk('0-stolpe mens en annen er valgt: ingenting endres', t.sel && t.aktiv===v, JSON.stringify(t));
+  // Lørdag 14.11 (indeks 3 i ONS 11.11 … TIR 17.11): 0 kr, 2 klipp → ikke låst, peker, åpner «0 kr · 2 klipp».
+  sjekk('klipp uten pris (0 kr, 2 klipp): ikke låst, har peker', !t.tom[3] && t.cursor[3]==='pointer', JSON.stringify([t.tom[3], t.cursor[3]]));
+  await trykk(3); t = await tilst();
+  const hud = await page.evaluate(() => document.getElementById('hudKr').textContent + ' ' + document.getElementById('hudCuts').textContent);
+  sjekk('klipp uten pris: trykk åpner boksen «0 kr · 2 klipp»', t.sel && t.aktiv===3 && hud==='0 kr · 2 klipp', JSON.stringify([t.sel, t.aktiv, hud]));
+  sjekk('0-stolper: ingen pageerror', st.errs.length===0, st.errs.join(' | '));
   await ctx.close();
 }
 { // Måned: 31-dagersakse får plass på 320 (gap 2px), ingen overflow
