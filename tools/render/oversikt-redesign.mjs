@@ -125,7 +125,9 @@ async function aapne(t, { bredde, tema, naa=NAA, attrOverride=null }) {
       const dato = u.searchParams.get('dato');
       return J(T.story && dato==='2026-11-17' ? { dato, antall:6, vis_banner:true, stengt:false } : { dato, antall:0, vis_banner:false });
     }
-    if (p === '/api/dashboard/story/ledige-timer/data') return J({ tjenester:1, har_ledige:true, apne_dager:4, tilgjengelige_dager:4, dager:[] });
+    // neste_ledige (steg 5, 29.11): «Neste ledige: i dag 14:00» nederst i boksen i I DAG (klokka står 17.11 10:10).
+    if (p === '/api/dashboard/story/ledige-timer/data') return J({ tjenester:1, har_ledige:true, apne_dager:4, tilgjengelige_dager:4, dager:[],
+      neste_ledige:{ dato:'2026-11-17', tid:'14:00' }, apne_dager_7:4 });
     if (p === '/api/dashboard/preview') return route.fulfill({ status:200, contentType:'text/html', body:'<html><body></body></html>' });
     return J(/images|recent|services|hours|referrals|customers/.test(p) ? [] : {});
   });
@@ -181,6 +183,8 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
       idagOm: q('.idag-om')?.textContent, idagRader: qa('#upcomingList .kom-rad.idag .up-name').map(e=>e.textContent),
       idagTekst: q('#ovsIdag').textContent,
       komSeksjon: !!q('#ovsKommende, #kommendeAntall'),
+      neste: (q('#upcomingList .kl-neste-tid')||{}).textContent||null,
+      story: !!q('#upcomingList .kl-story')?.checkVisibility(),
       komDager: qa('#upcomingList .kom-dag').map(e=>e.innerText),
       komDagStil: (()=>{ const e=q('#upcomingList .kom-dag'); const c=getComputedStyle(e); return [c.fontSize,c.fontWeight,c.textTransform,c.color].join(' '); })(),
       komNavn: qa('#upcomingList .kom-rad:not(.idag) .up-name').map(e=>e.textContent),
@@ -213,6 +217,7 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
   sjekk('I dag: resten under «Senere i dag» i boksen (Emre, Theo)', JSON.stringify(d.idagRader)==='["Emre Yilmaz","Theo Nilsen"]', JSON.stringify(d.idagRader));
   sjekk('I dag: passert/avlyst vises ikke', !/Ola Nordmann|Avlyst Person/.test(d.idagTekst));
   sjekk('Ingen egen Kommende-seksjon', !d.komSeksjon);
+  sjekk('Vanlig dag → «Neste ledige: i dag 14:00» uten «Lag story»', d.neste==='i dag 14:00' && !d.story, JSON.stringify({neste:d.neste,story:d.story}));
   sjekk('Boksen: daglinjer «Senere i dag» + dagene', JSON.stringify(d.komDager)==='["Senere i dag","Onsdag 18. nov","Torsdag 19. nov","Lørdag 21. nov"]', JSON.stringify(d.komDager));
   sjekk('Boksen: daglinjer som Siste (12.5px/500, ikke versaler, grå)', d.komDagStil==='12.5px 500 none rgb(138, 138, 138)', d.komDagStil);
   sjekk('Boksen: de neste dagene uten i dag/avlyst/utenfor vindu', !d.komNavn.some(n=>/Emre|Avlyst|Utenfor/.test(n)), JSON.stringify(d.komNavn));
@@ -263,12 +268,15 @@ for (const t of ['gratis']) {
   const d = await page.evaluate(() => {
     return { hentetInn: !!document.querySelector('#drivenBy, .gr-h') || /Hentet inn av BarberHQ|Se Vekst/.test(document.getElementById('oversikt').innerText),
       idag: document.querySelector('#idagInnhold').textContent, idagAnt: document.querySelector('#idagAntall').textContent,
-      story: !!document.getElementById('storyOpenOversikt').offsetParent, storyLinje: document.getElementById('storyLedigeLinje').textContent };
+      neste: (document.querySelector('#upcomingList .kl-neste-tid')||{}).textContent||null,
+      story: !!document.querySelector('#upcomingList .kl-story')?.checkVisibility(),
+      gammel: !!document.querySelector('#storyOpenOversikt, #storyLedigeLinje, #storyFullt') };
   });
   sjekk(`${t}: ingen «Hentet inn» / «Se Vekst» på Oversikt`, !d.hentetInn);
   sjekk(`${t}: ingen /attribution-kall på Gratis`, st.attrKall.length===0, JSON.stringify(st.attrKall));
   sjekk(`${t}: tom dag «Ingen bookinger i dag.» / «0 igjen»`, d.idag==='Ingen bookinger i dag.' && d.idagAnt==='0 igjen', d.idag+' / '+d.idagAnt);
-  sjekk(`${t}: story-lenke + «Du har 6 ledige timer i dag»`, d.story && d.storyLinje==='Du har 6 ledige timer i dag', d.storyLinje);
+  sjekk(`${t}: svak dag → «Neste ledige: i dag 14:00» + «Lag story»`, d.neste==='i dag 14:00' && d.story, JSON.stringify({neste:d.neste,story:d.story}));
+  sjekk(`${t}: den gamle story-lenka/linja i I DAG finnes ikke`, !d.gammel);
   sjekk(`${t}: ingen pageerror`, st.errs.length===0, st.errs.join(' | ').slice(0,160));
   await ctx.close();
 }

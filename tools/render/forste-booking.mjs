@@ -5,8 +5,11 @@
 // Verifiserer (måler tekst, rekkefølge og synlighet med checkVisibility, ikke bare bilde):
 //   • ny barber (live, ingen bookingside-booking): seksjonen RETT under I DAG, rammefri (ingen kant/bakgrunn/radius),
 //     låste tekster, tre steg, ingen kryss, ingen pris/Vekst; de neste dagene (boksen i I DAG, før egen Kommende-seksjon) skjult uten
-//     kommende bookinger og synlig med en manuell booking; Nøkkeltall skjult til minst én fullført booking; story-inngangen i I DAG skjult OG ikke meldt
-//     til backend (POST /ledige/vist); hjemskjerm-kortet (iPhone) venter
+//     kommende bookinger og synlig med en manuell booking; Nøkkeltall skjult til minst én fullført booking; «Lag story» ved «Neste ledige» (boksen i I DAG) skjult
+//     OG ikke meldt til backend (POST /ledige/vist) mens stegene står, selv om i dag er svakere enn vanlig; hjemskjerm-kortet
+//     (iPhone) venter
+//   • «Lag story» ved «Neste ledige» (29.11): bare når /ledige gir vis_banner for i dag/i morgen (dagen svakere enn vanlig);
+//     vanlig dag → «Neste ledige» står uten knapp, og ingenting meldes som vist
 //   • kopier → utklippstavla + melding nederst («Svar kopiert» / «Lenke kopiert»), knappeteksten står; «Lag story» åpner
 //     generatoren; INGEN skrivende kall fra seksjonen (POST /aktivering/steg finnes ikke lenger)
 //   • reserve: bare har_booking → som før; 500 / upublisert / mangler felt → ingenting
@@ -72,8 +75,9 @@ async function nySide(bredde,st,{iphone=false,init={},tema='dark'}={}){
     if(p==='/api/dashboard/stats') return J(st.stats||STATS_TOM);
     if(p==='/api/dashboard/bookings') return J(st.bookinger||[]);
     if(p==='/api/dashboard/ledige'){ const dato=u.searchParams.get('dato');
-      return J(dato==='2026-11-27'?{dato,antall:5,vis_banner:true,stengt:false}:{dato,antall:0,vis_banner:false}); }
-    if(p==='/api/dashboard/story/ledige-timer/data') return J({tjenester:2,har_ledige:true,apne_dager:4,tilgjengelige_dager:4,dager:[]});
+      return J(dato==='2026-11-27'&&!st.vanligDag?{dato,antall:5,vis_banner:true,stengt:false}:{dato,antall:0,vis_banner:false}); }
+    if(p==='/api/dashboard/story/ledige-timer/data') return J({tjenester:2,har_ledige:true,apne_dager:4,tilgjengelige_dager:4,dager:[],
+      neste_ledige:{dato:'2026-11-27',tid:'15:00'},apne_dager_7:4});
     if(p==='/api/dashboard/loyalty') return J({enabled:false,threshold:10,pct:100,participants:[],eligible:[],totals:{}});
     if(p==='/api/dashboard/preview') return route.fulfill({status:200,contentType:'text/html',body:'<html><body></body></html>'});
     return J(/images|recent|services|hours|referrals|winback|customers|date-overrides/.test(p)?[]:{});
@@ -99,7 +103,8 @@ const tilstand=page=>page.evaluate(()=>{
     rekke:[...document.getElementById('oversikt').children].filter(v).map(e=>e.id||e.className),
     fb:v(fb), steg:v(document.getElementById('fbFull')), inne:v(document.getElementById('fbInne')),
     tekst:fb.innerText, kommende:v(document.querySelector('#upcomingList .kom-ramme'))||v(document.querySelector('#upcomingList > .up-empty')), tall:v(document.getElementById('ovsTall')),
-    story:v(document.getElementById('storyOpenOversikt'))||v(document.getElementById('storyLedigeLinje'))||v(document.getElementById('storyFullt')),
+    story:v(document.querySelector('#upcomingList .kl-story')),   // «Lag story» ved «Neste ledige» (steg 5)
+    neste:(document.querySelector('#upcomingList .kl-neste-tid')||{}).textContent||null,
     hs:v(document.getElementById('hsKort')),
     ramme:[cs.borderTopWidth,cs.borderLeftWidth,cs.borderRightWidth,cs.backgroundColor,cs.borderTopLeftRadius].join(' '),
     kryss:document.querySelectorAll('#forsteBooking .fb-kryss, #forsteBooking [role=checkbox], #fbKrympet, #fbVis').length,
@@ -130,8 +135,8 @@ for(const bredde of [320,375,1280]){
   sjekk(t.ramme==='0px 0px 0px rgba(0, 0, 0, 0) 0px',`${k}: rammefri (ingen kant/bakgrunn/radius)`,t.ramme);
   sjekk(!t.kommende,`${k}: ingen bokser/tekst for de neste dagene uten kommende bookinger`);
   sjekk(!t.tall,`${k}: Nøkkeltall skjult uten fullført booking`);
-  sjekk(!t.story,`${k}: story-inngangen i I DAG skjult`);
-  sjekk(!s.skriv.some(x=>/ledige\/vist/.test(x)),`${k}: skjult story-linje meldes ikke som vist`,s.skriv.join(','));
+  sjekk(t.neste==='i dag 15:00'&&!t.story,`${k}: «Neste ledige» står, men «Lag story» skjult mens stegene står (selv om i dag er svakere enn vanlig)`,JSON.stringify({neste:t.neste,story:t.story}));
+  sjekk(!s.skriv.some(x=>/ledige\/vist/.test(x)),`${k}: skjult «Lag story» meldes ikke som vist`,s.skriv.join(','));
   sjekk(!t.hs,`${k}: hjemskjerm-kortet venter`);
   sjekk(t.sist.length&&t.sist.at(-1)&&t.sist.slice(0,-1).every(x=>!x),`${k}: bare siste synlige seksjon uten hårlinje`,JSON.stringify(t.sist));
   sjekk(t.overflow<=0,`${k}: ingen horisontal overflow`,t.overflow);
@@ -179,8 +184,18 @@ for(const c of KILDER){
   sjekk(t.fb===c.fb&&(!c.fb||t.steg),`${c.id}: seksjonen ${c.fb?'vises':'skjult'}`,JSON.stringify({fb:t.fb,steg:t.steg,inne:t.inne}));
   sjekk(!t.inne,`${c.id}: ingen «Første booking er inne.» uten å ha sett stegene`);
   if(c.kommende!==undefined) sjekk(t.kommende===c.kommende,`${c.id}: de neste dagene ${c.kommende?'vises i boksen (alle kilder)':'skjult'}`);
-  if(!c.fb) sjekk(t.story,`${c.id}: story-inngangen i I DAG står som før`);
+  if(!c.fb) sjekk(t.story&&t.neste==='i dag 15:00',`${c.id}: «Neste ledige: i dag 15:00» + «Lag story» (i dag svakere enn vanlig)`,JSON.stringify({story:t.story,neste:t.neste}));
+  if(!c.fb) sjekk(s.skriv.filter(x=>/ledige\/vist/.test(x)).length===1,`${c.id}: «Lag story» meldt som vist én gang`,s.skriv.join(','));
   sjekk(s.errs.length===0,`${c.id}: ingen pageerror`,s.errs.join(' | '));
+  await ctx.close();
+}
+
+// ── 3b) Vanlig dag (/ledige vis_banner false i dag og i morgen): «Neste ledige» uten «Lag story», ingenting meldt ──
+{ const {ctx,page,s}=await nySide(375,{akt:{har_bookingside_booking:true,har_booking:true},vanligDag:true});
+  const t=await tilstand(page);
+  sjekk(t.neste==='i dag 15:00'&&!t.story,'vanlig dag: «Neste ledige» står, «Lag story» skjult',JSON.stringify({neste:t.neste,story:t.story}));
+  sjekk(!s.skriv.some(x=>/ledige\/vist/.test(x)),'vanlig dag: ingenting meldes som vist',s.skriv.join(','));
+  sjekk(s.errs.length===0,'vanlig dag: ingen pageerror',s.errs.join(' | '));
   await ctx.close();
 }
 
@@ -196,7 +211,7 @@ for(const bredde of [320,375,1280]){
   sjekk(m.hake,`${k}: hake-ikon`);
   sjekk(t.kommende,`${k}: boksen i I DAG viser bookingen`);
   sjekk(!t.tall,`${k}: Nøkkeltall fortsatt skjult (ingen fullført booking)`);
-  sjekk(t.story,`${k}: story-inngangen i I DAG er tilbake`);
+  sjekk(t.story,`${k}: «Lag story» ved «Neste ledige» er tilbake (stegene er borte)`);
   if(bredde<720) sjekk(t.hs,`${k}: hjemskjerm-kortet vises nå`);
   sjekk(t.overflow<=0&&s.errs.length===0,`${k}: ingen overflow / pageerror`,t.overflow+' '+s.errs.join(' | '));
   if(bredde===375) sjekk(/rgb\(62, 207, 126\)/.test(m.farge),`${k}: grønn linje (--good)`,m.farge+' '+m.good);

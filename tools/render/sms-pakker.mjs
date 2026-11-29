@@ -57,6 +57,7 @@ async function nySide(bredde,{billing,bookings=[],story=false,paa=false,settings
       const body=JSON.parse(req.postData()); if('sms_paaminnelse_enabled' in body) lagretPaa=body.sms_paaminnelse_enabled; return json(settingsPut(body)); }
     if(p==='/api/dashboard/bookings') return json(bookings);
     if(p==='/api/dashboard/ledige') return json(story?{antall:3,vis_banner:true}:{antall:0,vis_banner:false});
+    if(p==='/api/dashboard/story/ledige-timer/data') return json(story?{tjenester:1,har_ledige:true,apne_dager:5,neste_ledige:{dato:osloDato(1),tid:'10:00'},apne_dager_7:5}:{});
     if(p==='/api/dashboard/sms-tilbud/avvis'){ logg.avvis++; return json(avvis?avvis():{},avvis?200:500); }
     if(p==='/api/billing/sms-pakke'){ logg.kjop=req.postData(); return json(kjop||{url:`http://localhost:${PORT}/__stripe-sms`}); }
     if(p==='/api/billing/sync-checkout'){ logg.sync++; if(!sync) return json({},500);
@@ -320,7 +321,8 @@ const TILBUD=[
     o:{billing:()=>gratis({sms_saldo:50}), bookings:[bk(1,'Ola N'),bk(2,'Kari N'),bk(3,'Per N'),bk(4,'Avlyst A',imorgen,'avlyst'),bk(5,'I dag',osloDato(0))]} },
   { id:'uten-navn', vis:true, linje:'En kunde har time i morgen. Vil du at BarberHQ sender en påminnelse?',
     o:{billing:()=>gratis(), bookings:[bk(1,'')]} },
-  { id:'story-vinner', vis:false, o:{billing:()=>gratis(), bookings:[bk(1,'Ola N')], story:true} },
+  // 29.11: «Lag story» står ved «Neste ledige» i boksen — SMS-tilbudet følger sine egne regler og viker ikke lenger for den.
+  { id:'story-og-tilbud', vis:true, linje:/^Ola har time i morgen/, o:{billing:()=>gratis(), bookings:[bk(1,'Ola N')], story:true} },
   { id:'avvist-5d', vis:false, o:{billing:()=>gratis({sms_tilbud_avvist_at:dagerSiden(5)}), bookings:[bk(1,'Ola N')]} },
   { id:'avvist-15d', vis:true, linje:/^Ola har time i morgen/, o:{billing:()=>gratis({sms_tilbud_avvist_at:dagerSiden(15)}), bookings:[bk(1,'Ola N')]} },
   { id:'paaminnelser-sendes', vis:false, o:{billing:()=>gratis({sms_saldo:40,sms_paaminnelser_sendes:true}), bookings:[bk(1,'Ola N')]} },
@@ -334,9 +336,9 @@ for(const c of TILBUD){
     const f=[]; const vist=await synlig(page,'#smsTilbud');
     if(vist!==c.vis) f.push(`vist=${vist}`);
     if(c.linje) like('linje',await tekstAv(page,'#smsTilbudLinje'),c.linje,f);
-    if(c.id==='story-vinner'&&!(await synlig(page,'#storyOpenOversikt'))) f.push('«Lag story» ikke synlig i testen');
+    if(c.id==='story-og-tilbud'&&!(await synlig(page,'#upcomingList .kl-story'))) f.push('«Lag story» ved «Neste ledige» ikke synlig i testen');
     if(b===375) push(`tilbud ${c.id}`,f,errs);
-    if(c.vis||c.id==='story-vinner'){
+    if(c.vis){
       const top=await page.$eval('#upcomingList',e=>e.getBoundingClientRect().top+scrollY-60);
       await page.screenshot({path:path.join(OUT,`${b}-oversikt-tilbud-${c.id}.png`),clip:{x:0,y:Math.max(0,top),width:b,height:420},fullPage:true});
     }

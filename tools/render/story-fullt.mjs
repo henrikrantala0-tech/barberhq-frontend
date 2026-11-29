@@ -1,7 +1,8 @@
 // tools/render/story-fullt.mjs — «Lag story» når ingen dager har ledige tider (backend story-storre, ee20605).
-//   Oversikt: /story/ledige-timer/data har_ledige:false (med tjeneste) → knapp + tall-linje skjult, dempet
-//   «Fullt de neste dagene» i stedet. har_ledige:true → som før. tjenester:0 eller /data-feil → ingen
-//   «Fullt»-påstand (som før). Generatoren: preview 409 {kode:'ingen_ledige_tider'} → #storyFeil med egen
+//   Oversikt (steg 5, 29.11): /story/ledige-timer/data neste_ledige → «Neste ledige: torsdag 10:00» nederst i boksen i
+//   I DAG; neste_ledige null + apne_dager_7 > 0 → dempet «Fullbooket de neste dagene.»; stengt / eldre backend / ingen
+//   tjeneste / feil → ingenting. «Lag story» ved siden av BARE ved /ledige vis_banner (dagen svakere enn vanlig), aldri
+//   ved fullbooket/stengt. Den gamle lenka/linja i I DAG finnes ikke. Generatoren: preview 409 {kode:'ingen_ledige_tider'} → #storyFeil med egen
 //   tekst, iframen skjult (ikke rått JSON).
 // Alt under /api/** mockes; ingen request når api.trybarberhq.com (forsøk === fanget).
 //   node tools/render/story-fullt.mjs   → .render-ut/story-fullt/*.png
@@ -23,10 +24,13 @@ const PORT=server.address().port;
 const billing={subscription_status:null,page_status:'live',plan:null,effective_plan:'basis',effective_plan_grunn:'gratis',
   needs_attention:false,cancel_at_period_end:false,current_period_end:null,sms_saldo:0,sms_paaminnelser_sendes:false,
   sms_pakker:[],sms_pakke_kan_kjopes:false,sms_tilbud_avvist_at:null,trial_days_left:null,trial_ends_at:null};
-const FULLT={tjenester:1,tjeneste_id:'s1',valgt_dager:4,har_ledige:false,apne_dager:5,tilgjengelige_dager:0,oppdatert:'Oppdatert ons 13:00',dager:[]};
-const LEDIG={tjenester:1,tjeneste_id:'s1',valgt_dager:4,har_ledige:true,tilgjengelige_dager:7,oppdatert:'Oppdatert ons 13:00',dager:[{dato:'2026-10-15',overskrift:'Tor 15.10',tekst:'10:00, 11:00'}]};
-// Alle dager stengt (apne_dager:0, backend 11f7f2f): ikke «full» → ingen «Fullt». Eldre backend uten feltet → som før.
-const STENGT={tjenester:1,tjeneste_id:'s1',valgt_dager:4,har_ledige:false,apne_dager:0,tilgjengelige_dager:0,oppdatert:'',dager:[]};
+// neste_ledige / apne_dager_7 (backend 29.11): første ledige tid de neste 7 dagene, fra samme dagliste som storyen.
+const FULLT={tjenester:1,tjeneste_id:'s1',valgt_dager:4,har_ledige:false,apne_dager:5,tilgjengelige_dager:0,oppdatert:'Oppdatert ons 13:00',dager:[],
+  neste_ledige:null,apne_dager_7:5};
+const LEDIG={tjenester:1,tjeneste_id:'s1',valgt_dager:4,har_ledige:true,tilgjengelige_dager:7,oppdatert:'Oppdatert ons 13:00',dager:[{dato:'2026-10-15',overskrift:'Tor 15.10',tekst:'10:00, 11:00'}],
+  neste_ledige:{dato:'2026-10-15',tid:'10:00'},apne_dager_7:7};   // 15.10.2026 er en torsdag (ikke i dag/i morgen) → «torsdag 10:00»
+// Alle dager stengt (apne_dager_7:0): ikke «fullbooket» → ingenting. Eldre backend uten feltene → ingenting (ingen påstand uten dekning).
+const STENGT={tjenester:1,tjeneste_id:'s1',valgt_dager:4,har_ledige:false,apne_dager:0,tilgjengelige_dager:0,oppdatert:'',dager:[],neste_ledige:null,apne_dager_7:0};
 const FULLT_UTEN_FELT={tjenester:1,tjeneste_id:'s1',valgt_dager:4,har_ledige:false,tilgjengelige_dager:0,oppdatert:'',dager:[]};
 const UTEN_TJENESTE={tjenester:0,valgt_dager:4,har_ledige:false,tilgjengelige_dager:0,dager:[],oppdatert:''};
 const INGEN_LEDIGE={error:'Ingen ledige tider de neste dagene — ingen story å lage.',kode:'ingen_ledige_tider'};
@@ -59,33 +63,39 @@ const synlig=(page,sel)=>page.$eval(sel,e=>e.offsetParent!==null).catch(()=>fals
 const rapport=[]; const bilder=[];
 const push=(n,f,errs)=>rapport.push({sjekk:n,resultat:f.length?'✗ '+f.join(' | '):'OK ✓',jsfeil:errs.length?errs.join('; '):'ingen'});
 
+// Oversikt (steg 5, 29.11): «Neste ledige» nederst i boksen i I DAG / «Fullbooket de neste dagene.». «Lag story» ved siden av
+// BARE når /ledige gir vis_banner (i dag eller i morgen svakere enn vanlig). Den gamle lenka/linja i I DAG finnes ikke.
 const OVERSIKT=[
-  {id:'fullt',         opts:{data:FULLT},                 knapp:false, linje:false, fullt:true,  bilde:true},
-  {id:'ledig',         opts:{data:LEDIG},                 knapp:true,  linje:true,  fullt:false, bilde:true},
-  {id:'stengt',        opts:{data:STENGT,visBanner:false}, knapp:false, linje:false, fullt:false, bilde:true},
-  {id:'stengt-banner', opts:{data:STENGT},                knapp:true,  linje:true,  fullt:false},
-  {id:'fullt-uten-felt',opts:{data:FULLT_UTEN_FELT},      knapp:false, linje:false, fullt:true},
-  {id:'uten-tjeneste', opts:{data:UTEN_TJENESTE},         knapp:true,  linje:true,  fullt:false},
-  {id:'data-feil',     opts:{data:null,dataStatus:500},   knapp:true,  linje:true,  fullt:false},
-  {id:'ledig-uten-banner', opts:{data:LEDIG,visBanner:false}, knapp:false, linje:false, fullt:false},
+  {id:'fullt',         opts:{data:FULLT},                 knapp:false, neste:null,            fullt:true,  bilde:true},
+  {id:'ledig',         opts:{data:LEDIG},                 knapp:true,  neste:'torsdag 10:00', fullt:false, bilde:true},
+  {id:'ledig-uten-banner', opts:{data:LEDIG,visBanner:false}, knapp:false, neste:'torsdag 10:00', fullt:false, bilde:true},
+  {id:'stengt',        opts:{data:STENGT,visBanner:false}, knapp:false, neste:null,           fullt:false, bilde:true},
+  {id:'stengt-banner', opts:{data:STENGT},                knapp:false, neste:null,            fullt:false},   // svak dag hjelper ikke uten ledige tider
+  {id:'fullt-banner',  opts:{data:FULLT},                 knapp:false, neste:null,            fullt:true},    // fullbooket → aldri «Lag story»
+  {id:'fullt-uten-felt',opts:{data:FULLT_UTEN_FELT},      knapp:false, neste:null,            fullt:false},
+  {id:'uten-tjeneste', opts:{data:UTEN_TJENESTE},         knapp:false, neste:null,            fullt:false},
+  {id:'data-feil',     opts:{data:null,dataStatus:500},   knapp:false, neste:null,            fullt:false},
 ];
 for(const w of [320,375]){
   for(const c of OVERSIKT){
     if(w===320&&!c.bilde) continue;
     const {page,errs}=await nySide(w,c.opts);
     const f=[];
-    const m={knapp:await synlig(page,'#storyOpenOversikt'), linje:await synlig(page,'#storyLedigeLinje'), fullt:await synlig(page,'#storyFullt')};
-    for(const k of ['knapp','linje','fullt']) if(m[k]!==c[k]) f.push(`${k}=${m[k]}`);
+    const m={knapp:await synlig(page,'#upcomingList .kl-story'), fullt:await synlig(page,'#upcomingList .kl-fullt'),
+      neste:await page.$eval('#upcomingList .kl-neste-tid',e=>e.offsetParent!==null?e.textContent:null).catch(()=>null),
+      gammel:await page.$$eval('#storyOpenOversikt, #storyLedigeLinje, #storyFullt',e=>e.length)};
+    for(const k of ['knapp','fullt','neste']) if(m[k]!==c[k]) f.push(`${k}=${m[k]}`);
+    if(m.gammel) f.push('den gamle lenka/linja i I DAG finnes fortsatt');
     if(c.fullt){
-      const t=await page.$eval('#storyFullt',e=>e.textContent.trim());
-      if(t!=='Fullt de neste dagene') f.push(`tekst «${t}»`);
-      const farge=await page.$eval('#storyFullt',e=>getComputedStyle(e).color);
+      const t=await page.$eval('#upcomingList .kl-fullt',e=>e.textContent.trim());
+      if(t!=='Fullbooket de neste dagene.') f.push(`tekst «${t}»`);
+      const farge=await page.$eval('#upcomingList .kl-fullt',e=>getComputedStyle(e).color);
       const mut=await page.evaluate(()=>{ const s=document.createElement('span'); s.style.color='var(--mut)'; document.body.appendChild(s); const c=getComputedStyle(s).color; s.remove(); return c; });
       if(farge!==mut) f.push(`ikke dempet (${farge})`);
     }
     if(c.bilde){
-      // Uten knapp/linje (stengt): sentrer på periodevelgeren rett under, så tomrommet der «Fullt» ellers står synes.
-      await page.$eval(c.fullt?'#storyFullt':(c.knapp?'#storyOpenOversikt':'#segs'),e=>e.scrollIntoView({block:'center'})); await page.waitForTimeout(200);
+      // Uten «Neste ledige»/«Fullbooket» (stengt): sentrer på periodevelgeren rett under, så tomrommet synes.
+      await page.$eval((c.fullt||c.neste)?'#upcomingList .kl':'#segs',e=>e.scrollIntoView({block:'center'})); await page.waitForTimeout(200);
       const fil=path.join(OUT,`oversikt-${c.id}-${w}.png`); await page.screenshot({path:fil}); bilder.push(fil);
     }
     push(`${w} Oversikt ${c.id}`,f,errs); await page.close();

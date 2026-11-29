@@ -7,7 +7,8 @@
 // ⚠ KONTRAKT: preview lastes ÉN gang (full-vindu-HTML). /data hentes ÉN gang → dag-velgeren kappes til
 // min(7, tilgjengelige_dager) (NYE nøkler valgt_dager/tilgjengelige_dager). Dag-/lenkebytte via postMessage
 // {type:'ledige-timer-set', dager, lenke} (backend-origin, ikke '*') → window.__applyStory, UTEN reload/
-// nettverkskall. Begge innganger (#storyOpen i Vekst, #storyOpenOversikt i Oversikt) åpner SAMME generator.
+// nettverkskall. Begge innganger (#storyOpen i Vekst, «Lag story» ved «Neste ledige» på Oversikt) åpner SAMME generator.
+// Oversikt-knappen vises bare når /ledige gir vis_banner (dagen svakere enn vanlig) — uten vis_banner: skjult (29.11).
 // Asserterer: /preview + /data hentes NØYAKTIG 1× per åpning; velgeren kappes; 8–10 finnes aldri.
 //   node tools/render/lag-story.mjs   → .render-ut/story-*.png
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
@@ -59,15 +60,15 @@ function previewHtml(initDager,initLenke){
   </body></html>`;
 }
 // tilgjengelige = antall åpne dager /data melder (kapper dag-velgeren til min(7, tilgjengelige)).
-async function mock(page, plan, tilgjengelige=7){
+async function mock(page, plan, tilgjengelige=7, visBanner=true){
   await page.route('**/api/**', route=>{ const u=new URL(route.request().url()); const p=u.pathname;
     if(p==='/api/dashboard/billing/status') return route.fulfill({status:200,contentType:'application/json',body:billing(plan)});
     if(p==='/api/dashboard/profile')        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({hasPassword:true,name:'Henrik',shop:'Demo Barber',email:'h@g.no',slug:'demo'})});
     if(p==='/api/dashboard/services')        return route.fulfill({status:200,contentType:'application/json',body:services});
-    if(p.endsWith('/story/ledige-timer/data'))    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({tjenester:1,valgt_dager:parseInt(u.searchParams.get('dager')||'4',10),tilgjengelige_dager:tilgjengelige,undertekst:'denne uka',oppdatert:'Oppdatert tor 14:30',dager:[]})});
+    if(p.endsWith('/story/ledige-timer/data'))    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({tjenester:1,valgt_dager:parseInt(u.searchParams.get('dager')||'4',10),tilgjengelige_dager:tilgjengelige,undertekst:'denne uka',oppdatert:'Oppdatert tor 14:30',dager:[],neste_ledige:{dato:'2026-10-15',tid:'10:00'},apne_dager_7:7})});
     if(p.endsWith('/story/ledige-timer/preview')) return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:previewHtml(parseInt(u.searchParams.get('dager')||'4',10), u.searchParams.get('lenke')||'av')});
     if(p.endsWith('/story/ledige-timer/render'))  return route.fulfill({status:200,contentType:'image/png',body:PNG1});
-    if(p==='/api/dashboard/ledige')               return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({antall:5,vis_banner:true})});   // → Oversikt-knappen vises
+    if(p==='/api/dashboard/ledige')               return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({antall:5,vis_banner:visBanner})});   // vis_banner → «Lag story» ved «Neste ledige» vises
     route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(/images|bookings|recent|services|hours|stats|attribution|winback|referrals|loyalty/.test(p)?[]:{})});});
 }
 const klikkDager = async (page,n)=>{ await page.locator('.story-dager-row .pk-seg',{hasText:new RegExp('^'+n+'$')}).click(); await page.waitForTimeout(180); };
@@ -86,8 +87,8 @@ for(const plan of ['basis','vekst']){
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`,{waitUntil:'networkidle'});
   await page.waitForTimeout(600);
   // Oversikt-inngangen (default-panel): kort-screenshot + skal være synlig (Basis+Vekst)
-  const oversiktKnapp = await page.locator('#storyOpenOversikt').isVisible();
-  await page.locator('#storyOpenOversikt').screenshot({path:`${OUT}/story-ovs-entry-${plan}-${bredde}.png`}).catch(()=>{});
+  const oversiktKnapp = await page.locator('#upcomingList .kl-story').isVisible();
+  await page.locator('#upcomingList .kl').screenshot({path:`${OUT}/story-ovs-entry-${plan}-${bredde}.png`}).catch(()=>{});
   // Vekst-kortet
   await page.evaluate(()=>switchPanel('vekst')); await page.waitForTimeout(700);
   const kortSynlig = await page.locator('#storyOpen').isVisible();
@@ -151,15 +152,15 @@ const kapp = await knappeTest(5);     // forvent 2 knapper (4,5)
 const overcap = await knappeTest(10); // forvent 4 knapper (4–7), maks 7 (8/9/10 finnes aldri)
 
 // Begge innganger åpner SAMME generator, i posisjon (ingen fane-bytte); lukking returnerer dit man var.
-let bk={ovsKnappSynlig:false,ovsAapner:false,panelEtterOvs:'',vekstAapner:false,jsfeil:'ingen'};
+let bk={ovsUtenBanner:null,ovsKnappSynlig:false,ovsAapner:false,panelEtterOvs:'',vekstAapner:false,jsfeil:'ingen'};
 {
   const page=await browser.newPage({viewport:{width:375,height:840},deviceScaleFactor:2});
   const errs=[]; page.on('pageerror',e=>errs.push(e.message));
   await mock(page,'basis');   // åpen øy: skal virke også på Basis
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`,{waitUntil:'networkidle'});
   await page.waitForTimeout(600);
-  bk.ovsKnappSynlig = await page.locator('#storyOpenOversikt').isVisible();  // Oversikt er default-panel
-  await aapneVia(page,'#storyOpenOversikt');
+  bk.ovsKnappSynlig = await page.locator('#upcomingList .kl-story').isVisible();  // Oversikt er default-panel
+  await aapneVia(page,'#upcomingList .kl-story');
   bk.ovsAapner = await page.evaluate(()=>document.getElementById('storyOverlay').classList.contains('vis'));
   bk.panelEtterOvs = await page.evaluate(()=>{const p=document.querySelector('.panel.active');return p?p.id:'';});  // skal forbli 'oversikt'
   await page.locator('#storyX').click(); await page.waitForTimeout(300);
@@ -167,6 +168,16 @@ let bk={ovsKnappSynlig:false,ovsAapner:false,panelEtterOvs:'',vekstAapner:false,
   await aapneVia(page,'#storyOpen');
   bk.vekstAapner = await page.evaluate(()=>document.getElementById('storyOverlay').classList.contains('vis'));
   bk.jsfeil=errs.length?errs.join('|'):'ingen';
+  await page.close();
+}
+
+// Vanlig dag (vis_banner false): «Neste ledige» står, «Lag story» ved siden av er skjult.
+{
+  const page=await browser.newPage({viewport:{width:375,height:840},deviceScaleFactor:2});
+  await mock(page,'basis',7,false);
+  await page.goto(`http://localhost:${PORT}/no/dashboard.html`,{waitUntil:'networkidle'});
+  await page.waitForTimeout(600);
+  bk.ovsUtenBanner = { neste: await page.locator('#upcomingList .kl-neste-tid').isVisible(), knapp: await page.locator('#upcomingList .kl-story').isVisible() };
   await page.close();
 }
 
@@ -178,7 +189,7 @@ console.log(`Over-cap (tilgjengelige=10): knapper=${overcap.n} (venter 4), maks=
 console.log(`Begge innganger: Oversikt-knapp synlig=${bk.ovsKnappSynlig}, åpner=${bk.ovsAapner}, panel etter=${bk.panelEtterOvs} (venter 'oversikt'), Vekst-kort åpner=${bk.vekstAapner}, js=${bk.jsfeil}`);
 const feil=[];
 for(const r of rad){
-  if(!r.oversiktKnapp) feil.push(`${r.plan}/${r.bredde}: Oversikt-inngang (#storyOpenOversikt) ikke synlig`);
+  if(!r.oversiktKnapp) feil.push(`${r.plan}/${r.bredde}: «Lag story» ved «Neste ledige» ikke synlig (vis_banner true)`);
   if(!r.kortSynlig||r.kortLaast) feil.push(`${r.plan}/${r.bredde}: Vekst-kort ikke åpent`);
   if(!r.editorApen||!r.frame) feil.push(`${r.plan}/${r.bredde}: editor mangler`);
   if(!r.ingenSlider) feil.push(`${r.plan}/${r.bredde}: skyveknapp finnes fortsatt`);
@@ -206,6 +217,7 @@ if(overcap.n!==4||overcap.maks!=='7') feil.push(`over-cap tilgjengelige=10: knap
 if(!bk.ovsKnappSynlig||!bk.ovsAapner) feil.push(`Oversikt-inngang åpner ikke generatoren (synlig=${bk.ovsKnappSynlig}, åpner=${bk.ovsAapner})`);
 if(bk.panelEtterOvs!=='oversikt') feil.push(`Oversikt-åpning byttet fane (aktivt panel='${bk.panelEtterOvs}', skal være 'oversikt')`);
 if(!bk.vekstAapner) feil.push(`Vekst-kort åpner ikke generatoren`);
+if(!bk.ovsUtenBanner||!bk.ovsUtenBanner.neste||bk.ovsUtenBanner.knapp) feil.push(`vanlig dag (vis_banner false): forventet «Neste ledige» uten «Lag story», fikk ${JSON.stringify(bk.ovsUtenBanner)}`);
 if(bk.jsfeil!=='ingen') feil.push(`begge-innganger: JS-feil ${bk.jsfeil}`);
 console.log('\nRESULTAT:', feil.length?('FEILET ✗\n  '+feil.join('\n  ')):'BESTÅTT ✓ — dag-velger 4–7 (8/9/10 fjernet, over-cap holder), /preview + /data 1× per åpning (NYE nøkler, dagbytte klientside uten refetch), postMessage ledige-timer-set, begge innganger åpner SAMME generator i posisjon (ingen fane-bytte), «X av Y» via postMessage, ingen tjeneste-velger/slider, ingen overflow/JS-feil');
 process.exitCode=feil.length?1:0;

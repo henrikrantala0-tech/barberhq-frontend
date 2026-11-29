@@ -1007,14 +1007,10 @@
   .ovs-story-linje{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--mut);letter-spacing:-.01em}
   .ovs-story-linje[hidden]{display:none}
   /* Fullbooket (har_ledige:false): dempet linje i stedet for «Lag story»-lenka. */
-  .ovs-story-fullt{margin:12px 0 0;font-size:13.5px;color:var(--mut);letter-spacing:-.01em}
-  .ovs-story-fullt[hidden]{display:none}
   /* Blå tekstlenke (story-inngangen, «Se lista →»): knapp/lenke uten flate, 44px trykkhøyde. */
   .ovs-lenke{display:inline-flex;align-items:center;min-height:44px;padding:0;appearance:none;background:none;border:0;font-family:inherit;font-size:13.5px;font-weight:500;color:var(--info);letter-spacing:-.01em;cursor:pointer;text-align:left;text-decoration:none}
   .ovs-lenke:hover{text-decoration:underline}
   .ovs-lenke[hidden]{display:none}   /* author display:inline-flex slår ellers UA [hidden] */
-  #storyOpenOversikt{display:flex;margin-top:4px}
-  #storyOpenOversikt[hidden]{display:none}
   #smsTilbudSe{flex:1;min-width:0;height:44px;appearance:none;border:1px solid var(--ov-btn-line);border-radius:8px;background:transparent;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.01em;cursor:pointer}
   #smsTilbudSe:hover{border-color:var(--mut)}
   #oversikt .sms-tilbud{margin-top:20px;background:var(--surface);border:1px solid var(--ov-seg-line);border-radius:12px;padding:18px}
@@ -1460,7 +1456,6 @@
   .hs-kort .btn,#oversikt .sms-tilbud #smsTilbudSe{width:100%;background:var(--ink);color:var(--bg);border:1px solid var(--ink)}
   .hs-kort .btn:hover,#oversikt .sms-tilbud #smsTilbudSe:hover{opacity:.9}
   /* Mens stegene vises, bor story-inngangen bare i steg 3 — den vanlige i I DAG skjules (Henrik 27.11). */
-  #oversikt.fb-aktiv #storyLedigeLinje,#oversikt.fb-aktiv #storyOpenOversikt,#oversikt.fb-aktiv #storyFullt{display:none}
   #oversikt.fb-aktiv #upcomingList>.up-empty{display:none}   /* mens stegene står: ingen «Ingen bookinger de neste 7 dagene.» (som da Kommende var skjult) */
   .hs-kort-tekst + .hs-steg{margin-top:12px}
   .hs-installer{margin-top:14px}
@@ -2129,14 +2124,6 @@
       <div id="idagInnhold"><div class="loading">Laster …</div></div>
       <!-- Resten av i dag («Senere i dag») + de neste dagene i ÉN boks (renderUpcoming). Ingen egen Kommende-seksjon (29.11). -->
       <div id="upcomingList"></div>
-      <!-- Story-inngang (ÉN komponent — SAMME #storyOverlay som Vekst-kortet). Linje OG lenke vises KUN når
-           /ledige gir vis_banner=true for i dag eller i morgen (loadStoryLedigeLinje — dagens regel, uendret).
-           Begge false / 404 / feil → verken lenke eller linje (stille). -->
-      <p class="ovs-story-linje" id="storyLedigeLinje" hidden></p>
-      <button type="button" class="ovs-lenke m-ikon" id="storyOpenOversikt" hidden>Lag story med ledige timer<svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#pil-h"></use></svg></button>
-      <!-- Ingen ledige tider de neste dagene (/story/ledige-timer/data har_ledige:false): lenke og linje
-           skjules, og denne står i stedet. Backend nekter da også preview/render (409 ingen_ledige_tider). -->
-      <p class="ovs-story-fullt" id="storyFullt" hidden>Fullt de neste dagene</p>
       <div class="up-knapper">
         <button class="up-knapp up-knapp-hoved" id="calOpenUpcoming" type="button">Åpne kalender</button>
         <button class="up-knapp" id="upLeggTil" type="button">Legg til booking</button>
@@ -4001,53 +3988,47 @@ function meldSkjul(dato){ if(!dato) return;
 // den henges på hqDel-knappen (opts.onSuksess), ikke per inngang. Fire-and-forget; 404/feil ignoreres.
 function meldLaget(){ try{ apiFetch('/api/dashboard/ledige/laget',{method:'POST'}).catch(function(){}); }catch(e){} }
 function ledigTekst(n){ return n===1 ? '1 ledig time' : n+' ledige timer'; }
-// Oversikt: KNAPP + tall-linje vises kun når /ledige gir vis_banner=true for i dag eller i morgen
-// (i dag prioritert). Ellers (begge false / 404 / feil) skjules begge stille. Tekst-antall fra /ledige.
-// Er det NOEN ledige tider i story-vinduet? GET /story/ledige-timer/data → har_ledige. Gir true/false bare når
-// barberen har en tjeneste (tjenester:0 gir også har_ledige:false — da er han ikke «full», bare ikke satt opp).
-// apne_dager (backend 11f7f2f) = dager i vinduet barberen jobber. 0 = alle stengt → ikke «full», bare stengt:
-// null, ingen «Fullt». Mangler feltet (eldre backend) → gammel oppførsel (har_ledige alene).
-// Feil/ukjent → null: Oversikt oppfører seg som før (ingen «Fullt»-påstand uten dekning).
-async function hentHarLedige(){
-  try{
-    var r=await apiFetch('/api/dashboard/story/ledige-timer/data?dager=4',{sameOrigin:true});
-    if(!r||!r.ok) return null;
-    var d=await r.json();
-    if(!d||!(d.tjenester>0)||typeof d.har_ledige!=='boolean') return null;
-    if(d.har_ledige===false && typeof d.apne_dager==='number' && !(d.apne_dager>0)) return null;   // alle stengt ≠ fullt
-    return d.har_ledige;
-  }catch(e){ return null; }
+// «NESTE LEDIGE» (steg 5, 29.11.2026) nederst i boksen i I DAG. Kilde: GET /story/ledige-timer/data — SAMME som «Lag story»-
+// generatoren (backend leser første ledige tid ut av story-daglista: stengte dager, enkeltdager og «Tidene mine varierer»
+// er med). neste_ledige {dato,tid} → «Neste ledige: i morgen 10:00»; null + apne_dager_7 > 0 → «Fullbooket de neste dagene.»;
+// ingen åpne dager / ingen tjeneste / feil / eldre backend → ingenting (aldri en påstand uten dekning).
+// «Lag story»-knappen ved siden av vises BARE når /ledige gir vis_banner for i dag eller i morgen (samme regel og frekvensvern
+// som den gamle lenka i I DAG, som er fjernet — Henrik 29.11). Visning meldes til backend (meldVist) først når knappen faktisk
+// står, og ikke mens «Få din første booking»-stegene vises (der bor story-inngangen i steg 3).
+function nesteLedigeTekst(dato,tid){
+  var tz='Europe/Oslo', iDag=new Date().toLocaleDateString('en-CA',{timeZone:tz});
+  if(dato===iDag) return 'i dag '+tid;
+  var m=new Date(iDag+'T12:00:00Z'); m.setUTCDate(m.getUTCDate()+1);
+  if(dato===m.toISOString().slice(0,10)) return 'i morgen '+tid;
+  var d=new Date(dato+'T12:00:00Z');
+  return DAYS[(d.getUTCDay()+6)%7].toLowerCase()+' '+tid;
 }
-// Linja venter (_storyLinjeVent) til «Få din første booking» er avgjort, og står ikke mens stegene vises — da bor
-// story-inngangen i steg 3. Viktig fordi visning MELDES til backend (meldVist → frekvensvernet): en linje som aldri
-// ble sett, skal ikke bruke opp ukas visning. slippStoryLinje kalles også fra renderForsteBooking.
 var _storyLinjeVent=null;
 function slippStoryLinje(){
   var v=_storyLinjeVent; if(!v || !fbAvgjort() || fbStegeneApne()) return;
   _storyLinjeVent=null; v();
 }
-async function loadStoryLedigeLinje(){
-  var linje=$("#storyLedigeLinje"), knapp=$("#storyOpenOversikt"), fullt=$("#storyFullt"); if(!linje||!knapp) return;
-  var harLedige=hentHarLedige();   // parallelt med /ledige
-  function skjul(){ _storyLinjeVent=null; linje.hidden=true; linje.textContent=''; knapp.hidden=true; if(typeof oppdaterSmsTilbud==='function')oppdaterSmsTilbud(); }
-  if(fullt) fullt.hidden=true;
-  // Fullt de neste dagene → ingen knapp (en story uten ledige tider lages aldri), dempet linje i stedet.
-  if((await harLedige)===false){ skjul(); if(fullt) fullt.hidden=false; return; }
-  function vis(d,naar,dato){
-    _storyLinjeVent=function(){ linje.textContent='Du har '+ledigTekst(d.antall)+' '+naar; linje.hidden=false; knapp.hidden=false; meldVist(dato); if(typeof oppdaterSmsTilbud==='function')oppdaterSmsTilbud(); };
-    slippStoryLinje();
-  }
-  var tz='Europe/Oslo';
-  var iDag=new Date().toLocaleDateString('en-CA',{timeZone:tz});
+function tegnLedige(){ if(_bookingerLastet) renderUpcoming(); }
+async function loadNesteLedige(){
+  _storyLinjeVent=null;
+  var d=null;
+  try{ var r=await apiFetch('/api/dashboard/story/ledige-timer/data?dager=4',{sameOrigin:true}); if(r&&r.ok) d=await r.json(); }catch(e){}
+  if(!d || !(d.tjenester>0) || typeof d.apne_dager_7!=='number'){ _ledige=null; tegnLedige(); return; }
+  if(!d.neste_ledige){ _ledige = d.apne_dager_7>0 ? {fullt:true} : null; tegnLedige(); return; }
+  _ledige={neste:nesteLedigeTekst(d.neste_ledige.dato,d.neste_ledige.tid), story:false}; tegnLedige();
+  // «Lag story» ved siden av: bare når i dag (først) eller i morgen er svakere enn vanlig (/ledige vis_banner).
+  var tz='Europe/Oslo', iDag=new Date().toLocaleDateString('en-CA',{timeZone:tz});
   var m=new Date(iDag+'T12:00:00Z'); m.setUTCDate(m.getUTCDate()+1); var iMorgen=m.toISOString().slice(0,10);
-  var d0=await hentLedigeDag(iDag);
-  if(d0&&d0.vis_banner){ vis(d0,'i dag',iDag); return; }
-  var d1=await hentLedigeDag(iMorgen);
-  if(d1&&d1.vis_banner){ vis(d1,'i morgen',iMorgen); return; }
-  skjul();
+  var dato=null, d0=await hentLedigeDag(iDag);
+  if(d0&&d0.vis_banner) dato=iDag;
+  else { var d1=await hentLedigeDag(iMorgen); if(d1&&d1.vis_banner) dato=iMorgen; }
+  if(!dato) return;
+  var ledige=_ledige;
+  _storyLinjeVent=function(){ if(_ledige!==ledige) return; _ledige.story=true; tegnLedige(); meldVist(dato); };
+  slippStoryLinje();
 }
 async function loadOversikt(){
-  loadStoryLedigeLinje();   // uavhengig av stats (fire-and-forget; skjuler seg selv ved 404/feil)
+  loadNesteLedige();   // uavhengig av stats (fire-and-forget; skjuler seg selv ved 404/feil)
   // M-8: api.statsDaily/bookings degraderer 4xx/5xx til tom akse selv, men en HARD nettverksfeil
   // (offline/DNS) kaster gjennom apiFetch. Uten try/catch ville #stats bli stående på «Laster …».
   // Speiler winback/verving/loyalty-loaderne: kast → synlig feil + «Prøv igjen».
@@ -4620,15 +4601,15 @@ function fadeVedBunn(boks,ramme){
   var f=function(){ ramme.classList.toggle('ved-bunn', boks.scrollTop+boks.clientHeight>=boks.scrollHeight-2); };
   boks.addEventListener('scroll',f,{passive:true}); f();
 }
-// LEDIGE TIDER (steg 5 — ikke bygget ennå): bare «Neste ledige: i morgen 10:00» + «Lag story» (Henrik 29.11, ingen dagsliste).
-// _ledige fylles av steg 5 fra samme kilde som «Lag story». null → ingenting vises, aldri oppdiktede tider.
-// Form: {neste:"i morgen 10:00"} eller {fullt:true}.
+// LEDIGE TIDER (steg 5): bare «Neste ledige: i morgen 10:00» + «Lag story» (Henrik 29.11, ingen dagsliste).
+// _ledige fylles av loadNesteLedige fra samme kilde som «Lag story». null → ingenting vises, aldri oppdiktede tider.
+// Form: {neste:"i morgen 10:00", story:bool} eller {fullt:true} (loadNesteLedige).
 var _ledige=null;
 function komLedigeHtml(){
   var s=_ledige; if(!s) return '';
   if(s.fullt) return '<p class="kl-fullt">Fullbooket de neste dagene.</p>';
   return '<div class="kl-hode"><div class="kl-neste"><span class="kl-etikett">Neste ledige</span><span class="kl-neste-tid">'+esc(s.neste)+'</span></div>'
-      +'<button type="button" class="kl-story" data-kl-story>Lag story</button></div>';
+      +(s.story?'<button type="button" class="kl-story" data-kl-story>Lag story</button>':'')+'</div>';
 }
 document.addEventListener('click',function(e){ var k=e.target.closest&&e.target.closest('[data-kl-story]'); if(k&&window.aapneStory) window.aapneStory(); });
 var _idagRest=[];   // dagens timer etter «Neste kunde» (renderIdag) → «Senere i dag» i boksen
@@ -8638,7 +8619,7 @@ function billingUkjent(){ return !_billingKjent; }
 function visBillingFeil(el){ if(el) el.innerHTML='<p class="wb-empty">Kunne ikke laste akkurat nå. <button type="button" class="retry-lenke" data-billing-retry>Prøv igjen</button></p>'; }
 function billingFeilRender(){ if(window.DinSideV2)DinSideV2.billingFeilet(); ['#wbList','#vervSendList','#loyalOversikt'].forEach(function(s){ visBillingFeil($(s)); });
   if(typeof oppdaterHjemskjermKort==='function') oppdaterHjemskjermKort();   // første booking avgjort (skjult) → kortet kan vises
-  if(typeof slippStoryLinje==='function') slippStoryLinje(); }               // … og ledige-linja i I DAG kan vises
+  if(typeof slippStoryLinje==='function') slippStoryLinje(); }               // … og «Lag story» ved «Neste ledige» kan vises
 document.addEventListener('click',function(e){ var b=e.target.closest('[data-billing-retry]'); if(!b)return; e.preventDefault();
   ['#wbList','#vervSendList','#loyalOversikt'].forEach(function(s){ var el=$(s); if(el)el.innerHTML='<p class="wb-empty">Laster …</p>'; });
   loadBilling(); // suksess → oppdaterSkjoldFlater re-kjører loaderne; ny feil → billingFeilRender igjen
@@ -9021,8 +9002,8 @@ $("#smsKjop").addEventListener("click",async function(){
 
 // ── SMS-tilbud på Oversikt ────────────────────────────────────────────────────────────────
 // Vises når ALLE stemmer: sms_pakke_kan_kjopes, påminnelser sendes IKKE (sms_paaminnelser_sendes), ≥1 booking i morgen
-// (Oslo-dato), og ikke avvist siste 14 dager. Viker for «Lag story»: maks ett slikt kort om gangen.
-// Kalles fra settBilling, loadUpcoming og loadStoryLedigeLinje — rekkefølgen de lander i er ikke
+// (Oslo-dato), og ikke avvist siste 14 dager. (Viker ikke lenger for «Lag story» — den står ved «Neste ledige», 29.11.)
+// Kalles fra settBilling og loadUpcoming — rekkefølgen de lander i er ikke
 // avgjort, så hver av dem re-evaluerer.
 var _morgenBookinger=[];          // ikke-avlyste bookinger i morgen (Oslo), satt av loadUpcoming
 var _smsTilbudAvvistLokalt=false; // «Ikke nå» skjuler straks, uavhengig av om POST-en lykkes
@@ -9030,12 +9011,11 @@ const SMS_TILBUD_PAUSE_DAGER=14;
 function fornavn(navn){ var f=String(navn||'').trim().split(/\s+/)[0]; return f||null; }
 function oppdaterSmsTilbud(){
   var boks=$("#smsTilbud"), linje=$("#smsTilbudLinje"); if(!boks||!linje)return;
-  var b=_billing, story=$("#storyOpenOversikt");
+  var b=_billing;
   var avvist=(b&&b.sms_tilbud_avvist_at)?new Date(b.sms_tilbud_avvist_at).getTime():null;
   var nyligAvvist=avvist!=null&&!isNaN(avvist)&&(Date.now()-avvist)<SMS_TILBUD_PAUSE_DAGER*86400000;
   var vis=!!b && b.sms_pakke_kan_kjopes===true && b.sms_paaminnelser_sendes!==true
-    && _morgenBookinger.length>0 && !nyligAvvist && !_smsTilbudAvvistLokalt
-    && !(story&&!story.hidden);   // «Lag story» vinner
+    && _morgenBookinger.length>0 && !nyligAvvist && !_smsTilbudAvvistLokalt;
   if(!vis){ boks.hidden=true; return; }
   var n=_morgenBookinger.length, fn=n===1?fornavn(_morgenBookinger[0].name):null;
   linje.textContent = n===1
@@ -9667,7 +9647,7 @@ function renderForsteBooking(){
   var kort=$("#forsteBooking"); if(!kort)return;
   fbTegn(kort);
   if(typeof oppdaterHjemskjermKort==='function') oppdaterHjemskjermKort();
-  slippStoryLinje();   // ledige-linja i I DAG venter på at seksjonen er avgjort
+  slippStoryLinje();   // «Lag story» ved «Neste ledige» venter på at seksjonen er avgjort
 }
 function fbTegn(kort){
   var a=_aktivering, steg=fbVisStegene();
@@ -10834,11 +10814,11 @@ window.hqDel = (function(){
   function init(){
     ov=el('storyOverlay'); if(!ov) return;
     frame=el('storyFrame'); prev=ov.querySelector('.story-prev'); laster=el('storyLaster'); feil=el('storyFeil'); kontr=el('storyKontroller');
-    // ÉN generator, flere innganger (ingen kopi): Vekst-kortet (#storyOpen) + Oversikt-knappen
-    // (#storyOpenOversikt) åpner SAMME aapne. Eksponert globalt så dynamiske innganger (kalender-
+    // ÉN generator, flere innganger (ingen kopi): Vekst-kortet (#storyOpen) + «Lag story» ved «Neste ledige»
+    // på Oversikt ([data-kl-story]) åpner SAMME aapne. Eksponert globalt så dynamiske innganger (kalender-
     // banneret i Commit 2) kan åpne den uten duplisering. aapne overlegger gjeldende fane (z-index 1000)
     // og endrer ALDRI aktivt panel → lukking returnerer dit brukeren var (Oversikt/kalender/Vekst).
-    [el('storyOpen'), el('storyOpenOversikt')].forEach(function(b){ if(b) b.addEventListener('click', aapne); });
+    [el('storyOpen')].forEach(function(b){ if(b) b.addEventListener('click', aapne); });   // Oversikt: «Lag story» ved «Neste ledige» ([data-kl-story] → window.aapneStory)
     window.aapneStory = aapne;
     var x=el('storyX'); if(x) x.addEventListener('click', lukk);
     window.addEventListener('resize', function(){ if(ov.classList.contains('vis')) skalerFrame(); });

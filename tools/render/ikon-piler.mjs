@@ -6,7 +6,7 @@
 // (getBBox > 0), 16×16, strek 2 / runde ender, 6 px fra teksten, vertikalt midt på teksten (±1 px), riktig form (pil-h på
 // «videre», pil-v på «tilbake», chevron på rader som åpner/folder ut — ned når den folder ut).
 // Steder: Din side (Neste/Tilbake, forhåndsvisningens Tilbake, Tidligere/Senere i Bilder), Oversikt («Fullfør siden din»,
-// «Lag story med ledige timer», «Se lista», månedsknappen), kalenderen (datoknapp + månedsvelger), Vekst («Kjøp SMS for å
+// «Lag story» ved «Neste ledige» uten pil, månedsknappen), kalenderen (datoknapp + månedsvelger), Vekst («Kjøp SMS for å
 // sende påminnelser»), plakat-editoren (Tilbake), Konto (Support/Vilkår/Personvern, Ideer og ønsker lukket/åpen, SMS-logg),
 // demo-banneret, kom-i-gang (Tilbake / Neste). Noen tilstander tvinges synlige (hidden av / klasse på) — markert «tvunget».
 // Alt /api/** mockes (fixtures/dinside-v2.mjs); ingen request når prod. Skjermbilder → .render-ut/ikon-piler/
@@ -158,9 +158,15 @@ for (const bredde of [320, 375, 1280]) {
     await fane(page, 'oversikt');
     await sjekkEl(page, '#dv2Fullfor', `${k} Oversikt «Fullfør siden din»`, { form: 'chevron', tekst: false });
     await bilde(page, '#dv2Fullfor', `${k}-oversikt-fullfor-siden`);
-    await page.evaluate(() => { const b = document.getElementById('storyOpenOversikt'); if (b) b.hidden = false; });   // tvunget
-    await sjekkEl(page, '#storyOpenOversikt', `${k} «Lag story med ledige timer» (tvunget)`, { form: 'pil-h', etter: true });
-    await bilde(page, '#storyOpenOversikt', `${k}-oversikt-lag-story`);
+    // «Lag story» ved «Neste ledige» (29.11) er en rammeknapp som «Åpne kalender» — ingen pil, verken tekst eller ikon. Den gamle
+    // lenka «Lag story med ledige timer →» i I DAG finnes ikke. (Når knappen vises — bare ved svak dag — vaktes av lag-story,
+    // story-fullt, forste-booking og sms-pakker.)
+    await page.evaluate(() => { _ledige = { neste: 'i morgen 10:00', story: true }; _bookingerLastet = true; renderUpcoming(); });   // tvunget
+    const ls = await page.evaluate(() => { const b = document.querySelector('#upcomingList .kl-story');
+      return { finnes: !!b, tekst: b && b.textContent.trim(), ikon: !!(b && b.querySelector('svg')), gammel: !!document.getElementById('storyOpenOversikt') }; });
+    sjekk(ls.finnes && ls.tekst === 'Lag story' && !TEKSTPIL.test(ls.tekst) && !ls.ikon, `${k} «Lag story» ved «Neste ledige» (tvunget): ingen tekstpil, ingen pil-ikon`, JSON.stringify(ls));
+    sjekk(!ls.gammel, `${k} den gamle «Lag story med ledige timer»-lenka i I DAG finnes ikke`);
+    await bilde(page, '#upcomingList .kl', `${k}-oversikt-lag-story`);
     await sjekkEl(page, '#maanedBtn', `${k} månedsknappen`, { form: 'chevron', ned: true, etter: true });
     await bilde(page, '#maanedBtn', `${k}-oversikt-maanedknapp`, 10);
     sjekk(!errs.length && m.prod === 0, `${k} Oversikt: JS-feil / prod`, errs.join('; '));
