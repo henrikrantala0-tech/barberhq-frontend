@@ -302,8 +302,8 @@ for (const w of [320, 375]) {
   sjekk(!v.aapen && v.ok && v.okSms && v.okVis && v.okTekst === 'Booking lagt til Kunden får SMS-påminnelse dagen før. Vis i kalender',
         `${w} paaminnelse_sendes true → SMS-linja + «Vis i kalender»`, v.okTekst);
   const kommende = await page.$eval('#upcomingList', e => e.innerText.replace(/\s+/g, ' '));
-  // Dagsoverskrift i Kommende er «Lørdag 14. nov» etter Oversikt-redesignet (17.11), før «LØR 14. NOV».
-  sjekk(/Lørdag 14\. nov.*15:00 Jonas Berg/.test(kommende), `${w} Kommende viser bookingen med en gang`, kommende.slice(0, 160));
+  // Dagsoverskrift i Kommende: «Lørdag 14. nov», vist i versaler i rammen (B1, 29.11) — innerText følger text-transform.
+  sjekk(/Lørdag 14\. nov.*15:00 Jonas Berg/i.test(kommende), `${w} Kommende viser bookingen med en gang`, kommende.slice(0, 160));
   await skjerm(page, `7-varsling-med-sms-${w}`);
 
   // 7b. Varsling UTEN SMS-linje: ingen telefon → paaminnelse_sendes false

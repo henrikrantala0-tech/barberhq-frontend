@@ -180,7 +180,7 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
       idagOm: q('.idag-om')?.textContent, idagRader: qa('#idagInnhold .up-row .up-name').map(e=>e.textContent),
       idagTekst: q('#ovsIdag').textContent,
       komAntall: q('#kommendeAntall').textContent,
-      komDager: qa('#upcomingList .up-day').map(e=>e.textContent),
+      komDager: qa('#upcomingList .kom-dag').map(e=>e.textContent),
       komNavn: qa('#upcomingList .up-name').map(e=>e.textContent),
       etiketter: qa('#oversikt .ovs-etikett').map(e=>e.innerText),
       etikettStil: (()=>{ const e=q('#ovsIdagH'); const c=getComputedStyle(e); return [c.fontSize,c.fontWeight,c.letterSpacing,c.color].join(' '); })(),

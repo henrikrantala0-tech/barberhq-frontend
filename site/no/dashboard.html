@@ -981,15 +981,8 @@
   .ideacard textarea:focus{outline:none;border-color:var(--info)}
   .idea-err{display:none;color:#c0594a;font-size:13px;margin-top:8px;line-height:1.45}
   .row .when.t{min-width:52px;font-weight:700;color:var(--info);font-size:14px}
-  /* Kommende bookinger — rammefri scroll-beholder (14.09). Fast max-height → bunnraden halvt
-     avskåret = scroll-hinten (ingen gradient/skygge/pil/tekst). max-height, IKKE height → krymper til
-     innhold når lista er kort (f.eks. 1 booking). «Åpne kalender» står som fast rad UNDER (søsken,
-     IKKE sticky — sticky ville dekket den avskårne bunnraden). Dagsskillerne scroller MED innholdet. */
-  #upcomingList{background:none;border:none;padding:0;overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:418px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-  /* Permanent, tynn scrollbar — rammefri liste har ingen kant som antyder scroll; skal antyde, ikke dominere. */
-  #upcomingList::-webkit-scrollbar{width:4px}
-  #upcomingList::-webkit-scrollbar-thumb{background:var(--line);border-radius:2px}
-  #upcomingList::-webkit-scrollbar-track{background:transparent}
+  /* Kommende: #upcomingList er bare verten — rammen og scrollen er .kom-ramme/.kom-boks (se KOMMENDE under). */
+  #upcomingList{background:none;border:none;padding:0}
   /* «Åpne kalender» — ekte knapp (navigasjon, IKKE handling → ikke blå, ingen pil). Søsken UNDER
      beholderen (ikke sticky). ~12px over, 28px under → eneste signal om at lista slutter (ingen ramme). */
   /* Kort-flate (var(--card) finnes ikke i temaet → --surface = kort-fargen), IKKE hvit (hvit er reservert
@@ -1056,11 +1049,13 @@
      Trykk-respons: flaten under raden lyser opp fra boksens kant til kant (::before, 15 px ut på hver side) mens fingeren
      er nede, og tones ut etterpå. :active virker på iPhone fordi <head>-skriptet lytter på touchstart. */
   .siste-rad{position:relative;align-items:flex-start;padding:11px 0;flex-wrap:wrap;-webkit-tap-highlight-color:transparent;outline:none}
-  .siste-rad::before{content:"";position:absolute;top:0;bottom:0;left:-15px;right:-15px;background:var(--ov-seg-sel);opacity:0;transition:opacity .18s;pointer-events:none}
-  @media (hover:hover){ .siste-rad:hover::before{opacity:.5} }
-  .siste-rad:active::before{opacity:1;transition:none}   /* ETTER hover (samme spesifisitet) — ellers vinner hover over trykket */
-  html.tastatur .siste-rad:focus::before{opacity:1;box-shadow:inset 0 0 0 2px #4d8bff}
-  .siste-rad>*{position:relative}
+  /* Trykk-respons, felles for Siste bookinger og Kommende (begge i ramme med 15 px innvendig luft). */
+  .kom-rad{position:relative;-webkit-tap-highlight-color:transparent;outline:none}
+  .siste-rad::before,.kom-rad::before{content:"";position:absolute;top:0;bottom:0;left:-15px;right:-15px;background:var(--ov-seg-sel);opacity:0;transition:opacity .18s;pointer-events:none}
+  @media (hover:hover){ .siste-rad:hover::before,.kom-rad:hover::before{opacity:.5} }
+  .siste-rad:active::before,.kom-rad:active::before{opacity:1;transition:none}   /* ETTER hover (samme spesifisitet) — ellers vinner hover over trykket */
+  html.tastatur .siste-rad:focus::before,html.tastatur .kom-rad:focus::before{opacity:1;box-shadow:inset 0 0 0 2px #4d8bff}
+  .siste-rad>*,.kom-rad>*{position:relative}
   .siste-rad .up-time{line-height:20px}
   .siste-hvem{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
   .siste-hvem .up-name,.siste-pris{line-height:20px}
@@ -1088,7 +1083,40 @@
   .siste-ramme.ved-bunn::after{opacity:0}
   @media (prefers-reduced-motion:reduce){ .siste-ramme::after{transition:none} }
   .siste-tom{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
-  @media (max-width:375px){ #upcomingList{max-height:362px} }
+  /* KOMMENDE (B1, valgt 29.11.2026): ramme rundt timene, samme geometri og scroll som Siste bookinger (8 px fra kanten,
+     innholdet i flukt, egen scroll, fade i bunnen, IKKE overscroll-behavior). Lav boks: ~4–5 rader før scroll. Tonet ned
+     så I DAG er viktigst: hvite klokkeslett (blått bare på «Neste kunde» og «Ny»), navn i normal vekt. Dagoverskrift i
+     versaler inni rammen, ingen linje mellom radene, dagene skilt med linje. Ingen kommende → ingen ramme, bare teksten.
+     Ledige tider (steg 5) nederst i rammen, nøytral tekst; uten bookinger står de rammefritt under teksten. */
+  .kom-ramme{margin:0 -16px;border:1px solid var(--ov-seg-line);border-radius:12px;background:var(--surface);overflow:hidden}
+  .kom-rull{position:relative}
+  .kom-boks{max-height:232px;overflow-y:auto;padding:0 15px 6px;-webkit-overflow-scrolling:touch}
+  .kom-boks:focus-visible{outline:none}
+  html.tastatur .kom-boks:focus{outline:2px solid #4d8bff;outline-offset:-2px}
+  .kom-rull::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;pointer-events:none;
+    background:linear-gradient(to bottom,transparent,var(--surface));transition:opacity .15s}
+  .kom-rull.ved-bunn::after{opacity:0}
+  @media (prefers-reduced-motion:reduce){ .kom-rull::after{transition:none} }
+  .kom-gruppe+.kom-gruppe{border-top:1px solid var(--line)}
+  .kom-dag{margin:0;padding:14px 0 2px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+  .kom-rad{border-top:0;padding:12px 0;gap:14px}
+  .kom-rad .up-name{font-weight:400}
+  /* Ledige tider: «Neste ledige» + «Lag story» ved siden av, så maks tre dager med tidsrom. Nøytral tekst, aldri grønn. */
+  .kl{border-top:1px solid var(--line);padding:14px 15px 16px}
+  .kl.kl-fri{border-top:0;padding:0;margin-top:16px}
+  .kl-hode{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .kl-neste{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .kl-etikett{font-size:12.5px;font-weight:500;color:var(--mut)}
+  .kl-neste-tid{font-size:16px;font-weight:600;letter-spacing:-.015em;color:var(--ink)}
+  .kl-story{flex-shrink:0;height:44px;padding:0 16px;appearance:none;border:1px solid var(--ov-btn-line);border-radius:8px;background:transparent;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:-.01em;cursor:pointer;white-space:nowrap}
+  @media (hover:hover){ .kl-story:hover{border-color:var(--mut)} }
+  .kl-dager{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .kl-dag{display:flex;gap:12px;font-size:13.5px;line-height:1.45}
+  .kl-dagnavn{width:74px;flex-shrink:0;color:var(--mut)}
+  .kl-tider{flex:1;min-width:0;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .kl-tid{white-space:nowrap}
+  .kl-sep{color:var(--mut)}
+  .kl-fullt{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
   /* «Intern utvidelse»-form (FASIT): rammet boks, full bredde, sentrert, chevron ▾/▴, dempet
      farge. Delt av Kommende bookinger, Siste bookinger, Verving og SMS-logg. padding 12px gir
      ≥44px trykkhøyde. */
@@ -4576,11 +4604,40 @@ function renderUpcoming(){
   _kommendeAntall=kommende.length; oppdaterOversiktSeksjoner();
   var byKey={}, keys=[];
   kommende.slice(0,20).forEach(function(x){var k=osloDayKey(x.start); if(!byKey[k]){byKey[k]=[];keys.push(k);} byKey[k].push(x);});
+  var gammel=$("#komBoks"), topp=gammel?gammel.scrollTop:0;   // ny tegning beholder scroll-posisjonen
+  var ledige=komLedigeHtml();
   $("#upcomingList").innerHTML = keys.length
-    ? keys.map(function(k){ return '<div class="up-gruppe"><p class="up-day">'+upDagOverskrift(k)+'</p>'+byKey[k].map(upRow).join('')+'</div>'; }).join('')
-    : '<p class="up-empty">Ingen bookinger de neste 7 dagene.</p>';
+    ? '<div class="kom-ramme"><div class="kom-rull"><div class="kom-boks" id="komBoks" tabindex="0" aria-label="Kommende bookinger">'
+        +keys.map(function(k){ return '<div class="kom-gruppe"><p class="kom-dag">'+upDagOverskrift(k)+'</p>'+byKey[k].map(komRad).join('')+'</div>'; }).join('')
+      +'</div></div>'+(ledige?'<div class="kl">'+ledige+'</div>':'')+'</div>'
+    : '<p class="up-empty">Ingen bookinger de neste 7 dagene.</p>'+(ledige?'<div class="kl kl-fri">'+ledige+'</div>':'');
+  var boks=$("#komBoks"); if(boks){ boks.scrollTop=topp; fadeVedBunn(boks,boks.parentNode); }
   renderSiste();
 }
+// Rad i Kommende: klokkeslett · navn (+ «Ny»/rabatt) · tjeneste høyrestilt. Hele raden er knappen → detaljflaten (data-bk).
+function komRad(b){
+  return '<div class="up-row kom-rad" data-bk="'+esc(String(b.id))+'" role="button" tabindex="0" aria-label="'+esc(timeOnly(b.start)+' '+b.name+(b.service?', '+b.service:''))+'">'
+    +'<span class="up-time">'+timeOnly(b.start)+'</span><span class="up-name">'+esc(b.name)+nyMerke(b)+discountPill(b)+'</span><span class="up-svc">'+esc(b.service||'')+'</span></div>';
+}
+// Fade i bunnen av en scroll-boks (Kommende + Siste): borte når man er nede.
+function fadeVedBunn(boks,ramme){
+  var f=function(){ ramme.classList.toggle('ved-bunn', boks.scrollTop+boks.clientHeight>=boks.scrollHeight-2); };
+  boks.addEventListener('scroll',f,{passive:true}); f();
+}
+// LEDIGE TIDER (steg 5 — ikke bygget ennå): _ledige fylles av steg 5 fra samme kilde som «Lag story». null → ingenting vises,
+// aldri oppdiktede tider. Form: {neste:"i morgen 10:00", dager:[{kort:"I morgen", tider:[["10:00","12:00"],…]}]} eller {fullt:true}.
+var _ledige=null;
+function komLedigeHtml(){
+  var s=_ledige; if(!s) return '';
+  if(s.fullt) return '<p class="kl-fullt">Fullbooket de neste dagene.</p>';
+  return '<div class="kl-hode"><div class="kl-neste"><span class="kl-etikett">Neste ledige</span><span class="kl-neste-tid">'+esc(s.neste)+'</span></div>'
+      +'<button type="button" class="kl-story" data-kl-story>Lag story</button></div>'
+    +'<div class="kl-dager">'+s.dager.slice(0,3).map(function(d){
+      return '<div class="kl-dag"><span class="kl-dagnavn">'+esc(d.kort)+'</span><span class="kl-tider">'
+        +d.tider.map(function(t){ return '<span class="kl-tid">'+esc(t[0])+'–'+esc(t[1])+'</span>'; }).join('<span class="kl-sep"> · </span>')+'</span></div>';
+    }).join('')+'</div>';
+}
+document.addEventListener('click',function(e){ var k=e.target.closest&&e.target.closest('[data-kl-story]'); if(k&&window.aapneStory) window.aapneStory(); });
 // ── SISTE BOOKINGER (steg 2, utseende A4b valgt 29.11.2026) ──────────────────────────────────────────────
 // Timer som har skjedd (samme regel som «Kom ikke»: ikke avlyst, start ≤ nå), nyeste først, gruppert på Oslo-dag
 // («I dag» / «I går» / «Fredag 27. nov»). Kilde: _bookingerKilde (GET /bookings, 30 dager bakover) — ingen egen henting.
@@ -4615,7 +4672,7 @@ function sisteRad(b){
     +'</div>';
 }
 document.addEventListener('keydown',function(e){
-  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('siste-rad')){ e.preventDefault(); openDetalj(e.target.dataset.bk); }
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&(e.target.classList.contains('siste-rad')||e.target.classList.contains('kom-rad'))){ e.preventDefault(); openDetalj(e.target.dataset.bk); }
 });
 function renderSiste(){
   var host=$("#sisteListe"); if(!host) return;
@@ -4633,8 +4690,7 @@ function renderSiste(){
   else if(liste.length>8) html+='<p class="siste-slutt">Viser de siste 30 dagene.</p>';
   host.innerHTML='<div class="siste-ramme"><div class="siste-boks" id="sisteBoks" tabindex="0" aria-label="Siste bookinger">'+html+'</div></div>';
   var boks=$("#sisteBoks"); boks.scrollTop=topp;
-  var fade=function(){ boks.parentNode.classList.toggle('ved-bunn', boks.scrollTop+boks.clientHeight>=boks.scrollHeight-2); };
-  boks.addEventListener('scroll',fade,{passive:true}); fade();
+  fadeVedBunn(boks,boks.parentNode);
   if(_sisteVakt) _sisteVakt.disconnect();
   var vakt=$("#sisteVakt");
   if(vakt&&'IntersectionObserver' in window){
@@ -9489,7 +9545,7 @@ anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel).
       if(t.dataset.panel==='oversikt'&&aktivtPanel()==='oversikt'){
         var glatt=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
         window.scrollTo({top:0,behavior:glatt?'smooth':'auto'});
-        var boks=document.getElementById('sisteBoks'); if(boks) boks.scrollTop=0;   // ute av syne når siden er øverst → rett hopp
+        ['sisteBoks','komBoks'].forEach(function(id){ var boks=document.getElementById(id); if(boks) boks.scrollTop=0; });   // ute av syne når siden er øverst → rett hopp
         return;
       }
       switchPanel(t.dataset.panel);
