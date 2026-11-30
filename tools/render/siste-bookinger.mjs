@@ -74,8 +74,8 @@ const STATS_TOM={daily:[],months:[],months_with_data:[],completed_all_time:0,rec
 
 let prodSluppet=0;
 const browser=await chromium.launch();
-async function nySide(bredde,st,{tema='dark'}={}){
-  const ctx=await browser.newContext({viewport:{width:bredde,height:900},deviceScaleFactor:2,colorScheme:tema,reducedMotion:'reduce',timezoneId:'Europe/Oslo'});
+async function nySide(bredde,st,{tema='dark',bevegelse=false}={}){
+  const ctx=await browser.newContext({viewport:{width:bredde,height:900},deviceScaleFactor:2,colorScheme:tema,reducedMotion:bevegelse?'no-preference':'reduce',timezoneId:'Europe/Oslo'});
   const page=await ctx.newPage();
   await page.clock.setFixedTime(NAA);
   await page.addInitScript(t=>{ try{ localStorage.setItem('bhq-theme',t); }catch(e){} },tema);
@@ -343,6 +343,96 @@ for(const bredde of [320,375]){
   await skuddSek(page,'#ovsSiste','siste-lys',375);
   await skuddSek(page,'#ovsIdag','idag-lys',375);
   sjekk(s.errs.length===0,'lys: ingen pageerror',s.errs.join(' | '));
+  await ctx.close();
+}
+
+// ── 6) Appen kommer i forgrunnen (visibilitychange) → tallene OG bookingene hentes på nytt (30.11) ──────
+// Etter > ett minutt: nye tall i /stats og en ny booking → Nøkkeltall viser de nye tallene, den nye bookingen står i I dag.
+// Er en tidligere måned valgt, står månedens tall (loadOversikt ville tegnet pille-perioden oppå valget) — bare bookingene hentes.
+const forgrunn=async page=>{ await page.clock.setFixedTime(new Date(NAA.getTime()+61000));
+  await page.evaluate(()=>{ Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'}); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(700); };
+const kpi=page=>page.evaluate(()=>[document.getElementById('kpiCount').textContent,document.getElementById('estRevValue').textContent.replace(/\s/g,' ')]);
+{ const st={bookinger:REALISTISK(),stats:STATS};
+  const {ctx,page,s}=await nySide(375,st), k='forgrunn';
+  const for1=await kpi(page), statsFor=s.stats, settFor=s.sett;
+  st.stats={...STATS,daily:[...STATS.daily.slice(0,-1),dag('2026-12-01',1730,4)],current_week_revenue:1730};
+  st.bookinger=[...REALISTISK(),bk(16,'Nils Fjeld','Klipp','2026-12-01T14:00:00Z',30,350,{created_at:NY})];
+  await forgrunn(page);
+  const etter=await kpi(page);
+  const nils=await page.$$eval('#idagInnhold .idag-navn, #upcomingList .up-name',x=>x.some(e=>/Nils Fjeld/.test(e.textContent)));
+  sjekk(s.stats===statsFor+1,`${k}: /stats hentes på nytt`,`${statsFor}→${s.stats}`);
+  sjekk(etter[0]!==for1[0]&&etter[0]==='7'&&/^2 ?980$/.test(etter[1]),`${k}: Nøkkeltall viser de nye tallene`,JSON.stringify([for1,etter]));
+  sjekk(nils&&s.sett===settFor+1,`${k}: ny booking i I dag + ÉN ny POST /oversikt/sett`,JSON.stringify([nils,s.sett-settFor]));
+  sjekk(s.errs.length===0,`${k}: ingen pageerror`,s.errs.join(' | '));
+  await ctx.close();
+}
+{ const st={bookinger:REALISTISK(),stats:STATS,
+    maaned:{days:[{day:'2026-10-05',revenue:900,count:3,new:1,returning:2}],revenue:900,count:3}};
+  const {ctx,page,s}=await nySide(375,st), k='forgrunn, tidligere måned valgt';
+  await page.route('**/api/dashboard/stats/month**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(st.maaned)}));
+  await page.click('#maanedBtn'); await page.click('#maanedMeny button[data-ym="2026-10"]'); await page.waitForTimeout(500);
+  const for1=await kpi(page), statsFor=s.stats;
+  st.bookinger=[...REALISTISK(),bk(16,'Nils Fjeld','Klipp','2026-12-01T14:00:00Z',30,350,{created_at:NY})];
+  await forgrunn(page);
+  const etter=await kpi(page);
+  const nils=await page.$$eval('#idagInnhold .idag-navn, #upcomingList .up-name',x=>x.some(e=>/Nils Fjeld/.test(e.textContent)));
+  sjekk(for1[0]==='3'&&JSON.stringify(etter)===JSON.stringify(for1)&&s.stats===statsFor,`${k}: månedens tall står, ingen /stats`,JSON.stringify([for1,etter,s.stats-statsFor]));
+  sjekk(nils,`${k}: bookingene hentes likevel`);
+  sjekk(s.errs.length===0,`${k}: ingen pageerror`,s.errs.join(' | '));
+  await ctx.close();
+}
+
+// Stolpene (Henrik 30.11): vokser bare opp på nytt når tallene er endret. Like tall → diagrammet røres ikke (samme
+// stolpe-noder, ingen entré). Endrede tall → ny tegning med entré. Uten reduced motion, diagrammet i synsfeltet.
+for(const [navn,endre] of [['like tall',false],['endrede tall',true]]){
+  const st={bookinger:REALISTISK(),stats:STATS};
+  const {ctx,page,s}=await nySide(375,st,{bevegelse:true}), k=`forgrunn, ${navn}: stolpene`;
+  await page.evaluate(()=>{const r=document.getElementById('chartBars').getBoundingClientRect(); window.scrollTo(0,r.top+scrollY-200);});
+  await page.waitForTimeout(2200);   // første entré ferdig og ryddet
+  await page.evaluate(()=>document.querySelectorAll('#chartBars .stolpe').forEach(b=>b.dataset.merke='1'));
+  if(endre) st.stats={...STATS,daily:[...STATS.daily.slice(0,-1),dag('2026-12-01',1730,4)],current_week_revenue:1730};
+  const statsFor=s.stats;
+  await page.clock.setFixedTime(new Date(NAA.getTime()+61000));
+  await page.evaluate(()=>{ Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'}); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(250);
+  const t=await page.$$eval('#chartBars .stolpe',b=>({gamle:b.filter(x=>x.dataset.merke==='1').length,n:b.length,
+    entre:b.filter(x=>/scaleY/.test(x.style.transform)).length}));
+  sjekk(s.stats===statsFor+1,`${k}: /stats hentet`,s.stats-statsFor);
+  if(endre) sjekk(t.gamle===0&&t.entre===t.n,`${k}: tegnet på nytt og vokser opp`,JSON.stringify(t));
+  else sjekk(t.gamle===t.n&&t.entre===0,`${k}: diagrammet røres ikke, ingen animasjon`,JSON.stringify(t));
+  sjekk(s.errs.length===0,`${k}: ingen pageerror`,s.errs.join(' | '));
+  await ctx.close();
+}
+// Tilbake til Oversikt-fanen (Henrik 30.11): samme regel — like tall → stolpene røres ikke; endrede tall → vokser opp.
+// Første lasting (over: entré etter innlasting) og periodebytte animeres som før.
+for(const [navn,endre] of [['like tall',false],['endrede tall',true]]){
+  const st={bookinger:REALISTISK(),stats:STATS};
+  const {ctx,page,s}=await nySide(375,st,{bevegelse:true}), k=`fanebytte, ${navn}: stolpene`;
+  const maal=()=>page.$$eval('#chartBars .stolpe',b=>({gamle:b.filter(x=>x.dataset.merke==='1').length,n:b.length,
+    entre:b.filter(x=>/scaleY/.test(x.style.transform)).length}));
+  const tilDiagram=()=>page.evaluate(()=>{const r=document.getElementById('chartBars').getBoundingClientRect(); window.scrollTo(0,r.top+scrollY-200);});
+  // første lasting: entré
+  await page.evaluate(()=>window.scrollTo(0,0));
+  const forste=await maal();
+  sjekk(forste.entre===forste.n&&forste.n>0,`${k}: første lasting har entré`,JSON.stringify(forste));
+  await tilDiagram(); await page.waitForTimeout(2200);
+  await page.evaluate(()=>document.querySelectorAll('#chartBars .stolpe').forEach(b=>b.dataset.merke='1'));
+  if(endre) st.stats={...STATS,daily:[...STATS.daily.slice(0,-1),dag('2026-12-01',1730,4)],current_week_revenue:1730};
+  const statsFor=s.stats;
+  await page.evaluate(()=>switchPanel('vekst')); await page.waitForTimeout(300);
+  await page.evaluate(()=>switchPanel('oversikt')); await tilDiagram(); await page.waitForTimeout(250);
+  const t=await maal();
+  sjekk(s.stats>statsFor,`${k}: /stats hentet på nytt (Vekst henter også /stats)`,s.stats-statsFor);
+  if(endre) sjekk(t.gamle===0&&t.entre===t.n,`${k}: tegnet på nytt og vokser opp`,JSON.stringify(t));
+  else sjekk(t.gamle===t.n&&t.entre===0,`${k}: diagrammet røres ikke, ingen animasjon`,JSON.stringify(t));
+  if(!endre){   // periodebytte animeres fortsatt
+    await page.waitForTimeout(2000);
+    await page.click('#segs [data-p="2uker"]'); await tilDiagram(); await page.waitForTimeout(250);
+    const p=await maal();
+    sjekk(p.gamle===0&&p.entre===p.n&&p.n===14,`${k}: periodebytte vokser opp som før`,JSON.stringify(p));
+  }
+  sjekk(s.errs.length===0,`${k}: ingen pageerror`,s.errs.join(' | '));
   await ctx.close();
 }
 

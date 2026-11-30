@@ -1011,8 +1011,7 @@
   .ovs-lenke{display:inline-flex;align-items:center;min-height:44px;padding:0;appearance:none;background:none;border:0;font-family:inherit;font-size:13.5px;font-weight:500;color:var(--info);letter-spacing:-.01em;cursor:pointer;text-align:left;text-decoration:none}
   .ovs-lenke:hover{text-decoration:underline}
   .ovs-lenke[hidden]{display:none}   /* author display:inline-flex slår ellers UA [hidden] */
-  #smsTilbudSe{flex:1;min-width:0;height:44px;appearance:none;border:1px solid var(--ov-btn-line);border-radius:8px;background:transparent;font-family:inherit;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.01em;cursor:pointer}
-  #smsTilbudSe:hover{border-color:var(--mut)}
+  /* «Se SMS-pakker» (#smsTilbudSe) bærer .up-knapp — helt lik «Åpne kalender» (Henrik 30.11). Ingen egne regler. */
   #oversikt .sms-tilbud{margin-top:20px;background:var(--surface);border:1px solid var(--ov-seg-line);border-radius:12px;padding:18px}
   #oversikt .sms-tilbud .ovs-story-linje{margin-top:0}
   /* Kommende + I dag-radene (Oversikt-redesign 17.11): rader uten boks — klokkeslett (44px), navn, tjeneste
@@ -1464,9 +1463,10 @@
   .fb-inne{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--good);line-height:20px}
   .fb-inne .ikon{width:18px;height:18px;flex-shrink:0;stroke-width:2.4}
   /* Knapper i de midlertidige kortene = Oversiktens knapper: 46px, radius 8, 14/600. Primær = ink-fyll (hvit i mørk). */
-  .hs-kort .btn,#oversikt .sms-tilbud #smsTilbudSe{display:inline-flex;align-items:center;justify-content:center;height:46px;min-height:46px;padding:0 18px;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:-.01em}
-  .hs-kort .btn,#oversikt .sms-tilbud #smsTilbudSe{width:100%;background:var(--ink);color:var(--bg);border:1px solid var(--ink)}
-  .hs-kort .btn:hover,#oversikt .sms-tilbud #smsTilbudSe:hover{opacity:.9}
+  /* «Se SMS-pakker» er IKKE med her (30.11, Henrik): den er en .up-knapp som «Åpne kalender», ikke hvit fyll. */
+  .hs-kort .btn{display:inline-flex;align-items:center;justify-content:center;height:46px;min-height:46px;padding:0 18px;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:-.01em}
+  .hs-kort .btn{width:100%;background:var(--ink);color:var(--bg);border:1px solid var(--ink)}
+  .hs-kort .btn:hover{opacity:.9}
   /* Mens stegene vises, bor story-inngangen bare i steg 3 — den vanlige i I DAG skjules (Henrik 27.11). */
   #oversikt.fb-aktiv #upcomingList>.up-empty{display:none}   /* mens stegene står: ingen «Ingen bookinger de neste 7 dagene.» (som da Kommende var skjult) */
   .hs-kort-tekst + .hs-steg{margin-top:12px}
@@ -2141,12 +2141,12 @@
         <button class="up-knapp" id="upLeggTil" type="button">Legg til booking</button>
       </div>
       <!-- SMS-tilbud (Gratis): vises KUN når sms_pakke_kan_kjopes, påminnelser ikke går (saldo 0 eller av),
-           minst én booking i morgen, og tilbudet ikke er avvist siste 14 dager. Viker for «Lag story»: maks
+           minst 3 bookinger i morgen (SMS_TILBUD_MIN_BOOKINGER), og tilbudet ikke er avvist siste 14 dager. Viker for «Lag story»: maks
            ett slikt tilbud om gangen (oppdaterSmsTilbud). [oversettelse: sv/da/en] -->
       <div class="sms-tilbud" id="smsTilbud" hidden>
         <p class="ovs-story-linje" id="smsTilbudLinje"></p>
         <div class="sms-tilbud-knapper">
-          <button type="button" id="smsTilbudSe">Se SMS-pakker</button>
+          <button type="button" class="up-knapp" id="smsTilbudSe">Se SMS-pakker</button>
           <button type="button" class="lnk-quiet" id="smsTilbudIkkeNaa">Ikke nå</button>
         </div>
       </div>
@@ -4039,7 +4039,8 @@ async function loadNesteLedige(){
   _storyLinjeVent=function(){ if(_ledige!==ledige) return; _ledige.story=true; tegnLedige(); meldVist(dato); };
   slippStoryLinje();
 }
-async function loadOversikt(){
+// opts.bareVedEndring: se renderBarChart (bare oversiktVist(true) sender den; «Prøv igjen» sender et klikk-event → ignoreres).
+async function loadOversikt(opts){
   loadNesteLedige();   // uavhengig av stats (fire-and-forget; skjuler seg selv ved 404/feil)
   // M-8: api.statsDaily/bookings degraderer 4xx/5xx til tom akse selv, men en HARD nettverksfeil
   // (offline/DNS) kaster gjennom apiFetch. Uten try/catch ville #stats bli stående på «Laster …».
@@ -4066,13 +4067,14 @@ async function loadOversikt(){
     applyRekord(payload); // lag 4: fotnote + gull-tilstand (gull-klasse sameksisterer med tell-opp)
     renderWeekInsight(payload); // batch 2: «X kr unna» / persentil — overstyrer fotnoten i SAMME linje (#rekordNote)
 
-    renderBarChart(days,curPeriod);
-    loadUpcoming();
+    renderBarChart(days,curPeriod,{bareVedEndring:!!(opts&&opts.bareVedEndring===true)});
   }catch(e){
     _ovsFullforte=null; oppdaterOversiktSeksjoner();   // feil → seksjonen står med «Prøv igjen»
     feilMedRetry($("#stats"),'Klarte ikke å laste tallene.',loadOversikt);
-    loadUpcoming(); // egen feilhåndtering → setter #upcomingList til sin egen feilstate
   }
+  // Bookingene alltid, også når tallene feilet (egen feilhåndtering → egen feilstate i I dag). Ventes på, så
+  // oversiktVist(true) tegner «nye siden sist» på ferske bookinger.
+  await loadUpcoming();
 }
 
 // Skjær daily[] til en tett dags-akse for valgt pill, null-fyll manglende dager.
@@ -4153,7 +4155,13 @@ function stolpeHtml(o){
   var cls='stolpe'+(o.klasse?' '+o.klasse:'')+(null0?' null':'')+(o.rekord&&!null0?' rekord':'');
   return '<div class="'+cls+'" style="height:'+(null0?3:o.hoyde)+'px'+(null0?'':';--stolpe-farge:'+stolpeFyll(o.ratio,o.rekord))+'"></div>';
 }
-function renderBarChart(data,period){
+// opts.bareVedEndring (appen i forgrunnen og tilbake til Oversikt-fanen, Henrik 30.11): er tallene og perioden de samme som
+// sist, røres ikke diagrammet — ingen ny tegning, ingen entré. Første lasting og periodebytte tegner (og animerer) som før.
+function renderBarChart(data,period,opts){
+  var cb=$("#chartBars");
+  var sig=period+'|'+data.map(function(d){return d.l+'/'+(d.l2||'')+':'+d.kr+':'+d.count;}).join(',');
+  if(opts&&opts.bareVedEndring&&cb._sig===sig) return;
+  cb._sig=sig;
   var total,sub;
   total=data.reduce(function(a,b){return a+b.kr;},0);
   var historisk=/^\d{4}-\d{2}$/.test(period);   // historisk måned (period = ym)
@@ -4164,7 +4172,6 @@ function renderBarChart(data,period){
   var max=Math.max.apply(null,data.map(function(d){return d.kr;}))||1;
   var MAXH=110, MINH=6;   // 110px stolpeområde (Henrik 17.11, var 72); 0-dager = 3px strek (stolpeHtml/.stolpe.null)
   // Ingen tittel over diagrammet lenger — perioden og totalen leses av skjermleser via aria-label.
-  var cb=$("#chartBars");
   cb.setAttribute('aria-label','Estimert omsetning per dag, '+sub+': '+total.toLocaleString("no-NO")+' kr');
   // Månedsvisning ("maaned"-pill eller historisk ym): dagnr-etikettene tynnes på smal skjerm
   // via .cbar-lbl-minor (CSS-breakpoint ≤700px). 2uker tynnes til annenhver via .cbar-lbl-minor2
@@ -4196,7 +4203,7 @@ function renderBarChart(data,period){
     return '<div class="cbar-col'+(idag?' idag':'')+(d.kr>0||d.count>0?'':' tom')+'"><div class="cbar-spor">'+stolpeHtml({ ratio:d.kr/max, hoyde:h, klasse:'cbar-bar' })+'</div><div class="'+lblCls+'">'+lbl+'</div></div>';
   }).join("");
   chartDays=data; clearSel(); // lag 2: HUD leser herfra; nullstill til default ved (re)render
-  stolpeEntre(cb);      // felles entré: hver (re)tegning — også periodebytte og tilbake til fanen — når diagrammet synes
+  stolpeEntre(cb);      // felles entré: hver (re)tegning — første lasting, periodebytte, endrede tall — når diagrammet synes
   chartEntered=true;    // KPI-tell-opp (loadOversikt) bare første gang
 }
 // ----- Diagram-HUD + magnetisk touch (lag 2, additivt overlay — rører ikke lag 1) -----
@@ -4284,8 +4291,8 @@ function prefersReduced(){ return !!(window.matchMedia && matchMedia('(prefers-r
 // Stolpene vokser opp fra bunnlinja én etter én: scaleY 0→1 (origin bottom), 700 ms, cubic-bezier(.2,.8,.2,1), 60 ms mellom.
 // Tallene over stolpene (.mval, Vekst) toner inn når stolpen er oppe. Bare transform og opacity (jevnt på iPhone).
 // Starter når diagrammet kommer til syne (IntersectionObserver) — ikke ved lasting; på mobil ligger det ofte under bretten.
-// Kalles ved HVER tegning: periodebytte på Oversikt og tilbake til fanen (switchPanel laster og tegner på nytt) kjører den
-// igjen. Skjult fane (display:none) skjærer aldri → venter til fanen vises. Reduced motion: ferdige stolper, ingen animasjon.
+// Kalles ved HVER tegning: periodebytte på Oversikt og tilbake til Vekst-fanen kjører den igjen. Oversikt tilbake til fanen /
+// appen i forgrunnen: bare når tallene er endret (renderBarChart bareVedEndring — like tall tegnes ikke på nytt). Skjult fane (display:none) skjærer aldri → venter til fanen vises. Reduced motion: ferdige stolper, ingen animasjon.
 var STOLPE_MS=700, STOLPE_STEG=60, STOLPE_KURVE='cubic-bezier(.2,.8,.2,1)', STOLPE_TALL_MS=250;
 var _stolpeIO=null;
 function stolpeEntre(beholder){
@@ -4694,13 +4701,19 @@ function renderSiste(){
 // «Oversikt er vist»: POST /oversikt/sett gir forrige «sist sett» (prikkene nå) og flytter den til nå (borte neste gang).
 // Kalles ved oppstart når Oversikt er fanen, ved bytte til Oversikt og når appen kommer i forgrunnen på Oversikt
 // (hjemskjerm-appen lastes sjelden på nytt). Maks ett kall per minutt; feil → ingen prikker, ingenting annet.
-// hent=true (appen kom i forgrunnen): hent bookingene på nytt først, så nye bookinger kommer med. Ved oppstart og
-// fanebytte henter loadOversikt dem allerede. Tegner bare når bookingene er lastet (ellers «Ingen bookinger» som blink).
+// hent=true (appen kom i forgrunnen): hent tallene OG bookingene på nytt først (loadOversikt venter på bookingene),
+// ellers står Nøkkeltall med gamle tall. Er en tidligere måned valgt, hentes bare bookingene — den måneden endres ikke,
+// og loadOversikt ville tegnet valgt pille-periode oppå månedsvalget. Ved oppstart og fanebytte henter loadOversikt
+// alt allerede. Tegner bare når bookingene er lastet (ellers «Ingen bookinger» som blink).
 async function oversiktVist(hent){
   var ov=$("#oversikt"); if(!ov||!ov.classList.contains('active')||document.hidden||IS_DEMO) return;
   if(Date.now()-_sistSettKallAt<60000) return;
   _sistSettKallAt=Date.now();
-  if(hent) await loadUpcoming();
+  if(hent){
+    var mv=document.querySelector('#maanedMeny button[role=option][aria-selected="true"]');
+    if(mv && mv.getAttribute('data-ym')) await loadUpcoming();   // tidligere måned valgt
+    else await loadOversikt({bareVedEndring:true});   // stolpene vokser bare opp igjen når tallene er endret
+  }
   var d=await api.oversiktSett();
   _sistSett=(d&&d.forrige)?Date.parse(d.forrige):null;
   if(_bookingerLastet) renderUpcoming();
@@ -6540,7 +6553,7 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
   $("#"+id).classList.add("active");
   if(window.__syncBunnNav)window.__syncBunnNav();   // speil aktiv fane i bunn-nav (mobil)
-  if(id==="oversikt"){loadOversikt();loadAktivering();oversiktVist(false);}
+  if(id==="oversikt"){loadOversikt({bareVedEndring:true});loadAktivering();oversiktVist(false);}   // tilbake til fanen: stolpene vokser bare opp ved endrede tall (Henrik 30.11)
   if(id==="vekst"){loadVekst();loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();}
   if(id==="abonnement"){loadSmsInnstillinger(); if(typeof lastKontoHentet==='function')lastKontoHentet(true);}   // Konto-bryteren deler sms_paaminnelse_enabled med Vekst; Vekst-kortet henter månedens tall
   if(id==="tjenester"){ if(!_ulagret.svc)loadTjenester(); if(!_ulagret.timer)loadArbeidstider(); loadBookingInnst(); if(window.Enkeltdager)Enkeltdager.last(); }   // ulagret → behold det barberen har skrevet
@@ -9042,26 +9055,24 @@ $("#smsKjop").addEventListener("click",async function(){
 });
 
 // ── SMS-tilbud på Oversikt ────────────────────────────────────────────────────────────────
-// Vises når ALLE stemmer: sms_pakke_kan_kjopes, påminnelser sendes IKKE (sms_paaminnelser_sendes), ≥1 booking i morgen
+// Vises når ALLE stemmer: sms_pakke_kan_kjopes, påminnelser sendes IKKE (sms_paaminnelser_sendes), ≥3 bookinger i morgen
 // (Oslo-dato), og ikke avvist siste 14 dager. (Viker ikke lenger for «Lag story» — den står ved «Neste ledige», 29.11.)
 // Kalles fra settBilling og loadUpcoming — rekkefølgen de lander i er ikke
 // avgjort, så hver av dem re-evaluerer.
 var _morgenBookinger=[];          // ikke-avlyste bookinger i morgen (Oslo), satt av loadUpcoming
 var _smsTilbudAvvistLokalt=false; // «Ikke nå» skjuler straks, uavhengig av om POST-en lykkes
 const SMS_TILBUD_PAUSE_DAGER=14;
-function fornavn(navn){ var f=String(navn||'').trim().split(/\s+/)[0]; return f||null; }
+const SMS_TILBUD_MIN_BOOKINGER=3;   // minst 3 ikke-avlyste bookinger i morgen (Henrik 30.11, var 1)
 function oppdaterSmsTilbud(){
   var boks=$("#smsTilbud"), linje=$("#smsTilbudLinje"); if(!boks||!linje)return;
   var b=_billing;
   var avvist=(b&&b.sms_tilbud_avvist_at)?new Date(b.sms_tilbud_avvist_at).getTime():null;
   var nyligAvvist=avvist!=null&&!isNaN(avvist)&&(Date.now()-avvist)<SMS_TILBUD_PAUSE_DAGER*86400000;
   var vis=!!b && b.sms_pakke_kan_kjopes===true && b.sms_paaminnelser_sendes!==true
-    && _morgenBookinger.length>0 && !nyligAvvist && !_smsTilbudAvvistLokalt;
+    && _morgenBookinger.length>=SMS_TILBUD_MIN_BOOKINGER && !nyligAvvist && !_smsTilbudAvvistLokalt;
   if(!vis){ boks.hidden=true; return; }
-  var n=_morgenBookinger.length, fn=n===1?fornavn(_morgenBookinger[0].name):null;
-  linje.textContent = n===1
-    ? (fn?fn+' har time i morgen. Vil du at BarberHQ sender en påminnelse?':'En kunde har time i morgen. Vil du at BarberHQ sender en påminnelse?')
-    : n+' kunder har time i morgen. Vil du at BarberHQ sender dem en påminnelse?';
+  // Alltid flertall (minst 3) — entallsteksten («Ola har time i morgen …») er borte med grensen.
+  linje.textContent = _morgenBookinger.length+' kunder har time i morgen. Vil du at BarberHQ sender dem en påminnelse?';
   boks.hidden=false;
 }
 $("#smsTilbudSe").addEventListener("click",function(){ aapneKontoSeksjon('kontoSms'); });

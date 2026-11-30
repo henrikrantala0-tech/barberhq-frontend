@@ -201,11 +201,12 @@ const skala = (sel) => [...document.querySelectorAll(sel+' .stolpe')].map(e => {
   const tallSent = await page.evaluate(() => [...document.querySelectorAll('#trend .mval')].map(e => +getComputedStyle(e).opacity));
   const vkEtter = await page.evaluate(skala, '#trend');
   sjekk('Vekst: til slutt står stolpene og tallene ferdige', tallSent.every(v => v===1) && vkEtter.every(v => v===1), tallSent.join(',')+' / '+vkEtter.join(','));
-  // Tilbake til Oversikt → kjører igjen.
+  // Tilbake til Oversikt med SAMME tall → stolpene står ferdige, ingen ny entré (Henrik 30.11). Endrede tall → vokser opp:
+  // vaktes i siste-bookinger.mjs (fanebytte-sjekkene).
   await page.evaluate(() => switchPanel('oversikt')); await page.waitForTimeout(80);
   await page.evaluate(() => document.getElementById('chartBars').scrollIntoView({ block:'center' })); await page.waitForTimeout(100);
   const tilbake = await page.evaluate(skala, '#chartBars');
-  sjekk('tilbake til Oversikt: animasjonen kjører igjen', tilbake[tilbake.length-1] < 1, tilbake.map(v=>v.toFixed(2)).join(','));
+  sjekk('tilbake til Oversikt, like tall: ingen ny animasjon', tilbake.length>0 && tilbake.every(v => v===1), tilbake.map(v=>v.toFixed(2)).join(','));
   sjekk('animasjon: ingen pageerror', errs.length===0, errs.join(' | ').slice(0,160));
   await ctx.close();
 }

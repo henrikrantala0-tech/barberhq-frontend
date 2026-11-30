@@ -314,20 +314,25 @@ for(const [id,bill,forvent] of [['vekst-saldo40',vekst({sms_saldo:40}),'40 kjøp
 }
 
 // ── 3. SMS-tilbud på Oversikt ──
+// Grense (Henrik 30.11): minst 3 ikke-avlyste bookinger i morgen (var 1). De andre reglene testes med 3, så det er
+// DEN regelen som skjuler tilbudet, ikke grensen.
+const tre=()=>[bk(1,'Ola N'),bk(2,'Kari N'),bk(3,'Per N')];
+const TRE_LINJE='3 kunder har time i morgen. Vil du at BarberHQ sender dem en påminnelse?';
 const TILBUD=[
-  { id:'en-booking', vis:true, linje:'Ola har time i morgen. Vil du at BarberHQ sender en påminnelse?',
-    o:{billing:()=>gratis(), bookings:[bk(1,'Ola Nordmann')]} },
-  { id:'flere-bookinger', vis:true, linje:'3 kunder har time i morgen. Vil du at BarberHQ sender dem en påminnelse?',
-    o:{billing:()=>gratis({sms_saldo:50}), bookings:[bk(1,'Ola N'),bk(2,'Kari N'),bk(3,'Per N'),bk(4,'Avlyst A',imorgen,'avlyst'),bk(5,'I dag',osloDato(0))]} },
-  { id:'uten-navn', vis:true, linje:'En kunde har time i morgen. Vil du at BarberHQ sender en påminnelse?',
-    o:{billing:()=>gratis(), bookings:[bk(1,'')]} },
+  { id:'en-booking', vis:false, o:{billing:()=>gratis(), bookings:[bk(1,'Ola Nordmann')]} },
+  { id:'to-bookinger', vis:false, o:{billing:()=>gratis(), bookings:[bk(1,'Ola N'),bk(2,'Kari N')]} },
+  { id:'tre-bookinger', vis:true, linje:TRE_LINJE, o:{billing:()=>gratis(), bookings:tre()} },
+  // avlyste og dagens teller ikke: 2 + avlyst + i dag = 2 → ikke vist; 3 + avlyst + i dag = 3 → vist
+  { id:'to-pluss-avlyst-og-i-dag', vis:false, o:{billing:()=>gratis(), bookings:[bk(1,'Ola N'),bk(2,'Kari N'),bk(4,'Avlyst A',imorgen,'avlyst'),bk(5,'I dag',osloDato(0))]} },
+  { id:'flere-bookinger', vis:true, linje:TRE_LINJE,
+    o:{billing:()=>gratis({sms_saldo:50}), bookings:[...tre(),bk(4,'Avlyst A',imorgen,'avlyst'),bk(5,'I dag',osloDato(0))]} },
   // 29.11: «Lag story» står ved «Neste ledige» i boksen — SMS-tilbudet følger sine egne regler og viker ikke lenger for den.
-  { id:'story-og-tilbud', vis:true, linje:/^Ola har time i morgen/, o:{billing:()=>gratis(), bookings:[bk(1,'Ola N')], story:true} },
-  { id:'avvist-5d', vis:false, o:{billing:()=>gratis({sms_tilbud_avvist_at:dagerSiden(5)}), bookings:[bk(1,'Ola N')]} },
-  { id:'avvist-15d', vis:true, linje:/^Ola har time i morgen/, o:{billing:()=>gratis({sms_tilbud_avvist_at:dagerSiden(15)}), bookings:[bk(1,'Ola N')]} },
-  { id:'paaminnelser-sendes', vis:false, o:{billing:()=>gratis({sms_saldo:40,sms_paaminnelser_sendes:true}), bookings:[bk(1,'Ola N')]} },
-  { id:'ingen-i-morgen', vis:false, o:{billing:()=>gratis(), bookings:[bk(1,'Ola N',osloDato(2))]} },
-  { id:'vekst', vis:false, o:{billing:()=>vekst(), bookings:[bk(1,'Ola N')]} },
+  { id:'story-og-tilbud', vis:true, linje:TRE_LINJE, o:{billing:()=>gratis(), bookings:tre(), story:true} },
+  { id:'avvist-5d', vis:false, o:{billing:()=>gratis({sms_tilbud_avvist_at:dagerSiden(5)}), bookings:tre()} },
+  { id:'avvist-15d', vis:true, linje:TRE_LINJE, o:{billing:()=>gratis({sms_tilbud_avvist_at:dagerSiden(15)}), bookings:tre()} },
+  { id:'paaminnelser-sendes', vis:false, o:{billing:()=>gratis({sms_saldo:40,sms_paaminnelser_sendes:true}), bookings:tre()} },
+  { id:'ingen-i-morgen', vis:false, o:{billing:()=>gratis(), bookings:[bk(1,'Ola N',osloDato(2)),bk(2,'Kari N',osloDato(2)),bk(3,'Per N',osloDato(2))]} },
+  { id:'vekst', vis:false, o:{billing:()=>vekst(), bookings:tre()} },
 ];
 for(const c of TILBUD){
   for(const b of (c.vis?[320,375]:[375])){
@@ -337,16 +342,22 @@ for(const c of TILBUD){
     if(vist!==c.vis) f.push(`vist=${vist}`);
     if(c.linje) like('linje',await tekstAv(page,'#smsTilbudLinje'),c.linje,f);
     if(c.id==='story-og-tilbud'&&!(await synlig(page,'#upcomingList .kl-story'))) f.push('«Lag story» ved «Neste ledige» ikke synlig i testen');
+    // «Se SMS-pakker» er helt lik «Åpne kalender» (Henrik 30.11): høyde, tekst, farge og rammen (::before) målt mot den.
+    if(c.vis){ const [se,kal]=await page.evaluate(()=>['#smsTilbudSe','#calOpenUpcoming'].map(id=>{const e=document.querySelector(id), s=getComputedStyle(e), b=getComputedStyle(e,'::before');
+      return {h:Math.round(e.getBoundingClientRect().height),fs:s.fontSize,fw:s.fontWeight,farge:s.color,bg:s.backgroundColor,kant:s.borderTopWidth,
+        ramme:[b.borderTopColor,b.borderTopWidth,b.borderRadius,b.top,b.bottom].join(' ')};}));
+      if(JSON.stringify(se)!==JSON.stringify(kal)) f.push(`«Se SMS-pakker» ≠ «Åpne kalender»: ${JSON.stringify(se)} vs ${JSON.stringify(kal)}`); }
     if(b===375) push(`tilbud ${c.id}`,f,errs);
     if(c.vis){
       const top=await page.$eval('#upcomingList',e=>e.getBoundingClientRect().top+scrollY-60);
-      await page.screenshot({path:path.join(OUT,`${b}-oversikt-tilbud-${c.id}.png`),clip:{x:0,y:Math.max(0,top),width:b,height:420},fullPage:true});
+      const bunn=await page.$eval('#smsTilbud',e=>e.getBoundingClientRect().bottom+scrollY+24);   // hele tilbudsboksen med
+      await page.screenshot({path:path.join(OUT,`${b}-oversikt-tilbud-${c.id}.png`),clip:{x:0,y:Math.max(0,top),width:b,height:Math.ceil(bunn-Math.max(0,top))},fullPage:true});
     }
     await page.close();
   }
 }
 { // «Ikke nå» → POST avvis, skjult straks, ny shape tatt inn
-  const {page,errs,logg}=await nySide(375,{billing:()=>gratis(), bookings:[bk(1,'Ola N')], avvis:()=>gratis({sms_tilbud_avvist_at:new Date().toISOString()})});
+  const {page,errs,logg}=await nySide(375,{billing:()=>gratis(), bookings:tre(), avvis:()=>gratis({sms_tilbud_avvist_at:new Date().toISOString()})});
   await page.click('#smsTilbudIkkeNaa'); await page.waitForTimeout(500);
   const f=[];
   if(logg.avvis!==1) f.push(`avvis-kall ${logg.avvis}`);
@@ -355,7 +366,7 @@ for(const c of TILBUD){
   push('tilbud: «Ikke nå»',f,errs); await page.close();
 }
 { // «Se SMS-pakker» → Konto, SMS-trekkspillet åpent
-  const {page,errs}=await nySide(375,{billing:()=>gratis(), bookings:[bk(1,'Ola N')]});
+  const {page,errs}=await nySide(375,{billing:()=>gratis(), bookings:tre()});
   await page.click('#smsTilbudSe'); await page.waitForTimeout(600);
   const f=[];
   if(!(await page.$eval('#abonnement',e=>e.classList.contains('active')))) f.push('Konto-fanen ikke aktiv');
