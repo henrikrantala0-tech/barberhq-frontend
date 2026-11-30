@@ -809,9 +809,15 @@ Flyttet hit fra `bugjakt-ut/rapport-2026-10-09.md` (slettet).
   Ingen gjetting ut fra saldo.
 - **SMS-tilbudet på Oversikt** (boks under «Åpne kalender»; «Se SMS-pakker» er en `.up-knapp`, helt lik «Åpne kalender»
   — ingen hvit fyll, 30.11.2026): vises når ALLE stemmer —
-  `sms_pakke_kan_kjopes`, `sms_paaminnelser_sendes !== true`, minst 3 ikke-avlyste bookinger i morgen
+  `sms_pakke_kan_kjopes`, `sms_saldo` 0 (saldo igjen → ALDRI tilbud, heller ikke med påminnelsene av — Henrik 30.11.2026;
+  `sms_paaminnelser_sendes` er false også når bryteren er av, så den alene slapp tilbudet til en med SMS),
+  `sms_paaminnelser_sendes !== true`, minst 3 ikke-avlyste bookinger i morgen
   (`SMS_TILBUD_MIN_BOOKINGER`, Henrik 30.11.2026 — var 1; teksten er derfor alltid «N kunder har time i morgen …»; Oslo,
   `calNesteKey(osloTodayKey(),1)`), ikke avvist siste 14 dager. Viker ikke lenger for «Lag story» (29.11.2026).
+  **Tom etter kjøp** (`sms_pakke_kjopt === true`, saldo 0): «SMS-saldoen er tom. N kunder har time i morgen og får ikke
+  påminnelse.» + knappen «Fyll på» (samme vei som «Se SMS-pakker»). Aldri kjøpt, eller feltet mangler → tilbudet som før.
+  ⚠ `sms_pakke_kjopt` (finnes et kjøp i `sms_pakke_kjop`) er et NYTT billing-felt backend må levere — til da vises aldri
+  «tom»-varianten (trygt å deploye i hvilken som helst rekkefølge).
   «Ikke nå» skjuler straks + `POST /api/dashboard/sms-tilbud/avvis`; feiler den, forblir kortet skjult resten av økta.
 - **Tokens:** dashboard.html har bare farge-tokens (`--ink`, `--ink-2`, `--mut`, `--line`, `--line-2`, `--info`,
   `--info-bg`, `--surface`, `--bg`), ingen for radius/padding.

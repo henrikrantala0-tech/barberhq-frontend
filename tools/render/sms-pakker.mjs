@@ -318,14 +318,28 @@ for(const [id,bill,forvent] of [['vekst-saldo40',vekst({sms_saldo:40}),'40 kjøp
 // DEN regelen som skjuler tilbudet, ikke grensen.
 const tre=()=>[bk(1,'Ola N'),bk(2,'Kari N'),bk(3,'Per N')];
 const TRE_LINJE='3 kunder har time i morgen. Vil du at BarberHQ sender dem en påminnelse?';
+// Saldo og tidligere kjøp (Henrik 30.11): (1) saldo > 0 → aldri tilbud, heller ikke med påminnelser av; (2) saldo 0 etter et
+// kjøp (sms_pakke_kjopt) → egen tekst + «Fyll på»; (3) aldri kjøpt (false ELLER feltet mangler) → som før.
+const TOM_LINJE='SMS-saldoen er tom. 3 kunder har time i morgen og får ikke påminnelse.';
+const kjopt=(x={})=>gratis({sms_saldo:0,sms_pakke_kjopt:true,...x});
 const TILBUD=[
   { id:'en-booking', vis:false, o:{billing:()=>gratis(), bookings:[bk(1,'Ola Nordmann')]} },
   { id:'to-bookinger', vis:false, o:{billing:()=>gratis(), bookings:[bk(1,'Ola N'),bk(2,'Kari N')]} },
-  { id:'tre-bookinger', vis:true, linje:TRE_LINJE, o:{billing:()=>gratis(), bookings:tre()} },
+  { id:'tre-bookinger', vis:true, linje:TRE_LINJE, knapp:'Se SMS-pakker', o:{billing:()=>gratis(), bookings:tre()} },   // feltet mangler
   // avlyste og dagens teller ikke: 2 + avlyst + i dag = 2 → ikke vist; 3 + avlyst + i dag = 3 → vist
   { id:'to-pluss-avlyst-og-i-dag', vis:false, o:{billing:()=>gratis(), bookings:[bk(1,'Ola N'),bk(2,'Kari N'),bk(4,'Avlyst A',imorgen,'avlyst'),bk(5,'I dag',osloDato(0))]} },
   { id:'flere-bookinger', vis:true, linje:TRE_LINJE,
-    o:{billing:()=>gratis({sms_saldo:50}), bookings:[...tre(),bk(4,'Avlyst A',imorgen,'avlyst'),bk(5,'I dag',osloDato(0))]} },
+    o:{billing:()=>gratis(), bookings:[...tre(),bk(4,'Avlyst A',imorgen,'avlyst'),bk(5,'I dag',osloDato(0))]} },
+  // (1) saldo igjen → aldri (sms_paaminnelser_sendes er false når bryteren er av — det var hullet)
+  { id:'saldo-paaminnelser-av', vis:false, o:{billing:()=>gratis({sms_saldo:40,sms_paaminnelser_sendes:false,sms_pakke_kjopt:true}), bookings:tre()} },
+  { id:'saldo-1-paaminnelser-av', vis:false, o:{billing:()=>gratis({sms_saldo:1,sms_paaminnelser_sendes:false,sms_pakke_kjopt:true}), bookings:tre()} },
+  // (2) tom etter kjøp
+  { id:'tom-etter-kjop', vis:true, linje:TOM_LINJE, knapp:'Fyll på', o:{billing:()=>kjopt(), bookings:tre()} },
+  { id:'tom-etter-kjop-to-bookinger', vis:false, o:{billing:()=>kjopt(), bookings:[bk(1,'Ola N'),bk(2,'Kari N')]} },
+  { id:'tom-etter-kjop-avvist-5d', vis:false, o:{billing:()=>kjopt({sms_tilbud_avvist_at:dagerSiden(5)}), bookings:tre()} },
+  { id:'tom-etter-kjop-avvist-15d', vis:true, linje:TOM_LINJE, knapp:'Fyll på', o:{billing:()=>kjopt({sms_tilbud_avvist_at:dagerSiden(15)}), bookings:tre()} },
+  // (3) aldri kjøpt, eksplisitt false
+  { id:'aldri-kjopt', vis:true, linje:TRE_LINJE, knapp:'Se SMS-pakker', o:{billing:()=>gratis({sms_pakke_kjopt:false}), bookings:tre()} },
   // 29.11: «Lag story» står ved «Neste ledige» i boksen — SMS-tilbudet følger sine egne regler og viker ikke lenger for den.
   { id:'story-og-tilbud', vis:true, linje:TRE_LINJE, o:{billing:()=>gratis(), bookings:tre(), story:true} },
   { id:'avvist-5d', vis:false, o:{billing:()=>gratis({sms_tilbud_avvist_at:dagerSiden(5)}), bookings:tre()} },
@@ -341,6 +355,7 @@ for(const c of TILBUD){
     const f=[]; const vist=await synlig(page,'#smsTilbud');
     if(vist!==c.vis) f.push(`vist=${vist}`);
     if(c.linje) like('linje',await tekstAv(page,'#smsTilbudLinje'),c.linje,f);
+    if(c.knapp) like('knapp',await tekstAv(page,'#smsTilbudSe'),c.knapp,f);
     if(c.id==='story-og-tilbud'&&!(await synlig(page,'#upcomingList .kl-story'))) f.push('«Lag story» ved «Neste ledige» ikke synlig i testen');
     // «Se SMS-pakker» er helt lik «Åpne kalender» (Henrik 30.11): høyde, tekst, farge og rammen (::before) målt mot den.
     if(c.vis){ const [se,kal]=await page.evaluate(()=>['#smsTilbudSe','#calOpenUpcoming'].map(id=>{const e=document.querySelector(id), s=getComputedStyle(e), b=getComputedStyle(e,'::before');
@@ -372,6 +387,14 @@ for(const c of TILBUD){
   if(!(await page.$eval('#abonnement',e=>e.classList.contains('active')))) f.push('Konto-fanen ikke aktiv');
   if(!(await synlig(page,'#smsFliser'))) f.push('SMS-pakkene ikke synlige');
   push('tilbud: «Se SMS-pakker» → Konto',f,errs); await page.close();
+}
+{ // «Fyll på» (tom etter kjøp) → samme vei: Konto, SMS-pakkene synlige
+  const {page,errs}=await nySide(375,{billing:()=>kjopt(), bookings:tre()});
+  await page.click('#smsTilbudSe'); await page.waitForTimeout(600);
+  const f=[];
+  if(!(await page.$eval('#abonnement',e=>e.classList.contains('active')))) f.push('Konto-fanen ikke aktiv');
+  if(!(await synlig(page,'#smsFliser'))) f.push('SMS-pakkene ikke synlige');
+  push('tilbud: «Fyll på» → Konto',f,errs); await page.close();
 }
 
 push('ingen request til prod', prodForsok===prodAvbrutt?[]:[`${prodForsok} forsøk, ${prodAvbrutt} avbrutt`]);

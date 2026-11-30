@@ -2140,9 +2140,10 @@
         <button class="up-knapp up-knapp-hoved" id="calOpenUpcoming" type="button">Åpne kalender</button>
         <button class="up-knapp" id="upLeggTil" type="button">Legg til booking</button>
       </div>
-      <!-- SMS-tilbud (Gratis): vises KUN når sms_pakke_kan_kjopes, påminnelser ikke går (saldo 0 eller av),
-           minst 3 bookinger i morgen (SMS_TILBUD_MIN_BOOKINGER), og tilbudet ikke er avvist siste 14 dager. Viker for «Lag story»: maks
-           ett slikt tilbud om gangen (oppdaterSmsTilbud). [oversettelse: sv/da/en] -->
+      <!-- SMS-tilbud (Gratis): vises KUN når sms_pakke_kan_kjopes, SMS-saldoen er 0 (saldo igjen → aldri, også med
+           påminnelser av), minst 3 bookinger i morgen (SMS_TILBUD_MIN_BOOKINGER), og tilbudet ikke er avvist siste 14 dager.
+           Tom etter et tidligere kjøp (sms_pakke_kjopt) → «SMS-saldoen er tom …» + «Fyll på». (oppdaterSmsTilbud)
+           [oversettelse: sv/da/en] -->
       <div class="sms-tilbud" id="smsTilbud" hidden>
         <p class="ovs-story-linje" id="smsTilbudLinje"></p>
         <div class="sms-tilbud-knapper">
@@ -9066,7 +9067,7 @@ $("#smsKjop").addEventListener("click",async function(){
 });
 
 // ── SMS-tilbud på Oversikt ────────────────────────────────────────────────────────────────
-// Vises når ALLE stemmer: sms_pakke_kan_kjopes, påminnelser sendes IKKE (sms_paaminnelser_sendes), ≥3 bookinger i morgen
+// Vises når ALLE stemmer: sms_pakke_kan_kjopes, påminnelser sendes IKKE (sms_paaminnelser_sendes), sms_saldo 0, ≥3 bookinger i morgen
 // (Oslo-dato), og ikke avvist siste 14 dager. (Viker ikke lenger for «Lag story» — den står ved «Neste ledige», 29.11.)
 // Kalles fra settBilling og loadUpcoming — rekkefølgen de lander i er ikke
 // avgjort, så hver av dem re-evaluerer.
@@ -9079,11 +9080,19 @@ function oppdaterSmsTilbud(){
   var b=_billing;
   var avvist=(b&&b.sms_tilbud_avvist_at)?new Date(b.sms_tilbud_avvist_at).getTime():null;
   var nyligAvvist=avvist!=null&&!isNaN(avvist)&&(Date.now()-avvist)<SMS_TILBUD_PAUSE_DAGER*86400000;
-  var vis=!!b && b.sms_pakke_kan_kjopes===true && b.sms_paaminnelser_sendes!==true
+  // SMS-saldo igjen (> 0) → aldri tilbud, heller ikke med påminnelsene slått av (Henrik 30.11). Før lå det bare i
+  // sms_paaminnelser_sendes, som også er false når bryteren er av → tilbud til en som allerede har SMS.
+  var saldo=b?(Number(b.sms_saldo)||0):0;
+  var vis=!!b && b.sms_pakke_kan_kjopes===true && saldo<=0 && b.sms_paaminnelser_sendes!==true
     && _morgenBookinger.length>=SMS_TILBUD_MIN_BOOKINGER && !nyligAvvist && !_smsTilbudAvvistLokalt;
   if(!vis){ boks.hidden=true; return; }
-  // Alltid flertall (minst 3) — entallsteksten («Ola har time i morgen …») er borte med grensen.
-  linje.textContent = _morgenBookinger.length+' kunder har time i morgen. Vil du at BarberHQ sender dem en påminnelse?';
+  // Tom etter et tidligere kjøp (sms_pakke_kjopt fra backend) → egen tekst + «Fyll på». Aldri kjøpt, eller feltet
+  // mangler (eldre backend) → tilbudet som før. Alltid flertall (minst 3 bookinger).
+  var n=_morgenBookinger.length, tom=b.sms_pakke_kjopt===true;
+  linje.textContent = tom
+    ? 'SMS-saldoen er tom. '+n+' kunder har time i morgen og får ikke påminnelse.'
+    : n+' kunder har time i morgen. Vil du at BarberHQ sender dem en påminnelse?';
+  $("#smsTilbudSe").textContent = tom ? 'Fyll på' : 'Se SMS-pakker';
   boks.hidden=false;
 }
 $("#smsTilbudSe").addEventListener("click",function(){ aapneKontoSeksjon('kontoSms'); });
