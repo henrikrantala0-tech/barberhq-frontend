@@ -4039,9 +4039,48 @@ async function loadNesteLedige(){
   _storyLinjeVent=function(){ if(_ledige!==ledige) return; _ledige.story=true; tegnLedige(); meldVist(dato); };
   slippStoryLinje();
 }
-// opts.bareVedEndring: se renderBarChart (bare oversiktVist(true) sender den; «Prøv igjen» sender et klikk-event → ignoreres).
+// Tidligere måned valgt i periodevelgeren («2026-10»), ellers null (pille-periode / «Denne måneden» = curPeriod).
+// ÉN kilde for hvilken periode Nøkkeltall viser: settes bare av velgPill/velgMaaned, og loadOversikt leser den —
+// så fanebytte, forgrunn og «Prøv igjen» viser alltid samme periode som knappen (Henrik 30.11).
+var _valgtYm=null;
+// Tidligere måned: GET /stats/month → Nøkkeltall + diagram. Feil (null) → valget og det som står, står. Byttet periode
+// underveis → tegner ikke den gamle måneden oppå.
+async function tegnMaaned(ym,opts){
+  var resp=null; try{ resp=await api.statsMonth(ym); }catch(e){}
+  if(!resp || _valgtYm!==ym) return;
+  var monthDays=sliceMonth(resp.days||[],ym);
+  var totalRev=monthDays.reduce(function(a,d){return a+d.kr;},0);
+  var totalCount=monthDays.reduce(function(a,d){return a+d.count;},0);
+  $("#stats").innerHTML=kpiCardsHtml(totalCount,totalRev);   // samme to kolonner som pill-modus
+  fitKpi();
+  var rn=$("#rekordNote"); rn.textContent=""; rn.classList.remove('rekord');   // ingen uke-rekord/-innsikt på måneds-visning
+  renderBarChart(monthDays,ym,{bareVedEndring:!!(opts&&opts.bareVedEndring===true)});
+}
+// Pille-perioden (curPeriod: uke / 2uker / maaned) fra /stats → Nøkkeltall + diagram.
+function tegnPeriode(payload,stille){
+  const days=sliceDaily(payload.daily||[],curPeriod);
+  const totalRev=days.reduce(function(a,d){return a+d.kr;},0);
+  const totalCount=days.reduce(function(a,d){return a+d.count;},0);
+
+  $("#stats").innerHTML=kpiCardsHtml(totalCount,totalRev);
+  fitKpi();   // mål sluttverdien FØR tell-opp setter teksten til 0
+
+  // lag 3: tell-opp begge KPI kun første render (leses FØR renderBarChart flipper chartEntered)
+  if(!chartEntered && !prefersReduced()){
+    $("#kpiCount").textContent="0"; $("#estRevValue").textContent="0"; // start på 0 (samme frame, ingen flash)
+    countUp($("#kpiCount"), totalCount, 600, false);
+    countUp($("#estRevValue"), totalRev, 600, true);
+  }
+  applyRekord(payload); // lag 4: fotnote + gull-tilstand (gull-klasse sameksisterer med tell-opp)
+  renderWeekInsight(payload); // batch 2: «X kr unna» / persentil — overstyrer fotnoten i SAMME linje (#rekordNote)
+
+  renderBarChart(days,curPeriod,{bareVedEndring:stille});
+}
+// opts.bareVedEndring: se renderBarChart (fanebytte og forgrunn sender den; «Prøv igjen» sender et klikk-event → ignoreres).
 async function loadOversikt(opts){
   loadNesteLedige();   // uavhengig av stats (fire-and-forget; skjuler seg selv ved 404/feil)
+  var stille=!!(opts&&opts.bareVedEndring===true);
+  if(_valgtYm){ await tegnMaaned(_valgtYm,{bareVedEndring:stille}); await loadUpcoming(); return; }
   // M-8: api.statsDaily/bookings degraderer 4xx/5xx til tom akse selv, men en HARD nettverksfeil
   // (offline/DNS) kaster gjennom apiFetch. Uten try/catch ville #stats bli stående på «Laster …».
   // Speiler winback/verving/loyalty-loaderne: kast → synlig feil + «Prøv igjen».
@@ -4051,23 +4090,7 @@ async function loadOversikt(opts){
     _ovsFullforte = (payload && typeof payload.completed_all_time==='number') ? payload.completed_all_time : null;
     oppdaterOversiktSeksjoner();
     fillMonths(payload.months_with_data); // sync "Tidligere"-dropdown med ekte måneder
-    const days=sliceDaily(payload.daily||[],curPeriod);
-    const totalRev=days.reduce(function(a,d){return a+d.kr;},0);
-    const totalCount=days.reduce(function(a,d){return a+d.count;},0);
-
-    $("#stats").innerHTML=kpiCardsHtml(totalCount,totalRev);
-    fitKpi();   // mål sluttverdien FØR tell-opp setter teksten til 0
-
-    // lag 3: tell-opp begge KPI kun første render (leses FØR renderBarChart flipper chartEntered)
-    if(!chartEntered && !prefersReduced()){
-      $("#kpiCount").textContent="0"; $("#estRevValue").textContent="0"; // start på 0 (samme frame, ingen flash)
-      countUp($("#kpiCount"), totalCount, 600, false);
-      countUp($("#estRevValue"), totalRev, 600, true);
-    }
-    applyRekord(payload); // lag 4: fotnote + gull-tilstand (gull-klasse sameksisterer med tell-opp)
-    renderWeekInsight(payload); // batch 2: «X kr unna» / persentil — overstyrer fotnoten i SAMME linje (#rekordNote)
-
-    renderBarChart(days,curPeriod,{bareVedEndring:!!(opts&&opts.bareVedEndring===true)});
+    if(!_valgtYm) tegnPeriode(payload,stille);   // en tidligere måned valgt mens tallene var på vei → ikke tegn pille-perioden oppå
   }catch(e){
     _ovsFullforte=null; oppdaterOversiktSeksjoner();   // feil → seksjonen står med «Prøv igjen»
     feilMedRetry($("#stats"),'Klarte ikke å laste tallene.',loadOversikt);
@@ -4702,18 +4725,13 @@ function renderSiste(){
 // Kalles ved oppstart når Oversikt er fanen, ved bytte til Oversikt og når appen kommer i forgrunnen på Oversikt
 // (hjemskjerm-appen lastes sjelden på nytt). Maks ett kall per minutt; feil → ingen prikker, ingenting annet.
 // hent=true (appen kom i forgrunnen): hent tallene OG bookingene på nytt først (loadOversikt venter på bookingene),
-// ellers står Nøkkeltall med gamle tall. Er en tidligere måned valgt, hentes bare bookingene — den måneden endres ikke,
-// og loadOversikt ville tegnet valgt pille-periode oppå månedsvalget. Ved oppstart og fanebytte henter loadOversikt
-// alt allerede. Tegner bare når bookingene er lastet (ellers «Ingen bookinger» som blink).
+// ellers står Nøkkeltall med gamle tall. loadOversikt viser valgt periode (_valgtYm: også en tidligere måned). Ved oppstart
+// og fanebytte henter loadOversikt alt allerede. Tegner bare når bookingene er lastet (ellers «Ingen bookinger» som blink).
 async function oversiktVist(hent){
   var ov=$("#oversikt"); if(!ov||!ov.classList.contains('active')||document.hidden||IS_DEMO) return;
   if(Date.now()-_sistSettKallAt<60000) return;
   _sistSettKallAt=Date.now();
-  if(hent){
-    var mv=document.querySelector('#maanedMeny button[role=option][aria-selected="true"]');
-    if(mv && mv.getAttribute('data-ym')) await loadUpcoming();   // tidligere måned valgt
-    else await loadOversikt({bareVedEndring:true});   // stolpene vokser bare opp igjen når tallene er endret
-  }
+  if(hent) await loadOversikt({bareVedEndring:true});   // valgt periode (også tidligere måned); stolpene bare ved endrede tall
   var d=await api.oversiktSett();
   _sistSett=(d&&d.forrige)?Date.parse(d.forrige):null;
   if(_bookingerLastet) renderUpcoming();
@@ -6586,22 +6604,15 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
   function velgPill(b){
     pills.forEach(function(x){ x.setAttribute('aria-selected', x===b?'true':'false'); });
     mBtn.innerHTML=DENNE; mBtn.setAttribute('aria-selected','false'); menyNullstill();
-    curPeriod=b.dataset.p; loadOversikt(); lukk();
+    _valgtYm=null; curPeriod=b.dataset.p; loadOversikt(); lukk();
   }
   async function velgMaaned(ym){
     pills.forEach(function(x){ x.setAttribute('aria-selected','false'); });
     mBtn.setAttribute('aria-selected','true'); menyValg(ym); lukk();
-    if(!ym){ mBtn.innerHTML=DENNE; curPeriod='maaned'; loadOversikt(); return; }   // inneværende måned = pill-modus 'maaned'
+    if(!ym){ _valgtYm=null; mBtn.innerHTML=DENNE; curPeriod='maaned'; loadOversikt(); return; }   // inneværende måned = pill-modus 'maaned'
+    _valgtYm=ym;   // loadOversikt (fanebytte, forgrunn) leser denne → knappen og tallene viser alltid samme måned
     mBtn.innerHTML=esc(maanedKort(ym))+ikonHtml('chevron','ned');
-    var resp=await api.statsMonth(ym);
-    if(!resp)return;                        // 401→redirigert, ellers feil: la valget stå, ingen krasj
-    var monthDays=sliceMonth(resp.days||[],ym);
-    var totalRev=monthDays.reduce(function(a,d){return a+d.kr;},0);
-    var totalCount=monthDays.reduce(function(a,d){return a+d.count;},0);
-    $("#stats").innerHTML=kpiCardsHtml(totalCount,totalRev);   // samme to kolonner som pill-modus
-    fitKpi();
-    var rn=$("#rekordNote"); rn.textContent=""; rn.classList.remove('rekord');   // ingen uke-rekord/-innsikt på måneds-visning
-    renderBarChart(monthDays,ym);            // rører IKKE Hentet inn eller Kommende (som før)
+    await tegnMaaned(ym);                    // rører IKKE Kommende (som før); feil: la valget stå, ingen krasj
   }
   pills.forEach(function(b){ b.addEventListener('click',function(){ velgPill(b); }); });
   mBtn.addEventListener('click',function(e){ e.stopPropagation();

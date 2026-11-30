@@ -605,8 +605,11 @@ Ett stolpediagram + KPI, én motor. `sliceDaily(daily[], period)` / `sliceMonth(
 - **Entré (27.11.2026, FELLES for Oversikt og Vekst — `stolpeEntre`):** stolpene vokser fra bunnlinja én etter én — `scaleY` 0→1, origin bottom, 700 ms, `cubic-bezier(.2,.8,.2,1)`, 60 ms mellom; tallene over Vekst-stolpene (`.mval`) toner inn når stolpen er oppe (`will-change:opacity` til ryddingen, ellers gir hver ferdig inntoning en layout). Starter når diagrammet kommer til syne (IntersectionObserver, terskel 0,3 — ikke ved lasting), og kjører igjen ved første lasting og periodebytte (Vekst: også tilbake til fanen). **Oversikt — tilbake til fanen og appen i
 forgrunnen** (30.11.2026, Henrik): `loadOversikt({bareVedEndring:true})` — stolpene vokser bare opp igjen når tallene er endret;
 like tall → diagrammet røres ikke (`renderBarChart` sammenligner med sist tegnede). Forgrunn (`visibilitychange` →
-`oversiktVist(true)`) henter tallene OG bookingene på nytt (tidligere måned valgt → bare bookingene).
-Vakt: `siste-bookinger.mjs` (forgrunn- og fanebytte-sjekkene). Bare transform/opacity (composited); inline-stilene ryddes etterpå så lag 2-løftet ikke arver forsinkelsen. Reduced motion → ferdige stolper. KPI-tell-opp 0→target bare første render (`chartEntered`).
+`oversiktVist(true)`) henter tallene OG bookingene på nytt.
+**Valgt periode er ÉN tilstand (30.11.2026):** `_valgtYm` (tidligere måned, ellers null → `curPeriod`), satt bare av
+`velgPill`/`velgMaaned`. `loadOversikt` leser den (`tegnMaaned` / `tegnPeriode`), så fanebytte, forgrunn og «Prøv igjen» viser
+alltid samme periode som knappen. Før tegnet fanebytte siste uke mens knappen sa «Okt 2026».
+Vakt: `siste-bookinger.mjs` (forgrunn-, fanebytte- og månedsvalg-sjekkene). Bare transform/opacity (composited); inline-stilene ryddes etterpå så lag 2-løftet ikke arver forsinkelsen. Reduced motion → ferdige stolper. KPI-tell-opp 0→target bare første render (`chartEntered`).
 - **⚠ Tekst i forsidens dashbord-kloner driver når dashbordet endres (10.10).** Vekst-demoene (`.rbdemo` i
   «Fem systemer»-radene) viste fortsatt «kvelden før», tankestrek, «SLIK SER DEN UT» og «Del vervelenke» lenge
   etter at dashbordet var endret. `tools/render/forside-klon.mjs` låser klonens UI-tekster til det dashbordet sier

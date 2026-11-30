@@ -383,6 +383,37 @@ const kpi=page=>page.evaluate(()=>[document.getElementById('kpiCount').textConte
   await ctx.close();
 }
 
+// Tidligere måned valgt → bytt fane → tilbake (Henrik 30.11): knappen og tallene viser fortsatt SAMME måned (før: knappen
+// sa «Okt 2026», tallene og diagrammet viste siste uke). Etterpå: pille → tilbake → pille-perioden, ikke måneden.
+{ const st={bookinger:REALISTISK(),stats:STATS};
+  const {ctx,page,s}=await nySide(375,st), k='fanebytte, tidligere måned valgt';
+  let maanedKall=0;
+  await page.route('**/api/dashboard/stats/month**',r=>{ maanedKall++; return r.fulfill({status:200,contentType:'application/json',
+    body:JSON.stringify({days:[{day:'2026-10-05',revenue:900,count:3,new:1,returning:2},{day:'2026-10-12',revenue:450,count:1,new:0,returning:1}],revenue:1350,count:4})}); });
+  const vis=()=>page.evaluate(()=>({knapp:document.getElementById('maanedBtn').textContent.trim(),
+    valgt:(document.querySelector('#maanedMeny [aria-selected="true"]')||{}).dataset?.ym??null,
+    kunder:document.getElementById('kpiCount').textContent, kr:document.getElementById('estRevValue').textContent.replace(/\s/g,' '),
+    diagram:document.getElementById('chartBars').getAttribute('aria-label'), stolper:document.querySelectorAll('#chartBars .cbar-col').length}));
+  await page.click('#maanedBtn'); await page.click('#maanedMeny button[data-ym="2026-10"]'); await page.waitForTimeout(400);
+  const for1=await vis();
+  sjekk(for1.knapp==='Okt 2026'&&for1.kunder==='4'&&/oktober 2026/.test(for1.diagram)&&for1.stolper===31,`${k}: oktober valgt`,JSON.stringify(for1));
+  await page.evaluate(()=>switchPanel('vekst')); await page.waitForTimeout(300);
+  await page.evaluate(()=>switchPanel('oversikt')); await page.waitForTimeout(600);
+  const etter=await vis();
+  sjekk(etter.knapp==='Okt 2026'&&etter.valgt==='2026-10'&&etter.kunder==='4'&&/^1 ?350$/.test(etter.kr)&&/oktober 2026/.test(etter.diagram)&&etter.stolper===31,
+    `${k}: tilbake → knappen og tallene viser fortsatt oktober`,JSON.stringify(etter));
+  sjekk(maanedKall===2,`${k}: måneden hentes på nytt ved fanebytte`,maanedKall);
+  // pille → bytt fane → tilbake: pille-perioden, ikke oktober
+  await page.click('#segs [data-p="uke"]'); await page.waitForTimeout(400);
+  await page.evaluate(()=>switchPanel('vekst')); await page.waitForTimeout(300);
+  await page.evaluate(()=>switchPanel('oversikt')); await page.waitForTimeout(600);
+  const uke=await vis();
+  sjekk(!/Okt/.test(uke.knapp)&&uke.valgt===null&&uke.kunder==='5'&&/siste 7 dager/.test(uke.diagram)&&uke.stolper===7,
+    `${k}: pille valgt etterpå → siste uke i knapp og tall`,JSON.stringify(uke));
+  sjekk(s.errs.length===0,`${k}: ingen pageerror`,s.errs.join(' | '));
+  await ctx.close();
+}
+
 // Stolpene (Henrik 30.11): vokser bare opp på nytt når tallene er endret. Like tall → diagrammet røres ikke (samme
 // stolpe-noder, ingen entré). Endrede tall → ny tegning med entré. Uten reduced motion, diagrammet i synsfeltet.
 for(const [navn,endre] of [['like tall',false],['endrede tall',true]]){
