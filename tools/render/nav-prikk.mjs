@@ -43,7 +43,7 @@ for(const st of STATES){
     route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(/images|bookings|recent|services|hours|stats|attribution|winback|referrals|loyalty/.test(u.pathname)?[]:{})});});
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`,{waitUntil:'networkidle'});
   await page.waitForTimeout(1500);
-  const m=await page.evaluate(()=>{const v=s=>{const e=document.querySelector(s);return e?e.offsetParent!==null:false;};
+  const m=await page.evaluate(()=>{const v=s=>{const e=document.querySelector(s);return e?e.checkVisibility():false;};   /* checkVisibility, ikke offsetParent: .bunn-nav er position:fixed (offsetParent alltid null) */
     const topNav=document.querySelector('nav.nav');
     return {
       topNavSynlig: topNav?getComputedStyle(topNav).display!=='none':false,
