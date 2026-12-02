@@ -590,7 +590,7 @@
   .m-ikon{display:inline-flex;align-items:center;gap:6px}
   .m-ikon[hidden]{display:none}
   .nav-ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-  /* ══ Bunn-nav (mobil ≤719px — SAMME breakpoint som dropdown byttet på). Full-bredde bar, sticky i
+  /* ══ Bunn-nav (mobil ≤719px — SAMME breakpoint som dropdown byttet på). Full-bredde bar, fixed i
      bunn; faneraden capper på 480px sentrert (ellers 143px/fane på 719). Flate/kant = kort-tokens
      (--surface/--line), hairline topplinje, ingen shadow. Aktiv = --info-blekk #4d8bff. ══════════ */
   .bunn-nav{display:none}
@@ -599,15 +599,14 @@
   @media(max-width:719px){
     .nav{display:none}                     /* topp-nav + dropdown erstattes; knappene blir i DOM
                                               (skjult), så switchPanel treffer dem fortsatt */
-    body{min-height:100dvh;display:flex;flex-direction:column}   /* baren nederst også på korte faner */
-    .wrap{min-width:0;width:100%}   /* margin:0 auto skrur av stretch i flex-kolonne → .wrap innholds-
-                                       sizes til bredeste barn (design-panelet ble 329 på 320). width:100%
-                                       tvinger viewport-bredde tilbake, som i blokk-layout. */
-    /* Innholdet klarer baren: 56px (barhøyde) + safe-area under siste rad, så ingen liste skjules
-       bak baren når man scroller til bunns. Erstatter panelets 50px bunn-padding på mobil. Baren er
-       sticky IN-FLOW, så klaringen hører på INNHOLDET (.panel) — body-padding havner under baren. */
-    .panel{padding-bottom:calc(var(--bunn-nav-h) + env(safe-area-inset-bottom))}
-    .bunn-nav{display:block;position:sticky;bottom:0;z-index:120;margin-top:auto;
+    /* Plassen til baren reserveres ÉTT sted: panelets bunnpadding = barhøyde + safe-area + 32px luft (erstatter panelets
+       50px på mobil). Siste seksjon har ingen egen luft (.ovs-sek-sist: 0), så innholdet slutter 32px over baren på alle
+       fanene. Sjekkpillen og Din side-statuslinja har egne regler med plass til seg selv. */
+    .panel{padding-bottom:calc(var(--bunn-nav-h) + env(safe-area-inset-bottom) + 32px)}
+    /* FIXED, ikke sticky (02.12.2026): en sticky bar ligger i flyten og følger dokumentet når iOS bouncer (scroll som
+       kjedes ut av «Siste bookinger», eller sveip forbi toppen/bunnen) — baren løftet seg. Fixed står i ro, og tar
+       ingen plass i flyten, så body trenger ingen flex-kolonne for å holde den nede på korte faner. */
+    .bunn-nav{display:block;position:fixed;left:0;right:0;bottom:0;z-index:120;
       background:var(--surface);border-top:1px solid var(--line);
       padding-bottom:env(safe-area-inset-bottom)}   /* hjemindikator-plass (krever viewport-fit=cover) */
     .bunn-nav-rad{display:flex;width:100%;max-width:480px;margin:0 auto}
@@ -1252,7 +1251,7 @@
      --info/--good i html[data-theme="dark"]); lys tema = egne motstykker. Desktop = samme komponenter i 680px. */
   #oversikt.panel{padding-top:6px}
   .ovs-sek{padding:28px 0;border-bottom:1px solid var(--ov-hair)}
-  .ovs-sek.ovs-sek-sist{border-bottom:0;padding-bottom:32px}
+  .ovs-sek.ovs-sek-sist{border-bottom:0;padding-bottom:0}   /* luften under siste seksjon er panelets bunnpadding (ÉTT sted) */
   .ovs-sek-hode{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:18px}
   .ovs-etikett{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);line-height:1.3}
   .ovs-etikett-alene{margin-bottom:14px}
