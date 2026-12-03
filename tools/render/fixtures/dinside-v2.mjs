@@ -182,6 +182,9 @@ export async function installerDinSideMock(page, opts = {}) {
       const mp = erJson ? { felt: {}, filer: [] } : parseMultipart(req);
       let draft = null; try { draft = erJson ? req.postDataJSON() : JSON.parse(mp.felt.draft); } catch (_) {}
       m.utkast.push({ action: ua[1], draft, filer: mp.filer });
+      // = backendens multer-fileFilter (routes/dashboard.js): annen Content-Type enn disse → 415. Uten dette slapp en HEIC med tom
+      // MIME-type (sendt som application/octet-stream) gjennom testene, men fikk 415 i prod.
+      if (mp.filer.some(x => !/^image\/(jpeg|png|webp|heic|heif)$/.test(x.type))) return json({ error: 'Bildeformatet støttes ikke. Bruk JPG, PNG, WebP eller HEIC.' }, 415);
       if (!draft) return json({ error: 'Ugyldig utkast' }, 400);
       const f = valider(draft, t); if (f) return json(f, 400);
       const filnavn = new Set(mp.filer.map(x => x.filnavn));

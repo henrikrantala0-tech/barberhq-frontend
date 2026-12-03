@@ -1223,6 +1223,14 @@
     fd.append('draft',JSON.stringify(body));return fd;
   }
 
+  // Tom MIME-type (HEIC fra Windows/Chrome o.l.): fila sendes da som application/octet-stream, som backendens fileFilter avviser
+  // (415). Godtas den på endelsen, får den derfor typen endelsen sier FØR den sendes.
+  var TYPE_FOR_ENDELSE = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' };
+  function medType(fil) {
+    if (fil.type) return fil;
+    var m = (fil.name || '').match(/\.([^.]+)$/), t = m && TYPE_FOR_ENDELSE[m[1].toLowerCase()];
+    return t ? new File([fil], fil.name, { type: t, lastModified: fil.lastModified }) : fil;
+  }
   function erSvg(fil) { return String(fil.type || '').toLowerCase() === 'image/svg+xml' || /\.svg$/i.test(fil.name || ''); }
   function godtattFormat(fil) { var t = String(fil.type || '').toLowerCase(); return erSvg(fil) || BILDE_MIME.indexOf(t) >= 0 || (!t && BILDE_ENDELSE.test(fil.name || '')); }
   /* SVG → PNG i nettleseren (backend tar ikke imot SVG). Fila tegnes som <img> — et SVG-bilde kjører aldri script og henter aldri
@@ -1285,7 +1293,7 @@
     // Feilen står der bildet lastes opp (under portrettet eller under Arbeidene dine), aldri som en generell melding.
     S.sisteBildeSlot = slot; S.bilderFeilSlot = slot; S.bilderProvIgjen = null; S.bilderFeilOpplasting = true;
     // Andre formater avvises FØR opplasting (samme regel som backend). Godkjente filer i samme valg går videre.
-    var godtatt = filer.filter(godtattFormat), avvist = filer.length - godtatt.length;
+    var godtatt = filer.filter(godtattFormat).map(medType), avvist = filer.length - godtatt.length;
     var valgt = godtatt.slice(0, ledig);
     if (filer.length && !godtatt.length) { S.bilderFeil = (filer.length > 1 ? 'Ingen av bildene kunne brukes. ' : 'Bildet kunne ikke brukes. ') + BILDE_FORMAT_TEKST; tegnBilderFeil(); return; }
     var melding = [];

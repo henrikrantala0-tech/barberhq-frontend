@@ -78,7 +78,7 @@ console.log('\nGyldige filer');
     const i = document.getElementById('dv2FilGalleri'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); }, [png.toString('base64'), 4000]);
   await ferdig(c.page);
   const f2 = lagre(c.m).at(-1)?.filer || [], fe2 = await feilene(c.page);
-  sjekk(f2.length === 2 && f2.some(x => x.sig === '89504e47') && f2.some(x => x.sig === '00000000' && x.str === 4000) && !fe2.portrett && !fe2.galleri, 'PNG + HEIC uten MIME-type (endelsen .HEIC) i Arbeidene dine: begge sendt, ingen melding', JSON.stringify({ f2, fe2 }));
+  sjekk(f2.length === 2 && f2.some(x => x.sig === '89504e47') && f2.some(x => x.sig === '00000000' && x.str === 4000 && x.type === 'image/heic') && !fe2.portrett && !fe2.galleri, 'PNG + HEIC uten MIME-type (endelsen .HEIC) i Arbeidene dine: begge sendt, HEIC-en som image/heic (ikke octet-stream → 415), ingen melding', JSON.stringify({ f2, fe2 }));
   await slutt(c, 'gyldige'); }
 
 console.log('\nFeil format — meldingen står der bildet lastes opp');
