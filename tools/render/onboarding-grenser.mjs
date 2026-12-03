@@ -2,7 +2,8 @@
 // Onboarding har 3 innsendinger/time per IP, telt før validering — en feil skal aldri koste et forsøk.
 //   • Tjenester: rad med feil forsvinner ALDRI stille. Mangler pris/varighet/navn, pris > 100 000, varighet > 600
 //     → melding i #svcErr, rødt felt, fokus, INGEN POST. Navn har maxlength 80. Helt tomme rader hoppes over.
-//   • Bilder: kun jpeg/png/webp/heic/heif ≤ 20 MB, maks 10. Avviste filer listes med grunn i #imgErr.
+//   • Bilder: kun jpeg/png/webp/heic/heif ≤ 20 MB, maks 10 (felles bildesjekk.js; SVG gjøres om til PNG — denne SVG-en
+//     har ingen størrelse og «kan ikke tegnes»). Avviste filer listes med grunn i #imgErr.
 //   • Åpningstider: åpning 23:45 → lukketid 23:59 finnes og sendes (før: tom liste → 18:00 → 400).
 //   • Salongnavn maxlength 100. Gyldig skjema → nøyaktig ÉN POST.
 // POST /api/onboarding mockes (400 uten slug → ingen redirect); alt mot api.trybarberhq.com fanges.
@@ -108,7 +109,7 @@ for(const w of [320,375]){
   await page.waitForTimeout(300);
   const n=await page.$$eval('#thumbs .thumb',t=>t.length); if(n!==2) f.push(`${n} bilder lagt til (ventet 2: png + heic)`);
   const t=await page.$eval('#imgErr',e=>e.textContent.trim());
-  const VENT='Ikke lagt til: animasjon.gif (filtypen støttes ikke), logo.svg (filtypen støttes ikke), stort.jpg (over 20 MB). Bruk JPG, PNG, WebP eller HEIC under 20 MB.';
+  const VENT='Ikke lagt til: animasjon.gif (filtypen støttes ikke), logo.svg (kan ikke tegnes), stort.jpg (over 20 MB). Bruk JPG, PNG, WebP eller HEIC under 20 MB.';
   if(t!==VENT) f.push(`imgErr «${t}»`);
   await bilde(page,`bilder-${w}`,'#imgErr');
   if(w===375){

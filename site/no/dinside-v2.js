@@ -49,17 +49,9 @@
   var VENT_SKRIV = 1000;   // tekst: lagres etter så lang pause (eller når feltet forlates)
   var AKSENT_NAVN = { blaa: 'Blå', gull: 'Gull', roed: 'Rød', egen: 'Din egen' };
   var STANDARD_MAKS = { tagline: 60, address: 200, bio: 2000, om: 4000, bilder: { portrett: 1, hero: 1, galleri: 10 } };
-  /* Bildeformater og størrelse — SAMME regler som backend (src/routes/dashboard.js, multer `upload`: fileFilter
-     /^image\/(jpeg|png|webp|heic|heif)$/ og limits.fileSize 20 MB; ustøttet format → 415 «Bildeformatet støttes ikke. Bruk JPG, PNG,
-     WebP eller HEIC.»). GET /din-side sender ikke lista, så den står her: endres backend, endres disse. Endelsen sjekkes også, for
-     HEIC fra Windows/Chrome har ofte tom MIME-type. SVG avvises av backend med vilje (kan inneholde script) og gjøres om til PNG
-     her (svgTilPng) — den sendes aldri som SVG. */
-  var BILDE_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
-  var BILDE_ENDELSE = /\.(jpe?g|png|webp|heic|heif)$/i;
-  var BILDE_MAKS_BYTE = 20 * 1024 * 1024;
-  var BILDE_FORMAT_TEKST = 'Bruk JPG, PNG, WebP eller HEIC.';
-  var BILDE_STOR_TEKST = 'Bildet er større enn 20 MB. Velg et mindre bilde, eller ta det på nytt med lavere oppløsning.';
-  var SVG_FEIL_TEKST = 'Logoen kunne ikke tegnes. Lagre den som PNG eller JPG og prøv igjen.';
+  /* Bildeformater, 20 MB, SVG → PNG og riktig type: ÉN felles sjekk for Din side, kom-i-gang og plakat-kamerarullen —
+     bildesjekk.js (window.BildeSjekk, lastes før denne fila). Tekstene derfra, så alle stedene sier det samme. */
+  var BILDE_FORMAT_TEKST = BildeSjekk.TEKST.format, BILDE_STOR_TEKST = BildeSjekk.TEKST.stor;
 
   var S = {
     v2: false, aktiv: false, byggd: false,
@@ -1223,41 +1215,6 @@
     fd.append('draft',JSON.stringify(body));return fd;
   }
 
-  // Tom MIME-type (HEIC fra Windows/Chrome o.l.): fila sendes da som application/octet-stream, som backendens fileFilter avviser
-  // (415). Godtas den på endelsen, får den derfor typen endelsen sier FØR den sendes.
-  var TYPE_FOR_ENDELSE = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' };
-  function medType(fil) {
-    if (fil.type) return fil;
-    var m = (fil.name || '').match(/\.([^.]+)$/), t = m && TYPE_FOR_ENDELSE[m[1].toLowerCase()];
-    return t ? new File([fil], fil.name, { type: t, lastModified: fil.lastModified }) : fil;
-  }
-  function erSvg(fil) { return String(fil.type || '').toLowerCase() === 'image/svg+xml' || /\.svg$/i.test(fil.name || ''); }
-  function godtattFormat(fil) { var t = String(fil.type || '').toLowerCase(); return erSvg(fil) || BILDE_MIME.indexOf(t) >= 0 || (!t && BILDE_ENDELSE.test(fil.name || '')); }
-  /* SVG → PNG i nettleseren (backend tar ikke imot SVG). Fila tegnes som <img> — et SVG-bilde kjører aldri script og henter aldri
-     eksterne ressurser — på et canvas og eksporteres som PNG med gjennomsiktig bakgrunn. Størrelse: width/height, ellers viewBox;
-     lengste kant skaleres til maksKant. Ingen størrelse å regne ut av, eller fila kan ikke tegnes → kast (SVG_FEIL_TEKST). */
-  async function svgTilPng(fil, maksKant) {
-    var doc = new DOMParser().parseFromString(await fil.text(), 'image/svg+xml'), rot = doc.documentElement;
-    if (!rot || rot.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) throw new Error('svg');
-    Array.prototype.slice.call(rot.querySelectorAll('script, foreignObject')).forEach(function (n) { n.remove(); });   // følger ikke med uansett, men ut
-    function px(v) { var m = String(v || '').trim().match(/^([\d.]+)(px)?$/); return m ? parseFloat(m[1]) : 0; }
-    var vb = String(rot.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
-    var w = px(rot.getAttribute('width')), h = px(rot.getAttribute('height'));
-    if (!(w > 0 && h > 0) && vb.length === 4 && vb[2] > 0 && vb[3] > 0) { w = vb[2]; h = vb[3]; }
-    if (!(w > 0 && h > 0)) throw new Error('svg');
-    if (!rot.getAttribute('viewBox')) rot.setAttribute('viewBox', '0 0 ' + w + ' ' + h);   // så den skalerer når width/height byttes
-    var s = maksKant / Math.max(w, h), cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
-    rot.setAttribute('width', cw); rot.setAttribute('height', ch);
-    var url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(rot)], { type: 'image/svg+xml' }));
-    try {
-      var im = await new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('svg')); }; i.src = url; });
-      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-      cv.getContext('2d').drawImage(im, 0, 0, cw, ch);                                 // tomt canvas = gjennomsiktig bakgrunn
-      var blob = await new Promise(function (res) { try { cv.toBlob(res, 'image/png'); } catch (e) { res(null); } });
-      if (!blob) throw new Error('svg');
-      return new File([blob], (fil.name || 'logo').replace(/\.[^.]+$/, '') + '.png', { type: 'image/png' });
-    } finally { URL.revokeObjectURL(url); }
-  }
 
   /* ── Opplasting med nedskalering i nettleseren ── */
   function lesBilde(fil) {
@@ -1293,7 +1250,7 @@
     // Feilen står der bildet lastes opp (under portrettet eller under Arbeidene dine), aldri som en generell melding.
     S.sisteBildeSlot = slot; S.bilderFeilSlot = slot; S.bilderProvIgjen = null; S.bilderFeilOpplasting = true;
     // Andre formater avvises FØR opplasting (samme regel som backend). Godkjente filer i samme valg går videre.
-    var godtatt = filer.filter(godtattFormat).map(medType), avvist = filer.length - godtatt.length;
+    var godtatt = filer.filter(BildeSjekk.godtatt), avvist = filer.length - godtatt.length;
     var valgt = godtatt.slice(0, ledig);
     if (filer.length && !godtatt.length) { S.bilderFeil = (filer.length > 1 ? 'Ingen av bildene kunne brukes. ' : 'Bildet kunne ikke brukes. ') + BILDE_FORMAT_TEKST; tegnBilderFeil(); return; }
     var melding = [];
@@ -1307,13 +1264,13 @@
       S.opplaster = valgt.length > 1 ? 'Laster opp ' + (i + 1) + ' av ' + valgt.length + ' …' : 'Laster opp …'; tegnPortrettOgGalleri();
       try {
         var maksKant = slot === 'portrett' ? 1200 : 2000, fil;
-        if (erSvg(valgt[i])) {
-          try { fil = await svgTilPng(valgt[i], maksKant); }
-          catch (e) { if (S.bilderFeil.indexOf(SVG_FEIL_TEKST) < 0) leggTil(SVG_FEIL_TEKST); continue; }   // aldri lagt i utkastet
-        } else fil = await nedskaler(valgt[i], maksKant);
+        // Felles sjekk (bildesjekk.js): SVG → PNG, tom MIME-type → typen endelsen sier. Feil → meldingen, aldri lagt i utkastet.
+        var forb = await BildeSjekk.forbered(valgt[i], { maksKant: maksKant });
+        if (forb.feil) { if (S.bilderFeil.indexOf(forb.tekst) < 0) leggTil(forb.tekst); continue; }
+        fil = BildeSjekk.erSvg(valgt[i]) ? forb.fil : await nedskaler(forb.fil, maksKant);
         // Grensen gjelder fila som SENDES: et stort bilde nettleseren kan lese, skaleres ned først. Det den ikke kan lese (typisk HEIC
         // i Chrome/Windows) sendes urørt — da gjelder backendens 20 MB.
-        if (fil.size > BILDE_MAKS_BYTE) { if (S.bilderFeil.indexOf(BILDE_STOR_TEKST) < 0) leggTil(BILDE_STOR_TEKST); continue; }
+        if (BildeSjekk.storFil(fil)) { if (S.bilderFeil.indexOf(BILDE_STOR_TEKST) < 0) leggTil(BILDE_STOR_TEKST); continue; }
         if(slot==='portrett')S.bilder=S.bilder.filter(function(b){return b.slot!=='portrett';});
         var url=URL.createObjectURL(fil);
         S.bilder.push({id:'draft-'+Date.now()+'-'+i,slot:slot,sort_order:S.bilder.length,url:url,originalUrl:url,_file:fil,_new:true}); lagt++;

@@ -205,6 +205,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
   .m-ikon{display:inline-flex;align-items:center;gap:6px}
   .m-ikon[hidden]{display:none}
 </style>
+<script src="bildesjekk.js"></script><!-- felles bildesjekk (samme som Din side og plakat-kamerarullen) -->
 </head>
 <body>
 
@@ -238,7 +239,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
         <div class="ut">Trykk for &aring; laste opp bilder</div>
         <div class="us">JPG, PNG, WebP eller HEIC &middot; maks 10 bilder, 20&nbsp;MB per bilde</div>
       </div>
-      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple hidden>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,image/svg+xml,.svg" multiple hidden>
       <div class="img-count" id="imgCount">0 av 10 lastet opp</div>
       <p class="ob-err" id="imgErr" role="alert"></p>
       <div class="thumbs" id="thumbs"></div>
@@ -281,10 +282,9 @@ function v(id){return document.getElementById(id).value.trim();}
 var API_BASE='https://api.trybarberhq.com';
 var MAX_IMG=10;
 // Backendens grenser, speilet her så en feil aldri koster et innsendingsforsøk (onboarding har 3/time per
-// IP, telt FØR validering). Kilde: backend src/routes/onboarding.js (multer: 20 MB, jpeg/png/webp/heic/heif)
-// og src/lib/tjeneste-grenser.js (MAX_PRIS, MAX_MIN, SVC_NAME_MAX, MAX_TJENESTER). Endres der → endres her.
-var IMG_MAKS_BYTE=20*1024*1024;
-var IMG_TYPE_OK=/^image\/(jpeg|png|webp|heic|heif)$/;
+// IP, telt FØR validering). Bildene: bildesjekk.js (felles med Din side og plakaten; kilde backend src/routes/onboarding.js,
+// multer: 20 MB, jpeg/png/webp/heic/heif). Tjenestene: src/lib/tjeneste-grenser.js (MAX_PRIS, MAX_MIN, SVC_NAME_MAX,
+// MAX_TJENESTER). Endres der → endres her.
 var SVC_PRIS_MAKS=100000, SVC_MIN_MAKS=600, SVC_NAVN_MAKS=80, SVC_ANTALL_MAKS=50;
 // Submit-timeout: uten AbortController spinner knappen i det uendelige hvis serveren eller
 // opplastingen henger. 120s dekker treg mobilopplasting av inntil 10 bilder (ukomprimert fra
@@ -324,17 +324,20 @@ var files=[];
 var favIndex=-1;
 var fileInput=document.getElementById('fileInput');
 document.getElementById('dropZone').addEventListener('click',function(){fileInput.click();});
-fileInput.addEventListener('change',function(){
-  // Hver fil som ikke legges til får navn + grunn i #imgErr. Typen sjekkes mot backendens liste: en fil med tom
-  // type (f.eks. HEIC fra enkelte filvelgere) sendes som application/octet-stream og ville blitt avvist der.
-  var avvist=[];
-  Array.prototype.forEach.call(fileInput.files,function(f){
-    if(!IMG_TYPE_OK.test(f.type)) avvist.push(f.name+' (filtypen støttes ikke)');
-    else if(f.size>IMG_MAKS_BYTE) avvist.push(f.name+' (over 20 MB)');
-    else if(files.length>=MAX_IMG) avvist.push(f.name+' (maks '+MAX_IMG+' bilder)');
-    else files.push(f);
-  });
+fileInput.addEventListener('change',async function(){
+  // Hver fil som ikke legges til får navn + grunn i #imgErr. Samme sjekk som Din side og plakat-kamerarullen (bildesjekk.js):
+  // backendens formatliste, SVG → PNG, og en fil med tom MIME-type (HEIC fra enkelte filvelgere) får typen endelsen sier —
+  // ellers sendes den som application/octet-stream, som backend avviser. 20 MB gjelder fila som sendes (her: originalen).
+  var avvist=[], valgte=Array.prototype.slice.call(fileInput.files);
   fileInput.value='';
+  for(var i=0;i<valgte.length;i++){
+    var f=valgte[i];
+    if(files.length>=MAX_IMG){ avvist.push(f.name+' (maks '+MAX_IMG+' bilder)'); continue; }
+    var forb=await BildeSjekk.forbered(f,{maksKant:2000});
+    if(forb.feil){ avvist.push(f.name+(forb.feil==='svg'?' (kan ikke tegnes)':' (filtypen støttes ikke)')); continue; }
+    if(BildeSjekk.storFil(forb.fil)){ avvist.push(f.name+' (over 20 MB)'); continue; }
+    files.push(forb.fil);
+  }
   document.getElementById('imgErr').textContent=avvist.length
     ? 'Ikke lagt til: '+avvist.join(', ')+'. Bruk JPG, PNG, WebP eller HEIC under 20 MB.' : '';
   refreshImages();

@@ -39,6 +39,8 @@ const FILREGLER = [
   [/^site\/no\/funksjoner\.html$/, ['funksjoner-v2', 'funksjoner-ks']],
   [/^site\/no\/index\.html$/, ['forside-klon', 'produktvisning']],
   [/^site\/no\/ikoner\.svg$/, ['ikon-piler']],
+  [/^site\/no\/bildesjekk\.js$/, ['bildeopplasting', 'plakat-editor', 'onboarding-grenser', ...DIN_SIDE]],   // felles bildesjekk (03.12.2026)
+  [/^site\/no\/kom-i-gang\.html$/, ['onboarding-grenser', 'overflow-kom-i-gang', 'bildeopplasting']],
 ];
 const DASHBORDREGLER = [
   [/story|hqDel|ledige-timer/i, ['story-stress', 'lag-story', 'story-fullt']],
