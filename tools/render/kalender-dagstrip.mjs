@@ -6,10 +6,12 @@
 //
 //   node tools/render/kalender-dagstrip.mjs
 //
+// Dommene går gjennom fixtures/sjekk.mjs: en NEI gir exit 1 (før 03.12.2026 skrev den OK/FEIL og ga alltid exit 0).
 // Skjermbilder → .render-ut/kal-dagstrip-*.png (gitignorert). Åpne: powershell -File tools/render/vis.ps1 kal-dagstrip-*
 
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
+import { sjekk, ferdig } from './fixtures/sjekk.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut');
@@ -99,11 +101,13 @@ for (const bredde of [320, 375, 402, 1280]) {
   }
 }
 console.table(rad);
-console.log('\nMobil (≤760): forsteErIDag skal være TRUE + venstreSynligErIDag TRUE:',
-  rad.filter(r=>r.mobil).every(r=>r.forsteErIDag && r.venstreSynligErIDag) ? 'OK' : 'FEIL');
-console.log('Desktop (1280): forsteErFortid skal være TRUE (urørt, starter i dag−14):',
-  rad.filter(r=>!r.mobil).every(r=>r.forsteErFortid) ? 'OK' : 'FEIL');
-console.log('JS-feil totalt:', rad.filter(r=>r.jsfeil!=='ingen').length);
+const hvor = r => `${r.bredde}/${r.tema}`;
+sjekk(rad.some(r=>r.mobil) && rad.filter(r=>r.mobil).every(r=>r.forsteErIDag && r.venstreSynligErIDag), '\nMobil (≤760): første chip og chipen lengst til venstre er i dag',
+  rad.filter(r=>r.mobil && !(r.forsteErIDag && r.venstreSynligErIDag)).map(hvor).join(' '));
+sjekk(rad.some(r=>!r.mobil) && rad.filter(r=>!r.mobil).every(r=>r.forsteErFortid), 'Desktop (1280): urørt, første chip er i dag−14',
+  rad.filter(r=>!r.mobil && !r.forsteErFortid).map(hvor).join(' '));
+sjekk(rad.every(r=>r.jsfeil==='ingen'), 'ingen JS-feil', rad.filter(r=>r.jsfeil!=='ingen').map(r=>`${hvor(r)}: ${r.jsfeil}`).join(' | '));
 for (const r of rad) console.log(`  ${OUT}\\kal-dagstrip-${r.bredde}-${r.tema}.png`);
 
 await browser.close(); server.close();
+ferdig();   // minst én NEI -> exit 1 (fixtures/sjekk.mjs)

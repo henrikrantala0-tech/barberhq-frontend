@@ -5,13 +5,19 @@
 // Den ekte sida hentes over nett (https://trybarberhq.com/henrik-fades). Uten nett faller
 // scriptet tilbake til kun klon-bildet og sier fra — en halv sammenligning er verre enn
 // en tydelig beskjed om at fasiten mangler.
+//
+//   node tools/likhet.mjs     → .render-ut/likhet-booking-320.png
+//
+// IKKE en vakt (flyttet ut av tools/render/ 03.12.2026): den feller ingen dom, lager bare sammenligningsbildet, og den
+// åpner den ekte bookingsida i prod UTEN mock (sida gjør sine egne lesekall mot API-et). Skal derfor aldri kjøres av
+// for-push.mjs. Den klikker bare «Se tjenester» — ingen skjema, ingen skrivende kall.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
-const ROOT = path.resolve(import.meta.dirname, '../../site');
-const OUT  = path.resolve(import.meta.dirname, '../../.render-ut');
+const ROOT = path.resolve(import.meta.dirname, '../site');
+const OUT  = path.resolve(import.meta.dirname, '../.render-ut');
 fs.mkdirSync(OUT,{recursive:true});
 
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css',

@@ -1,7 +1,8 @@
 // tools/render/mobil-gjennomgang.mjs — (e) full mobilgjennomgang.
 // Alle fem faner @320/375/390 i BEGGE billing-shapes (trial + basis). Måler dokument-overflow +
 // elementer som stikker forbi viewporten (brukket), og fanger fullside-screenshot per fane/bredde/shape
-// for visuell «stygt»-vurdering. RAPPORT-verktøy — fikser ingenting.
+// for visuell «stygt»-vurdering. Fikser ingenting. Overflow, elementer forbi kanten eller JS-feil → exit 1
+// (fixtures/sjekk.mjs; før 03.12.2026 sto den i ALLTID i for-push.mjs uten å kunne bli rød).
 //
 //   node tools/render/mobil-gjennomgang.mjs
 //
@@ -9,6 +10,7 @@
 
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
+import { sjekk, ferdig } from './fixtures/sjekk.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut');
@@ -126,6 +128,8 @@ console.table(rad);
 const brukket = rad.filter(r => r.docOverflow>0 || r.offenders!=='—' || r.jsfeil!=='ingen');
 console.log('\n=== FLAGGEDE (overflow / offenders / JS-feil) ===');
 if (brukket.length) console.table(brukket); else console.log('Ingen objektive brudd målt — «stygt» vurderes visuelt på screenshotene.');
+sjekk(!brukket.length, `Alle fem faner (${rad.length} rader): ingen overflow, ingen elementer forbi kanten, ingen JS-feil`,
+  brukket.map(r => `${r.shape}/${r.bredde}/${r.fane}: overflow ${r.docOverflow} · ${r.offenders} · ${r.jsfeil}`).join(' | '));
 console.log('\nScreenshots: .render-ut/mob-<shape>-<panel>-<bredde>.png ('+rad.length+' stk)');
 
 // ── Ekspandert runde: accordion-innhold (Din side / Konto / Vekst) + custom-velger @320 ──────────
@@ -191,5 +195,8 @@ console.table(radX);
 const xBrukket = radX.filter(r=>r.docOverflow>0||r.offenders!=='—'||r.jsfeil!=='ingen');
 console.log(xBrukket.length ? 'FLAGGET åpen:' : 'Ingen objektive brudd i åpen tilstand.');
 if(xBrukket.length) console.table(xBrukket);
+sjekk(!xBrukket.length, `Åpen tilstand (${radX.length} rader): ingen overflow, ingen elementer forbi kanten, ingen JS-feil`,
+  xBrukket.map(r => `${r.shape}/${r.fane}: overflow ${r.docOverflow} · ${r.offenders} · ${r.jsfeil}`).join(' | '));
 
 await browser.close(); server.close();
+ferdig();   // minst én NEI -> exit 1 (fixtures/sjekk.mjs)

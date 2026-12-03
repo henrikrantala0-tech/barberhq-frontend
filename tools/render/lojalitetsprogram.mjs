@@ -7,6 +7,8 @@
 // Billing = vekst (IKKE basis) → ingen skjold her; Basis-skjoldet testes i skjold.mjs (steg 4).
 // Rendrer @320 i BÅDE mørk og lys som VIEWPORT-SLICES (320×720), scroll hele veien ned i kortet,
 // nummererte segmenter (loyal-<variant>-<tema>-01.png, -02, …). Måler oversiktstilstand + JS-feil.
+// Dommene går gjennom fixtures/sjekk.mjs: en NEI gir exit 1. Før 03.12.2026 skrev skriptet bare «skal være …» og ga
+// alltid exit 0 — og flere av forventningene var gått ut på dato (4 kandidater vist; skjold på Gratis).
 //
 //   node tools/render/lojalitetsprogram.mjs
 //
@@ -14,6 +16,7 @@
 
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
+import { sjekk, ferdig } from './fixtures/sjekk.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut');
@@ -121,6 +124,7 @@ const MAAL = `() => {
     pctTekst: (pctSel && pctSel.selectedIndex>=0) ? pctSel.options[pctSel.selectedIndex].textContent : '',
     leggVis: leggWrap ? !leggWrap.hidden : false,
     leggRader, leggMeta,
+    mer: (() => { const b = document.querySelector('#loyalLeggTilMore'); return b && !b.hidden ? b.textContent.trim() : ''; })(),
     overflow: document.documentElement.scrollWidth - window.innerWidth,
   };
 }`;
@@ -161,24 +165,28 @@ for (const variant of ['av','paa_tom','paa_liste','paa_innlost']) {
       await page.screenshot({ path:`${OUT}/loyal-${variant}-${tema}-${nn}.png`, fullPage:false });
     }
     rad.push({ variant, tema, segs, sett:m.settVis, terskel:m.terskel, belonn:m.pctTekst,
-      delt:m.rows.length, fjern:m.fjernN, leggVis:m.leggVis, kand:m.leggRader.length, leggMeta:m.leggMeta,
+      delt:m.rows.length, fjern:m.fjernN, leggVis:m.leggVis, kand:m.leggRader.length, mer:m.mer, leggMeta:m.leggMeta,
       slaaPaa:m.slaaPaa, overflow:m.overflow, jsfeil: errs.length ? errs.join('; ') : 'ingen' });
     await page.close();
   }
 }
 console.table(rad);
-console.log('\nJS-feil totalt:', rad.filter(r=>r.jsfeil!=='ingen').length);
-console.log('Overflow != 0 (skal være 0):', rad.filter(r=>r.overflow!==0).map(r=>`${r.variant}/${r.tema}/${r.bredde}=${r.overflow}`).join(' ') || 'ingen');
-// Kandidater = eligible fra /loyalty (backend-filtrert). paa_liste: 4 vist (av 4), paa_tom: 4 vist (av 5, «Vis flere»).
-{
-  console.log('paa_liste kandidater vist (eligible=4):', rad.find(r=>r.variant==='paa_liste')?.kand);
-  console.log('paa_tom kandidater vist (eligible=5, 4 + «Vis flere»):', rad.find(r=>r.variant==='paa_tom')?.kand);
-  console.log('av «legg til» skjult (skal være false):', rad.find(r=>r.variant==='av')?.leggVis);
-  console.log('kandidat-meta (completed_count + ferskhet):', JSON.stringify(rad.find(r=>r.variant==='paa_liste' && r.tema==='dark')?.leggMeta));
-}
-
-console.log('paa_innlost belønning (skal være «50 % rabatt»):', rad.find(r=>r.variant==='paa_innlost')?.belonn);
-console.log('paa_liste belønning (skal være «Gratis klipp»):', rad.find(r=>r.variant==='paa_liste')?.belonn);
+const hvor = r => `${r.variant}/${r.tema}`, alle = v => rad.filter(r => r.variant === v);
+const avvik = (rader, f, d) => rader.filter(r => !f(r)).map(r => `${hvor(r)}: ${d(r)}`).join(' | ');
+sjekk(rad.every(r => r.jsfeil === 'ingen'), '\nOversikt: ingen JS-feil', avvik(rad, r => r.jsfeil === 'ingen', r => r.jsfeil));
+sjekk(rad.every(r => r.overflow === 0), 'Oversikt: ingen overflow @320', avvik(rad, r => r.overflow === 0, r => r.overflow));
+sjekk(alle('av').every(r => !r.leggVis && r.slaaPaa && !r.sett && r.delt === 0), 'av: «Slå på», ingen innstillinger, ingen «legg til», ingen deltakere',
+  avvik(alle('av'), r => !r.leggVis && r.slaaPaa && !r.sett && r.delt === 0, r => JSON.stringify({ leggVis: r.leggVis, slaaPaa: r.slaaPaa, sett: r.sett, delt: r.delt })));
+// Kandidater = eligible fra /loyalty (backend-filtrert). LOYAL_FORST = 3 vises, resten bak «Vis flere (N)».
+sjekk(alle('paa_tom').every(r => r.kand === 3 && r.mer === 'Vis flere (2)' && r.delt === 0), 'paa_tom (5 kandidater): 3 vist + «Vis flere (2)», ingen deltakere',
+  avvik(alle('paa_tom'), r => r.kand === 3 && r.mer === 'Vis flere (2)' && r.delt === 0, r => `${r.kand} vist, «${r.mer}», ${r.delt} deltakere`));
+sjekk(alle('paa_liste').every(r => r.kand === 3 && r.mer === 'Vis flere (1)' && r.delt === 5 && r.fjern === 5), 'paa_liste (4 kandidater, 5 deltakere): 3 vist + «Vis flere (1)», 5 rader med fjern-knapp',
+  avvik(alle('paa_liste'), r => r.kand === 3 && r.mer === 'Vis flere (1)' && r.delt === 5 && r.fjern === 5, r => `${r.kand} vist, «${r.mer}», ${r.delt}/${r.fjern}`));
+sjekk(alle('paa_innlost').every(r => r.delt === 4 && r.fjern === 4), 'paa_innlost: 4 deltakere med fjern-knapp', avvik(alle('paa_innlost'), r => r.delt === 4 && r.fjern === 4, r => `${r.delt}/${r.fjern}`));
+sjekk(rad.filter(r => r.kand).every(r => r.leggMeta.length === r.kand && r.leggMeta.every(t => /^\d+ klipp · /.test(t))), 'kandidat-meta: «N klipp · …» (completed_count + ferskhet) på hver kandidat',
+  avvik(rad.filter(r => r.kand), r => r.leggMeta.every(t => /^\d+ klipp · /.test(t)), r => JSON.stringify(r.leggMeta)));
+sjekk(alle('paa_innlost').every(r => r.belonn === '50 % rabatt') && alle('paa_liste').every(r => r.belonn === 'Gratis klipp'), 'belønning: pct 50 → «50 % rabatt», pct 100 → «Gratis klipp»',
+  avvik(alle('paa_innlost').concat(alle('paa_liste')), r => r.belonn === (r.variant === 'paa_innlost' ? '50 % rabatt' : 'Gratis klipp'), r => r.belonn));
 
 // Rekkefølge-sjekk: kan-hente øverst, så flest stamps. paa_innlost viser 10/10 (Kan hente) øverst
 // og 0/10 (fersk runde etter innløsning) nederst i samme liste.
@@ -195,6 +203,12 @@ for (const variant of ['paa_liste','paa_innlost']) {
     klar:!!r.querySelector('.rpill.ok'), note:r.querySelector('.kl-note')?.textContent||'' })));
   console.log(`\n=== Rekkefølge (${variant}) — kan-hente først, så flest klipp ===`);
   rows.forEach((r,i)=>console.log(`  ${i+1}. ${r.navn}  ${r.teller}  ${r.klar?'[Kan hente]':''} ${r.note?('· '+r.note):''}`));
+  const klipp = r => parseInt(r.teller, 10);
+  const sortert = rows.every((r, i) => i === 0 || (rows[i-1].klar && !r.klar) || (rows[i-1].klar === r.klar && klipp(rows[i-1]) >= klipp(r)));
+  const forventet = variant === 'paa_liste' ? 'Amir Haddad,Kari Nordmann,Ola Nordmann,Emily Johnson,Jonas Berg' : 'Amir Haddad,Mikkel Olsen,Ola Nordmann,Kari Nordmann';
+  sjekk(sortert && rows.map(r => r.navn).join() === forventet, `${variant}: kan-hente øverst, så flest klipp`, rows.map(r => `${r.navn} ${r.teller}${r.klar ? ' KLAR' : ''}`).join(' · '));
+  if (variant === 'paa_innlost') { const mk = rows.find(r => r.navn === 'Mikkel Olsen');
+    sjekk(mk && mk.klar && mk.note === 'Ubrukt belønning fra forrige runde', 'paa_innlost: Mikkel 3/10 med ubrukt belønning → «Kan hente» + «Ubrukt belønning fra forrige runde»', JSON.stringify(mk)); }
   await page.close();
 }
 
@@ -223,6 +237,9 @@ for (const variant of ['paa_liste','paa_innlost']) {
   console.log(`  LUKKET (som barbereren ser den): ${OUT}\\loyal-innst-lukket-dark.png`);
   console.log(`  ${OUT}\\loyal-terskelvalg-dark.png`);
   console.log(`  ${OUT}\\loyal-belonningvalg-dark.png`);
+  sjekk(antT === 16, 'terskel-valget har 16 alternativer (5–20)', antT);
+  sjekk(pctInfo.labels.join() === '25 % rabatt,50 % rabatt,75 % rabatt,Gratis klipp' && pctInfo.valgt === 'Gratis klipp', 'belønning: 25/50/75 % + «Gratis klipp», «Gratis klipp» valgt ved pct 100', JSON.stringify(pctInfo));
+  sjekk(!errs.length, 'select-ene: ingen JS-feil', errs.join(' | '));
   await page.close();
 }
 // Lagret verdi UTENFOR de fire (pct:30) → skal vises som EGET alternativ, ikke snappet til nærmeste.
@@ -244,6 +261,8 @@ for (const variant of ['paa_liste','paa_innlost']) {
   const info = await page.evaluate(()=>{ const s=document.querySelector('#loyalPct');
     return { labels:[...s.options].map(o=>o.textContent), valgt:s.options[s.selectedIndex]?.textContent }; });
   console.log(`  lagret utenfor settet (pct:30): ${JSON.stringify(info.labels)} · valgt="${info.valgt}" (skal ha «30 % rabatt» som eget, valgt) | JS-feil:${errs.length}`);
+  sjekk(info.labels.includes('30 % rabatt') && info.valgt === '30 % rabatt' && info.labels.length === 5 && !errs.length, 'lagret pct 30 (utenfor settet): eget alternativ «30 % rabatt», valgt — ikke snappet til nærmeste',
+    JSON.stringify({ ...info, errs }));
   await page.close();
 }
 
@@ -274,6 +293,7 @@ for (const bredde of [320,1280]) {
       const knp = await page.evaluate(()=>[...document.querySelectorAll('#loyalOversikt .kl-drow .kl-act button')].map(b=>({t:b.textContent,cls:b.className})));
       await page.locator('#loyalOversikt .kl-drow').first().screenshot({path:`${OUT}/loyal-zfjern-${tema}-${bredde}.png`});
       console.log(`  Fjern (${tema}/${bredde}): ${JSON.stringify(knp)} | JS-feil:${errs.length}`);
+      sjekk(knp.map(k => k.t).join() === 'Fjern,Avbryt' && !errs.length, `Fjern-bekreftelse (${tema}/${bredde}): «Fjern» + «Avbryt» under raden`, JSON.stringify({ knp, errs }));
       await page.close();
     }
     // Av-bryter-advarsel
@@ -286,6 +306,7 @@ for (const bredde of [320,1280]) {
       const knp = await page.evaluate(()=>[...document.querySelectorAll('#loyalOffWarn button')].map(b=>({t:b.textContent,cls:b.className})));
       await page.locator('#loyalOffWarn').screenshot({path:`${OUT}/loyal-zavvarsel-${tema}-${bredde}.png`});
       console.log(`  Av-advarsel (${tema}/${bredde}): ${JSON.stringify(knp)} | JS-feil:${errs.length}`);
+      sjekk(knp.map(k => k.t).join() === 'Slå av likevel,Avbryt' && !errs.length, `Av-advarsel (${tema}/${bredde}): «Slå av likevel» + «Avbryt»`, JSON.stringify({ knp, errs }));
       await page.close();
     }
     // Endrings-bekreftelse (den som var ustylt) — skal nå ha .btn (Lagre) + .btn-outline (Avbryt).
@@ -298,6 +319,9 @@ for (const bredde of [320,1280]) {
       const knp = await page.evaluate(()=>[...document.querySelectorAll('#loyalSaveWarn button')].map(b=>({t:b.textContent,cls:b.className,bg:getComputedStyle(b).backgroundColor})));
       await page.locator('#loyalSaveWarn').screenshot({path:`${OUT}/loyal-zendring-${tema}-${bredde}.png`});
       console.log(`  Endring (${tema}/${bredde}): ${JSON.stringify(knp)} | JS-feil:${errs.length}`);
+      const [lagre, avbryt] = knp;
+      sjekk(lagre && lagre.t === 'Lagre' && /(^| )btn( |$)/.test(lagre.cls) && lagre.bg !== 'rgba(0, 0, 0, 0)' && avbryt && avbryt.t === 'Avbryt' && /btn-outline/.test(avbryt.cls) && !errs.length,
+        `Endrings-bekreftelse (${tema}/${bredde}): «Lagre» = .btn (fylt), «Avbryt» = .btn-outline`, JSON.stringify({ knp, errs }));
       await page.close();
     }
   }
@@ -330,6 +354,8 @@ for (const tema of ['dark','light']) {
     await page.locator('#loyalSett').screenshot({ path:`${OUT}/loyal-innstillinger-${tema}-${bredde}.png` });
     console.log(`  ${tema}/${bredde}: etikett==overskrift:${c.label===c.heading} · radavstand(topp-topp):${JSON.stringify(c.gaps)} · selectbredder:${JSON.stringify(c.selW)} | JS-feil:${errs.length}`);
     console.log(`     ${OUT}\\loyal-innstillinger-${tema}-${bredde}.png`);
+    sjekk(c.label === c.heading && alle.length === 4 && c.selW.length === 2 && c.selW.every(w => w > 0 && w <= bredde - 32) && !errs.length,
+      `Innstillinger (${tema}/${bredde}): fire etiketter i overskriftsfargen, selectene innenfor bredden`, JSON.stringify({ label: c.label, heading: c.heading, etiketter: alle.length, selW: c.selW, errs }));
     await page.close();
   }
 }
@@ -340,10 +366,12 @@ console.log('  hjelpetekst (av): "Slås den på, …" — betinget, beskriver ik
 console.log('\n=== STEG 3: booking-pill ===');
 {
   const iso = h => new Date(Date.now()+h*3600000).toISOString();
+  // Minst 24 t fram: KOMMENDE (#upcomingList) viser dagene ETTER i dag. Med +3/5/7 t havnet de i I DAG når testen
+  // gikk tidlig på dagen, og pillene manglet i Kommende uten at noe feilet.
   const BOOKINGS = [
-    { id:1, name:'Ola Nordmann',  service:'Herreklipp', start:iso(3), status:'booket', referral_discount:{ rolle:'lojalitet', pct:100 } },
-    { id:2, name:'Kari Nordmann', service:'Skin fade',  start:iso(5), status:'booket', referral_discount:{ rolle:'lojalitet', pct:50 } },
-    { id:3, name:'Petter Hansen', service:'Klipp',      start:iso(7), status:'booket', referral_discount:{ rolle:'verver',   pct:20 } },
+    { id:1, name:'Ola Nordmann',  service:'Herreklipp', start:iso(26), status:'booket', referral_discount:{ rolle:'lojalitet', pct:100 } },
+    { id:2, name:'Kari Nordmann', service:'Skin fade',  start:iso(28), status:'booket', referral_discount:{ rolle:'lojalitet', pct:50 } },
+    { id:3, name:'Petter Hansen', service:'Klipp',      start:iso(30), status:'booket', referral_discount:{ rolle:'verver',   pct:20 } },
   ];
   for (const tema of ['dark','light']) {
     const page = await browser.newPage({ viewport:{ width:320, height:900 }, deviceScaleFactor:2 });
@@ -365,15 +393,15 @@ console.log('\n=== STEG 3: booking-pill ===');
     await page.waitForTimeout(150);
     await page.screenshot({path:`${OUT}/loyal-pill-${tema}-01.png`, fullPage:false});
     console.log(`  Kommende-pills (${tema}): ${JSON.stringify(pills)} | JS-feil:${errs.length}`);
+    sjekk(pills.join() === 'Lojalitet · Gratis klipp,Lojalitet · 50 %,Verve-bonus · 20%' && !errs.length, `Kommende-pills (${tema}): «Lojalitet · Gratis klipp», «Lojalitet · 50 %», verving til sammenligning`, JSON.stringify({ pills, errs }));
     await page.close();
   }
 }
 
-// ── STEG 4: Basis — LETT skjold på ALLE skjoldede kort, INGEN datahenting (guard-verifisering) ────
-// Fullside-screenshot av Vekst (basis): attribusjon + rebooking + vinn tilbake + verving + lojalitet,
-// alle med det lettere skjoldet. Verifiserer at kundedata-loaderne IKKE henter i basis, at lojalitet
-// er skjoldet UTEN «Eksempel»-merke, og at «Drevet av»/attribusjon beholder sitt eksempel-merke.
-console.log('\n=== STEG 4: Basis — lett skjold, ingen datahenting ===');
+// ── STEG 4: Gratis (internt basis) — lås-merke, INGEN datahenting (guard-verifisering) ────────────
+// Lojalitet er en HANDLING-flate: lesbar, låst med settHandlingsLaas (.handlingslaas + .laas-merke «Vekst»), uten skjold
+// og uten «Eksempel»-merke (skjoldet og attribusjonskortet er borte siden 17.11/27.11). Kundedata-loaderne henter IKKE.
+console.log('\n=== STEG 4: Gratis — lås-merke, ingen datahenting ===');
 {
   const BILLING_BASIS = { subscription_status:'active', page_status:'live', plan:'basis',
     effective_plan:'basis', effective_plan_grunn:'subscription', trial_days_left:null,
@@ -400,18 +428,21 @@ console.log('\n=== STEG 4: Basis — lett skjold, ingen datahenting ===');
     await page.evaluate(()=>switchPanel('vekst'));
     await page.waitForTimeout(1400);
     const m = await page.evaluate(()=>({
-      skjoldede: document.querySelectorAll('#vekst .skjold-vert').length,
-      loyalSkjold: !!document.querySelector('#accLoyal > .skjold'),
-      loyalMerke: document.querySelector('#accLoyal > .eksempel-merke')?.textContent || '(ingen)',
-      attrMerke: document.querySelector('#attrKort > .eksempel-merke')?.textContent || '(ingen)',
-      seLenker: document.querySelectorAll('#vekst .skjold .skjold-lenke').length,
+      laast: document.querySelector('#accLoyal')?.classList.contains('handlingslaas') || false,
+      laasMerke: (document.querySelector('#accLoyal .laas-merke')?.textContent || '').trim(),
+      skjold: !!document.querySelector('#accLoyal .skjold'),
+      eksempel: !!document.querySelector('#accLoyal .eksempel-merke'),
     }));
     await page.screenshot({path:`${OUT}/loyal-skjold-basis-${tema}.png`, fullPage:true});
-    console.log(`  Basis (${tema}): skjoldede=${m.skjoldede} loyalSkjold=${m.loyalSkjold} loyalMerke=${m.loyalMerke} attrMerke=${m.attrMerke} seLenker=${m.seLenker}`);
+    console.log(`  Gratis (${tema}): låst=${m.laast} lås-merke=«${m.laasMerke}» skjold=${m.skjold} eksempel=${m.eksempel}`);
     console.log(`     datahenting: loyalty=${fetched.loyalty} winback=${fetched.winback} referrals=${fetched.referrals} recent=${fetched.recent} settings=${fetched.settings}(påminnelse, forventet) | JS-feil:${errs.length}`);
+    sjekk(m.laast && /Vekst/.test(m.laasMerke) && !m.skjold && !m.eksempel, `Gratis (${tema}): lojalitet låst med lås-merket «Vekst», uten skjold og «Eksempel»`, JSON.stringify(m));
+    sjekk(!fetched.loyalty && !fetched.winback && !fetched.referrals && !fetched.recent && fetched.settings && !errs.length,
+      `Gratis (${tema}): ingen henting av /loyalty, /winback, /referrals, /customers/recent (bare /settings for påminnelsen)`, JSON.stringify({ fetched, errs }));
     console.log(`     ${OUT}\\loyal-skjold-basis-${tema}.png`);
     await page.close();
   }
 }
 
 await browser.close(); server.close();
+ferdig();   // minst én NEI -> exit 1 (fixtures/sjekk.mjs)

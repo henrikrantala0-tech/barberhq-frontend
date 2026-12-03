@@ -5,10 +5,12 @@
 //
 //   node tools/render/diagram-etiketter.mjs
 //
+// Dommene går gjennom fixtures/sjekk.mjs: overlapp, tomme målinger eller JS-feil gir exit 1 (før 03.12.2026 alltid exit 0).
 // Skjermbilder → .render-ut/etikett-<periode>-<bredde>.png (gitignorert).
 
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
+import { sjekk, ferdig } from './fixtures/sjekk.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut');
@@ -110,4 +112,11 @@ const kolliderer = rad.filter(r => r.kollisjoner > 0);
 console.log('\n=== ETIKETT-KOLLISJON ===');
 if (kolliderer.length) { console.log('OVERLAPP funnet:'); console.table(kolliderer); }
 else console.log('Ingen overlapp målt.');
+const hvor = r => `${r.shape}/${r.bredde}/${r.flate}`;
+sjekk(!kolliderer.length, '\nIngen x-akse-etiketter overlapper', kolliderer.map(r => `${hvor(r)}: ${r.kollisjoner} (verste ${r.versteOverlappPx} px)`).join(' | '));
+// 0 etiketter eller flate stolper ville gitt «ingen overlapp» uten at noe er målt.
+const tomme = rad.filter(r => !r.synligeEtiketter || (r.flate.startsWith('Oversikt') && !(r.stolper > 0 && r.maxStolpePx > 0)));
+sjekk(!tomme.length, 'Hver måling har etiketter, og Oversikt-stolpene har data', tomme.map(r => `${hvor(r)}: ${r.synligeEtiketter} etiketter, ${r.stolper} stolper, ${r.maxStolpePx} px`).join(' | '));
+sjekk(rad.every(r => r.jsfeil === 'ingen'), 'ingen JS-feil', rad.filter(r => r.jsfeil !== 'ingen').map(r => `${hvor(r)}: ${r.jsfeil}`).join(' | '));
 await browser.close(); server.close();
+ferdig();   // minst én NEI -> exit 1 (fixtures/sjekk.mjs)

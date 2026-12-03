@@ -9,10 +9,12 @@
 //   node tools/render/kalender-nastrek.mjs
 //
 // Skjermbilder → .render-ut/kal-nastrek-*.png (gitignorert).
+// Dommene (det som sto under «Forventet») går gjennom fixtures/sjekk.mjs: en NEI gir exit 1 (før 03.12.2026 alltid exit 0).
 // Alt fryses til Oslo-tz + fast dato 2026-09-17 for determinisme.
 
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
+import { sjekk, ferdig } from './fixtures/sjekk.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut');
@@ -153,9 +155,21 @@ console.log('  idag:     header «I dag», idagKnapp=false, naaStrek=true, halvL
 console.log('  annen:    header «Fredag 18. sep», idagKnapp=false (borte 03.12.2026), naaStrek=false');
 console.log('  mock1415: naaStrek=true, nowTop ≈ (14:15−09:00)*1.8 = 567px');
 console.log('  Alle:     fs 11px/9px, op 1/.6, ingen kollisjon, ingen utafor akse (46px)');
-console.log('Heltime på HH:MM-format overalt:', rad.every(r=>r.timeHHMM) ? 'OK' : 'FEIL');
-console.log('Ingen kollisjon / utafor akse:', rad.every(r=>!r.kollisjon && !r.utafor) ? 'OK' : 'FEIL');
-console.log('JS-feil:', rad.filter(r=>r.jsfeil!=='ingen').length);
+const hvor = r => `${r.skudd}/${r.bredde}`;
+const av = (f, d) => rad.filter(r => !f(r)).map(r => `${hvor(r)}: ${d(r)}`).join(' | ');
+const iDag = r => r.skudd === 'idag' || r.skudd === 'mock1415';
+sjekk(rad.every(r => !iDag(r) || (r.header === 'I dag' && r.naaStrek)), '\ni dag: header «I dag» og nå-strek', av(r => !iDag(r) || (r.header === 'I dag' && r.naaStrek), r => `${r.header} strek=${r.naaStrek}`));
+sjekk(rad.every(r => r.skudd !== 'annen' || (r.header === 'Fredag 18. sep' && !r.naaStrek)), 'annen dag: header «Fredag 18. sep», ingen nå-strek',
+  av(r => r.skudd !== 'annen' || (r.header === 'Fredag 18. sep' && !r.naaStrek), r => `${r.header} strek=${r.naaStrek}`));
+sjekk(rad.every(r => r.idagKnapp === false), 'ingen «I dag»-knapp ved datoen (står i datovelgeren)', av(r => r.idagKnapp === false, r => r.idagKnapp));
+sjekk(rad.every(r => r.skudd !== 'mock1415' || Math.abs(r.nowTop - 567) <= 2), 'kl 14:15: nå-streken står ved (14:15−09:00)·1,8 = 567 px',
+  av(r => r.skudd !== 'mock1415' || Math.abs(r.nowTop - 567) <= 2, r => r.nowTop));
+sjekk(rad.every(r => r.timeTekst === '09:00' && r.halvTekst === '09:30'), 'halvtimeetiketter (09:30) mellom timeetikettene (09:00)', av(r => r.timeTekst === '09:00' && r.halvTekst === '09:30', r => `${r.timeTekst}/${r.halvTekst}`));
+sjekk(rad.every(r => r.fs === '11px/9px' && r.op === '1/0.6' && r.akse === 46), 'etiketter 11/9 px, opasitet 1/0,6, aksen 46 px', av(r => r.fs === '11px/9px' && r.op === '1/0.6' && r.akse === 46, r => `${r.fs} ${r.op} ${r.akse}`));
+sjekk(rad.every(r => r.timeHHMM), 'heltime på HH:MM-format overalt', av(r => r.timeHHMM, () => 'ikke HH:MM'));
+sjekk(rad.every(r => !r.kollisjon && !r.utafor), 'ingen kollisjon, ingen etikett utenfor aksen', av(r => !r.kollisjon && !r.utafor, r => `kollisjon=${r.kollisjon} utafor=${r.utafor}`));
+sjekk(rad.every(r => r.jsfeil === 'ingen'), 'ingen JS-feil', av(r => r.jsfeil === 'ingen', r => r.jsfeil));
 for (const r of rad) console.log(`  ${OUT}\\kal-nastrek-${r.skudd}-${r.bredde}.png`);
 
 await browser.close(); server.close();
+ferdig();   // minst én NEI -> exit 1 (fixtures/sjekk.mjs)

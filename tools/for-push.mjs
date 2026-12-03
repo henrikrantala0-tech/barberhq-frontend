@@ -49,8 +49,9 @@ const DASHBORDREGLER = [
   [/konto|abonnement|billing|sms-?pakke|kontoTilstand/i, ['konto-mobil', 'konto-prismodell', 'sms-pakker', 'konto-innstillinger', 'konto-vekst']],
   [/billing|loadBilling|settBilling|skjold/i, ['billing-omlasting']],
   [/oversikt|ovs-|idag|kom-boks|siste-?book|forsteBooking/i, ['oversikt-redesign', 'siste-bookinger', 'kom-dagskille', 'idag-topp', 'forste-booking', 'oversikt-kort']],
-  [/kalender|calOverlay|cal-|dagstrip|komIkke|kom-ikke/i, ['kalender-ytelse', 'kalender-dagstripe', 'kalender-tz-dst', 'kom-ikke']],
-  [/vekst|stolpe|winback|verving|lojalitet|loyal/i, ['vekst-liste', 'stolper-felles', 'skjold', 'lojalitetsprogram']],
+  [/kalender|calOverlay|cal-|dagstrip|komIkke|kom-ikke/i, ['kalender-ytelse', 'kalender-dagstripe', 'kalender-tz-dst', 'kom-ikke', 'kalender-dagstrip', 'kalender-nastrek']],
+  [/renderBarChart|chartBars|cbar|#trend|mlbl|stolpe/i, ['diagram-etiketter']],   // x-akse-etikettene i Oversikt- og Vekst-grafene
+  [/vekst|stolpe|winback|verving|lojalitet|loyal/i, ['vekst-liste', 'stolper-felles', 'skjold', 'lojalitetsprogram', 'vekst-403-feilstate']],
   [/enkeltdager|edArk|arbeidstid|tjenest|services/i, ['enkeltdager', 'tjenester-liste']],
   [/dinside|din side|#design\b/i, DIN_SIDE],
   [/\bheader\b|topband|shopnavn/i, ['header-lenke']],   // \b: «headers» i apiFetch skal ikke telle

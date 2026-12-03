@@ -10,10 +10,12 @@
 //
 // Måler at ingen av #wbList/#vervReferrals/#vervSendList/#loyalOversikt inneholder «Laster»,
 // at hver viser en «Kunne ikke hente …»-tekst, og at ingen JS-feil kastes ubehandlet.
+// Dommene går gjennom fixtures/sjekk.mjs: en NEI gir exit 1 (før 03.12.2026 skrev den bare tallene, alltid exit 0).
 // Skjermbilder → .render-ut/vekst403-*.png (gitignorert). Åpne: powershell -File tools/render/vis.ps1 vekst403-*
 
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 import { chromium } from 'playwright';
+import { sjekk, ferdig } from './fixtures/sjekk.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut');
@@ -107,5 +109,12 @@ console.table(rad);
 console.log('\nEvig «Laster» noe sted (skal være 0):', rad.filter(r=>r.laster!=='nei').length);
 console.log('Ubehandlede JS-feil (skal være 0):', rad.filter(r=>r.jsfeil!=='ingen').length);
 console.log('Overflow != 0 (skal være 0):', rad.filter(r=>r.overflow!==0).map(r=>`${r.scenario}/${r.tema}/${r.bredde}=${r.overflow}`).join(' ') || 'ingen');
+const hvor = r => `${r.scenario}/${r.tema}/${r.bredde}`;
+sjekk(rad.every(r => r.laster === 'nei'), 'ingen liste står med evig «Laster …»', rad.filter(r => r.laster !== 'nei').map(hvor).join(' '));
+const utenFeiltekst = rad.flatMap(r => ['wb', 'refs', 'send', 'loyal'].filter(k => !/^Kunne ikke hente/.test(r[k])).map(k => `${hvor(r)} ${k}: «${r[k]}»`));
+sjekk(!utenFeiltekst.length, 'alle fire listene viser «Kunne ikke hente …» (ingen misvisende tom-tilstand)', utenFeiltekst.join(' | '));
+sjekk(rad.every(r => r.jsfeil === 'ingen'), 'ingen ubehandlede JS-feil', rad.filter(r => r.jsfeil !== 'ingen').map(r => `${hvor(r)}: ${r.jsfeil}`).join(' | '));
+sjekk(rad.every(r => r.overflow === 0), 'ingen overflow', rad.filter(r => r.overflow !== 0).map(r => `${hvor(r)}=${r.overflow}`).join(' '));
 
 await browser.close(); server.close();
+ferdig();   // minst én NEI -> exit 1 (fixtures/sjekk.mjs)
