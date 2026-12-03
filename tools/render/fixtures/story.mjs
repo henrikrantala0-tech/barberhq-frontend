@@ -1,0 +1,148 @@
+// tools/render/fixtures/story.mjs — mock av «Lag story» (ledige timer): GET /api/dashboard/story/ledige-timer/{data,preview,render}
+// + POST /api/dashboard/ledige/laget. Svarene lages med BACKENDENS EGNE funksjoner (src/lib/ledigeTimerStory.js: byggDagliste,
+// velgAapneDager, fillLedigeTimerStory, …; fyll.cjs: buildPalette) på testdata — samme mal, CSS og fit-script som prod, ingen DB.
+// /render gjør som backendens renderHtmlToPng (src/lib/plakatRender.js): setContent(networkidle) → fonts.ready → skjermbilde
+// 1080×1920 ×2, i en egen kontekst i samme nettleser.
+//
+//   const s = await installerStoryMock(page, { scenario:'vanlig', navn, font, palette, color_mode, custom_accent, feil, forsinkelse })
+//   s.kall        [{ sti, ms }] — hvert story-kall og hvor lang tid mocken brukte
+//   s.renderMs    tid per PNG-render (bare selve rendringen)
+//
+// Scenarioer (dager regnes fra i dag, Europe/Oslo; søndager stengt):
+//   vanlig  blandet: vinduer, enkelttider, en full dag     · null   alle åpne dager fullbooket (→ 409 ingen_ledige_tider)
+//   stengt  ingen åpne dager (apne_dager 0)                  · en     én eneste ledig time i hele vinduet
+//   mange   mange spredte enkelttider hver dag (→ «+N til»)  · hele   hele dagen ledig hver dag
+// feil: { data|preview|render: status | 'nett' }  ·  forsinkelse: { data|preview|render: ms }
+// Registreres ETTER installerDinSideMock → vinner for disse stiene.
+import path from 'node:path';
+import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+
+const BACKEND = path.resolve(import.meta.dirname, '../../../../barberhq-backend/barberhq-backend');
+let _lib = null;
+async function lib() {
+  if (_lib) return _lib;
+  const story = await import(pathToFileURL(path.join(BACKEND, 'src/lib/ledigeTimerStory.js')).href);
+  const { buildPalette } = createRequire(import.meta.url)(path.join(BACKEND, 'fyll.cjs'));
+  // = bygg.js fontOpts() (v1-grenen, den storyen bruker): TTF som base64
+  const fonts = {};
+  for (const [k, f] of [['fraunces', 'Fraunces.ttf'], ['inter', 'Inter.ttf'], ['grotesk', 'SpaceGrotesk.ttf'], ['jakarta', 'PlusJakartaSans.ttf'], ['bebas', 'BebasNeue.ttf'],
+                        ['oswald', 'Oswald.ttf'], ['josefin', 'JosefinSans.ttf'], ['jost', 'Jost.ttf']]) {
+    const fp = path.join(BACKEND, 'fonts', f); if (fs.existsSync(fp)) fonts[k] = `data:font/ttf;base64,${fs.readFileSync(fp).toString('base64')}`;
+  }
+  _lib = { ...story, buildPalette, fonts };
+  return _lib;
+}
+
+const TZ = 'Europe/Oslo', STEG = 30, VARIGHET = 30, MAKS_DAGER = 7;
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const tider = (fra, til, hver = STEG, utenom = []) => { const ut = []; for (let m = fra * 60; m <= til * 60; m += hver) if (!utenom.includes(hhmm(m))) ut.push({ label: hhmm(m) }); return ut; };
+function datoer(n, nu) {
+  const s = new Date(nu.toLocaleDateString('en-CA', { timeZone: TZ }) + 'T12:00:00Z'), ut = [];
+  for (let i = 0; i < n; i++) { const d = new Date(s); d.setUTCDate(s.getUTCDate() + i); ut.push({ date: d.toISOString().slice(0, 10), søndag: d.getUTCDay() === 0 }); }
+  return ut;
+}
+// Kalenderdager i formen beregnDagerMedSlots gir: { date, status:'open'|'full'|'closed', slots:[{label}], heleDagen }
+export function kalender(scenario, nu = new Date()) {
+  return datoer(21, nu).map(({ date, søndag }, i) => i === 0 ? utenPasserte(dag(scenario, date, søndag, i), nu) : dag(scenario, date, søndag, i));
+}
+// = computeAvailableSlots sitt fortidsfilter: i dag mister tidene som har vært (ingen igjen → full, og velgAapneDager dropper dagen)
+function utenPasserte(d, nu) {
+  if (d.status !== 'open') return d;
+  const naa = new Intl.DateTimeFormat('nb-NO', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(nu);
+  const slots = d.slots.filter(x => x.label > naa);
+  return slots.length ? { ...d, slots, heleDagen: d.heleDagen && slots.length === d.slots.length } : { date: d.date, status: 'full', slots: [] };
+}
+function dag(scenario, date, søndag, i) {
+  {   // (blokk beholdt fra den første versjonen — én dag per scenario)
+    if (scenario === 'stengt' || søndag) return { date, status: 'closed', slots: [] };
+    const full = { date, status: 'full', slots: [] };
+    switch (scenario) {
+      case 'null': return full;
+      case 'en': return i === 2 ? { date, status: 'open', slots: [{ label: '15:30' }] } : full;
+      case 'hele': return { date, status: 'open', slots: tider(10, 17.5), heleDagen: true };
+      case 'mange': return { date, status: 'open', slots: tider(8, 20, 60) };   // 13 spredte enkelttider per dag
+      default: {   // vanlig
+        const mønster = [
+          tider(14, 17.5),                                        // i dag: ettermiddag
+          tider(10, 11).concat([{ label: '13:00' }], tider(15, 17)),
+          [],                                                     // fullt
+          [{ label: '10:00' }, { label: '12:30' }, { label: '16:00' }],
+          tider(10, 17.5),
+          tider(9, 10.5).concat(tider(14, 15)),
+        ];
+        const sl = mønster[i % mønster.length];
+        return sl.length ? { date, status: 'open', slots: sl, heleDagen: i % mønster.length === 4 } : full;
+      }
+    }
+  }
+}
+
+// Samme utregning som backend hentStory + /data (routes/dashboard.js)
+async function story(o) {
+  const L = await lib(), nu = o.nu || new Date();
+  const start = nu.toLocaleDateString('en-CA', { timeZone: TZ });
+  const apne = L.velgAapneDager(kalender(o.scenario || 'vanlig', nu), MAKS_DAGER, start);
+  const dagliste = L.byggDagliste(apne, TZ, STEG, VARIGHET);
+  return { L, nu, start, dagliste, apneDager: apne.length, end: apne.length ? apne[apne.length - 1].date : start };
+}
+export async function storyData(o = {}) {
+  const { L, nu, start, dagliste, apneDager } = await story(o);
+  const har = L.harLedigeTider(dagliste), n7 = L.nesteLedige(dagliste, start, 7);
+  return { tjenester: 1, tjeneste_id: 1, valgt_dager: Number(o.dager) || 4, har_ledige: har, apne_dager: apneDager, tilgjengelige_dager: har ? dagliste.length : 0,
+    oppdatert: L.oppdatertTekst(nu, TZ), dager: har ? dagliste.map(d => ({ dato: d.dato, overskrift: d.overskrift, tekst: d.tekst })) : [], neste_ledige: n7.neste, apne_dager_7: n7.apne };
+}
+export async function storyHtml(o = {}, q = {}) {
+  const { L, nu, dagliste, end } = await story(o);
+  let dager = parseInt(q.dager, 10); if (!Number.isFinite(dager)) dager = 4; dager = Math.max(1, Math.min(MAKS_DAGER, dager));
+  const lenke = ['av', 'sticker', 'bio'].includes(q.lenke) ? q.lenke : 'av';
+  const palett = L.buildPalette(o.palette || 'klassisk', o.color_mode || 'mork', o.custom_accent || null);
+  const html = L.fillLedigeTimerStory({ navn: o.navn ?? 'Grand Barber', font: o.font || 'jakarta' }, dagliste, {
+    lenke, dager, fonts: L.fonts, palett, undertekst: dagliste.length ? L.periodeUndertekst(dagliste[0].dato, end, TZ, nu) : '',
+    oppdatert: L.oppdatertTekst(nu, TZ), nMon: L.mandagFor(nu.toLocaleDateString('en-CA', { timeZone: TZ })), allowedOrigins: o.origins || [],
+  }).replace(/__CSP_NONCE__/g, '');
+  return { html, dager, lenke, dagliste, har: L.harLedigeTider(dagliste), harValgte: L.harLedigeTider(dagliste.slice(0, dager)) };
+}
+// = renderHtmlToPng (backend): ingen ekstra venting ut over fonts.ready. ventFit:true venter i tillegg på fit-scriptet (sammenligning).
+export async function renderPng(browser, html, { ventFit = false } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 2 });
+  try {
+    const p = await ctx.newPage();
+    await p.setContent(html, { waitUntil: 'networkidle' });
+    await p.evaluate(() => (document.fonts && document.fonts.ready) || null).catch(() => {});
+    if (ventFit) await p.waitForFunction(() => typeof window.__shownDays === 'number', null, { timeout: 5000 }).catch(() => {});
+    const fit = await p.evaluate(() => ({ kjort: typeof window.__shownDays === 'number', font: getComputedStyle(document.getElementById('days') || document.body).fontSize }));
+    const png = await p.screenshot({ type: 'png', clip: { x: 0, y: 0, width: 1080, height: 1920 } });
+    return { png, fit };
+  } finally { await ctx.close(); }
+}
+
+export async function installerStoryMock(page, o = {}) {
+  const s = { kall: [], renderMs: [], fit: [], o };
+  const feil = o.feil || {}, forsinkelse = o.forsinkelse || {};
+  await page.route(u => { const x = new URL(u); return x.pathname.startsWith('/api/dashboard/story/ledige-timer/') || x.pathname === '/api/dashboard/ledige/laget'; }, async route => {
+    const req = route.request(), u = new URL(req.url()), sti = u.pathname, t0 = Date.now(), q = Object.fromEntries(u.searchParams);
+    const hva = sti.split('/').pop();
+    const ferdig = r => { s.kall.push({ sti: req.method() + ' ' + sti + (u.search || ''), ms: Date.now() - t0 }); return r; };
+    if (sti === '/api/dashboard/ledige/laget') return ferdig(route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+    if (forsinkelse[hva]) await new Promise(r => setTimeout(r, forsinkelse[hva]));
+    if (feil[hva] === 'nett') return ferdig(route.abort('failed'));
+    if (feil[hva]) return ferdig(route.fulfill({ status: feil[hva], contentType: 'application/json', body: JSON.stringify({ error: 'Noe gikk galt' }) }));
+    const json = (b, st = 200) => route.fulfill({ status: st, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(b) });
+    const INGEN = { error: 'Ingen ledige tider de neste dagene — ingen story å lage.', kode: 'ingen_ledige_tider' };
+    if (hva === 'data') return ferdig(json(await storyData({ ...o, dager: q.dager })));
+    const h = await storyHtml({ ...o, origins: o.origins || [u.origin] }, q);
+    if (hva === 'preview') return ferdig(h.har ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'cache-control': 'no-store' }, body: h.html }) : json(INGEN, 409));
+    if (hva === 'render') {
+      if (!h.harValgte) return ferdig(json(INGEN, 409));
+      const r0 = Date.now(); let png, fit;
+      // En forhåndshentet render (iOS-del) kan være underveis når testen lukker siden — da er det ingen å svare.
+      try { ({ png, fit } = await renderPng(page.context().browser(), h.html, { ventFit: !!o.ventFit })); } catch (e) { return route.abort('failed').catch(() => {}); }
+      s.renderMs.push(Date.now() - r0); s.fit.push(fit);
+      return ferdig(route.fulfill({ status: 200, contentType: 'image/png', headers: { 'content-disposition': 'attachment; filename="ledige-timer-grand-barber.png"', 'cache-control': 'no-store' }, body: png }));
+    }
+    return ferdig(json({ error: 'finnes ikke' }, 404));
+  });
+  return s;
+}

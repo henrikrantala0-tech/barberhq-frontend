@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { v2, gratis } from './billing.mjs';
+import { installerStoryMock } from './story.mjs';
 
 const HER = import.meta.dirname;
 const BILDER = ['layout-showcase.webp', 'layout-profil.webp', 'layout-hero.webp', 'layout-direkte.webp', 'preview-grand-barber.webp']
@@ -232,11 +233,7 @@ export async function installerDinSideMock(page, opts = {}) {
     }
     if (p === '/api/dashboard/images/rekkefolge' && metode === 'PUT') { (body.ids || []).forEach((id, i) => { const b = t.bilder.find(x => x.id === id); if (b) b.sort_order = i; }); return json({ slot: body.slot, bilder: [] }); }
     if (p.startsWith('/api/dashboard/images/') && metode === 'DELETE') { const id = p.split('/').pop(); t.bilder = t.bilder.filter(b => b.id !== id); return json({ ok: true }); }
-    // «Neste ledige» i I DAG og «Lag story» (samme kilde): { tjenester, apne_dager_7, neste_ledige:{dato,tid}|null }. I morgen 10:00.
-    if (p === '/api/dashboard/story/ledige-timer/data') {
-      const d = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Oslo' }) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1);
-      return json({ tjenester: 2, apne_dager_7: 5, neste_ledige: { dato: d.toISOString().slice(0, 10), tid: '10:00' }, dager: [] });
-    }
+    // «Neste ledige» i I DAG og «Lag story» (/story/ledige-timer/*, /ledige/laget): fixtures/story.mjs, registrert sist (se under).
     return json(/images|bookings|recent|services|hours|stats|attribution|winback|referrals|sms-logg|ledige/.test(p) ? [] : {});
   };
   // Alt under /api/ (uansett vert) og alt mot api.trybarberhq.com (bilder/fonter) fanges. Resten (localhost-sider) slippes gjennom.
@@ -257,5 +254,7 @@ export async function installerDinSideMock(page, opts = {}) {
       return r.continue();   // sidens egne statiske filer (Netlify), også HEAD-versjonssjekken på /no/dashboard.html
     });
   }
+  // «Lag story»: data/preview/render med backendens egen mal på testdata (fixtures/story.mjs). opts.story = scenario/valg, false = av.
+  if (opts.story !== false) m.story = await installerStoryMock(page, opts.story || {});
   return m;
 }
