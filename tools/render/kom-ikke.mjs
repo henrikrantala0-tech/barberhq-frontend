@@ -10,6 +10,7 @@
 //     trykk → PATCH ikke_mott, merkelapp «Kom ikke» (#e06c63) + «Angre», blokka får .noshow i samme rød, /stats på nytt;
 //     Angre → PATCH bekreftet (aldri fullfort); tidligere dag allerede markert → Angre
 //   • PATCH 500 → feil under knappen i detaljflaten, knappen virker igjen, ingen merkelapp
+//   • PATCH 409 (backend: «Kom ikke» før starttid o.l.) → backendens tekst under knappen, statusen står som før overalt
 //   • INGEN request mot prod: alt under /api/** mockes, resten avbrytes og telles
 // Skjermbilder (mørk, 320/375; lys 375): .render-ut/kom-ikke/
 import http from 'node:http';
@@ -75,6 +76,7 @@ async function nySide(bredde,st,{tema='dark'}={}){
     if(req.method()==='PATCH'&&m){
       const body=JSON.parse(req.postData()||'{}'); s.patch.push({id:m[1],status:body.status});
       if(st.patchFeil) return J({error:'kunne ikke oppdatere booking'},500);
+      if(st.patch409) return J({error:st.patch409},409);   // backend 4bb3063: feil tilstand (f.eks. før starttid)
       const b=st.bookinger.find(x=>x.id===m[1]); if(b) b.status=body.status;
       return J({id:m[1],status:body.status});
     }
@@ -152,6 +154,24 @@ for(const bredde of [320,375]){
       av:a.querySelector('[data-ki]').disabled};});
   sjekk(m.feil==='Kunne ikke lagre. Prøv igjen.'&&m.tag!=='Kom ikke'&&!m.av,'500 i detaljflaten: feil under knappen, ingen merkelapp, knappen virker igjen',JSON.stringify(m));
   sjekk(s.errs.length===0,'500: ingen pageerror',s.errs.join(' | '));
+  await ctx.close();
+}
+
+// ── 2b) PATCH 409 (backend avviser — f.eks. telefonklokka foran serverens): backendens tekst, status uendret ─────────
+{ const T409='«Kom ikke» kan først settes når timen har startet.';
+  const {ctx,page,s}=await nySide(375,{bookinger:REALISTISK(),stats:STATS,patch409:T409});
+  await page.click('#calOpenUpcoming'); await page.waitForTimeout(600);
+  await page.evaluate(id=>openDetalj(id),UUID(4)); await page.waitForTimeout(200);
+  const blokkFor=await page.evaluate(id=>{const b=document.querySelector('.cal-block[data-id="'+id+'"]'); return b?b.className:null;},UUID(4));
+  await page.click('#bkDetailBackdrop [data-ki="paa"]'); await page.waitForTimeout(400);
+  const m=await page.evaluate(id=>{const a=document.querySelector('#bkDetailBackdrop .bk-detail-actions'), e=a&&a.lastElementChild, b=document.querySelector('.cal-block[data-id="'+id+'"]');
+    return {feil:e&&e.classList.contains('row-err')?e.textContent:null, tag:document.querySelector('#bkDetailBackdrop .bk-detail-head .tag').textContent,
+      knapp:a.querySelector('[data-ki]').textContent.trim(), av:a.querySelector('[data-ki]').disabled, blokk:b?b.className:null,
+      kilde:(_bookingerKilde.find(x=>x.id===id)||{}).status, kal:(CAL.alle.find(x=>x.id===id)||{}).status};},UUID(4));
+  sjekk(m.feil===T409,'409 i detaljflaten: backendens tekst vises (ikke den generelle)',JSON.stringify(m));
+  sjekk(m.tag!=='Kom ikke'&&m.knapp==='Kom ikke'&&!m.av&&m.blokk===blokkFor&&m.kilde!=='ikke_mott'&&m.kal!=='ikke_mott','409: statusen står som før (merkelapp, knapp, kalenderblokk, data), knappen virker igjen',JSON.stringify(m));
+  await page.mouse.move(0,0); await page.screenshot({path:path.join(OUT,'TESTDATA-409-375.png')});
+  sjekk(s.errs.length===0,'409: ingen pageerror',s.errs.join(' | '));
   await ctx.close();
 }
 

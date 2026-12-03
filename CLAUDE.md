@@ -625,6 +625,9 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
   (`.chip-mnd`, «des») foran den første dagen i ny måned. i dag har `aria-current="date"`, hver brikke en aria-label med dag og antall.
   **Ingen «I dag»-knapp ved datoen:** «I dag» står øverst i datovelgeren (`.cal-mp-idag`) og går tilbake til i dag. Bookingkortene
   er uendret (kort-forslagene ble droppet). Vakt: `node tools/render/kalender-dagstripe.mjs`.
+- **«Kom ikke» i detaljflaten:** knappen vises fra starttid (`kanMarkeresKomIkke`). Backend (`4bb3063`) avviser «Kom ikke»/fullført før
+  starttid (og på avlyst time) med 409 og en tekst — f.eks. når telefonklokka går foran serverens. Dashbordet viser den teksten under
+  knappen (`setBookingStatus` → `{ok,feil}`, `visRadFeil(boks,tekst)`); statusen står som før overalt. Vakt: `tools/render/kom-ikke.mjs` (2b).
 
 ### Oversikt-diagram (Oversikt-fanen)
 Ett stolpediagram + KPI, én motor. `sliceDaily(daily[], period)` / `sliceMonth(days[], ym)` null-fyller til `[{l,kr,l2,count,new,returning}]` → `renderBarChart(data, period)` (leser `d.l/d.kr/d.l2`). Samme skårne array mater KPI-kortene (Σcount=Kunder, Σrevenue=Estimert omsetning). Diagrammet dekker hele historikken.

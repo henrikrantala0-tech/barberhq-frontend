@@ -3815,10 +3815,15 @@ const api={
     return r.json();
   },
   // Ekte, session-basert status-endring. PATCH /api/dashboard/bookings/:id  { status: fullfort | ikke_mott | avlyst }
+  // → {ok:true} | {ok:false, feil}. 409 = bookingen er i feil tilstand (backend 4bb3063: «Kom ikke» før starttid — f.eks. når
+  // telefonklokka går foran serverens —, avlyst time, endret samtidig): backendens tekst vises til barberen. Andre feil og
+  // nett/tidsavbrudd → feil:null → den generelle teksten.
   async setBookingStatus(id,status){
     let r; try{ r=await apiFetch('/api/dashboard/bookings/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({status:status})}); }
-    catch(_){ return false; }   // nett/tidsavbrudd → samme gren som !ok: knappen frigjøres, radfeil vises
-    return !!(r&&r.ok); },
+    catch(_){ return {ok:false,feil:null}; }   // nett/tidsavbrudd → knappen frigjøres, radfeil vises
+    if(r&&r.ok) return {ok:true};
+    var feil=null; if(r&&r.status===409){ try{ var j=await r.json(); if(j&&typeof j.error==='string'&&j.error.trim()) feil=j.error.trim(); }catch(_){} }
+    return {ok:false,feil:feil}; },
   async images(){ const r=await apiFetch('/api/dashboard/images'); if(!r)return []; if(!r.ok)return []; return r.json(); },
   async hours(){
     const r=await apiFetch('/api/dashboard/hours');
@@ -4958,10 +4963,10 @@ async function smsMer(btn){
 // Container = selve raden (.row) eller modalens .bk-detail-actions. Begge er flex-wrap, så
 // .row-err (flex-basis:100%;order:99) legger seg på egen full-bredde-linje UNDER knapp+pill —
 // ikke i .row-right, som ville klemt navnekolonnen og brutt navnet bokstav-for-bokstav på 320.
-function visRadFeil(container){
+function visRadFeil(container,tekst){
   if(!container)return;
   var gammel=container.querySelector(':scope > .row-err'); if(gammel)gammel.remove();
-  var e=document.createElement('div'); e.className='row-err'; e.textContent='Kunne ikke lagre. Prøv igjen.';
+  var e=document.createElement('div'); e.className='row-err'; e.textContent=tekst||'Kunne ikke lagre. Prøv igjen.';
   container.appendChild(e);
   setTimeout(function(){ e.remove(); },3000);
 }
@@ -4976,8 +4981,9 @@ async function settKomIkke(btn){
   var id=btn.dataset.id, paa=btn.dataset.ki==='paa';
   var feilBoks=btn.closest('.bk-detail-actions');
   btn.disabled=true;   // hindre dobbeltrykk mens kallet er i lufta
-  var ok=await api.setBookingStatus(id,paa?'ikke_mott':'bekreftet');
-  if(!ok){ btn.disabled=false; visRadFeil(feilBoks); return; }   // 401 → apiFetch redirigerer; ellers synlig feil i raden
+  var svar=await api.setBookingStatus(id,paa?'ikke_mott':'bekreftet');
+  // Feil: statusen står som før overalt (den oppdateres bare ved suksess); 409 → backendens tekst, ellers den generelle. 401 → apiFetch redirigerer.
+  if(!svar.ok){ btn.disabled=false; visRadFeil(feilBoks,svar.feil); return; }
   var nystatus=paa?'ikke_mott':'bekreftet';
   // Status i ALLE delte kilder (bookingsvaret, Kommende, kalenderen), så åpne flater blir konsistente uten ny henting.
   [_bookingerKilde,_upcoming,CAL.alle].forEach(function(arr){var x=arr&&arr.find(function(y){return String(y.id)===String(id);});if(x)x.status=nystatus;});
