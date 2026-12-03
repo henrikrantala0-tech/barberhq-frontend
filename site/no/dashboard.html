@@ -1024,10 +1024,21 @@
   .up-svc{max-width:45%;flex-shrink:0;font-size:13px;color:var(--mut);text-align:right;overflow-wrap:anywhere}
   .up-empty{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
   /* I DAG: neste booking stort (klokkeslett 38px) + navn/tjeneste ved siden av, nedtelling under. */
-  .idag-neste{display:flex;align-items:flex-end;gap:18px;cursor:pointer}
-  .idag-tid{flex-shrink:0;font-size:38px;font-weight:800;letter-spacing:-.045em;line-height:.9;font-variant-numeric:tabular-nums;color:var(--ink)}
-  .idag-hvem{display:flex;flex-direction:column;gap:4px;min-width:0;padding-bottom:1px}
-  .idag-navn{font-size:16px;font-weight:600;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
+  /* Toppen av navnet flukter med toppen av sifrene (Henrik 03.12.2026), uansett navnelengde og med/uten tjenestelinje. Før var
+     raden bunnjustert (flex-end): en høyere navneblokk (to linjer, tjeneste) løftet navnet over sifrene. Nå toppjustert, og begge
+     tekstboksene trimmes til versalhøyden (text-box), så boksens topp ER toppen av sifrene/versalene. Navnet trimmes bare i starten
+     (første linje); klokkeslettet også i bunnen (til grunnlinja). */
+  .idag-neste{display:flex;align-items:flex-start;gap:18px;cursor:pointer}
+  .idag-tid{flex-shrink:0;font-size:38px;font-weight:800;letter-spacing:-.045em;line-height:.9;font-variant-numeric:tabular-nums;color:var(--ink);text-box:trim-both cap alphabetic}
+  .idag-hvem{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .idag-navn{font-size:16px;font-weight:600;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere;text-box:trim-start cap alphabetic}
+  /* Uten text-box (iOS før 18.2, Firefox): samme trimming regnet av Inters metrikk (ascender .96875, descender .24121, versalhøyde
+     .72754 em): luft over versalhøyden = (linjehøyde − 1.20996)/2 + .24121 em — .0862 em ved .9 (klokkeslettet, også under
+     grunnlinja), .3612 em ved 1.45 (navnet, arvet linjehøyde). Ikke en tilpasset margin: den følger skriftstørrelsen. */
+  @supports not (text-box: trim-both cap alphabetic){
+    .idag-tid{margin:-.0862em 0}
+    .idag-navn{margin-top:-.3612em}
+  }
   .idag-svc{font-size:13px;color:var(--mut)}
   .idag-om{margin:12px 0 0;font-size:12.5px;font-weight:500;color:var(--info)}
   /* «Senere i dag»-radene i boksen (29.11): hvite navn, tjenesten lysere grå (--svc-lys) — navnet leder. */

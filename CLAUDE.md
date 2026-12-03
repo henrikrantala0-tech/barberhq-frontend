@@ -590,6 +590,11 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
   kopierer HELE URL-en («Lenke kopiert»), ingen navigasjon. Ikke live / feil → høyre side tom; raden har min-height 44px
   uansett → INGEN layout-hopp når lenka lastes (ingen plassreservering trengs). Vakt: `tools/render/header-lenke.mjs`.
 - **Dato:** i I DAG-etiketten, «I DAG · TIRSDAG 17. NOV» (`settIdagDato`, Oslo, minutt-tikk) — ikke i headeren.
+- **I DAG, hovedkortet (`.idag-neste`, 03.12.2026):** toppen av navnet flukter med toppen av sifrene i det store klokkeslettet,
+  uansett navnelengde og med/uten tjenestelinje. Toppjustert (ikke `flex-end` — da løftet en høy navneblokk navnet over sifrene),
+  og begge tekstboksene trimmes til versalhøyden: `text-box: trim-both cap alphabetic` på klokkeslettet, `trim-start` på navnet
+  (bare første linje). Uten støtte (`@supports not`, eldre iOS/Firefox): samme trimming regnet av Inters metrikk i em, ikke en
+  tilpasset pikselmargin. Målt: før −10,8 px (kort navn) / −57 px (tre linjer); etter 0 px (fallback 0,5 px). Vakt: `tools/render/idag-topp.mjs`.
 - **I DAG** (`renderIdag`, av `_bookingerKilde`): dagens IKKE-passerte timer; neste stort (38px) + «Tjeneste · varighet»
   + «Neste kunde · om …» (klientside, `tMinTekst`, tegnes på nytt hvert minutt), resten som `.up-row`. «N igjen» til
   høyre; alle passert → «Ingen flere bookinger i dag.»; ingen → «Ingen bookinger i dag.» Story-lenka (`#storyOpenOversikt`,
