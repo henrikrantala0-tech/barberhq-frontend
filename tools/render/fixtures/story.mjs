@@ -19,12 +19,32 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import os from 'node:os';
 
 const BACKEND = path.resolve(import.meta.dirname, '../../../../barberhq-backend/barberhq-backend');
+// Malen hentes fra backendens main (det som går i prod) via git show — IKKE fra arbeidstreet, der backend-økta kan ha et
+// halvferdig malforslag (03.12.2026: ucommittet omskriving av ledigeTimerStory.js brøt fixturen). origin/main først, så main,
+// så HEAD; finnes ingen av dem, arbeidstreet. Malen lastes fra en midlertidig fil; dens require() (den nye malen henter
+// ./v2-css.cjs) pekes mot backend-mappa, så avhengighetene finnes.
+// STORY_MAL_REF=<ref> overstyrer: en backend-gren som skal prøves mot frontend, eller «arbeidstreet» for et ucommittet
+// malforslag (som 03.12.2026: forslag 1 A før backend deployer).
+function malKilde() {
+  const rel = 'barberhq-backend/src/lib/ledigeTimerStory.js', rot = path.resolve(BACKEND, '..');
+  if (process.env.STORY_MAL_REF === 'arbeidstreet') return { ref: 'arbeidstreet', kode: fs.readFileSync(path.join(BACKEND, 'src/lib/ledigeTimerStory.js'), 'utf8') };
+  for (const ref of [process.env.STORY_MAL_REF, 'origin/main', 'main', 'HEAD'].filter(Boolean)) {
+    try { return { ref, kode: execSync(`git show ${ref}:${rel}`, { cwd: rot, encoding: 'utf8', maxBuffer: 64e6, stdio: ['ignore', 'pipe', 'ignore'] }) }; } catch (_) {}
+  }
+  return { ref: 'arbeidstreet', kode: fs.readFileSync(path.join(BACKEND, 'src/lib/ledigeTimerStory.js'), 'utf8') };
+}
+export let STORY_MAL_REF = null;   // hvilken ref malen ble hentet fra (vaktene skriver den ut)
 let _lib = null;
 async function lib() {
   if (_lib) return _lib;
-  const story = await import(pathToFileURL(path.join(BACKEND, 'src/lib/ledigeTimerStory.js')).href);
+  const { ref, kode } = malKilde(); STORY_MAL_REF = ref;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bhq-story-mal-')), fil = path.join(dir, 'ledigeTimerStory.mjs');
+  fs.writeFileSync(fil, kode.split('createRequire(import.meta.url)').join('createRequire(' + JSON.stringify(pathToFileURL(path.join(BACKEND, 'src/lib/ledigeTimerStory.js')).href) + ')'));
+  const story = await import(pathToFileURL(fil).href);
   const { buildPalette } = createRequire(import.meta.url)(path.join(BACKEND, 'fyll.cjs'));
   // = bygg.js fontOpts() (v1-grenen, den storyen bruker): TTF som base64
   const fonts = {};
@@ -103,9 +123,14 @@ export async function storyHtml(o = {}, q = {}) {
   let dager = parseInt(q.dager, 10); if (!Number.isFinite(dager)) dager = 4; dager = Math.max(1, Math.min(MAKS_DAGER, dager));
   const lenke = ['av', 'sticker', 'bio'].includes(q.lenke) ? q.lenke : 'av';
   const palett = L.buildPalette(o.palette || 'klassisk', o.color_mode || 'mork', o.custom_accent || null);
-  const html = L.fillLedigeTimerStory({ navn: o.navn ?? 'Grand Barber', font: o.font || 'jakarta' }, dagliste, {
-    lenke, dager, fonts: L.fonts, palett, undertekst: dagliste.length ? L.periodeUndertekst(dagliste[0].dato, end, TZ, nu) : '',
-    oppdatert: L.oppdatertTekst(nu, TZ), nMon: L.mandagFor(nu.toLocaleDateString('en-CA', { timeZone: TZ })), allowedOrigins: o.origins || [],
+  // Barberen har både v1-feltene (gammel mal: palette) og v2-feltene (ny mal: aksent/custom_accent/color_mode via v2Tokens).
+  // Valgene er unionen av begge malenes — den som ikke kjenner et valg, ignorerer det.
+  const barber = { navn: o.navn ?? 'Grand Barber', font: o.font || 'jakarta', palette: o.palette || 'klassisk', aksent: o.aksent || 'blaa',
+    custom_accent: o.custom_accent || null, color_mode: o.color_mode || 'mork' };
+  const html = L.fillLedigeTimerStory(barber, dagliste, {
+    lenke, dager, fonts: L.fonts, palett, steg: STEG, oppdatert: L.oppdatertTekst(nu, TZ), allowedOrigins: o.origins || [],
+    undertekst: dagliste.length && L.periodeUndertekst ? L.periodeUndertekst(dagliste[0].dato, end, TZ, nu) : '',
+    nMon: L.mandagFor ? L.mandagFor(nu.toLocaleDateString('en-CA', { timeZone: TZ })) : '',
   }).replace(/__CSP_NONCE__/g, '');
   return { html, dager, lenke, dagliste, har: L.harLedigeTider(dagliste), harValgte: L.harLedigeTider(dagliste.slice(0, dager)) };
 }
