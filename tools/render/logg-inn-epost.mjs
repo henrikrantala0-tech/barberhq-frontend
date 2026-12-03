@@ -10,6 +10,8 @@
 //   7. To steg (17.10): steg 1 = e-post + send; steg 2 = «Vi har sendt … til <adr>» + Endre + kodefeltet.
 //      Endre → steg 1 og nullstilt request_id. 429 code for_mange → serverens melding ved send-knappen,
 //      blir i steg 1 (gjelder også «Glemt passordet?» og «Send koden på nytt»).
+//   8. E-postfeltene på logg-inn, kom-i-gang og support (03.12.2026): type=email, autocomplete (username på innloggingen,
+//      ellers email), autocorrect/autocapitalize off, spellcheck false, og verdien står urørt etter skriving + blur.
 // /api/send-magic-link og /api/login-kode mockes; alt annet mot api.trybarberhq.com avbrytes og telles (skal være 0).
 //
 //   node tools/render/logg-inn-epost.mjs
@@ -56,6 +58,8 @@ async function nySide(bredde, svar, url = '/no/logg-inn.html', kodeSvar = []) {
       const [st, body] = kodeSvar.shift() || [400, { error: 'x', code: 'feil_kode' }];
       return r.fulfill({ status: st, contentType: 'application/json', body: JSON.stringify(body) });
     }
+    // support.html (felles nav, «Mitt dashbord») spør om sesjonen ved lasting — mockes som utlogget (del 8).
+    if (p === '/api/dashboard/session') return r.fulfill({ status: 200, contentType: 'application/json', body: '{"loggedIn":false}' });
     prodUfanget++; return r.abort();
   });
   await page.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'networkidle' });
@@ -325,6 +329,28 @@ for (const w of [320, 375]) {
     if (kall[1]?.formaal !== 'reset' || kall[1]?.request_id !== 'rid-1') f.push('send på nytt ' + JSON.stringify(kall[1]));
     push('glemt → send på nytt beholder reset', f, errs); await page.close();
   }
+}
+
+// ── 8. E-postfeltene på logg-inn, kom-i-gang og support (03.12.2026): ingen autokorrektur, og verdien røres ikke ──
+// En bruker fikk gmail.com endret til gmail.no. Frontend retter aldri domener; dette sikrer at tastaturet heller ikke gjør
+// det (lang="no" + autokorrektur på kan «rette» domenet). Innloggingen beholder autocomplete="username" (passordbehandleren).
+for (const [url, sel, ac] of [['/no/logg-inn.html', '#email', 'username'], ['/no/kom-i-gang.html', '#o-email', 'email'], ['/no/support.html', '#c-email', 'email']]) {
+  const { page, errs } = await nySide(375, 200, url);
+  const f = [];
+  const a = await page.$eval(sel, e => ({ type: e.getAttribute('type'), autocomplete: e.getAttribute('autocomplete'), autocorrect: e.getAttribute('autocorrect'),
+    autocapitalize: e.getAttribute('autocapitalize'), spellcheck: e.getAttribute('spellcheck'), spellcheckProp: e.spellcheck })).catch(() => null);
+  if (!a) f.push('feltet finnes ikke');
+  else {
+    const vent = { type: 'email', autocomplete: ac, autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false' };
+    for (const [k, v] of Object.entries(vent)) if (a[k] !== v) f.push(`${k}=${JSON.stringify(a[k])} (skal være «${v}»)`);
+    if (a.spellcheckProp !== false) f.push('spellcheck-egenskapen er ikke false');
+    // Skriv en adresse, gå ut av feltet: verdien skal stå nøyaktig som skrevet (ingen domene-retting, ingen omskriving).
+    await page.fill(sel, 'Henrik.Test@Gmail.com'); await page.$eval(sel, e => e.blur()); await page.waitForTimeout(150);
+    const v = await page.$eval(sel, e => e.value);
+    if (v !== 'Henrik.Test@Gmail.com') f.push(`verdien ble endret til «${v}»`);
+  }
+  push(`e-postfelt ${url} ${sel}: type=email, autocomplete=${ac}, autocorrect/autocapitalize off, spellcheck false, verdien urørt`, f, errs);
+  await page.close();
 }
 
 await browser.close(); server.close();
