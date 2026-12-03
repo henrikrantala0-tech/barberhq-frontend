@@ -737,10 +737,17 @@ pushet er testrunde-fiksene (bug 3 / beslutning 4–7 / kamerarull / miniatyr-ca
 - **Skjerm 1 «Velg plakat»:** TRE maler i editoren — `mal1` «Uten bilde» (0), `mal2` «Ett bilde» (1)
   og `fire` «Fire bilder» (2×2, 4 bilder). Tre like kort, ingen anbefalt-tier, ingen «Flere maler».
   (Backend utleder mal av bildeantall og støtter fortsatt FEM — `mal3`/`mal4` for 2/3 bilder — men
-  editoren er strammet inn og sender bare 0/1/4 bilder; `mal3`/`mal4` er fjernet fra picker.) Tilgjengelighet
-  = antall galleri-bilder ≥ malens `antall`; låst kort → «Legg til bilde» → Din side. Lat-lastede
+  editoren er strammet inn og sender bare 0/1/4 bilder; `mal3`/`mal4` er fjernet fra picker.) **Alle malene kan velges
+  (Henrik 03.12.2026; før låst når galleriet hadde for få bilder):** en mal med flere bildeplasser enn galleribilder får kortet
+  `.tom` («Tom bildeplass»/«Tomme bildeplasser», ingen miniatyr) og åpnes med TOM plass. `plasserFor()` gir alltid `antall`
+  plasser (tom = `null`, aldri en kortere liste — backend utleder malen av `plasser.length`, så en kortere liste ville stille gitt
+  en annen mal). I forhåndsvisningen er en tom plass et grått plassholderbilde «Velg bilde» (`tomPlassBilde`, PNG-data → POST);
+  **Last ned/Del er sperret til alle plassene har bilde** (`komplett()`, linja «Velg bilde for alle plassene først.»;
+  `hentPlakatBlob`/`forberedDelBlob` nekter også). Bildevelgeren åpner også med tomt galleri (bare Kamerarull-ruta); «Endre bilde»
+  virker på en tom plass, «Beskjær» bare med bilde. Lat-lastede
   miniatyrer (`GET /render?bredde=400&v=<utseendeVersjon>` — cache-buster fra `/regler.barber`, så
-  PNG-en fornyes ved design-/profil-bytte); **låste kort henter aldri** (render-test: `renderKall == tilgjengelige`).
+  PNG-en fornyes ved design-/profil-bytte); **kort med tom bildeplass henter aldri miniatyr** (render-test: `renderKall == kort med miniatyr`).
+  Vakt for tomt galleri: `tools/render/bildeopplasting.mjs` (plakatdelen).
 - **Skjerm 2 «Rediger»:** levende preview i iframe via `srcdoc` (POST når en celle bærer
   kamerarull-base64, GET ellers — iframe kan ikke navigere til POST). Kontroller: format 4:5 / 9:16
   (filtrert per bildeantall), skjoldstyrke-slider (område fra `/regler`, kun når malen har skjold,
@@ -944,7 +951,7 @@ Innstillinger → Konto (06.08), og Profil → Din side. Begge fordi innholdet i
 5. **Konto** = innstillingsside (10.10), IKKE trekkspill. Nav-etiketten er «Konto»,
    men `data-panel`/`id` er fortsatt `abonnement` — BEVISST, id-en henger sammen med
    `switchPanel('abonnement')` (Stripe-returen) og hele billing-koden. Ikke døp om id-en.
-   **Rekkefølge (Henrik 03.12.2026, struktur fra utkastet `_utkast/konto-mobil`, UTSEENDET fra den gamle Konto-fanen):**
+   **Rekkefølge (Henrik 03.12.2026, struktur fra utkastet konto-mobil (slettet 03.12.2026, Konto ferdig), UTSEENDET fra den gamle Konto-fanen):**
    `#kontoKonto` «Profil» (Navn/E-post/Passord; hele raden er knappen og åpner redigering i SAMME rad, nytt trykk lukker
    = Avbryt; E-post uten pil — ingen rute) → `#kontoAbonnement` (plan-linja + det svevende Vekst-kortet med tabellen
    synlig, ELLER statuskortet — kontoTilstand/renderKonto) → `#kontoSms` (for ALLE planer: Gratis-delen `#smsGratis` er det

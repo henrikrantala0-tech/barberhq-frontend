@@ -176,21 +176,31 @@ const PLAKAT_REGLER = { skjoldStyrke: { min: 0.6, max: 1.4, default: 1 }, barber
   maler: { tekst: { bilder: 0, formater: { '4:5': { bakgrunner: ['mork', 'beige', 'lys'], qr: true } } }, mal2: { bilder: 1, formater: { '4:5': { bakgrunner: ['mork', 'beige'], qr: true } } },
     'fire-bilder': { bilder: 4, formater: { '4:5': { bakgrunner: ['mork', 'beige'], qr: true } } } } };
 const PLAKAT_BILDER = [1, 2, 3, 4].map(i => ({ id: `${i}1111111-1111-1111-1111-111111111111`, url: '/no/images/layout-profil.webp', slot: 'galleri', sort_order: i - 1 }));
-async function plakat() {
-  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+// Cellene per mal (antall), som backendens /layout: 1 = fullflate, 4 = 2×2.
+const PLAKAT_CELLER = { 1: [{ slot: 'bilde-1', x: 60, y: 120, w: 960, h: 1110 }],
+  4: [{ slot: 'bilde-1', x: 60, y: 120, w: 468, h: 543 }, { slot: 'bilde-2', x: 552, y: 120, w: 468, h: 543 }, { slot: 'bilde-3', x: 60, y: 687, w: 468, h: 543 }, { slot: 'bilde-4', x: 552, y: 687, w: 468, h: 543 }] };
+// Forhåndsvisningen viser bildene den får (plassholder eller valgt bilde) på cellenes plass — så skjermbildet viser det som sendes.
+const plakatHtml = plasser => { const c = PLAKAT_CELLER[plasser.length] || []; return '<!doctype html><html><body style="margin:0;background:#141414;width:1080px;height:1350px;position:relative">'
+  + plasser.map((x, i) => c[i] ? `<div style="position:absolute;left:${c[i].x}px;top:${c[i].y}px;width:${c[i].w}px;height:${c[i].h}px;background:#555 ${x.data ? `url('${x.data}')` : ''} center/cover no-repeat"></div>` : '').join('') + '</body></html>'; };
+async function plakat({ bilder = PLAKAT_BILDER, mal = 'Ett bilde', velger = true } = {}) {
+  const logg = { preview: [], render: [] };
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true });
   // Bare i toppvinduet: forhåndsvisningens iframe (srcdoc, samme origin) kjører også init-scripts — der ville den slettet lagringen.
   await ctx.addInitScript(() => { if (window !== window.top) return; try { localStorage.setItem('bhq-theme', 'dark'); sessionStorage.removeItem('bhq-plakat'); } catch (_) {} });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
   page.on('response', async r => { if (/trybarberhq\.com/.test(r.url()) && await r.serverAddr().catch(() => null)) prodLekk++; });
   await page.route(u => { const x = new URL(u); return x.pathname.startsWith('/api/') || x.hostname === 'api.trybarberhq.com'; }, route => {
-    const p = new URL(route.request().url()).pathname, json = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
-    if (p === '/api/dashboard/plakat/preview') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body style="margin:0;background:#141414;width:1080px;height:1350px"></body></html>' });
-    if (p === '/api/dashboard/plakat/render') return route.fulfill({ status: 200, contentType: 'image/png', body: png });
-    if (p === '/api/dashboard/plakat/layout') return json({ canvas: { w: 1080, h: 1350 }, celler: [{ slot: 'bilde-1', x: 60, y: 120, w: 960, h: 1110, aspect: 0.8649 }], tekst: { x: 90, y: 760, w: 900, h: 340 } });
+    const req = route.request(), u = new URL(req.url()), p = u.pathname, json = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    const plasser = () => { try { return req.method() === 'POST' ? (req.postDataJSON().plasser || []) : JSON.parse(u.searchParams.get('plasser') || '[]'); } catch (_) { return []; } };
+    if (p === '/api/dashboard/plakat/preview') { const pl = plasser(); logg.preview.push(pl); return route.fulfill({ status: 200, contentType: 'text/html', body: plakatHtml(pl) }); }
+    if (p === '/api/dashboard/plakat/render') { if (!u.searchParams.has('bredde')) logg.render.push(plasser());   // bredde= = miniatyr på skjerm 1, ikke nedlasting
+      return route.fulfill({ status: 200, contentType: 'image/png', body: png }); }
+    if (p === '/api/dashboard/plakat/layout') { const n = +u.searchParams.get('antall') || 0;
+      return json({ canvas: { w: 1080, h: 1350 }, celler: (PLAKAT_CELLER[n] || []).map(c => ({ ...c, aspect: Math.round(c.w / c.h * 1e4) / 1e4 })), tekst: n ? { x: 90, y: 760, w: 900, h: 340 } : null }); }
     if (p === '/api/dashboard/plakat/regler') return json(PLAKAT_REGLER);
     if (p === '/api/dashboard/profile') return json({ slug: 'grand-barber', email: 'g@b.no', hasPassword: true, name: 'Henrik', shop: 'Grand Barber', booking_horizon_days: 28 });
     if (p === '/api/dashboard/design') return json({ palette: 'krem', font: 'jakarta', layout: 'profil', mode: 'mork', customAccent: null, savedLayout: 'profil' });
-    if (p === '/api/dashboard/images') return json(PLAKAT_BILDER);
+    if (p === '/api/dashboard/images') return json(bilder);
     if (p === '/api/dashboard/billing/status') return json({ subscription_status: 'active', page_status: 'live', plan: 'vekst', effective_plan: 'vekst', effective_plan_grunn: 'subscription', needs_attention: false, sms_pakker: [], sms_pakke_kan_kjopes: false });
     if (p === '/api/dashboard/settings') return json({ referral_reward_recipient: 'begge', referral_discount_pct: 45, loyalty_enabled: true, loyalty_threshold: 10, loyalty_pct: 100 });
     return json(/images|bookings|recent|services|hours|winback|referrals|rebooking|sms-logg/.test(p) ? [] : {});
@@ -199,9 +209,10 @@ async function plakat() {
   await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(800);
   await page.evaluate(() => { const h = document.querySelector('#accVerv .acc-head'); if (h && h.getAttribute('aria-expanded') !== 'true') h.click(); }); await page.waitForTimeout(300);
   await page.click('#plakatOpenVerving'); await page.waitForTimeout(500);
-  await page.locator('.plakat-kort', { hasText: 'Ett bilde' }).click(); await page.waitForTimeout(1000);
-  await page.locator('.pk-bildeknapper-btn', { hasText: 'Endre bilde' }).click(); await page.waitForTimeout(400);
-  return { ctx, page, errs };
+  const kort = await page.evaluate(() => [...document.querySelectorAll('.plakat-kort')].map(k => ({ navn: k.querySelector('.plakat-kort-navn').textContent, klasse: k.className, hint: (k.querySelector('.plakat-kort-mangler') || {}).textContent || '', miniatyr: !!k.querySelector('img') })));
+  await page.locator('.plakat-kort', { hasText: mal }).click(); await page.waitForTimeout(1000);
+  if (velger) { await page.locator('.pk-bildeknapper-btn', { hasText: 'Endre bilde' }).click(); await page.waitForTimeout(400); }
+  return { ctx, page, errs, logg, kort };
 }
 const velgerFeil = page => page.evaluate(() => { const e = document.querySelector('.pk-bildevelg-feil'); return { aapen: !!document.querySelector('.pk-bildevelg'), tekst: e && !e.hidden ? e.textContent : null }; });
 const kamera = (page, f) => page.locator('.pk-bildevelg-kamera input[type=file]').setInputFiles(f).then(() => page.waitForTimeout(900));
@@ -220,6 +231,46 @@ console.log('\nPlakat-editoren (kamerarullen)');
   const cel = await c.page.evaluate(() => { let s = null; try { s = JSON.parse(sessionStorage.getItem('bhq-plakat')); } catch (e) {} const p = s && (s.plakater || []).filter(x => x.id === s.valgtId)[0]; const im = p && p.bilder ? p.bilder['bilde-1'] : null; return { data: !!(im && im.data && /^data:image\/jpeg/.test(im.data)), w: im && im.width, h: im && im.height }; });
   sjekk(!v.aapen && cel.data && cel.w === 2160 && cel.h === 1080, `logo.svg: gjort om og lagt i cellen (${cel.w}×${cel.h}), velgeren lukket`, JSON.stringify({ v, cel }));
   sjekk(!c.errs.length, 'plakat: ingen JS-feil', c.errs.join(' | ')); await c.ctx.close(); }
+
+// ══ Plakat med TOMT galleri (03.12.2026): malene kan velges, en bildeplass står tom til barberen har valgt et bilde, velgeren
+//    åpner med Kamerarull-ruta, og ingenting kan lastes ned eller deles med tom plass ══
+const tilstand = page => page.evaluate(() => { const k = document.querySelector('.pk-actions button'), h = [...document.querySelectorAll('.plakat-kontroller .pk-hint')].find(x => /alle plassene/.test(x.textContent));
+  const knapp = t => [...document.querySelectorAll('.pk-bildeknapper-btn')].find(b => b.textContent === t);
+  let s = null; try { s = JSON.parse(sessionStorage.getItem('bhq-plakat')); } catch (_) {} const p = s && (s.plakater || []).filter(x => x.id === s.valgtId)[0];
+  return { lastNed: k && { tekst: k.textContent, av: k.disabled }, hint: !!(h && !h.hidden), beskjaer: knapp('Beskjær') && knapp('Beskjær').disabled, endre: knapp('Endre bilde') && knapp('Endre bilde').disabled,
+    celler: p && p.bilder ? Object.fromEntries(Object.entries(p.bilder).map(([k2, v]) => [k2, typeof v === 'object' && v.data ? v.data.slice(0, 15) : v])) : {} }; });
+const plassType = pl => pl.map(x => x.data ? x.data.slice(5, 14) : x.image_id ? 'galleri' : '?');   // «image/png» = plassholderen, «image/jpe» = valgt bilde
+console.log('\nPlakat-editoren med tomt galleri');
+{ const c = await plakat({ bilder: [], velger: false });
+  const k = Object.fromEntries(c.kort.map(x => [x.navn, x]));
+  sjekk(!c.kort.some(x => /laast/.test(x.klasse)) && /tom/.test(k['Ett bilde'].klasse) && k['Ett bilde'].hint === 'Tom bildeplass' && !k['Ett bilde'].miniatyr && k['Fire bilder'].hint === 'Tomme bildeplasser',
+    'skjerm 1: ingen mal er låst; «Ett bilde» og «Fire bilder» viser tom bildeplass (uten miniatyr)', JSON.stringify(c.kort));
+  await c.page.waitForTimeout(600); let t = await tilstand(c.page);
+  sjekk(t.lastNed.av && t.hint && t.beskjaer && !t.endre, `«Ett bilde» med tom plass: «${t.lastNed.tekst}» sperret med «Velg bilde for alle plassene først.», «Beskjær» av, «Endre bilde» på`, JSON.stringify(t));
+  sjekk(c.logg.preview.length && plassType(c.logg.preview.at(-1)).join() === 'image/png' && !c.logg.render.length, 'forhåndsvisningen viser plassholderen på den tomme plassen; ingen /render', JSON.stringify({ p: c.logg.preview.map(plassType), r: c.logg.render.length }));
+  await c.page.screenshot({ path: path.join(OUT, 'TESTDATA-plakat-tomt-galleri-for-375.png') });
+  await c.page.click('.pk-actions button', { force: true }).catch(() => {}); await c.page.waitForTimeout(300);
+  sjekk(!c.logg.render.length, 'trykk på den sperrede «Last ned»: ingen nedlasting (/render kalles ikke)');
+  await c.page.locator('.pk-bildeknapper-btn', { hasText: 'Endre bilde' }).click(); await c.page.waitForTimeout(400);
+  const v = await c.page.evaluate(() => ({ aapen: !!document.querySelector('.pk-bildevelg'), kamera: !!document.querySelector('.pk-bildevelg-kamera'), galleri: document.querySelectorAll('.pk-bildevelg-bilde').length }));
+  sjekk(v.aapen && v.kamera && v.galleri === 0, 'tomt galleri: velgeren åpner, med bare Kamerarull-ruta', JSON.stringify(v));
+  await c.page.screenshot({ path: path.join(OUT, 'TESTDATA-plakat-tomt-galleri-velger-375.png') });
+  await kamera(c.page, fil.jpg); await c.page.waitForTimeout(900); t = await tilstand(c.page);
+  sjekk(!(await c.page.evaluate(() => !!document.querySelector('.pk-bildevelg'))) && /^data:image\/jpeg/.test(t.celler['bilde-1'] || '') && !t.lastNed.av && !t.hint && !t.beskjaer,
+    'kamerarull-bildet havner i malen: velgeren lukket, cellen har bildet, «Last ned» og «Beskjær» på', JSON.stringify(t));
+  sjekk(plassType(c.logg.preview.at(-1)).join() === 'image/jpe', 'forhåndsvisningen viser det valgte bildet', JSON.stringify(c.logg.preview.map(plassType)));
+  await c.page.waitForTimeout(400); await c.page.screenshot({ path: path.join(OUT, 'TESTDATA-plakat-tomt-galleri-etter-375.png') });
+  const dl = c.page.waitForEvent('download', { timeout: 10000 }).catch(() => null); await c.page.click('.pk-actions button'); const d = await dl;
+  sjekk(!!d && c.logg.render.length === 1 && plassType(c.logg.render[0]).join() === 'image/jpe', '«Last ned» → plakaten med det valgte bildet (ingen plassholder i /render)', JSON.stringify(c.logg.render.map(plassType)));
+  sjekk(!c.errs.length, 'tomt galleri: ingen JS-feil', c.errs.join(' | ')); await c.ctx.close(); }
+{ const c = await plakat({ bilder: [], mal: 'Fire bilder', velger: false }); await c.page.waitForTimeout(600);
+  sjekk(plassType(c.logg.preview.at(-1)).join() === 'image/png,image/png,image/png,image/png' && (await tilstand(c.page)).lastNed.av, '«Fire bilder» med tomt galleri: fire plassholdere, «Last ned» sperret', JSON.stringify(c.logg.preview.map(plassType)));
+  await c.page.locator('.pk-celle').first().click(); await c.page.locator('.pk-bildeknapper-btn', { hasText: 'Endre bilde' }).click(); await c.page.waitForTimeout(400);
+  await kamera(c.page, fil.jpg); await c.page.waitForTimeout(900); const t = await tilstand(c.page);
+  sjekk(t.lastNed.av && t.hint && plassType(c.logg.preview.at(-1)).join() === 'image/jpe,image/png,image/png,image/png' && !c.logg.render.length,
+    '«Fire bilder» med én plass fylt: fortsatt sperret (tre tomme), ingen /render', JSON.stringify({ t, p: plassType(c.logg.preview.at(-1)) }));
+  await c.page.screenshot({ path: path.join(OUT, 'TESTDATA-plakat-fire-en-fylt-375.png') });
+  sjekk(!c.errs.length, '«Fire bilder»: ingen JS-feil', c.errs.join(' | ')); await c.ctx.close(); }
 
 await browser.close(); server.close();
 sjekk(prodLekk === 0, `ingen svar fra trybarberhq.com (${prodLekk})`);

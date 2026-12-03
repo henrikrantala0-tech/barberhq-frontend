@@ -7,7 +7,8 @@
 //   bildets grenser. Se crop-blokken (ekte webp for naturlige dimensjoner).
 // Lag 1: to sekundærknapper i Vekst-trekkspillene → fullskjerm-overlay, skjerm 1 (velg plakat).
 //   Skjerm 1 = fem maler; tilgjengelige kort får lat-lastet miniatyr (GET /render?bredde=400),
-//   låste kort får INGEN <img> og henter aldri (verifiseres: renderKall == antall tilgjengelige).
+//   kort med tom bildeplass (for få galleribilder, .tom — kan velges siden 03.12.2026) får INGEN <img> og henter aldri
+//   (verifiseres: renderKall == antall kort med miniatyr).
 // Lag 2: skjerm 2 = levende preview i <iframe src=…/plakat/preview> (skalert 1080-lerret) + kontroller
 //   (format/bakgrunn/skjoldstyrke/QR/lenke/last ned/del), debounce, laster-indikator, 400/403-feilstate.
 // Mocker /api/dashboard/* (inkl. plakat/preview + /render). Screenshots → .render-ut/plakat-*.png.
@@ -122,7 +123,7 @@ function router(plan, previewStatus, ctr, images=IMAGES, design=DESIGN){ return 
 
 const shot = (page, n) => page.screenshot({ path:`${OUT}/plakat-l2b-${n}.png`, fullPage:false });
 async function openAcc(page, sel){ await page.evaluate((s)=>{ const h=document.querySelector(s+' .acc-head'); if(h && h.getAttribute('aria-expanded')!=='true') h.click(); }, sel); await page.waitForTimeout(300); }
-const S1 = `() => ({ kort:document.querySelectorAll('.plakat-kort').length, laast:document.querySelectorAll('.plakat-kort.laast').length,
+const S1 = `() => ({ kort:document.querySelectorAll('.plakat-kort').length, laast:document.querySelectorAll('.plakat-kort.tom').length,
   thumbs:document.querySelectorAll('img.plakat-kort-thumb').length, lastet:document.querySelectorAll('.plakat-kort.har-miniatyr').length })`;
 const S2 = `() => { const q=s=>document.querySelector(s); const frame=q('#plakatFrame');
   return { iframe: !!frame, srcdocSatt: !!(frame && frame.srcdoc && /Verv en venn/.test(frame.srcdoc)),
@@ -170,7 +171,7 @@ for (const bredde of [320, 375]) {
   const s1 = await page.evaluate(eval(S1));
   await shot(page, `skjerm1-${bredde}`);
   rad.push({ skjerm:`1 · ${bredde}`, kort:s1.kort, laast:s1.laast, thumbs:s1.thumbs, lastet:s1.lastet, renderKall:ctr.n,
-    'låst=ingen-fetch': ctr.n === (s1.kort - s1.laast) ? 'ok' : 'FEIL', jsfeil: errs.length?errs.join('; '):'ingen' });
+    'tom=ingen-fetch': ctr.n === (s1.kort - s1.laast) ? 'ok' : 'FEIL', jsfeil: errs.length?errs.join('; '):'ingen' });
   // Skjerm 2, mal 2 («Ett bilde», antall=1) → skjoldstyrke-slider + ÉN implisitt valgt celle
   await page.locator('.plakat-kort').nth(1).click(); await page.waitForTimeout(1000);
   const m = await page.evaluate(eval(S2));
@@ -489,7 +490,7 @@ for (const bredde of [320, 375, 1280]) {
     const ned=[...document.querySelectorAll('.pk-actions .btn-outline')].find(b=>b.textContent==='Last ned'); const del=document.querySelector('.pk-del'); const slid=document.querySelector('.pk-slider');
     const pr=prev&&prev.getBoundingClientRect(), kr=kontr&&kontr.getBoundingClientRect(), nr=ned&&ned.getBoundingClientRect();
     return { toKol: !!(pr&&kr)&&pr.right<=kr.left+1, lastNedSynlig: !!(nr&&nr.width>0&&nr.right<=innerWidth+1),
-      delSkjult: del?getComputedStyle(del).display==='none':null, sliderInnenfor: (slid&&kr)?slid.getBoundingClientRect().width<=kr.width+1:null }; });
+      delSkjult: del ? getComputedStyle(del).display==='none' : ![...document.querySelectorAll('.pk-actions button')].some(b=>b.textContent==='Del' && b.getBoundingClientRect().width>0) /* én knapp (hqDel): på PC «Last ned», aldri «Del» */, sliderInnenfor: (slid&&kr)?slid.getBoundingClientRect().width<=kr.width+1:null }; });
   rad.push({ skjerm:`sak2 · ${bredde}`, 'mal1-skjult': m1.radVist===false?'ok':'FEIL', 'mal2-aktiv': (m2.radVist&&m2.ingenDeakt&&!m2.hintVist)?'ok':'FEIL',
     '2x2-uvalgt': (f0.radVist&&f0.alleDeakt&&f0.hintVist)?'ok':'FEIL', '2x2-valgt': (f1.ingenDeakt&&!f1.hintVist)?'ok':'FEIL',
     'ikoner=0': f1.ikoner===0?'ok':'FEIL', 'beskjær→crop': cropAapnet?'ok':'FEIL',
@@ -763,4 +764,7 @@ for (const bredde of [320, 375, 1280]) {
 
 console.table(rad);
 console.log('JS-feil:', rad.filter(r=>r.jsfeil && r.jsfeil!=='ingen' && r.jsfeil!=='—').length);
+// Exit 1 ved «FEIL» i en celle eller JS-feil (03.12.2026): før gikk vakta alltid ut med 0, så for-push.mjs kunne ikke stoppe på den.
+const roede = rad.filter(r => Object.values(r).some(v => v === 'FEIL' || (typeof v === 'string' && /^FEIL/.test(v))) || (r.jsfeil && r.jsfeil !== 'ingen' && r.jsfeil !== '—'));
+if (roede.length) { console.log('RØDE RADER:', roede.map(r => r.skjerm + ' [' + Object.keys(r).filter(k => r[k] === 'FEIL' || (typeof r[k] === 'string' && /^FEIL/.test(r[k]))).join(', ') + ']').join(' · ')); process.exitCode = 1; }
 await browser.close(); server.close(); noCorsServer.close();

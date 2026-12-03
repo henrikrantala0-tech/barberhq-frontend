@@ -3392,7 +3392,9 @@
   .plakat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px}
   .plakat-kort{position:relative;aspect-ratio:4/5;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;cursor:pointer;display:flex;align-items:flex-end;padding:12px;text-align:left}
   .plakat-kort-navn{font-size:13px;font-weight:600;color:var(--ink)}
-  .plakat-kort.laast{opacity:.5;border-style:dashed;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px}
+  /* Mal med tom bildeplass (galleriet har for få bilder, 03.12.2026): kan velges — stiplet ramme, ingen miniatyr, ikke dempet
+     (var «.laast» med opacity .5 og «Legg til bilde» → Din side). */
+  .plakat-kort.tom{border-style:dashed;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px}
   .plakat-kort-mangler{font-size:10.5px;color:var(--mut);font-weight:500}
   /* Miniatyr fyller kortet bak navnet; toner inn ved last, navn får scrim + hvit tekst for lesbarhet. */
   .plakat-kort-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
@@ -10085,18 +10087,37 @@ function settPlakatVersjon(v){
     {id:'fire', antall:4, navn:'Fire bilder'}
   ];
   function malDef(id){ for(var i=0;i<MALER.length;i++) if(MALER[i].id===id) return MALER[i]; return null; }
-  function tilgjengelig(p){ return galleriBilder().length >= ((malDef(p.id)||{}).antall||0); }
+  // Alle malene kan velges (Henrik 03.12.2026): før var en mal som trengte flere bilder enn galleriet har, LÅST («Legg til bilde»
+  // → Din side). Nå åpnes den med TOM bildeplass, og barberen fyller den fra galleriet eller kamerarullen. Ingen plakat kan lastes
+  // ned eller deles med tom plass (komplett(), se Last ned/Del i renderSkjerm2).
+  function tilgjengelig(p){ return !!malDef(p.id); }
+  // Én plass per bildeplass i malen (antall), i galleri-rekkefølge, med per-celle-override (beslutning 7: p.bilder[slot] =
+  // galleri-id eller kamerarull-base64). En plass uten bilde er null — lista kortes ALDRI: backend utleder malen av
+  // plasser.length, så en kortere liste ville stille gitt en annen mal (det var bare låsen som hindret det før).
   function plasserFor(p){
-    var g=galleriBilder().slice(0, (malDef(p.id)||{}).antall||0); // standard: galleri-rekkefølge
-    var celler=(_layout&&_layout.celler)||[];
-    if(!p || !p.bilder || !celler.length) return g; // ingen «Endre bilde»-override / skjerm 1 → standard
-    return g.map(function(def, i){ // beslutning 7: per-celle bilde-override (p.bilder[slot])
-      var slot=celler[i] && celler[i].slot, ov=slot && p.bilder[slot];
-      if(!ov) return def;
-      if(typeof ov==='object' && ov.data) return ov; // kamerarull-base64 (bor kun i sessionStorage)
-      var funnet=galleriBilder().filter(function(b){ return String(b.id)===String(ov); })[0];
-      return funnet || def;
-    });
+    var n=(malDef(p.id)||{}).antall||0, g=galleriBilder(), celler=(_layout&&_layout.celler)||[], ut=[];
+    for(var i=0;i<n;i++){
+      var b=g[i]||null, slot=celler[i] && celler[i].slot, ov=slot && p.bilder && p.bilder[slot];
+      if(ov){
+        if(typeof ov==='object' && ov.data) b=ov;   // kamerarull-base64 (bor kun i sessionStorage)
+        else { var funnet=g.filter(function(x){ return String(x.id)===String(ov); })[0]; if(funnet) b=funnet; }
+      }
+      ut.push(b);
+    }
+    return ut;
+  }
+  function komplett(p){ return plasserFor(p).every(Boolean); }   // alle bildeplassene har bilde → kan lastes ned/deles
+  // Tom plass i FORHÅNDSVISNINGEN: et grått plassholderbilde i cellens format med «Velg bilde» (base64 → POST-preview). Det
+  // brukes aldri til nedlasting/deling (komplett() sperrer). Bufres per størrelse.
+  var _tomPlass={};
+  function tomPlassBilde(celle){
+    var w=600, h=Math.max(1, Math.round(w*((celle&&celle.h)||1)/((celle&&celle.w)||1))), k=w+'x'+h;
+    if(_tomPlass[k]) return _tomPlass[k];
+    var cv=document.createElement('canvas'); cv.width=w; cv.height=h; var c=cv.getContext('2d');
+    c.fillStyle='#2b2b2b'; c.fillRect(0,0,w,h);
+    c.strokeStyle='#6a6a6a'; c.lineWidth=6; c.setLineDash([24,16]); c.strokeRect(18,18,w-36,h-36);
+    c.fillStyle='#bdbdbd'; c.font='600 46px Inter, system-ui, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('Velg bilde', w/2, h/2);
+    return (_tomPlass[k]={ data:cv.toDataURL('image/png'), width:w, height:h, tom:true });
   }
 
   function seed(){ return { aapen:false, valgtId:null, kampanjetype:null, visQr:null, visLenke:null,
@@ -10156,17 +10177,18 @@ function settPlakatVersjon(v){
     }
   }
 
+  // lov = galleriet har bilder nok til at malen kan forhåndsvises som miniatyr. Uten (03.12.2026): kortet kan likevel velges —
+  // det åpner malen med tom bildeplass (ingen miniatyr: den kan bare lages med alle bildene, og aldri med plassholder).
   function lagKort(p, m, lov, g){
     var kort=document.createElement('button'); kort.type='button';
-    kort.className='plakat-kort'+(lov?'':' laast');
+    kort.className='plakat-kort'+(lov?'':' tom');
     var nvn=document.createElement('span'); nvn.className='plakat-kort-navn'; nvn.textContent=m.navn;
     kort.appendChild(nvn);
     if(!lov){
       var hint=document.createElement('span'); hint.className='plakat-kort-mangler';
-      hint.textContent='Legg til bilde';
+      hint.textContent=(m.antall-g)>1 ? 'Tomme bildeplasser' : 'Tom bildeplass';
       kort.appendChild(hint);
-      // Trykk tar barbereren dit bilder legges til → «Din side».
-      kort.addEventListener('click', function(){ lukk(); switchPanel('design'); });
+      kort.addEventListener('click', function(){ velg(p.id); });
     } else {
       // Tilgjengelig mal → miniatyr (lat-lastet, se settOppMiniatyrer). Låste kort får INGEN <img>.
       var thumb=document.createElement('img'); thumb.className='plakat-kort-thumb'; thumb.alt='';
@@ -10187,6 +10209,7 @@ function settPlakatVersjon(v){
     // galleri-bilde for cellen i miniatyren (ellers image_id="undefined" → brutt thumbnail). Preview/render
     // (POST-veien) viser base64-bildet ekte; miniatyren er kun en liten forhåndsvisning.
     var plasser = plasserFor(p).map(function(b, i){
+      if(!b) return null;                        // tom plass: kortet får ingen miniatyr (lagKort), så dette skjer ikke
       if(b && b.data){ var def=galleriBilder()[i]; return def ? {image_id:String(def.id)} : null; }
       return {image_id:String(b.id)};
     }).filter(Boolean);
@@ -10312,9 +10335,10 @@ function settPlakatVersjon(v){
   function plasserData(p){
     var celler = (_layout&&_layout.celler)||[];
     return plasserFor(p).map(function(b, i){
+      if(!b) b=tomPlassBilde(celler[i]);   // tom plass → plassholder (bare forhåndsvisning; komplett() sperrer nedlasting)
       var o = (b && b.data) ? {data:b.data, width:b.width, height:b.height} : {image_id:String(b.id)};
       var slot = celler[i] && celler[i].slot, r = slot && p.rects && p.rects[slot];
-      if(r) o.rect = {x:r.x, y:r.y, w:r.w, h:r.h};
+      if(r && !b.tom) o.rect = {x:r.x, y:r.y, w:r.w, h:r.h};   // et gammelt utsnitt gjelder aldri plassholderen
       return o;
     });
   }
@@ -10406,12 +10430,12 @@ function settPlakatVersjon(v){
     oppdaterBildeknapper(); // valgt celle endret → oppdater knappenes aktiv/deaktivert-tilstand + hint
   }
   // Valgt celle → {celle, bilde} for tekstknappene. null hvis ingen celle valgt / uten bilde (2×2 før valg).
+  // bilde er null for en TOM plass: «Endre bilde» virker (fyll den), «Beskjær» ikke (ingenting å beskjære).
   function valgtCelleData(p){
     if(!p || !_layout || !_layout.celler || !_layout.celler.length) return null;
     var idx=-1; for(var i=0;i<_layout.celler.length;i++){ if(_layout.celler[i].slot===p.valgtCelle){ idx=i; break; } }
     if(idx<0) return null;
-    var bilde=plasserFor(p)[idx]; if(!bilde) return null;
-    return { celle:_layout.celler[idx], bilde:bilde };
+    return { celle:_layout.celler[idx], bilde:plasserFor(p)[idx]||null };
   }
   // «Beskjær»/«Endre bilde»: skjult ved mal 1 (ingen celler); deaktivert + hint ved 2×2 uten valgt celle;
   // aktive ved mal 2 (implisitt celle) og 2×2 med valgt celle.
@@ -10420,10 +10444,17 @@ function settPlakatVersjon(v){
     var p=finn(PS.valgtId); if(!p) return;
     var harCeller=!!(_layout && _layout.celler && _layout.celler.length);
     rad.style.display = harCeller ? '' : 'none';
-    if(!harCeller) return;
-    var aktiv=!!valgtCelleData(p);
-    [].forEach.call(rad.querySelectorAll('.pk-bildeknapper-btn'), function(b){ b.disabled=!aktiv; });
+    if(!harCeller){ oppdaterDelTilstand(p); return; }
+    var d=valgtCelleData(p), aktiv=!!d;
+    [].forEach.call(rad.querySelectorAll('.pk-bildeknapper-btn'), function(b){ b.disabled = !aktiv || (b.dataset.krevBilde==='1' && !d.bilde); });
     var hint=rad.querySelector('.pk-hint'); if(hint) hint.style.display = aktiv ? 'none' : '';
+    oppdaterDelTilstand(p);
+  }
+  // Last ned/Del: sperret så lenge en bildeplass er tom (ingen plakat med plassholder ut av editoren), med en linje som sier hvorfor.
+  var _delKnapp=null, _delHint=null;
+  function oppdaterDelTilstand(p){
+    if(!_delKnapp || _delKnapp._vent || _delKnapp.dataset.orig!=null) return;   // en handling pågår → hqDel eier knappen
+    var ok=komplett(p); _delKnapp.disabled=!ok; if(_delHint) _delHint.hidden=ok;
   }
 
   // ── Lag 3b: dra tekstblokken (offer-blokken) ────────────────────────────────────────────────
@@ -10587,7 +10618,7 @@ function settPlakatVersjon(v){
 
   // Beslutning 7: bytt galleri-bilde i en celle. Åpner en velger med alle galleri-bilder (på <body>, som crop).
   function aapneBildevelger(celle){
-    var g=galleriBilder(); if(!g.length) return;
+    var g=galleriBilder();   // tomt galleri → velgeren åpner likevel, med bare Kamerarull-ruta (03.12.2026)
     var p=finn(PS.valgtId); if(!p) return;
     var lag=document.createElement('div'); lag.className='pk-bildevelg';
     var inner=document.createElement('div'); inner.className='pk-bildevelg-inner';
@@ -10709,6 +10740,7 @@ function settPlakatVersjon(v){
   }
   function renderUrl(p){ return PREVIEW_BASE+'/render?'+plakatQuery(p); } // kun GET-veien (ingen base64)
   async function hentPlakatBlob(p){ // POST når base64, GET ellers → PNG-blob
+    if(!komplett(p)) throw new Error('tom bildeplass');   // aldri en plakat med plassholder (knappen er sperret; dette er reserven)
     var r = harBase64(p)
       ? await apiFetch(PREVIEW_BASE+'/render', {sameOrigin:true, method:'POST', body:JSON.stringify(plakatState(p)), timeout:API_TIMEOUT_TUNG_MS})
       : await apiFetch(renderUrl(p), {sameOrigin:true, timeout:API_TIMEOUT_TUNG_MS});
@@ -10740,6 +10772,7 @@ function settPlakatVersjon(v){
   var _delCache={ sig:null, blob:null, pending:false };
   function delSig(p){ return harBase64(p) ? JSON.stringify(plakatState(p)) : plakatQuery(p); }
   function forberedDelBlob(p){
+    if(!komplett(p)) return;   // tom bildeplass → ingen bilde å klargjøre
     var sig=delSig(p);
     if(_delCache.sig===sig && (_delCache.blob||_delCache.pending)) return; // klar eller på vei
     _delCache={ sig:sig, blob:null, pending:true };
@@ -10795,15 +10828,17 @@ function settPlakatVersjon(v){
     var handl=document.createElement('div'); handl.className='pk-actions';
     // ÉN knapp (delt hqDel): «Del» hvis enheten kan dele filer, ellers «Last ned». iOS: ferskBlob(p) gir
     // synkron share. Deling avbrutt → ingenting; annen feil → nedlasting. (var før to knapper: Lagre/Del.)
-    var delKnapp=document.createElement('button'); delKnapp.type='button'; delKnapp.className='btn-outline';
+    var delKnapp=document.createElement('button'); delKnapp.type='button'; delKnapp.className='btn-outline'; _delKnapp=delKnapp;
     hqDel.settKnapp(delKnapp, { getBlob:function(){ return hentPlakatBlob(p); }, ferskBlob:function(){ return ferskBlob(p); }, forberedDel:function(){ forberedDelBlob(p); }, filnavn:'plakat.png', toast:visPkToast });
     handl.appendChild(delKnapp); kontr.appendChild(handl);
+    _delHint=document.createElement('p'); _delHint.className='pk-hint'; _delHint.textContent='Velg bilde for alle plassene først.'; _delHint.hidden=true; kontr.appendChild(_delHint);
+    oppdaterDelTilstand(p);
 
     // «Beskjær»/«Endre bilde» — tekstknapper på VALGT celle (erstatter celle-hjørne-ikonene). Egen rad
     // UNDER plakaten (mobil) / øverst i høyre kolonne (desktop). Hint-linje når ingen celle er valgt.
     var bknapp=document.createElement('div'); bknapp.className='pk-bildeknapper';
-    var bBesk=document.createElement('button'); bBesk.type='button'; bBesk.className='btn-outline pk-bildeknapper-btn'; bBesk.textContent='Beskjær';
-    bBesk.addEventListener('click',function(){ var d=valgtCelleData(finn(PS.valgtId)); if(d) aapneBeskjaer(d.celle, d.bilde); });
+    var bBesk=document.createElement('button'); bBesk.type='button'; bBesk.className='btn-outline pk-bildeknapper-btn'; bBesk.textContent='Beskjær'; bBesk.dataset.krevBilde='1';
+    bBesk.addEventListener('click',function(){ var d=valgtCelleData(finn(PS.valgtId)); if(d && d.bilde) aapneBeskjaer(d.celle, d.bilde); });
     var bEndre=document.createElement('button'); bEndre.type='button'; bEndre.className='btn-outline pk-bildeknapper-btn'; bEndre.textContent='Endre bilde';
     bEndre.addEventListener('click',function(){ var d=valgtCelleData(finn(PS.valgtId)); if(d) aapneBildevelger(d.celle); });
     var bHint=document.createElement('p'); bHint.className='pk-hint'; bHint.textContent='Velg et bilde først';
