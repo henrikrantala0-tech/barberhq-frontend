@@ -1111,7 +1111,10 @@
     background:linear-gradient(to bottom,transparent,var(--surface));transition:opacity .15s}
   .kom-rull.ved-bunn::after{opacity:0}
   @media (prefers-reduced-motion:reduce){ .kom-rull::after{transition:none} }
-  .kom-gruppe+.kom-gruppe{border-top:1px solid var(--line)}
+  /* Skillet til en ny dag (Henrik 03.12.2026): hel strek fra rammekant til rammekant (margen −15 px = boksens innvendige luft) og
+     ekstra luft over dagsoverskriften. Overskriften har samme stil som «Senere i dag» (samme .kom-dag). Ikke sticky. */
+  .kom-gruppe+.kom-gruppe{border-top:1px solid var(--line);margin:0 -15px;padding:0 15px}
+  .kom-gruppe+.kom-gruppe .kom-dag{padding-top:24px}
   .kom-dag{margin:0;padding:14px 0 2px;font-size:12.5px;font-weight:500;color:var(--mut)}   /* som .up-day i Siste */
   .kom-rad{border-top:0;padding:12px 0;gap:14px}
   .kom-rad .up-name{font-weight:400}
@@ -4656,7 +4659,7 @@ function renderUpcoming(){
   var host=$("#upcomingList"); if(!host) return;
   var gammel=$("#komBoks"), topp=gammel?gammel.scrollTop:0, ledige=komLedigeHtml();   // ny tegning beholder scroll-posisjonen
   var grupper=(_idagRest.length?'<div class="kom-gruppe"><p class="kom-dag">Senere i dag</p>'+_idagRest.map(function(b){ return komRad(b,true); }).join('')+'</div>':'')
-    +keys.map(function(k){ return '<div class="kom-gruppe"><p class="kom-dag">'+upDagOverskrift(k)+'</p>'+byKey[k].map(komRad).join('')+'</div>'; }).join('');
+    +keys.map(function(k){ return '<div class="kom-gruppe"><p class="kom-dag">'+(k===calNesteKey(today,1)?'I morgen':upDagOverskrift(k))+'</p>'+byKey[k].map(komRad).join('')+'</div>'; }).join('');
   if(grupper){
     if(!keys.length) grupper+='<p class="kom-tom">Ingen bookinger de neste 7 dagene.</p>';
     host.innerHTML='<div class="kom-ramme"><div class="kom-rull"><div class="kom-boks" id="komBoks" tabindex="0" aria-label="Senere i dag og de neste dagene">'+grupper+'</div></div>'

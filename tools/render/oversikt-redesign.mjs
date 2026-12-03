@@ -218,7 +218,7 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
   sjekk('I dag: passert/avlyst vises ikke', !/Ola Nordmann|Avlyst Person/.test(d.idagTekst));
   sjekk('Ingen egen Kommende-seksjon', !d.komSeksjon);
   sjekk('Vanlig dag → «Neste ledige: i dag 14:00» uten «Lag story»', d.neste==='i dag 14:00' && !d.story, JSON.stringify({neste:d.neste,story:d.story}));
-  sjekk('Boksen: daglinjer «Senere i dag» + dagene', JSON.stringify(d.komDager)==='["Senere i dag","Onsdag 18. nov","Torsdag 19. nov","Lørdag 21. nov"]', JSON.stringify(d.komDager));
+  sjekk('Boksen: daglinjer «Senere i dag» + «I morgen» + dagene (neste dag heter «I morgen», 03.12.2026)', JSON.stringify(d.komDager)==='["Senere i dag","I morgen","Torsdag 19. nov","Lørdag 21. nov"]', JSON.stringify(d.komDager));
   sjekk('Boksen: daglinjer som Siste (12.5px/500, ikke versaler, grå)', d.komDagStil==='12.5px 500 none rgb(138, 138, 138)', d.komDagStil);
   sjekk('Boksen: de neste dagene uten i dag/avlyst/utenfor vindu', !d.komNavn.some(n=>/Emre|Avlyst|Utenfor/.test(n)), JSON.stringify(d.komNavn));
   sjekk('Etiketter i versaler, rekkefølge', JSON.stringify(d.etiketter)==='["I DAG · TIRSDAG 17. NOV","NØKKELTALL","SISTE BOOKINGER"]', JSON.stringify(d.etiketter));
