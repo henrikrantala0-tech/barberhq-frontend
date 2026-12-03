@@ -67,7 +67,9 @@ async function lastNed(page, s, navn) {   // PC: «Last ned» → nedlasting
   if (d) { const fp = path.join(OUT, `TESTDATA-${navn}-story.png`); await d.saveAs(fp); s.png = fs.readFileSync(fp); }
   return d;
 }
-async function slutt(o, navn) { if (navn) await o.page.screenshot({ path: path.join(OUT, `TESTDATA-${navn}-editor.png`) }); sjekk(!o.errs.length && o.m.prod === 0, `${navn || ''}: ingen JS-feil, ingenting uventet stoppet`, o.errs.concat(o.m.stoppet).join(' | ')); await o.ctx.close(); }
+// Editoren ruller inni seg selv (.story-layout): rull helt ned så knappen og statuslinja kommer med på skjermbildet
+const rullNed = p => p.evaluate(() => { const l = document.querySelector('.story-layout'); if (l) l.scrollTop = l.scrollHeight; }).catch(() => {});
+async function slutt(o, navn) { if (navn) { await rullNed(o.page); } if (navn) await o.page.screenshot({ path: path.join(OUT, `TESTDATA-${navn}-editor.png`) }); sjekk(!o.errs.length && o.m.prod === 0, `${navn || ''}: ingen JS-feil, ingenting uventet stoppet`, o.errs.concat(o.m.stoppet).join(' | ')); await o.ctx.close(); }
 
 console.log('\nInnhold og utseende (PC, nedlasting = /render med backendens mal)');
 const LANGT = 'Frisørsalongen Østre Æblegård & Søstrene Åsheim Barbershop';
@@ -114,6 +116,75 @@ console.log('\nDeling på iPhone (delingsarket stubbet)');
   sjekk(delt.length === 1 && delt[0].aktiv === true && delt[0].filer[0].type === 'image/png' && delt[0].filer[0].str > 10000, `iPhone: «Del» åpner delingsarket med PNG-en i selve trykket (${Date.now() - t1} ms, ${trykk} trykk)`, JSON.stringify(delt));
   await slutt(o, 'iphone-del'); }
 
+// ══ EDITOR (03.12.2026): knappene i feiltilstand, «Klargjør bildet …», første trykk, renderinger, avbryt ══ EDITOR-START
+console.log('\nEditor: deaktivert ved feil og mens forhåndsvisningen lastes (iPhone, 375)');
+const kontroller = page => page.evaluate(() => { const k = document.getElementById('storyKontroller'), b = k.querySelector('.pk-actions button');
+  return { seg: [...k.querySelectorAll('.pk-seg')].map(x => x.disabled), check: [...k.querySelectorAll('.pk-check input')].map(x => x.disabled),
+    checkDempet: [...k.querySelectorAll('.pk-check')].every(x => parseFloat(getComputedStyle(x).opacity) < 0.6), knapp: b && { tekst: b.textContent, av: b.disabled } }; });
+for (const [navn, mock] of [['null-ledige', { scenario: 'null' }], ['alle-stengt', { scenario: 'stengt' }], ['preview-500', { feil: { preview: 500 } }]]) {
+  const o = await apne({ mock, del: true }); const k = await kontroller(o.page);
+  sjekk(o.s.utfall === 'feil' && k.seg.length && k.seg.every(Boolean) && k.check.length === 2 && k.check.every(Boolean) && k.checkDempet && k.knapp.av,
+    `${navn}: dagvelgeren, lenkevalget og ${k.knapp && k.knapp.tekst} er deaktivert, meldingen står`, JSON.stringify(k));
+  await o.page.click('#storyKontroller .pk-actions button', { force: true }).catch(() => {}); await o.page.waitForTimeout(300);
+  sjekk(o.s.render.startet === 0 && !o.s.toasts.length, `${navn}: trykk gir ingenting (ingen /render, ingen melding)`, JSON.stringify({ r: o.s.render.startet, t: o.s.toasts }));
+  await slutt(o, `editor-feil-${navn}-375`);
+}
+{ const ctx0 = { mock: { forsinkelse: { preview: 2500 } }, del: true };
+  const ctx = await br.newContext(IPHONE); const page = await ctx.newPage();
+  await ctx.addInitScript(() => { navigator.canShare = () => true; navigator.share = () => Promise.resolve(); });
+  await installerDinSideMock(page, { story: ctx0.mock });
+  await page.goto(URL0 + '#vekst', { waitUntil: 'networkidle' }); await page.evaluate(() => switchPanel('vekst')); await page.click('#storyOpen'); await page.waitForTimeout(1200);
+  const k = await kontroller(page);
+  sjekk(k.seg.every(Boolean) && k.check.every(Boolean) && k.knapp.av && k.knapp.tekst === 'Klargjør bildet …', 'mens forhåndsvisningen lastes: valgene deaktivert, knappen «Klargjør bildet …» og inaktiv', JSON.stringify(k));
+  await rullNed(page); await page.screenshot({ path: path.join(OUT, 'TESTDATA-editor-laster-375.png') }); await ctx.close(); }
+
+console.log('\nEditor: «Del» på iPhone virker på første trykk (render 1,5 s)');
+{ const o = await apne({ mock: { forsinkelse: { render: 1500 } }, del: true });
+  const k0 = await kontroller(o.page);
+  sjekk(k0.knapp.av && k0.knapp.tekst === 'Klargjør bildet …', 'rett etter forhåndsvisningen: «Klargjør bildet …», inaktiv', JSON.stringify(k0.knapp));
+  await rullNed(o.page); await o.page.screenshot({ path: path.join(OUT, 'TESTDATA-editor-klargjor-375.png') });
+  const t0 = Date.now();
+  await o.page.waitForFunction(() => { const b = document.querySelector('#storyKontroller .pk-actions button'); return !b.disabled && b.textContent === 'Del'; }, null, { timeout: 20000 }).catch(() => {});
+  const tKlar = Date.now() - t0;
+  await knapp(o.page).click(); await o.page.waitForTimeout(200);
+  const delt = await o.page.evaluate(() => window.__delt);
+  sjekk(delt.length === 1 && delt[0].aktiv === true, `første trykk på «Del» åpner delingsarket (bildet klart ${tKlar} ms etter forhåndsvisningen)`, JSON.stringify(delt));
+  sjekk(!o.s.toasts.some(t => /trykk igjen/.test(t)), 'aldri «Klargjør bildet – trykk igjen»', o.s.toasts.join(' | '));
+  await rullNed(o.page); await o.page.screenshot({ path: path.join(OUT, 'TESTDATA-editor-klar-375.png') });
+  await slutt(o, 'editor-del-forste-trykk'); }
+
+console.log('\nEditor: unødvendige renderinger (iPhone, render 1,5 s, brukeren blar raskt: 5 → 6 → 7 → Book her → bio)');
+{ const o = await apne({ mock: { forsinkelse: { render: 1500 } }, del: true });
+  for (const v of ['5', '6', '7']) { await o.page.click(`#storyKontroller .pk-seg:text-is("${v}")`); await o.page.waitForTimeout(250); }
+  await o.page.click('#storyKontroller .pk-check:has-text("Book her") input'); await o.page.waitForTimeout(250);
+  await o.page.click('#storyKontroller .pk-check:has-text("lenken i bio") input');
+  const k = await kontroller(o.page);
+  sjekk(k.knapp.av && k.knapp.tekst === 'Klargjør bildet …', 'etter et nytt valg: «Klargjør bildet …» igjen (bildet for forrige valg er utdatert)', JSON.stringify(k.knapp));
+  await o.page.waitForFunction(() => { const b = document.querySelector('#storyKontroller .pk-actions button'); return !b.disabled && b.textContent === 'Del'; }, null, { timeout: 20000 }).catch(() => {});
+  await knapp(o.page).click(); await o.page.waitForTimeout(300);
+  const delt = await o.page.evaluate(() => window.__delt.length);
+  sjekk(o.s.render.startet <= 2 && delt === 1, `${o.s.render.startet} /render-kall (før: 3) — det første avbrytes når valget endres; ett trykk deler`, JSON.stringify({ r: o.s.render.startet, delt }));
+  await slutt(o, 'editor-renderinger'); }
+
+console.log('\nEditor: treg /render — «Laster ned …» kan avbrytes eller lukkes (375, nedlasting)');
+{ const o = await apne({ mock: { forsinkelse: { render: 30000 } } });   // iPhone uten fildeling → «Last ned»
+  let nedlastet = 0; o.page.on('download', () => nedlastet++);
+  await knapp(o.page).click(); await o.page.waitForTimeout(300);
+  const under = await o.page.evaluate(() => { const b = document.querySelector('#storyKontroller .pk-actions button'), st = [...document.querySelectorAll('#storyKontroller .story-status')].find(x => !x.hidden);
+    return { tekst: b.textContent, av: b.disabled, status: st && st.textContent }; });
+  sjekk(under.tekst === 'Avbryt' && !under.av && under.status === 'Laster ned …', 'mens bildet hentes: «Laster ned …» og en aktiv «Avbryt» (ikke låst i 45 s)', JSON.stringify(under));
+  await rullNed(o.page); await o.page.screenshot({ path: path.join(OUT, 'TESTDATA-editor-laster-ned-375.png') });
+  const t1 = Date.now(); await knapp(o.page).click(); await o.page.waitForTimeout(400);
+  const etter = await o.page.evaluate(() => { const b = document.querySelector('#storyKontroller .pk-actions button'); return { tekst: b.textContent, av: b.disabled, status: [...document.querySelectorAll('#storyKontroller .story-status')].some(x => !x.hidden && x.textContent) }; });
+  sjekk(etter.tekst === 'Last ned' && !etter.av && !etter.status && !o.s.toasts.length, `«Avbryt»: tilbake til «Last ned» med en gang (${Date.now() - t1} ms), ingen feilmelding`, JSON.stringify({ etter, t: o.s.toasts }));
+  await knapp(o.page).click(); await o.page.waitForTimeout(300);
+  await o.page.click('#storyX'); await o.page.waitForTimeout(1500);
+  const lukket = await o.page.evaluate(() => !document.getElementById('storyOverlay').classList.contains('vis'));
+  sjekk(lukket && nedlastet === 0 && !o.s.toasts.length, '× mens «Laster ned …»: editoren lukkes, ingen nedlasting eller melding etterpå', JSON.stringify({ lukket, nedlastet, t: o.s.toasts }));
+  await o.page.click('#storyOpen'); await o.page.waitForFunction(() => { const b = document.querySelector('#storyKontroller .pk-actions button'); return b && !b.disabled; }, null, { timeout: 10000 }).catch(() => {});
+  sjekk(await o.page.evaluate(() => document.querySelector('#storyKontroller .pk-actions button').textContent) === 'Last ned', 'åpnet igjen: «Last ned» klar');
+  await slutt(o, 'editor-avbryt'); }
+// ══ EDITOR-SLUTT
 
 // ── Kjente feil i MALEN (backend) — skrives ut, gjør ikke vakta rød ──
 console.log('\nKjent i malen (backend)');

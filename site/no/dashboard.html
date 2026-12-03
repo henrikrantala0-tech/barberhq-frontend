@@ -3368,6 +3368,8 @@
   /* Lenke: to gjensidig utelukkende avkrysninger (.pk-check). Hjelpetekst innrykket under «Book her ↓». */
   .story-lenke{display:flex;flex-direction:column;gap:10px}
   .story-lenke .pk-check{margin-top:0}
+  /* Deaktivert mens forhåndsvisningen lastes / ved feil — samme demping som .pk-seg:disabled. */
+  .story-lenke .pk-check.av{opacity:.4;cursor:default}
   .story-hjelp{font-size:12.5px;color:var(--mut);line-height:1.4;margin:0 0 0 28px}
   .story-status{font-size:13px;color:var(--mut);margin:0}
   .story-kontroller .pk-actions{margin-top:6px}
@@ -3707,7 +3709,7 @@ function kontaktFeil(e){ return (e&&e.tidsavbrudd)?KONTAKT_TIDSAVBRUDD:KONTAKT_N
 // AbortController + setTimeout (ikke AbortSignal.timeout: mangler i Safari < 16).
 function tidsavbruddSignal(ms){
   var c=new AbortController(), t=setTimeout(function(){ c.abort(); },ms);
-  return {signal:c.signal, stopp:function(){ clearTimeout(t); }};
+  return {signal:c.signal, stopp:function(){ clearTimeout(t); }, avbryt:function(){ c.abort(); }};
 }
 // Skrive-metodene i api{} som kallerne behandler som «svar» (saveSettings, loyaltyOptIn) kaster ALDRI:
 // en kastet feil blir et mislykket svar, så kallerens vanlige !ok-gren ruller tilbake og frigjør knappen.
@@ -3725,7 +3727,9 @@ async function apiFetch(path,opts={}){
   // Brukes av plakat-editoren — den MÅ være same-origin (CLAUDE.md-guardrail), men skal fortsatt
   // arve 401-redirecten. Slik rutes plakat gjennom apiFetch uten å bli kryss-origin.
   // timeout: ms før kallet avbrytes (standard API_TIMEOUT_MS). Gjelder til svaret (headerne) er mottatt.
-  const{body,headers={},raw401,sameOrigin,timeout=API_TIMEOUT_MS, ...rest}=opts;
+  // signal: kallerens egen AbortSignal (brukeren avbryter / lukker) — avbryter også lesingen av svaret. Avbrutt → feil med
+  // .avbrutt=true (ikke tidsavbrudd), så kalleren kan la være å vise en feilmelding.
+  const{body,headers={},raw401,sameOrigin,timeout=API_TIMEOUT_MS,signal:avbrytSignal, ...rest}=opts;
   const init={credentials:'include',...rest};
   if(body!==undefined){
     init.body=body;
@@ -3736,9 +3740,11 @@ async function apiFetch(path,opts={}){
   }
   const vakt=tidsavbruddSignal(timeout);
   init.signal=vakt.signal;
+  if(avbrytSignal){ if(avbrytSignal.aborted) vakt.avbryt(); else avbrytSignal.addEventListener('abort',vakt.avbryt,{once:true}); }
   let r;
   try{ r=await fetch((sameOrigin?'':CONFIG.API_BASE)+path,init); }
   catch(e){
+    if(avbrytSignal&&avbrytSignal.aborted){ const a=new Error('Avbrutt'); a.avbrutt=true; throw a; }
     if(vakt.signal.aborted){ const t=new Error(KONTAKT_TIDSAVBRUDD); t.tidsavbrudd=true; throw t; }
     throw e;
   }
@@ -10831,15 +10837,33 @@ window.hqDel = (function(){
   var kanDele=(function(){ try{ return !!(navigator.share && navigator.canShare && navigator.canShare({files:[new File([new Uint8Array([1])],'t.png',{type:'image/png'})]})); }catch(e){ return false; } })();
   function laster0(b,t){ if(!b)return; if(b.dataset.orig==null)b.dataset.orig=b.textContent; b.disabled=true; b.textContent=t; }
   function laster1(b){ if(!b)return; b.disabled=false; if(b.dataset.orig!=null){ b.textContent=b.dataset.orig; delete b.dataset.orig; } }
+  // o.avbrytbar (story): mens bildet hentes står knappen AKTIV som «Avbryt», og o.status(tekst) viser «Laster ned …» / «Deler …».
+  // Trykk på Avbryt (eller hqDel.avbryt(btn), f.eks. når editoren lukkes) avbryter kallet uten feilmelding. Uten avbrytbar
+  // (plakaten): knappen er låst med teksten «Laster ned …» som før.
+  function venter(btn,o,tekst){
+    if(!o.avbrytbar){ laster0(btn,tekst); return null; }
+    var ac=new AbortController(); btn._vent={ac:ac,o:o};
+    if(btn.dataset.orig==null) btn.dataset.orig=btn.textContent;
+    btn.disabled=false; btn.textContent='Avbryt'; btn.setAttribute('aria-label','Avbryt'); if(o.status) o.status(tekst);
+    return ac;
+  }
+  function ferdig(btn,ac){
+    if(!ac){ laster1(btn); return; }
+    if(!btn._vent||btn._vent.ac!==ac) return;          // en nyere handling eier knappen
+    var o=btn._vent.o; btn._vent=null; btn.removeAttribute('aria-label'); laster1(btn); if(o.status) o.status('');
+    if(o.etter) o.etter();
+  }
+  function avbryt(btn){ if(btn&&btn._vent){ var ac=btn._vent.ac; ac.abort(); ferdig(btn,ac); } }
   function lastNed(btn,o){
-    laster0(btn,'Laster ned …');
     var f=o.ferskBlob&&o.ferskBlob();
-    return (f?Promise.resolve(f):o.getBlob()).then(function(b){
+    var ac=f?(laster0(btn,'Laster ned …'),null):venter(btn,o,'Laster ned …');
+    return (f?Promise.resolve(f):o.getBlob(ac&&ac.signal)).then(function(b){
+      if(ac&&ac.signal.aborted) return;
       var u=URL.createObjectURL(b),a=document.createElement('a'); a.href=u; a.download=o.filnavn||'bilde.png';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},1000);
       o.toast(o.nedSuksess||'Lagret',true);
       if(o.onSuksess) o.onSuksess();   // vellykket nedlasting → onSuksess (story: meldLaget)
-    }).catch(function(){ o.toast('Kunne ikke laste ned. Prøv igjen.',false); }).finally(function(){ laster1(btn); });
+    }).catch(function(){ if(ac&&ac.signal.aborted) return; o.toast('Kunne ikke laste ned. Prøv igjen.',false); }).finally(function(){ ferdig(btn,ac); });
   }
   // Feilet deling (ikke avbrutt): fall tilbake til nedlasting KUN der den virker; på iOS ærlig feiltoast.
   function delFeil(btn,o){ if(nedlastingTrygg) lastNed(btn,o); else o.toast('Kunne ikke dele. Prøv igjen.',false); }
@@ -10849,18 +10873,24 @@ window.hqDel = (function(){
       .catch(function(e){ laster1(btn); if(e&&e.name==='AbortError') return;  /* bruker avbrøt → ingen onSuksess */ delFeil(btn,o); });
   }
   function handling(btn,o){
+    if(btn._vent){ avbryt(btn); return; }                       // «Avbryt» (avbrytbar henting pågår)
     if(!kanDele) return lastNed(btn,o);                         // ikke del-bar (typisk PC) → nedlasting (trygg der)
     var f=o.ferskBlob&&o.ferskBlob();
     if(f){ share(new File([f],o.filnavn||'bilde.png',{type:'image/png'}),btn,o); return; }   // SYNKRON share (iOS-sti)
-    if(erIOS){ if(o.forberedDel) o.forberedDel(); o.toast('Klargjør bildet – trykk igjen om et øyeblikk.',false); return; } // iOS: aldri doomed async share
-    laster0(btn,'Deler …');                                     // Android/desktop-del: kort await før share er greit
-    o.getBlob().then(function(b){ share(new File([b],o.filnavn||'bilde.png',{type:'image/png'}),btn,o); })
-      .catch(function(){ laster1(btn); delFeil(btn,o); });       // henting feilet → nedlasting (trygg) / feiltoast (iOS)
+    // iOS: share() må kalles i selve trykket — en henting først spiser trykket. Kalleren skal holde knappen inaktiv til
+    // bildet er klart (story: «Klargjør bildet …»); denne grenen er bare reserven hvis den likevel trykkes.
+    if(erIOS){ if(o.forberedDel) o.forberedDel(); o.toast('Klargjør bildet – trykk igjen om et øyeblikk.',false); return; }
+    var ac=venter(btn,o,'Deler …');                             // Android/desktop-del: kort await før share er greit
+    o.getBlob(ac&&ac.signal).then(function(b){ if(ac&&ac.signal.aborted) return; ferdig(btn,ac); share(new File([b],o.filnavn||'bilde.png',{type:'image/png'}),btn,o); })
+      .catch(function(){ if(ac&&ac.signal.aborted) return; ferdig(btn,ac); laster1(btn); delFeil(btn,o); });   // henting feilet → nedlasting (trygg) / feiltoast (iOS)
   }
   return {
-    kanDele:kanDele,
-    // Konfigurer ÉN knapp. o={getBlob():Promise<Blob>, filnavn, toast(tekst,ok), ferskBlob?():Blob|null, forberedDel?():void, onSuksess?():void (etter vellykket del/nedlasting, ikke ved avbrutt), delSuksess?, nedSuksess?}
-    settKnapp:function(btn,o){ btn.textContent=kanDele?'Del':'Last ned'; btn.onclick=function(){ handling(btn,o); }; }
+    kanDele:kanDele, erIOS:erIOS,
+    // Konfigurer ÉN knapp. o={getBlob(signal?):Promise<Blob>, filnavn, toast(tekst,ok), ferskBlob?():Blob|null, forberedDel?():void,
+    //   onSuksess?():void (etter vellykket del/nedlasting, ikke ved avbrutt), delSuksess?, nedSuksess?,
+    //   avbrytbar?:bool, status?(tekst) (avbrytbar: «Laster ned …»/«Deler …», '' når ferdig), etter?():void (avbrytbar: når hentingen er over)}
+    settKnapp:function(btn,o){ btn.textContent=kanDele?'Del':'Last ned'; btn.onclick=function(){ handling(btn,o); }; },
+    avbryt:avbryt
   };
 })();
 </script>
@@ -10885,6 +10915,12 @@ window.hqDel = (function(){
   // '*' (så en melding aldri lekker til uventet innhold-origin). Lokal dev: dashbordet + API er også samme origin.
   var STORY_ORIGIN=location.origin;
   var ER_IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&(navigator.maxTouchPoints||0)>1);
+  // iOS med filddeling: «Del» må kalle share() i selve trykket, så bildet MÅ være hentet før trykket. Knappen står derfor
+  // inaktiv med «Klargjør bildet …» til bildet for gjeldende valg er klart (før: aktiv med en gang → første trykk ga
+  // «Klargjør bildet – trykk igjen»). Uten fildeling (PC, eldre iOS) hentes bildet først ved trykk — ingen forhåndshenting.
+  var IOS_DEL=ER_IOS&&hqDel.kanDele;
+  var DEL_VENT_MS=700;              // nytt bilde først når valgene har stått i ro så lenge (brukeren blar → ett bilde, ikke ett per trykk)
+  var delKnapp=null, nedStatus=null, _klar=false;   // _klar = forhåndsvisningen er lastet uten feil
   function el(id){ return document.getElementById(id); }
   function q(){ return 'dager='+st.dager+'&lenke='+encodeURIComponent(st.lenke); }
 
@@ -10893,7 +10929,27 @@ window.hqDel = (function(){
 
   function visLaster(på){ if(laster) laster.style.display=på?'flex':'none'; }
   // Ved feil skjules iframen: den holder ellers rått serversvar (JSON/404-side) bak meldingen.
-  function visFeil(t){ visLaster(false); if(frame) frame.style.visibility='hidden'; if(feil){ feil.textContent=t; feil.style.display='flex'; } }
+  function visFeil(t){ visLaster(false); if(frame) frame.style.visibility='hidden'; if(feil){ feil.textContent=t; feil.style.display='flex'; } settKlar(false); }
+  // Valgene og Del/Last ned virker bare når forhåndsvisningen er lastet. Ved feil (ingen ledige tider, alle dager stengt,
+  // forhåndsvisningen feilet) og mens den lastes er de deaktivert — meldingen i forhåndsvisningen sier hvorfor.
+  function settKlar(på){
+    _klar=!!på;
+    if(kontr){
+      [].forEach.call(kontr.querySelectorAll('.pk-seg'),function(b){ b.disabled=!_klar; });
+      [].forEach.call(kontr.querySelectorAll('.pk-check'),function(r){ var i=r.querySelector('input'); if(i) i.disabled=!_klar; r.classList.toggle('av',!_klar); });
+    }
+    if(!_klar){ clearTimeout(_t); if(_del.ac) _del.ac.abort(); _del=TOM_DEL(); }
+    oppdaterDelKnapp();
+  }
+  // Del/Last ned-knappens tilstand. Rører den ikke mens en handling pågår (hqDel eier teksten da).
+  function oppdaterDelKnapp(){
+    var b=delKnapp; if(!b || b._vent || b.dataset.orig!=null) return;
+    if(!IOS_DEL){ b.disabled=!_klar; return; }
+    if(!_klar){ b.disabled=true; b.textContent=feil&&feil.style.display==='flex'?'Del':'Klargjør bildet …'; return; }
+    if(ferskBlob()){ b.disabled=false; b.textContent='Del'; }
+    else if(_del.feil&&_del.sig===q()){ b.disabled=false; b.textContent='Prøv igjen'; }
+    else { b.disabled=true; b.textContent='Klargjør bildet …'; }
+  }
   // Lastes ÉN gang per åpning: full-vindu-HTML (alle åpne dager opp til 7 + alle lenke-varianter i DOM).
   // Backend setter initialt utsnitt via ?dager&lenke; videre bytte skjer klientside (sendApply).
   // En iframe gir ingen HTTP-status, og onerror fyrer ikke på 4xx/5xx — før viste en 403/500 rå JSON i
@@ -10913,7 +10969,7 @@ window.hqDel = (function(){
   var _previewVakt=null;
   function lastPreview(){
     if(!frame) return;
-    if(feil) feil.style.display='none'; visLaster(true);
+    if(feil) feil.style.display='none'; visLaster(true); settKlar(false);
     frame.style.visibility='';   // vist igjen etter en tidligere feil
     if(statusLinje){ statusLinje.hidden=true; statusLinje.textContent=''; } // vent på ny melding fra iframen
     clearTimeout(_previewVakt);
@@ -10923,7 +10979,7 @@ window.hqDel = (function(){
       var ok=false, doc=null;
       try{ doc=frame.contentDocument; ok=!!(doc && doc.getElementById('days')); }catch(e){}
       if(!ok){ visFeil(storyFeilTekst(doc)); return; }
-      visLaster(false); sendApply();   // sendApply dekker race: bytter brukeren før load, rettes utsnittet her
+      visLaster(false); settKlar(true); sendApply(0);   // sendApply dekker race: bytter brukeren før load, rettes utsnittet her
     };
     frame.src=BASE+'/preview?'+q();
   }
@@ -10931,11 +10987,18 @@ window.hqDel = (function(){
   // målrettet STORY_ORIGIN). INGEN reload, INGEN nettverkskall, ingen spinner. iframen melder
   // «shownDays/totalDays» tilbake via message-lytteren under. (iOS del-blob klargjøres debouncet i
   // bakgrunnen via /render — blokkerer aldri.)
-  function sendApply(){
+  // vent: ms før iOS-bildet hentes (0 når forhåndsvisningen nettopp er lastet, DEL_VENT_MS etter et valg).
+  function sendApply(vent){
     if(frame && frame.contentWindow){ try{ frame.contentWindow.postMessage({type:'ledige-timer-set', dager:st.dager, lenke:st.lenke}, STORY_ORIGIN); }catch(e){} }
-    planleggDel();
+    planleggDel(vent==null?DEL_VENT_MS:vent);
   }
-  function planleggDel(){ if(!ER_IOS) return; clearTimeout(_t); _t=setTimeout(forberedDel,400); }
+  // Nytt valg → bildet for det forrige er utdatert: avbryt hentingen av det med en gang, og hent et nytt først når valgene
+  // har stått i ro i DEL_VENT_MS (hvert nytt trykk starter ventetiden på nytt). Knappen viser «Klargjør bildet …» imens.
+  function planleggDel(vent){
+    if(!IOS_DEL||!_klar) return;
+    if(_del.sig!==q()){ if(_del.ac) _del.ac.abort(); _del=TOM_DEL(); }
+    oppdaterDelKnapp(); clearTimeout(_t); _t=setTimeout(forberedDel, vent);
+  }
 
   // /data hentes ÉN gang ved kort-åpning. tilgjengelige_dager (nytt kontrakt-felt, erstatter gamle dager_vist)
   // kapper dag-velgeren til min(MAKS_DAGER, …) så barbereren aldri kan be om flere dager enn det finnes åpne
@@ -11018,11 +11081,17 @@ window.hqDel = (function(){
     statusLinje=document.createElement('p'); statusLinje.className='story-status'; statusLinje.hidden=true; kontr.appendChild(statusLinje);
 
     // ÉN knapp (delt hqDel): «Del» hvis enheten kan dele filer, ellers «Last ned». iOS: ferskBlob → synkron share.
+    // «Laster ned …» / «Deler …» mens bildet hentes — knappen er da «Avbryt» (aldri låst i 45 s).
+    nedStatus=document.createElement('p'); nedStatus.className='story-status'; nedStatus.setAttribute('role','status'); nedStatus.hidden=true; kontr.appendChild(nedStatus);
     var handl=document.createElement('div'); handl.className='pk-actions';
-    var delKnapp=document.createElement('button'); delKnapp.type='button'; delKnapp.className='btn-outline';
-    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, filnavn:'ledige-timer.png', toast:toast, onSuksess:meldLaget });
+    delKnapp=document.createElement('button'); delKnapp.type='button'; delKnapp.className='btn-outline';
+    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, filnavn:'ledige-timer.png', toast:toast, onSuksess:meldLaget,
+      avbrytbar:true, status:function(t){ nedStatus.textContent=t; nedStatus.hidden=!t; }, etter:oppdaterDelKnapp });
+    var hqKlikk=delKnapp.onclick;
+    delKnapp.onclick=function(){ if(IOS_DEL && !delKnapp._vent && _del.feil && _del.sig===q()){ forberedDel(true); return; } hqKlikk(); };   // «Prøv igjen»
     handl.appendChild(delKnapp);
     kontr.appendChild(handl);
+    settKlar(_klar);
   }
 
   // ---- toast + nedlasting/del (kompakt; GET-render; iOS-synkron share som plakaten) ----
@@ -11034,13 +11103,17 @@ window.hqDel = (function(){
     requestAnimationFrame(function(){ t.classList.add('inn'); });
     clearTimeout(_toastT); _toastT=setTimeout(function(){ t.classList.remove('inn'); setTimeout(function(){ if(t===_toastEl)_toastEl=null; t.remove(); },220); },2200);
   }
-  async function hentBlob(){ var r=await apiFetch(BASE+'/render?'+q(),{sameOrigin:true,timeout:API_TIMEOUT_TUNG_MS}); if(!r||!r.ok) throw 0; return await r.blob(); }
+  async function hentBlob(signal){ var r=await apiFetch(BASE+'/render?'+q(),{sameOrigin:true,timeout:API_TIMEOUT_TUNG_MS,signal:signal}); if(!r||!r.ok) throw 0; return await r.blob(); }
   // iOS-forhåndsblob: share() må kalles SYNKRONT i trykket (await før spiser aktivering). Hold en fersk
-  // blob klar etter hver preview. Nøkkel = query, så et parameterbytte gir ny blob.
-  var _del={sig:null,blob:null,pending:false};
-  function forberedDel(){ if(!ER_IOS) return; var sig=q(); if(_del.sig===sig&&(_del.blob||_del.pending))return;
-    _del={sig:sig,blob:null,pending:true};
-    hentBlob().then(function(b){ if(_del.sig===sig){_del.blob=b;_del.pending=false;} }).catch(function(){ if(_del.sig===sig)_del.pending=false; }); }
+  // blob klar for gjeldende valg. Nøkkel = query, så et parameterbytte gir ny blob; den gamle hentingen avbrytes.
+  function TOM_DEL(){ return {sig:null,blob:null,pending:false,feil:false,ac:null}; }
+  var _del=TOM_DEL();
+  function forberedDel(nyttForsok){ if(!IOS_DEL||!_klar) return; clearTimeout(_t); var sig=q();
+    if(!nyttForsok && _del.sig===sig&&(_del.blob||_del.pending)) return;
+    if(_del.ac) _del.ac.abort();
+    var ac=new AbortController(); _del={sig:sig,blob:null,pending:true,feil:false,ac:ac}; oppdaterDelKnapp();
+    hentBlob(ac.signal).then(function(b){ if(_del.ac!==ac) return; _del.blob=b; _del.pending=false; _del.ac=null; oppdaterDelKnapp(); })
+      .catch(function(){ if(_del.ac!==ac || ac.signal.aborted) return; _del.pending=false; _del.feil=true; _del.ac=null; oppdaterDelKnapp(); }); }
   function ferskBlob(){ return (_del.blob&&_del.sig===q())?_del.blob:null; }
   // Del/last-ned-logikken bor nå i den DELTE window.hqDel (ÉN kilde, delt med plakat-editoren) —
   // knappen settes med hqDel.settKnapp i byggKontroller. forberedDel/ferskBlob (over) gir iOS-synkron share.
@@ -11061,7 +11134,9 @@ window.hqDel = (function(){
     });
   }
   function lukk(){ if(!ov)return; ov.classList.remove('vis'); document.body.classList.remove('story-open'); clearTimeout(_t); if(frame) frame.removeAttribute('src');
-    _del={sig:null,blob:null,pending:false};   // M2: ingen gjenbruk av del-blob på tvers av lukk/åpne (ledige timer er tidsavhengig)
+    clearTimeout(_previewVakt); if(frame) frame.onload=null;
+    hqDel.avbryt(delKnapp);                     // nedlasting/deling som pågår avbrytes — ingen nedlasting eller melding etter lukking
+    settKlar(false);                            // avbryter også iOS-forhåndshentingen; M2: ingen gjenbruk av del-blob på tvers av lukk/åpne
   }
 
   function init(){
