@@ -1,7 +1,7 @@
 // tools/render/lag-story.mjs — «Lag story»-generatoren (ledige timer), ÉN komponent, to innganger.
 // Mocker /api/dashboard/story/ledige-timer/{data,preview,render} etter backend-kontrakten (aldri prod).
 // Verifiserer: kort åpent på Basis+Vekst, editor med standardvalg (4 dager, ingen lenke), dager-knapper
-// 4–7 (8/9/10 fjernet), INGEN tjeneste-velger, to gjensidig utelukkende lenke-bokser + hjelpetekst,
+// 5–7 med 5 som standard (Henrik 03.12.2026; var 4–7; 8/9/10 fjernet), INGEN tjeneste-velger, to gjensidig utelukkende lenke-bokser + hjelpetekst,
 // «X av Y»-linja via postMessage, ingen JS-feil/overflow.
 //
 // ⚠ KONTRAKT: preview lastes ÉN gang (full-vindu-HTML). /data hentes ÉN gang → dag-velgeren kappes til
@@ -26,7 +26,7 @@ const billing = plan => JSON.stringify({subscription_status:'active',plan,effect
 const services = JSON.stringify({hoved:[{id:'11111111-1111-1111-1111-111111111111',name:'Herreklipp',price:400,min:30,sort:0}],tillegg:[]});
 
 // preview = SUPERSETT (alle åpne dager opp til 7 + alle lenke-varianter i DOM), med window.__applyStory
-// ({dager,lenke}) som viser utsnittet (kapp 4–7) og melder {shownDays,totalDays} tilbake.
+// ({dager,lenke}) som viser utsnittet (kapp 1–7) og melder {shownDays,totalDays} tilbake.
 function previewHtml(initDager,initLenke){
   const AVAIL=7;                          // mock: 7 åpne dager tilgjengelig (backend henter maks 7)
   const rows=[];
@@ -59,14 +59,15 @@ function previewHtml(initDager,initLenke){
     <\/script>
   </body></html>`;
 }
+let sistePreviewDager=null;   // dager i siste /preview-kall (det storyen lages med)
 // tilgjengelige = antall åpne dager /data melder (kapper dag-velgeren til min(7, tilgjengelige)).
 async function mock(page, plan, tilgjengelige=7, visBanner=true){
   await page.route('**/api/**', route=>{ const u=new URL(route.request().url()); const p=u.pathname;
     if(p==='/api/dashboard/billing/status') return route.fulfill({status:200,contentType:'application/json',body:billing(plan)});
     if(p==='/api/dashboard/profile')        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({hasPassword:true,name:'Henrik',shop:'Demo Barber',email:'h@g.no',slug:'demo'})});
     if(p==='/api/dashboard/services')        return route.fulfill({status:200,contentType:'application/json',body:services});
-    if(p.endsWith('/story/ledige-timer/data'))    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({tjenester:1,valgt_dager:parseInt(u.searchParams.get('dager')||'4',10),tilgjengelige_dager:tilgjengelige,undertekst:'denne uka',oppdatert:'Oppdatert tor 14:30',dager:[],neste_ledige:{dato:'2026-10-15',tid:'10:00'},apne_dager_7:7})});
-    if(p.endsWith('/story/ledige-timer/preview')) return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:previewHtml(parseInt(u.searchParams.get('dager')||'4',10), u.searchParams.get('lenke')||'av')});
+    if(p.endsWith('/story/ledige-timer/data'))    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({tjenester:1,valgt_dager:parseInt(u.searchParams.get('dager')||'5',10),tilgjengelige_dager:tilgjengelige,undertekst:'denne uka',oppdatert:'Oppdatert tor 14:30',dager:[],neste_ledige:{dato:'2026-10-15',tid:'10:00'},apne_dager_7:7})});
+    if(p.endsWith('/story/ledige-timer/preview')) { sistePreviewDager=+u.searchParams.get('dager'); return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:previewHtml(parseInt(u.searchParams.get('dager')||'5',10), u.searchParams.get('lenke')||'av')}); }
     if(p.endsWith('/story/ledige-timer/render'))  return route.fulfill({status:200,contentType:'image/png',body:PNG1});
     if(p==='/api/dashboard/ledige')               return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({antall:5,vis_banner:visBanner})});   // vis_banner → «Lag story» ved «Neste ledige» vises
     route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(/images|bookings|recent|services|hours|stats|attribution|winback|referrals|loyalty/.test(p)?[]:{})});});
@@ -74,7 +75,7 @@ async function mock(page, plan, tilgjengelige=7, visBanner=true){
 const klikkDager = async (page,n)=>{ await page.locator('.story-dager-row .pk-seg',{hasText:new RegExp('^'+n+'$')}).click(); await page.waitForTimeout(180); };
 const kryssLenke = async (page,txt)=>{ await page.locator('.story-lenke .pk-check',{hasText:txt}).click(); await page.waitForTimeout(180); };
 const shot = (page,navn)=>page.screenshot({path:`${OUT}/story-${navn}.png`});
-const aapneVia = async (page,sel)=>{ await page.locator(sel).click(); await page.waitForSelector('#storyOverlay.vis',{timeout:4000}); await page.waitForSelector('.story-dager-row .pk-seg',{timeout:4000}); await page.waitForTimeout(500); };
+const aapneVia = async (page,sel)=>{ await page.locator(sel).click(); await page.waitForSelector('#storyOverlay.vis',{timeout:4000}); await page.waitForSelector('.story-lenke .pk-check',{timeout:4000}); await page.waitForTimeout(500); };   // lenkevalget finnes alltid; dagvelgeren ikke ved ≤ 5 åpne dager
 
 const rad=[]; const browser=await chromium.launch();
 for(const plan of ['basis','vekst']){
@@ -111,7 +112,7 @@ for(const plan of ['basis','vekst']){
     hjelpSkjultVedAv: (document.querySelector('.story-hjelp')||{}).hidden,
     scrollW: document.documentElement.scrollWidth,
   }));
-  await shot(page,`${plan}-${bredde}-default`);   // åpen modal m/velger 4–7
+  await shot(page,`${plan}-${bredde}-default`);   // åpen modal m/velger 5–7
   await kryssLenke(page,'Book her');
   const hjelpBookher=await page.evaluate(()=>!document.querySelector('.story-hjelp').hidden);
   await shot(page,`${plan}-${bredde}-bookher`);
@@ -130,13 +131,14 @@ for(const plan of ['basis','vekst']){
   await page.waitForTimeout(250);
   const statusCut=await page.evaluate(()=>{const s=document.querySelector('.story-status');return s&&!s.hidden?s.textContent:'';});
   await shot(page,`${plan}-${bredde}-xavy-test`);
-  await klikkDager(page,4);
+  await klikkDager(page,5);
   rad.push({plan,bredde,oversiktKnapp,kortSynlig,kortLaast,...m0,hjelpBookher,bioHjelp:eks.hjelp,bookherAvVedBio:eks.bookherAv,bioPa:eks.bioPa,status7,statusCut,previewEtterAapning,previewEtterBytter,dataEtterAapning,dataEtterBytter,overflow:m0.scrollW-bredde,jsfeil:errs.length?errs.join('|'):'ingen'});
   await page.close();
  }
 }
 
-// Kapping: tilgjengelige=5 → 4,5 (2 knapper, maks 5). Over-cap: tilgjengelige=10 → fortsatt 4–7 (4 knapper, maks 7).
+// Kapping: færre åpne dager enn 5 (her 4) → ingen velger, storyen lages med de 4. Nøyaktig 5 → ett valg → ingen velger, 5.
+// 6 → 5,6. Over-cap: tilgjengelige=10 → fortsatt 5–7 (3 knapper, maks 7). Ett valg er alltid det preview/render bruker.
 async function knappeTest(tilgjengelige){
   const page=await browser.newPage({viewport:{width:375,height:840},deviceScaleFactor:2});
   const errs=[]; page.on('pageerror',e=>errs.push(e.message));
@@ -145,11 +147,14 @@ async function knappeTest(tilgjengelige){
   await page.waitForTimeout(500);
   await page.evaluate(()=>switchPanel('vekst')); await page.waitForTimeout(500);
   await aapneVia(page,'#storyOpen');
-  const r=await page.evaluate(()=>{const b=document.querySelectorAll('.story-dager-row .pk-seg');return {n:b.length,maks:b.length?b[b.length-1].textContent:'',min:b.length?b[0].textContent:''};});
+  const r=await page.evaluate(()=>{const b=document.querySelectorAll('.story-dager-row .pk-seg');return {n:b.length,maks:b.length?b[b.length-1].textContent:'',min:b.length?b[0].textContent:'',valgt:(document.querySelector('.story-dager-row .pk-seg.on')||{}).textContent||'',velger:!!document.querySelector('.story-dager-row')};});
+  r.dager=sistePreviewDager;
   r.jsfeil=errs.length?errs.join('|'):'ingen'; await page.close(); return r;
 }
-const kapp = await knappeTest(5);     // forvent 2 knapper (4,5)
-const overcap = await knappeTest(10); // forvent 4 knapper (4–7), maks 7 (8/9/10 finnes aldri)
+const fire = await knappeTest(4);     // forvent ingen velger, storyen med 4 dager
+const kapp = await knappeTest(5);     // forvent ingen velger (ett valg), 5 dager
+const seks = await knappeTest(6);     // forvent 2 knapper (5,6), 5 valgt
+const overcap = await knappeTest(10); // forvent 3 knapper (5–7), maks 7 (8/9/10 finnes aldri), 5 valgt
 
 // Begge innganger åpner SAMME generator, i posisjon (ingen fane-bytte); lukking returnerer dit man var.
 let bk={ovsUtenBanner:null,ovsKnappSynlig:false,ovsAapner:false,panelEtterOvs:'',vekstAapner:false,jsfeil:'ingen'};
@@ -194,9 +199,9 @@ for(const r of rad){
   if(!r.editorApen||!r.frame) feil.push(`${r.plan}/${r.bredde}: editor mangler`);
   if(!r.ingenSlider) feil.push(`${r.plan}/${r.bredde}: skyveknapp finnes fortsatt`);
   if(!r.ingenSelect) feil.push(`${r.plan}/${r.bredde}: tjeneste-velger finnes fortsatt`);
-  if(r.dagerKnapper!==4) feil.push(`${r.plan}/${r.bredde}: dager-knapper=${r.dagerKnapper} (skal være 4: 4–7 ved tilgjengelige=7)`);
+  if(r.dagerKnapper!==3) feil.push(`${r.plan}/${r.bredde}: dager-knapper=${r.dagerKnapper} (skal være 3: 5–7 ved tilgjengelige=7)`);
   if(r.maksKnapp!=='7') feil.push(`${r.plan}/${r.bredde}: største dag-knapp=${r.maksKnapp} (skal være 7 — 8/9/10 fjernet)`);
-  if(r.dagerValgt!=='4') feil.push(`${r.plan}/${r.bredde}: standard dager=${r.dagerValgt} (skal være 4)`);
+  if(r.dagerValgt!=='5') feil.push(`${r.plan}/${r.bredde}: standard dager=${r.dagerValgt} (skal være 5)`);
   if(r.lenkeBokser!==2) feil.push(`${r.plan}/${r.bredde}: lenke-bokser=${r.lenkeBokser} (skal være 2)`);
   if(r.hjelpSkjultVedAv!==true) feil.push(`${r.plan}/${r.bredde}: hjelp synlig uten lenke`);
   if(r.hjelpBookher!==true) feil.push(`${r.plan}/${r.bredde}: hjelp ikke synlig ved «Book her ↓»`);
@@ -212,12 +217,14 @@ for(const r of rad){
   if(r.overflow>0) feil.push(`${r.plan}/${r.bredde}: overflow=${r.overflow}`);
   if(r.jsfeil!=='ingen') feil.push(`${r.plan}/${r.bredde}: JS-feil ${r.jsfeil}`);
 }
-if(kapp.n!==2||kapp.maks!=='5') feil.push(`kapping tilgjengelige=5: knapper=${kapp.n}/maks=${kapp.maks} (skal være 2 / 5)`);
-if(overcap.n!==4||overcap.maks!=='7') feil.push(`over-cap tilgjengelige=10: knapper=${overcap.n}/maks=${overcap.maks} (skal være 4 / 7 — 8/9/10 fjernet)`);
+if(fire.velger||fire.dager!==4) feil.push(`4 åpne dager: velger=${fire.velger}, storyen med ${fire.dager} dager (skal være ingen velger, 4 dager)`);
+if(kapp.velger||kapp.dager!==5) feil.push(`5 åpne dager: velger=${kapp.velger}, storyen med ${kapp.dager} dager (skal være ingen velger, 5)`);
+if(seks.n!==2||seks.min!=='5'||seks.maks!=='6'||seks.valgt!=='5'||seks.dager!==5) feil.push(`6 åpne dager: ${JSON.stringify(seks)} (skal være 5,6 med 5 valgt)`);
+if(overcap.n!==3||overcap.min!=='5'||overcap.maks!=='7'||overcap.valgt!=='5') feil.push(`over-cap tilgjengelige=10: ${JSON.stringify(overcap)} (skal være 5–7, 5 valgt — 8/9/10 fjernet)`);
 if(!bk.ovsKnappSynlig||!bk.ovsAapner) feil.push(`Oversikt-inngang åpner ikke generatoren (synlig=${bk.ovsKnappSynlig}, åpner=${bk.ovsAapner})`);
 if(bk.panelEtterOvs!=='oversikt') feil.push(`Oversikt-åpning byttet fane (aktivt panel='${bk.panelEtterOvs}', skal være 'oversikt')`);
 if(!bk.vekstAapner) feil.push(`Vekst-kort åpner ikke generatoren`);
 if(!bk.ovsUtenBanner||!bk.ovsUtenBanner.neste||bk.ovsUtenBanner.knapp) feil.push(`vanlig dag (vis_banner false): forventet «Neste ledige» uten «Lag story», fikk ${JSON.stringify(bk.ovsUtenBanner)}`);
 if(bk.jsfeil!=='ingen') feil.push(`begge-innganger: JS-feil ${bk.jsfeil}`);
-console.log('\nRESULTAT:', feil.length?('FEILET ✗\n  '+feil.join('\n  ')):'BESTÅTT ✓ — dag-velger 4–7 (8/9/10 fjernet, over-cap holder), /preview + /data 1× per åpning (NYE nøkler, dagbytte klientside uten refetch), postMessage ledige-timer-set, begge innganger åpner SAMME generator i posisjon (ingen fane-bytte), «X av Y» via postMessage, ingen tjeneste-velger/slider, ingen overflow/JS-feil');
+console.log('\nRESULTAT:', feil.length?('FEILET ✗\n  '+feil.join('\n  ')):'BESTÅTT ✓ — dag-velger 5–7 med 5 som standard (færre åpne dager: de som finnes; 8/9/10 fjernet, over-cap holder), /preview + /data 1× per åpning (NYE nøkler, dagbytte klientside uten refetch), postMessage ledige-timer-set, begge innganger åpner SAMME generator i posisjon (ingen fane-bytte), «X av Y» via postMessage, ingen tjeneste-velger/slider, ingen overflow/JS-feil');
 process.exitCode=feil.length?1:0;

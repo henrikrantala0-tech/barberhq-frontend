@@ -11,6 +11,7 @@
 // Scenarioer (dager regnes fra i dag, Europe/Oslo; søndager stengt):
 //   vanlig  blandet: vinduer, enkelttider, en full dag     · null   alle åpne dager fullbooket (→ 409 ingen_ledige_tider)
 //   stengt  ingen åpne dager (apne_dager 0)                  · en     én eneste ledig time i hele vinduet
+//   fire    nøyaktig 4 åpne dager (under dagvelgerens minste valg, 5)
 //   mange   mange spredte enkelttider hver dag (→ «+N til»)  · hele   hele dagen ledig hver dag
 // feil: { data|preview|render: status | 'nett' }  ·  forsinkelse: { data|preview|render: ms }
 // Registreres ETTER installerDinSideMock → vinner for disse stiene.
@@ -45,6 +46,10 @@ function datoer(n, nu) {
 }
 // Kalenderdager i formen beregnDagerMedSlots gir: { date, status:'open'|'full'|'closed', slots:[{label}], heleDagen }
 export function kalender(scenario, nu = new Date()) {
+  if (scenario === 'fire') {   // nøyaktig 4 åpne dager i hele vinduet (fra i morgen), resten stengt — færre enn dagvelgerens minste valg (5)
+    let n = 0;
+    return datoer(21, nu).map(({ date, søndag }, i) => (i === 0 || søndag || n >= 4) ? { date, status: 'closed', slots: [] } : (n++, { date, status: 'open', slots: tider(10, 17.5), heleDagen: true }));
+  }
   return datoer(21, nu).map(({ date, søndag }, i) => i === 0 ? utenPasserte(dag(scenario, date, søndag, i), nu) : dag(scenario, date, søndag, i));
 }
 // = computeAvailableSlots sitt fortidsfilter: i dag mister tidene som har vært (ingen igjen → full, og velgAapneDager dropper dagen)

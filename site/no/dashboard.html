@@ -3362,7 +3362,7 @@
   .story-block{display:flex;flex-direction:column;gap:10px}
   /* .pk-label arves fra plakat (flex:0 0 96px = bredde i rad). I kolonne-blokka blir det HØYDE → nøytraliser. */
   .story-block .pk-label{flex:0 0 auto}
-  /* Antall dager: knapper 4–7 på én rad, lik bredde. .pk-seg gir valgt-markering (.on). */
+  /* Antall dager: knapper 5–7 på én rad, lik bredde. .pk-seg gir valgt-markering (.on). */
   .story-dager-row{display:flex;gap:6px}
   .story-dager-row .pk-seg{flex:1;text-align:center;padding:9px 0}
   /* Lenke: to gjensidig utelukkende avkrysninger (.pk-check). Hjelpetekst innrykket under «Book her ↓». */
@@ -10907,8 +10907,10 @@ window.hqDel = (function(){
 (function(){
   var BASE='/api/dashboard/story/ledige-timer';
   var ov, frame, prev, laster, feil, kontr, statusLinje;
-  var st={ dager:4, lenke:'av' };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
-  var MAKS_DAGER=7;                 // velgeren går 4–7 (backend henter maks 7 åpne dager; 8–10 fjernet)
+  // Dagvelgeren: 5, 6, 7 med 5 som standard (Henrik 03.12.2026; var 4–7 med 4). Færre åpne dager enn MIN_DAGER → ett valg = antallet
+  // som finnes (velgeren skjules, storyen lages med de dagene). Backend henter maks 7 åpne dager.
+  var MIN_DAGER=5, MAKS_DAGER=7, STANDARD_DAGER=5;
+  var st={ dager:STANDARD_DAGER, lenke:'av' };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
   var _t=null, _maks=MAKS_DAGER;    // _maks = min(MAKS_DAGER, tilgjengelige_dager) fra /data — kapper dag-velgeren
   // Preview lastes via relativ BASE → iframen er SAME-ORIGIN med dashbordet (Netlify-proxyen serverer
   // backend på samme origin i prod). postMessage til iframen målrettes derfor til location.origin, ALDRI
@@ -11002,7 +11004,7 @@ window.hqDel = (function(){
 
   // /data hentes ÉN gang ved kort-åpning. tilgjengelige_dager (nytt kontrakt-felt, erstatter gamle dager_vist)
   // kapper dag-velgeren til min(MAKS_DAGER, …) så barbereren aldri kan be om flere dager enn det finnes åpne
-  // dager for. Feil/0/manglende → fall til MAKS_DAGER (vis hele 4–7-spennet). Returnerer promise med antallet.
+  // dager for. Feil/0/manglende → fall til MAKS_DAGER (vis hele 5–7-spennet, 5 valgt). Returnerer promise med antallet.
   // apne_dager fra samme svar (backend 11f7f2f): 0 = alle dager stengt → 409-teksten sier det, ikke «Fullt».
   // null = ukjent (feil / eldre backend) → «Fullt»-teksten som før.
   var _apneDager=null;
@@ -11037,12 +11039,11 @@ window.hqDel = (function(){
 
   function byggKontroller(){
     kontr.innerHTML='';
-    // Antall dager — knapper 4..min(MAKS_DAGER, tilgjengelige_dager) (standard 4), .pk-seg med valgt-markering.
-    // _maks settes av /data ved åpning; default MAKS_DAGER (7) til svaret er inne.
-    // Antall dager — gyldige valg: 4..min(7,tilgjengelige) normalt; har barbereren færre enn 4 åpne dager
-    // faller nedre grense til tilgjengelige_dager (hi) → ett valg = N, aldri «4» der det bare finnes 1–3.
-    // Ett er alltid valgt (st.dager klampes til [lo,hi] i aapne). (M1)
-    var hi=Math.max(1,Math.min(MAKS_DAGER,_maks)), lo=Math.min(4,hi);
+    // Antall dager — knapper MIN_DAGER..min(MAKS_DAGER, tilgjengelige_dager) (5–7, standard 5), .pk-seg med valgt-markering.
+    // _maks settes av /data ved åpning; default MAKS_DAGER (7) til svaret er inne (og når /data feiler).
+    // Har barbereren færre åpne dager enn MIN_DAGER, faller nedre grense til tilgjengelige_dager (hi) → ett valg = N,
+    // aldri «5» der det bare finnes 1–4. Ett er alltid valgt (st.dager klampes til [lo,hi] i aapne). (M1)
+    var hi=Math.max(1,Math.min(MAKS_DAGER,_maks)), lo=Math.min(MIN_DAGER,hi);
     var dager=[]; for(var dn=lo; dn<=hi; dn++) dager.push(dn);
     // M1-tillegg: bare ÉN gyldig verdi (1–3 åpne dager) → ingenting å velge → skjul «Antall dager» HELT.
     // st.dager ER allerede den verdien, så preview/render bruker riktig antall uten en død én-knapps-velger.
@@ -11125,12 +11126,12 @@ window.hqDel = (function(){
     visLaster(true);                    // spinner mens /data henter tilgjengelige_dager (ÉN gang)
     hentMaksDager().then(function(m){
       if(!ov.classList.contains('vis')) return;   // M3: lukket før /data kom → ikke bygg/last i en lukket overlay
-      _maks=Math.max(1,Math.min(MAKS_DAGER,m));   // M1: gulv 1 (ikke 4) → virker med 1–3 åpne dager
-      var lo=Math.min(4,_maks);
+      _maks=Math.max(1,Math.min(MAKS_DAGER,m));   // M1: gulv 1 (ikke MIN_DAGER) → virker med 1–4 åpne dager
+      var lo=Math.min(MIN_DAGER,_maks);
       st.dager=Math.min(_maks, Math.max(lo, st.dager)); // klamp inn i [lo,_maks] så ett valg alltid er markert
       byggKontroller();                 // dag-velger kappet til _maks
       requestAnimationFrame(skalerFrame);
-      lastPreview();                    // preview ÉN gang (4 dager/valgt, lenke av; backend velger tjeneste)
+      lastPreview();                    // preview ÉN gang (5 dager/valgt, lenke av; backend velger tjeneste)
     });
   }
   function lukk(){ if(!ov)return; ov.classList.remove('vis'); document.body.classList.remove('story-open'); clearTimeout(_t); if(frame) frame.removeAttribute('src');

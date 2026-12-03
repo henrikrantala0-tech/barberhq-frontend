@@ -117,6 +117,24 @@ console.log('\nDeling på iPhone (delingsarket stubbet)');
   await slutt(o, 'iphone-del'); }
 
 // ══ EDITOR (03.12.2026): knappene i feiltilstand, «Klargjør bildet …», første trykk, renderinger, avbryt ══ EDITOR-START
+console.log('\nEditor: dagvelgeren 5, 6, 7 med 5 som standard (iPhone, 375)');
+const dagvelger = page => page.evaluate(() => { const r = document.querySelector('#storyKontroller .story-dager-row'); let vist = null;
+  try { vist = document.getElementById('storyFrame').contentDocument.querySelectorAll('.day:not(.hidden)').length; } catch (_) {}
+  return { velger: !!r, knapper: r ? [...r.querySelectorAll('.pk-seg')].map(b => b.textContent) : [], valgt: r ? (r.querySelector('.pk-seg.on') || {}).textContent : null, vist }; });
+for (const [navn, mock, forventet] of [
+  ['7 åpne dager', {}, { velger: true, knapper: ['5', '6', '7'], valgt: '5', vist: 5 }],
+  ['/data feiler (reserve: 7)', { feil: { data: 500 } }, { velger: true, knapper: ['5', '6', '7'], valgt: '5', vist: 5 }],
+  ['4 åpne dager (færre enn 5)', { scenario: 'fire' }, { velger: false, knapper: [], valgt: null, vist: 4 }],
+]) {
+  const o = await apne({ mock }); const d = await dagvelger(o.page);
+  sjekk(JSON.stringify(d) === JSON.stringify(forventet), `${navn}: ${d.velger ? 'knappene ' + d.knapper.join(', ') + ', ' + d.valgt + ' valgt' : 'ingen dagvelger'}, storyen viser ${d.vist} dager`, JSON.stringify(d));
+  if (navn.startsWith('4')) { const dl = await lastNed(o.page, o.s, 'fire-dager');
+    const render = (o.m.story ? o.m.story.kall : []).filter(k => /\/render\?/.test(k.sti)).map(k => k.sti);
+    sjekk(!!dl && pngOk(o.s.png) && render.length && render.every(x => /dager=4(&|$)/.test(x)), '4 åpne dager: bildet lages med de 4 dagene (/render?dager=4)', JSON.stringify(render)); }
+  if (navn.startsWith('7')) { await rullNed(o.page); await o.page.screenshot({ path: path.join(OUT, 'TESTDATA-editor-dagvelger-375.png') }); }
+  await slutt(o, navn.startsWith('7') ? 'editor-dagvelger' : null);
+}
+
 console.log('\nEditor: deaktivert ved feil og mens forhåndsvisningen lastes (iPhone, 375)');
 const kontroller = page => page.evaluate(() => { const k = document.getElementById('storyKontroller'), b = k.querySelector('.pk-actions button');
   return { seg: [...k.querySelectorAll('.pk-seg')].map(x => x.disabled), check: [...k.querySelectorAll('.pk-check input')].map(x => x.disabled),
