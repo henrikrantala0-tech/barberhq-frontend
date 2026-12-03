@@ -1693,26 +1693,14 @@
   .kl-warn-act{display:flex;gap:16px;margin-top:9px;align-items:center}
   /* (.kl-off-ja/-nei styles er slått sammen med .kl-fjern-ja/-nei over — samme 44px-trykkflate.) */
 
-  /* Tittelnivå 1 — sidetittel (.panel-h) og seksjonstittel (.sec-h).
-     SAMME STØRRELSE, med vilje: de deler ÉN font-size-deklarasjon, så de kan ikke drifte fra
-     hverandre. Skal størrelsen endres, endres den én gang under og treffer begge. Ikke splitt
-     dem opp i to regler «for ryddighetens skyld» — da er drift bare et redigeringsuhell unna,
-     og det var nettopp det som gjorde sidetittelen mindre enn seksjonene sine (13px mot 18px).
-     16px/800 er valgt mot innholdet i Vekst: .acc-title er 14px/600. 1px
-     pluss et helt vektsteg skiller tittelen fra det tyngste innholdet under, og den holder seg
-     under .brand (19px) så ingenting i fanen konkurrerer med logoen. .sec-h var 18px fram til
-     08.08 — senket da sidetittelen ble løftet opp på samme nivå.
-     Eneste tilsiktede forskjell mellom de to er MARGIN: .panel-h står øverst i et panel og skal
-     ligge tett på sin .block-s; .sec-h deler opp innhold lenger nede og trenger luft over seg.
-     .panel-h: de FEM sidetitlene (Vekst, Profil, Tjenester & tider, Design, Abonnement).
-       Oversikt har ingen sidetittel — det panelet starter rett på periodevelgeren.
-     .sec-h:   Veksts TRE seksjoner «Hvor kundene kommer fra», «Automatikk» og «Personlig».
-     .block-h (13px) er blokknivået INNI dem — «Kunder per måned», «Kopier verve-lenke» osv.
-     ⚠ Oversiktens «Hvor kundene kommer fra» er IKKE en .sec-h: den står i et panel-kort og beholder
-     .block-h. Samme tittel, to steder, to nivåer — fordi konteksten er ulik. */
-  .panel-h,.sec-h{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
-  .panel-h{margin:0 0 3px}
-  .sec-h{margin:34px 0 10px}
+  /* Fanetittel (.panel-h) — ÉN felles stil for alle fanetitlene (Henrik 03.12.2026): Vekst, Tjenester & tider,
+     Din side (v2: #dv2Tittel, også «Sett opp siden din» i oppsettet; v1: .v1-kun) og Konto. Oversikt har ingen
+     fanetittel — den starter på I DAG. Inter (arves fra body; aldri Fraunces i dashbordet), 22/700 på mobil,
+     24 fra 720 px. Nivået under er .block-h (13px), blokktitlene inne i fanene. text-wrap:balance: brekker en tittel
+     (bare «Sett opp siden din» ved siden av «Se siden» på 320), deles den jevnt — ikke ett ord alene på linja under.
+     Vakt: tools/render/dinside-topp.mjs (alle fire fanene har samme stil). */
+  .panel-h{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.022em;margin:0 0 6px;color:var(--ink);text-wrap:balance}
+  @media(min-width:720px){ .panel-h{font-size:24px} }
 
   /* ---- Accordion (Vekst) ---- */
   .acc-list{display:flex;flex-direction:column;gap:12px;margin-top:20px}

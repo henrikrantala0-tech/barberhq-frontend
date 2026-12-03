@@ -198,8 +198,8 @@
   function forlat() { S.aktiv = false; }
 
   /* ══ Bygg markup (én gang) ═════════════════════════════════════════════════════════════════════════
-     Godkjent 22.10.2026 (prototype tools/render/prototyper/dinside-v2-oppsett.html): fast topp med tittel + «Forhåndsvis»
-     (mobil) og en segmentert kontroll med fire like celler; steginnhold = tittel + én hjelpelinje, etiketter over feltene,
+     Godkjent 22.10.2026 (prototype tools/render/prototyper/dinside-v2-oppsett.html): fast topp med tittel + «Se siden»
+     (mobil) og stegene som tekstfaner (03.12.2026; var en segmentert kontroll); hvert steg kan trykkes direkte; steginnhold = tittel + én hjelpelinje, etiketter over feltene,
      hårlinjer mellom delene; fast bunnbar i én rad. Ingen sjekkliste og ingen lagreknapp (autolagring, 12.11.2026): siste steg
      har «Publiser siden» når siden ikke er live (POST /din-side/lagre med publiser:true). */
   function bygg(rot) {
@@ -209,8 +209,9 @@
       '<div class="dv2-grid" id="dv2Grid" hidden>' +
         '<div class="dv2-edit">' +
           '<div class="dv2-fast">' +
-            // Tittel og «Forhåndsvis» bruker dashbordets felles klasser (.panel-h / .btn-outline), som de andre fanene.
-            '<div class="dv2-tittelrad"><h2 class="panel-h" id="dv2Tittel">Din side</h2><button type="button" class="btn-outline dv2-pvknapp" id="dv2SeSiden">Forhåndsvis</button></div>' +
+            // Tittelen er dashbordets felles fanetittel (.panel-h). «Se siden» (åpner forhåndsvisningen, under 1024 px):
+            // tynn ramme som «Lag story»/«Åpne kalender», øye fra ikoner.svg (Henrik 03.12.2026, ?ds=4).
+            '<div class="dv2-tittelrad"><h2 class="panel-h" id="dv2Tittel">Din side</h2><button type="button" class="dv2-pvknapp" id="dv2SeSiden">' + ik('oye') + '<span>Se siden</span></button></div>' +
             '<div class="dv2-steg" id="dv2Steg" role="tablist" aria-label="Steg">' +
               STEG.map(function (s, i) { return '<button type="button" role="tab" id="dv2Tab' + i + '" data-steg="' + i + '" aria-controls="dv2Sek' + i + '">' + s.navn + '<span class="feilpunkt" hidden></span></button>'; }).join('') +
             '</div>' +

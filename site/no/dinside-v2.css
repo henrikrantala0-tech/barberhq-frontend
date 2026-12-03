@@ -1,15 +1,15 @@
 /* «Din side» for v2-barbere (sidemal='v2'). Lastes av dashboard.html, brukes av dinside-v2.js.
    Godkjent 22.10.2026 (prototype tools/render/prototyper/dinside-v2-oppsett.html). Mobil først:
-     • fast topp: tittel + «Forhåndsvis» (under 1024 px) og en segmentert kontroll med fire like celler (min. 44 px)
+     • fast topp: fanetittel + «Se siden» (under 1024 px) og stegene som tekstfaner (trykkflate 44 px), 03.12.2026
      • steginnhold: tittel, én hjelpelinje, etiketter over feltene, hårlinjer mellom delene
      • bunnbar i én rad («← Tilbake» + «Neste →» / «Publiser siden» — ingen lagreknapp, autolagring): FAST bare i oppsettet (fokusmodus, bunn-navet er da
        skjult); i vanlig Din side ligger den nederst i innholdet (bunn-navet står). Aldri to faste barer samtidig.
        Bunnluften står på PANELET (#design) og er lik høyden på det som er fast, så ingenting havner bak.
-     • fra 1024 px: fast telefonramme med forhåndsvisningen til høyre; under det åpner «Forhåndsvis» en fullskjermflate
+     • fra 1024 px: fast telefonramme med forhåndsvisningen til høyre; under det åpner «Se siden» en fullskjermflate
    Dashbordets tokens (--ink, --mut, --line, --surface, --info …); egne farger bare i fargeprøvene og velgeren.
    Avstander fra skalaen 4/8/12/16/24/32/48 — ingen løse px utenom hårlinjer, skygger og miniatyrene i fargeprøvene.
-   Fanetittel, tekstfelt og «Forhåndsvis» bruker dashbordets felles klasser (.panel-h, .fld/.fld-at, .kl-select,
-   .btn-outline) — samme størrelser som de andre fanene; ikke gi dem egne verdier her. Ellers: tekst 15 / liten 13.
+   Fanetittel og tekstfelt bruker dashbordets felles klasser (.panel-h, .fld/.fld-at, .kl-select) — samme størrelser som de
+   andre fanene; ikke gi dem egne verdier her. «Se siden» har samme uttrykk som «Lag story»/«Åpne kalender». Ellers: tekst 15 / liten 13.
    Valgt (bakgrunn, farge) markeres likt: ring i --ink utenfor flaten + uthevet navn. */
 
 /* ── Grein v1/v2 ─────────────────────────────────────────────────────────────
@@ -52,18 +52,43 @@ html.tastatur .dv2-btn:focus,html.tastatur #dinsideV2 :focus:not(input):not(text
 @media(min-width:1024px){ .dv2-grid{display:grid;grid-template-columns:minmax(0,1fr) var(--dv2-pv-bredde);gap:var(--dv2-s5);align-items:start} }
 .dv2-edit{min-width:0}
 
-/* ── Fast topp: tittel + «Forhåndsvis», segmentert kontroll ──────────────── */
+/* ── Fast topp: fanetittel + «Se siden», stegene som tekstfaner ──────────── */
 .dv2-fast{position:sticky;top:0;z-index:20;background:var(--bg);padding:var(--dv2-s2) 0;box-shadow:calc(var(--dv2-s1) * -1) 0 0 var(--bg),var(--dv2-s1) 0 0 var(--bg)}   /* sidekantene dekker valgt-ringer (4 px utenfor flaten) som scroller under */
+/* Toppen (Henrik 03.12.2026, prototype ?ds=4): fanetittel (.panel-h, felles for alle fanene) + «Se siden», så stegene som
+   tekstfaner. Ingen fokusramme ved trykk — ringen bare ved tastatur (html.tastatur, se over). Vakt: tools/render/dinside-topp.mjs. */
 .dv2-tittelrad{display:flex;align-items:center;justify-content:space-between;gap:var(--dv2-s2);margin-bottom:var(--dv2-s2)}
-.dv2-pvknapp{flex:0 0 auto}
+.dv2-tittelrad .panel-h{margin:0}
+/* «Se siden»: samme oppbygging som «Lag story»/«Åpne kalender» (.kl-story): selve knappen er 44 px høy (trykkflaten), og den
+   synlige rammen (36 px, --ov-btn-line, radius 8) tegnes av ::before. Tekst --ink-2, 13/600, øye (ikoner.svg#oye) foran.
+   margin -4px: tittelraden regnes med 36 px, ikke 44. Fra 1024 px er forhåndsvisningen alltid synlig, og knappen skjules. */
+.dv2-pvknapp{flex:0 0 auto;position:relative;display:inline-flex;align-items:center;gap:6px;height:var(--dv2-trykk);margin:-4px 0;padding:0 13px 0 11px;
+  appearance:none;border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;letter-spacing:-.01em;
+  white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dv2-pvknapp::before{content:"";position:absolute;left:0;right:0;top:4px;bottom:4px;border:1px solid var(--ov-btn-line);border-radius:8px;pointer-events:none}
+.dv2-pvknapp .ikon{width:15px;height:15px}
+@media(hover:hover){ .dv2-pvknapp:hover::before{border-color:var(--mut)} }
 @media(min-width:1024px){ #dinsideV2 .dv2-pvknapp{display:none} }
-/* Stegraden: én rad, fire trykkbare steg. Cellene vokser fra tekstbredden (lange navn får mer), aktivt steg er en løftet flate. */
-.dv2-steg{display:flex;gap:0;padding:var(--dv2-s05);border-radius:var(--dv2-radius);background:color-mix(in srgb,var(--ink) 6%,var(--bg))}
-.dv2-steg button{appearance:none;flex:1 1 auto;border:0;border-radius:var(--dv2-s1);background:transparent;color:var(--mut);min-height:var(--dv2-trykk);font:inherit;font-size:var(--dv2-liten);font-weight:600;letter-spacing:-.01em;cursor:pointer;position:relative;padding:0 var(--dv2-s1);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Stegraden: fire tekstfaner. Valgt = --ink + strek under teksten (2 px); de andre --mut; hårlinje under hele raden. Hvert steg
+   trykkes direkte (uten «Neste»), også i oppsettet. Samme vekt på valgt og uvalgt → ingen breddehopp ved bytte.
+   Trykkflaten er 8 px bredere enn teksten på hver side (min. 44 × 44) — raden er trukket 8 px ut, så TEKSTEN flukter med
+   tittelen, og streken og hårlinja tegnes med pseudo-elementer innenfor de 8 px (synlig avstand mellom tekstene = 22 px). */
+.dv2-steg{position:relative;display:flex;gap:6px;margin:0 -8px}
+.dv2-steg::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:1px;background:var(--line);pointer-events:none}
+.dv2-steg button{appearance:none;flex:0 0 auto;position:relative;z-index:1;border:0;border-radius:0;background:none;padding:0 8px;min-width:var(--dv2-trykk);
+  min-height:var(--dv2-trykk);font:inherit;font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--mut);white-space:nowrap;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
 .dv2-steg button:hover{color:var(--ink)}
-.dv2-steg button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 14%,transparent)}
-html[data-theme="dark"] .dv2-steg button[aria-selected="true"]{background:color-mix(in srgb,var(--ink) 16%,var(--bg));box-shadow:none}   /* mørk: lysere flate, ikke et «hull» */
-.dv2-steg .feilpunkt{position:absolute;top:.45em;right:.5em;width:.45em;height:.45em;border-radius:50%;background:var(--bad)}
+.dv2-steg button[aria-selected="true"]{color:var(--ink)}
+.dv2-steg button[aria-selected="true"]::before{content:"";position:absolute;left:8px;right:8px;bottom:0;height:2px;background:var(--ink)}
+.dv2-steg .feilpunkt{position:absolute;top:.7em;right:2px;width:.45em;height:.45em;border-radius:50%;background:var(--bad)}
+/* Desktop (fra 720, der hovedmenyen står øverst som tekstfaner 13/500 med 2 px strek): stegene er tydelig UNDERORDNET —
+   mindre tekst, vanlig vekt, tettere (18 px mellom tekstene), lavere (40 mot 49 px) og tynnere strek. */
+@media(min-width:720px){
+  .dv2-steg{gap:2px}
+  .dv2-steg button{min-height:40px;font-size:12.5px;font-weight:500}   /* 40: dashbordets minste trykkflate på desktop, fortsatt lavere enn hovedmenyen (49) */
+  .dv2-steg button[aria-selected="true"]::before{height:1.5px}
+}
+}
 
 /* ── Steginnhold ─────────────────────────────────────────────────────────── */
 /* Bunnluften står på panelet (#design), se «Bunnbar» under — ikke her: det som står etter stegene havnet ellers bak baren. */
@@ -222,7 +247,7 @@ body.fokus .dv2-bar-inn{max-width:calc(var(--dv2-innhold) - var(--dv2-s3) * 2);m
 @keyframes dv2last{0%{transform:scaleX(0)}60%{transform:scaleX(.8)}100%{transform:scaleX(1);opacity:0}}
 @media(prefers-reduced-motion:reduce){ .dv2-lastelinje{animation:none;transform:scaleX(.4)} }
 .dv2-pv-lukk{display:none}
-/* Under 1024: «Forhåndsvis» åpner en fullskjermflate med «← Tilbake», fokusfelle og Escape. Redigeringen under står urørt. */
+/* Under 1024: «Se siden» åpner en fullskjermflate med «← Tilbake», fokusfelle og Escape. Redigeringen under står urørt. */
 @media(max-width:1023.98px){
   .dv2-pv{display:none}
   .dv2-pv.apen{display:flex;flex-direction:column;position:fixed;inset:0;z-index:300;background:var(--bg);padding:var(--dv2-s2) var(--dv2-s3) calc(var(--dv2-s2) + env(safe-area-inset-bottom,0px))}

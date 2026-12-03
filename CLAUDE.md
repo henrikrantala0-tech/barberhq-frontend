@@ -460,6 +460,12 @@ Hvordan systemet fungerer NÅ. Forløp/debugging-historikk ligger i git-historik
 - **`opprett-passord.html`:** førstegangs passord-setting etter magisk-lenke-innlogging (`POST /api/dashboard/set-password`, min 8 tegn, felt-validering). Vis/skjul-øye på begge felt (gjenbrukt fra logg-inn). Fortsatt landingssida for magisk lenke + reset. **Dashboard redirecter IKKE lenger hit ved `hasPassword:false`** — redirecten i `loadProfil` er fjernet (26.08); en barber uten passord blir på dashbordet og setter det inline i Konto → Innlogging.
 
 ### Dashboard + kundeside
+- **Fanetittel og Din side-toppen (03.12.2026, Henrik godkjente prototype ?ds=4).** `.panel-h` er ÉN felles fanetittel for
+  Vekst, Tjenester & tider, Din side og Konto: Inter 22/700, 24 fra 720 px, `text-wrap:balance` (Oversikt har ingen). `.sec-h` er
+  slettet. Din side: stegene er tekstfaner (valgt = `--ink` + strek under, 2 px; fra 720 underordnet hovedmenyen: 12,5/500, 18 px
+  avstand, 1,5 px strek), hvert steg trykkes direkte i oppsett og på live side (ingen sperre). «Se siden» = samme uttrykk som
+  «Lag story»/«Åpne kalender», 36 px, øye `ikoner.svg#oye`; skjult fra 1024 (forhåndsvisningen står fast). Vakt:
+  `tools/render/dinside-topp.mjs` (begge tilstander × 320/375/1280 + lys, direkte trykk på hvert steg, alle fanetitlene like).
 - **Piler og chevroner er ikoner, aldri tekst (27.11.2026).** ÉN definisjon: `site/no/ikoner.svg` (`<symbol>` pil-h / pil-v /
   chevron), brukt via `<svg class="ikon"><use href="ikoner.svg#…"></use></svg>` — fra JS med `ikonHtml(navn, kl)` (dinside-v2.js
   bruker den via `window.ikonHtml`). 16 px, strek 2, runde ender; `.m-ikon` på elementet gir 6 px og vertikal sentrering.
