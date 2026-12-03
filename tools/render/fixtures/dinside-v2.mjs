@@ -103,7 +103,10 @@ function parseMultipart(req) {
     const i = d.indexOf('\r\n\r\n'); if (i < 0) continue;
     const hode = d.slice(0, i), innhold = d.slice(i + 4, d.length - 2);
     const navn = (hode.match(/name="([^"]*)"/) || [])[1], filnavn = (hode.match(/filename="([^"]*)"/) || [])[1];
-    if (filnavn != null) ut.filer.push({ navn, filnavn, str: innhold.length });
+    // type = Content-Type delen ble sendt med, sig = de 4 første bytene (PNG 89504e47, JPEG ffd8ff…) — hva som faktisk gikk til serveren
+    // data = selve fila (ikke-oppregnbar, så JSON.stringify av m.utkast ikke dumper bytene)
+    if (filnavn != null) { const x = { navn, filnavn, str: innhold.length, type: (hode.match(/Content-Type:\s*([^\r\n]+)/i) || [])[1] || '', sig: Buffer.from(innhold.slice(0, 4), 'latin1').toString('hex') };
+      Object.defineProperty(x, 'data', { value: Buffer.from(innhold, 'latin1'), enumerable: false }); ut.filer.push(x); }
     else ut.felt[navn] = Buffer.from(innhold, 'latin1').toString('utf8');
   }
   return ut;

@@ -49,6 +49,17 @@
   var VENT_SKRIV = 1000;   // tekst: lagres etter så lang pause (eller når feltet forlates)
   var AKSENT_NAVN = { blaa: 'Blå', gull: 'Gull', roed: 'Rød', egen: 'Din egen' };
   var STANDARD_MAKS = { tagline: 60, address: 200, bio: 2000, om: 4000, bilder: { portrett: 1, hero: 1, galleri: 10 } };
+  /* Bildeformater og størrelse — SAMME regler som backend (src/routes/dashboard.js, multer `upload`: fileFilter
+     /^image\/(jpeg|png|webp|heic|heif)$/ og limits.fileSize 20 MB; ustøttet format → 415 «Bildeformatet støttes ikke. Bruk JPG, PNG,
+     WebP eller HEIC.»). GET /din-side sender ikke lista, så den står her: endres backend, endres disse. Endelsen sjekkes også, for
+     HEIC fra Windows/Chrome har ofte tom MIME-type. SVG avvises av backend med vilje (kan inneholde script) og gjøres om til PNG
+     her (svgTilPng) — den sendes aldri som SVG. */
+  var BILDE_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+  var BILDE_ENDELSE = /\.(jpe?g|png|webp|heic|heif)$/i;
+  var BILDE_MAKS_BYTE = 20 * 1024 * 1024;
+  var BILDE_FORMAT_TEKST = 'Bruk JPG, PNG, WebP eller HEIC.';
+  var BILDE_STOR_TEKST = 'Bildet er større enn 20 MB. Velg et mindre bilde, eller ta det på nytt med lavere oppløsning.';
+  var SVG_FEIL_TEKST = 'Logoen kunne ikke tegnes. Lagre den som PNG eller JPG og prøv igjen.';
 
   var S = {
     v2: false, aktiv: false, byggd: false,
@@ -59,6 +70,7 @@
     pvApen: false, pvSeq: 0, pvTimer: null, pvStale: true, pvScroll: 0, pvScrollY: 0,
     redigeringScrollY: 0,
     bilderDirty:false, bilderLastet:false, imageVersion:'', bilderLagret:[], bilder: [], bilderFeil: '', valgtBilde: null, opplaster: '',
+    bilderFeilSlot: 'galleri',   // hvor bildefeilen står: 'portrett' (under Portrett eller logo) eller 'galleri' (under Arbeidene dine)
     fontStatus: {},
     feil: {},              // felt → { tekst, provIgjen } (flere felt kan ha feil samtidig)
     statusTekst: '', statusType: '',   // publiseringens melding; ellers regnes statuslinja ut av autolagringen
@@ -242,7 +254,7 @@
           '</section>' +
           '<section class="dv2-sek" id="dv2Sek2" data-sek="2" aria-labelledby="dv2Tab2" hidden>' +
             '<p class="ingress">Valgfritt. Siden er ferdig uten.</p>' +
-            '<div class="dv2-fld dv2-del"><span class="etikett">Portrett eller logo</span><div id="dv2Portrett"></div></div>' +
+            '<div class="dv2-fld dv2-del"><span class="etikett">Portrett eller logo</span><div id="dv2Portrett"></div><p class="dv2-feil" id="dv2PortrettFeil" role="alert" hidden></p></div>' +
             '<div class="dv2-fld dv2-del"><div class="dv2-teller-rad"><span class="etikett">Arbeidene dine</span><span id="dv2GalleriTeller"></span></div><div id="dv2Galleri"></div><p class="dv2-feil" id="dv2BilderFeil" role="alert" hidden></p></div>' +
             '<input type="file" id="dv2FilPortrett" accept="image/*" hidden><input type="file" id="dv2FilGalleri" accept="image/*" multiple hidden><input type="file" id="dv2FilBytt" accept="image/*" hidden>' +
           '</section>' +
@@ -786,7 +798,7 @@
       var g = feltNavn === 'font' ? $('#dv2FontGr') : feltNavn === 'aksent' ? $('#dv2AksentGr') : $('#dv2Modus').closest('fieldset');
       if (g) { var p = lagEl('p', { class: 'dv2-feil', role: 'alert' }); p.dataset.dv2Feil = feltNavn; settFeilTekst(p, tekst, o.provIgjen); g.appendChild(p); }
     }
-    else if (feltNavn === 'slot' || feltNavn === 'ids') { S.bilderFeil = tekst; S.bilderProvIgjen = o.provIgjen || null; tegnBilderFeil(); }
+    else if (feltNavn === 'slot' || feltNavn === 'ids') { S.bilderFeil = tekst; S.bilderFeilOpplasting = false; S.bilderProvIgjen = o.provIgjen || null; S.bilderFeilSlot = S.sisteBildeSlot || 'galleri'; tegnBilderFeil(); }
     else {
       var w = $('[data-felt="' + feltNavn + '"]');
       if (w) { w.classList.add('har-feil'); var pe = $('.fld-err', w); if (pe) { pe.hidden = false; settFeilTekst(pe, tekst, o.provIgjen); } }
@@ -1014,8 +1026,9 @@
     var r, d = null;
     try { r = await apiFetch('/api/dashboard/images'); if (r && r.ok) d = await r.json(); } catch (e) { d = null; }
     if (r === null || S.bilderDirty) return;
-    if (!Array.isArray(d)) { S.bilderFeil = 'Kunne ikke hente bildene dine. Prøv igjen om litt.'; tegnBilderFeil(); return; }
-    S.bilderFeil = ''; tegnBilderFeil();
+    if (!Array.isArray(d)) { S.bilderFeil = 'Kunne ikke hente bildene dine. Prøv igjen om litt.'; S.bilderFeilOpplasting = false; S.bilderFeilSlot = 'galleri'; tegnBilderFeil(); return; }
+    if (!S.bilderFeilOpplasting) S.bilderFeil = '';   // en opplastingsmelding står til neste bildehandling
+    tegnBilderFeil();
     S.bilderLastet=true;S.bilderLagret=kopi(d);
     // Samme streng som backend imageVersion(): id:updated_at-ms:slot:sort_order. ?v= i url-en ER updated_at-ms (GET /images).
     S.imageVersion=bildeVersjon(d);
@@ -1043,7 +1056,14 @@
   }
   function bildeUrl(b) { return /^(blob:|data:|https?:)/.test(b.url)?b.url:(typeof CONFIG !== 'undefined' ? CONFIG.API_BASE : '') + b.url; }
   function iSlot(slot) { return S.bilder.filter(function (b) { return b.slot === slot; }); }
-  function tegnBilderFeil() { var e = $('#dv2BilderFeil'); if (!e) return; e.hidden = !S.bilderFeil; settFeilTekst(e, S.bilderFeil || '', S.bilderFeil ? S.bilderProvIgjen : null); }
+  // Bildefeilen står ÉTT sted: der bildet ble lastet opp — under «Portrett eller logo» eller under «Arbeidene dine» (S.bilderFeilSlot).
+  function tegnBilderFeil() {
+    var iPortrett = S.bilderFeilSlot === 'portrett';
+    [['#dv2PortrettFeil', iPortrett], ['#dv2BilderFeil', !iPortrett]].forEach(function (x) {
+      var e = $(x[0]); if (!e) return; var vis = !!(S.bilderFeil && x[1]);
+      e.hidden = !vis; settFeilTekst(e, vis ? S.bilderFeil : '', vis ? S.bilderProvIgjen : null);
+    });
+  }
 
   function tegnPortrettOgGalleri() {
     if (!S.byggd) return;
@@ -1115,16 +1135,20 @@
 
   function portrettKlikk(e) {
     var b = e.target.closest('[data-h]'); if (!b || b.disabled || bildeOpptatt()) return;
+    S.sisteBildeSlot = 'portrett';   // feiler lagringen av det som skjer nå, står feilen under portrettet
+    nyBildehandling();
     if (b.dataset.h === 'legg-til') $('#dv2FilPortrett').click();
     else if (b.dataset.h === 'bytt') { S.bytteSlot = 'portrett'; $('#dv2FilBytt').click(); }
     else if (b.dataset.h === 'beskjaer') beskjaer(b.dataset.id, 'portrett');
     else if (b.dataset.h === 'slett') slettBilde(b.dataset.id, 'portrett');
   }
+  // En ny handling på bildene tar bort meldingen fra forrige opplasting (den gjaldt det valget).
+  function nyBildehandling() { if (S.bilderFeilOpplasting) { S.bilderFeilOpplasting = false; S.bilderFeil = ''; tegnBilderFeil(); } }
   function galleriKlikk(e) {
     var fl = e.target.closest('.flis');
     if (fl) { S.valgtBilde = S.valgtBilde === fl.dataset.id ? null : fl.dataset.id; tegnPortrettOgGalleri(); return; }
     var b = e.target.closest('[data-h]'); if (!b || b.disabled || bildeOpptatt()) return;
-    var h = b.dataset.h;
+    var h = b.dataset.h; S.sisteBildeSlot = 'galleri'; nyBildehandling();
     if (h === 'legg-til-galleri') $('#dv2FilGalleri').click();
     else if (h === 'tidligere') flytt(-1); else if (h === 'senere') flytt(1);
     else if (h === 'beskjaer') beskjaer(b.dataset.id, 'galleri');
@@ -1160,6 +1184,8 @@
       if (r.status === 400 && d && d.felt) { visFeil(d.felt, d.error || 'Bildet kunne ikke lagres.'); return false; }
       // 409: bildene er endret et annet sted — et nytt forsøk gir samme svar til siden er lastet på nytt. Ingen «Prøv igjen».
       if (r.status === 409) { visFeil('slot', 'Bildene er ikke lagret. ' + ((d && d.error) || 'Bildene er endret et annet sted. Last siden på nytt.')); return false; }
+      // 415 (format) / 413 (for stort): samme fil gir samme svar — ingen «Prøv igjen», backendens tekst sier hva som må til.
+      if (r.status === 415 || r.status === 413) { visFeil('slot', 'Bildene er ikke lagret. ' + ((d && d.error) || (r.status === 413 ? 'Bildet er for stort.' : 'Bildeformatet støttes ikke. ' + BILDE_FORMAT_TEKST))); return false; }
       bilderFeilet((d && d.error) || ('Kunne ikke lagre bildet (feil ' + r.status + ').'));
       return false;
     })();
@@ -1197,6 +1223,34 @@
     fd.append('draft',JSON.stringify(body));return fd;
   }
 
+  function erSvg(fil) { return String(fil.type || '').toLowerCase() === 'image/svg+xml' || /\.svg$/i.test(fil.name || ''); }
+  function godtattFormat(fil) { var t = String(fil.type || '').toLowerCase(); return erSvg(fil) || BILDE_MIME.indexOf(t) >= 0 || (!t && BILDE_ENDELSE.test(fil.name || '')); }
+  /* SVG → PNG i nettleseren (backend tar ikke imot SVG). Fila tegnes som <img> — et SVG-bilde kjører aldri script og henter aldri
+     eksterne ressurser — på et canvas og eksporteres som PNG med gjennomsiktig bakgrunn. Størrelse: width/height, ellers viewBox;
+     lengste kant skaleres til maksKant. Ingen størrelse å regne ut av, eller fila kan ikke tegnes → kast (SVG_FEIL_TEKST). */
+  async function svgTilPng(fil, maksKant) {
+    var doc = new DOMParser().parseFromString(await fil.text(), 'image/svg+xml'), rot = doc.documentElement;
+    if (!rot || rot.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) throw new Error('svg');
+    Array.prototype.slice.call(rot.querySelectorAll('script, foreignObject')).forEach(function (n) { n.remove(); });   // følger ikke med uansett, men ut
+    function px(v) { var m = String(v || '').trim().match(/^([\d.]+)(px)?$/); return m ? parseFloat(m[1]) : 0; }
+    var vb = String(rot.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    var w = px(rot.getAttribute('width')), h = px(rot.getAttribute('height'));
+    if (!(w > 0 && h > 0) && vb.length === 4 && vb[2] > 0 && vb[3] > 0) { w = vb[2]; h = vb[3]; }
+    if (!(w > 0 && h > 0)) throw new Error('svg');
+    if (!rot.getAttribute('viewBox')) rot.setAttribute('viewBox', '0 0 ' + w + ' ' + h);   // så den skalerer når width/height byttes
+    var s = maksKant / Math.max(w, h), cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
+    rot.setAttribute('width', cw); rot.setAttribute('height', ch);
+    var url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(rot)], { type: 'image/svg+xml' }));
+    try {
+      var im = await new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('svg')); }; i.src = url; });
+      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      cv.getContext('2d').drawImage(im, 0, 0, cw, ch);                                 // tomt canvas = gjennomsiktig bakgrunn
+      var blob = await new Promise(function (res) { try { cv.toBlob(res, 'image/png'); } catch (e) { res(null); } });
+      if (!blob) throw new Error('svg');
+      return new File([blob], (fil.name || 'logo').replace(/\.[^.]+$/, '') + '.png', { type: 'image/png' });
+    } finally { URL.revokeObjectURL(url); }
+  }
+
   /* ── Opplasting med nedskalering i nettleseren ── */
   function lesBilde(fil) {
     return new Promise(function (res, rej) {
@@ -1228,21 +1282,38 @@
       if (!S.bilderLastet) { tegnPortrettOgGalleri(); tegnKnapper(); return; }   // hentBilder har satt feilmeldingen
     }
     var mx = bildeMaks().galleri, ledig = slot === 'galleri' ? Math.max(0, mx - iSlot('galleri').length) : 1;
-    var valgt = filer.filter(function (f) { return f.type.indexOf('image/') === 0 || !f.type; }).slice(0, ledig);
-    if (filer.length && !valgt.length) { S.bilderFeil = 'Det må være en bildefil (JPG eller PNG).'; tegnBilderFeil(); return; }
-    if (slot === 'galleri' && filer.length > ledig) S.bilderFeil = 'Du kan ha ' + mx + ' bilder. Bare de første ' + ledig + ' ble lastet opp.'; else S.bilderFeil = '';
+    // Feilen står der bildet lastes opp (under portrettet eller under Arbeidene dine), aldri som en generell melding.
+    S.sisteBildeSlot = slot; S.bilderFeilSlot = slot; S.bilderProvIgjen = null; S.bilderFeilOpplasting = true;
+    // Andre formater avvises FØR opplasting (samme regel som backend). Godkjente filer i samme valg går videre.
+    var godtatt = filer.filter(godtattFormat), avvist = filer.length - godtatt.length;
+    var valgt = godtatt.slice(0, ledig);
+    if (filer.length && !godtatt.length) { S.bilderFeil = (filer.length > 1 ? 'Ingen av bildene kunne brukes. ' : 'Bildet kunne ikke brukes. ') + BILDE_FORMAT_TEKST; tegnBilderFeil(); return; }
+    var melding = [];
+    if (avvist) melding.push((avvist === 1 ? 'Ett bilde' : avvist + ' bilder') + ' ble ikke lagt til. ' + BILDE_FORMAT_TEKST);
+    if (slot === 'galleri' && godtatt.length > ledig) melding.push('Du kan ha ' + mx + ' bilder. Bare de første ' + ledig + ' ble lastet opp.');
+    S.bilderFeil = melding.join(' ');
+    var leggTil = function (t) { S.bilderFeil = (S.bilderFeil ? S.bilderFeil + ' ' : '') + t; };
     // Alle valgte filer legges i utkastet først, så lagres de i ÉN handling (ett kall, ikke ett per fil).
     var feilTekst = '', lagt = 0;
     for (var i = 0; i < valgt.length; i++) {
       S.opplaster = valgt.length > 1 ? 'Laster opp ' + (i + 1) + ' av ' + valgt.length + ' …' : 'Laster opp …'; tegnPortrettOgGalleri();
       try {
-        var fil = await nedskaler(valgt[i], slot === 'portrett' ? 1200 : 2000);
+        var maksKant = slot === 'portrett' ? 1200 : 2000, fil;
+        if (erSvg(valgt[i])) {
+          try { fil = await svgTilPng(valgt[i], maksKant); }
+          catch (e) { if (S.bilderFeil.indexOf(SVG_FEIL_TEKST) < 0) leggTil(SVG_FEIL_TEKST); continue; }   // aldri lagt i utkastet
+        } else fil = await nedskaler(valgt[i], maksKant);
+        // Grensen gjelder fila som SENDES: et stort bilde nettleseren kan lese, skaleres ned først. Det den ikke kan lese (typisk HEIC
+        // i Chrome/Windows) sendes urørt — da gjelder backendens 20 MB.
+        if (fil.size > BILDE_MAKS_BYTE) { if (S.bilderFeil.indexOf(BILDE_STOR_TEKST) < 0) leggTil(BILDE_STOR_TEKST); continue; }
         if(slot==='portrett')S.bilder=S.bilder.filter(function(b){return b.slot!=='portrett';});
         var url=URL.createObjectURL(fil);
         S.bilder.push({id:'draft-'+Date.now()+'-'+i,slot:slot,sort_order:S.bilder.length,url:url,originalUrl:url,_file:fil,_new:true}); lagt++;
       } catch (e) { feilTekst = skrivefeil(e); break; }
     }
-    S.opplaster = ''; tegnKnapper(); if (feilTekst) S.bilderFeil = feilTekst;
+    S.opplaster = ''; tegnKnapper(); if (feilTekst) leggTil(feilTekst);
+    // Meldingen om avviste bilder skal stå også etter at de godkjente er lagret (hentBilder tømmer ellers bildefeilen).
+    S.bilderFeilOpplasting = !!S.bilderFeil;
     if (lagt) draftChanged(); else { tegnPortrettOgGalleri(); tegnBilderFeil(); }
   }
   // Kalles fra dashbordets bilderEndret() etter beskjæring.
