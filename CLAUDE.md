@@ -476,7 +476,9 @@ Hvordan systemet fungerer NÅ. Forløp/debugging-historikk ligger i git-historik
 - **Fanetittel og Din side-toppen (03.12.2026, Henrik godkjente prototype ?ds=4).** `.panel-h` er ÉN felles fanetittel for
   Vekst, Tjenester & tider, Din side og Konto: Inter 22/700, 24 fra 720 px, `text-wrap:balance` (Oversikt har ingen). `.sec-h` er
   slettet. Din side: stegene er tekstfaner (valgt = `--ink` + strek under, 2 px; fra 720 underordnet hovedmenyen: 12,5/500, 18 px
-  avstand, 1,5 px strek), hvert steg trykkes direkte i oppsett og på live side (ingen sperre). «Se siden» = samme uttrykk som
+  avstand, 1,5 px strek), hvert steg trykkes direkte i oppsett og på live side (ingen sperre). Toppen (tittel, «Se siden» og
+  stegene, `.dv2-fast`) står IKKE fast: den ruller med siden (Henrik 03.12.2026 — som sticky uten dekkende bakgrunn synes innholdet
+  bak den og under statuslinja på iPhone); feltene har vanlig `scroll-margin-top` (24 px, var 140). «Se siden» = samme uttrykk som
   «Lag story»/«Åpne kalender», 36 px, øye `ikoner.svg#oye`; skjult fra 1024 (forhåndsvisningen står fast). Vakt:
   `tools/render/dinside-topp.mjs` (begge tilstander × 320/375/1280 + lys, direkte trykk på hvert steg, alle fanetitlene like).
   **Tilbake/Neste-baren finnes BARE i oppsettet, og står IKKE fast (Henrik 03.12.2026):** den ligger nederst i innholdet til hvert

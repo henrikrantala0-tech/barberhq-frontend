@@ -52,8 +52,10 @@ html.tastatur .dv2-btn:focus,html.tastatur #dinsideV2 :focus:not(input):not(text
 @media(min-width:1024px){ .dv2-grid{display:grid;grid-template-columns:minmax(0,1fr) var(--dv2-pv-bredde);gap:var(--dv2-s5);align-items:start} }
 .dv2-edit{min-width:0}
 
-/* ── Fast topp: fanetittel + «Se siden», stegene som tekstfaner ──────────── */
-.dv2-fast{position:sticky;top:0;z-index:20;background:var(--bg);padding:var(--dv2-s2) 0;box-shadow:calc(var(--dv2-s1) * -1) 0 0 var(--bg),var(--dv2-s1) 0 0 var(--bg)}   /* sidekantene dekker valgt-ringer (4 px utenfor flaten) som scroller under */
+/* ── Toppen: fanetittel + «Se siden», stegene som tekstfaner ──────────────
+   Ruller med siden som vanlig innhold (Henrik 03.12.2026). Den sto fast (sticky) uten dekkende bakgrunn bak statuslinja på
+   iPhone, så innholdet synes bak den. Klassenavnet er beholdt (markup + vakter). */
+.dv2-fast{padding:var(--dv2-s2) 0}
 /* Toppen (Henrik 03.12.2026, prototype ?ds=4): fanetittel (.panel-h, felles for alle fanene) + «Se siden», så stegene som
    tekstfaner. Ingen fokusramme ved trykk — ringen bare ved tastatur (html.tastatur, se over). Vakt: tools/render/dinside-topp.mjs. */
 .dv2-tittelrad{display:flex;align-items:center;justify-content:space-between;gap:var(--dv2-s2);margin-bottom:var(--dv2-s2)}
@@ -97,7 +99,7 @@ html.tastatur .dv2-btn:focus,html.tastatur #dinsideV2 :focus:not(input):not(text
 .dv2-sek>.dv2-del+.dv2-gruppe,.dv2-sek[data-sek="2"]>.dv2-del+.dv2-del{border-top:1px solid var(--line);padding-top:var(--dv2-s4);margin-top:var(--dv2-s4)}
 .dv2-fld>.etikett,.dv2-gruppe>legend,.dv2-etikett{display:block;font-size:var(--dv2-tekst);font-weight:600;color:var(--ink);margin:0 0 var(--dv2-s1);letter-spacing:-.01em;padding:0;line-height:1.4}
 .dv2-hex{width:100%;font:inherit;font-size:1rem;padding:0 var(--dv2-s2);min-height:var(--dv2-felt);border:1px solid var(--line-2);border-radius:var(--dv2-radius);background:var(--surface);color:var(--ink);line-height:1.5}
-#dinsideV2 .fld input,#dinsideV2 .fld textarea{scroll-margin-top:140px;scroll-margin-bottom:var(--dv2-s3)}
+#dinsideV2 .fld input,#dinsideV2 .fld textarea{scroll-margin-top:var(--dv2-s3);scroll-margin-bottom:var(--dv2-s3)}   /* var 140 px: fri av den faste toppen, som ikke står fast lenger */
 body.fokus #dinsideV2 .fld input,body.fokus #dinsideV2 .fld textarea{scroll-margin-bottom:calc(40px + var(--dv2-s3))}   /* fri av statuslinja */
 #dinsideV2 .dv2-hex:focus{outline:none;border-color:var(--info);box-shadow:0 0 0 3px color-mix(in srgb,var(--info) 18%,transparent)}
 #dinsideV2 .fld.har-feil input,#dinsideV2 .fld.har-feil textarea,#dinsideV2 .dv2-hex[aria-invalid="true"]{border-color:var(--bad)}

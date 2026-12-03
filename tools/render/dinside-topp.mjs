@@ -153,6 +153,12 @@ for (const tilstand of ['oppsett', 'live']) for (const bredde of [320, 375, 1280
     return { mut: s.color === mut, px: s.fontSize, mt: s.marginTop, mb: s.marginBottom }; });
   ok(ing.mut && ing.px === '15px' && ing.mt === '24px' && ing.mb === '24px', 'ingressen: --mut, 15 px, 24 px over og under', JSON.stringify(ing));
 
+  // Toppen (tittel, «Se siden», stegene) står IKKE fast (Henrik 03.12.2026): den ruller ut av synsfeltet med siden, så ingenting
+  // ligger over innholdet (den sto sticky uten dekkende bakgrunn, og innholdet synes bak den på iPhone).
+  { const t = await page.evaluate(() => { const f = document.querySelector('#dinsideV2 .dv2-fast'), pos = getComputedStyle(f).position;
+      scrollTo(0, 0); const t0 = f.getBoundingClientRect().top; scrollTo(0, document.documentElement.scrollHeight); const dy = scrollY, t1 = f.getBoundingClientRect().top; scrollTo(0, 0);
+      return { pos, dy, flyttet: Math.round(t0 - t1), ruller: dy > 0 && Math.abs((t0 - t1) - dy) < 1 }; });   // flytter seg like mye som siden
+    ok(t.pos !== 'sticky' && t.pos !== 'fixed' && t.ruller, `${tilstand} ${bredde}: toppen står ikke fast — ruller med siden`, JSON.stringify(t)); }
   // Tilbake/Neste-baren (Henrik 03.12.2026): BARE i oppsettet, i innholdet (ikke fast); publisert side har ingen Tilbake/Neste
   const bar = async () => page.evaluate(() => { const b = document.getElementById('dv2Bar'), r = b.getBoundingClientRect(), st = document.getElementById('dv2Status');
     const vis = id => { const e = document.getElementById(id); return !!e && e.checkVisibility(); };

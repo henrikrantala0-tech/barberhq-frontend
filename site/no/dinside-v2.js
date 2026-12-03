@@ -202,7 +202,7 @@
   function forlat() { S.aktiv = false; }
 
   /* ══ Bygg markup (én gang) ═════════════════════════════════════════════════════════════════════════
-     Godkjent 22.10.2026 (prototype tools/render/prototyper/dinside-v2-oppsett.html): fast topp med tittel + «Se siden»
+     Godkjent 22.10.2026 (prototype tools/render/prototyper/dinside-v2-oppsett.html): topp med tittel + «Se siden» (ruller med siden fra 03.12.2026; sto fast før)
      (mobil) og stegene som tekstfaner (03.12.2026; var en segmentert kontroll); hvert steg kan trykkes direkte; steginnhold = tittel + én hjelpelinje, etiketter over feltene,
      hårlinjer mellom delene; fast bunnbar i én rad. Ingen sjekkliste og ingen lagreknapp (autolagring, 12.11.2026): siste steg
      har «Publiser siden» når siden ikke er live (POST /din-side/lagre med publiser:true). */

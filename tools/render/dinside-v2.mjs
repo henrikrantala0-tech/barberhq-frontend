@@ -223,6 +223,8 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
   const { ctx, page, m, errs } = await ny({ bredde: 375, hoyde: 600, mock: {} });
   await stegKnapp(page, 0);
   await page.evaluate(() => window.scrollTo(0, 120));
+  // Toppen står ikke fast lenger (03.12.2026): «Se siden» må være i synsfeltet for å trykkes — posisjonen leses DER (den appen husker).
+  await page.locator('#dv2SeSiden').scrollIntoViewIfNeeded();
   const y0 = await page.evaluate(() => window.scrollY);
   await page.click('#dv2SeSiden'); await page.waitForSelector('#dv2Pv.apen'); await page.waitForTimeout(700);
   const kallFoer = m.previewHtml.length;
