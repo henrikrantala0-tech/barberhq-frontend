@@ -559,6 +559,16 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
   fullført booking (`completed_all_time`, alle barbere). Første bookingside-booking → «Første booking er inne.» (grønn, hake)
   ÉN gang, bare i en nettleser som har vist stegene (`bhq-fb-sett` / `bhq-fb-inne-vist`). `oppdaterOversiktSeksjoner` setter
   `.ovs-sek-sist` på siste synlige seksjon. Vakt: `tools/render/forste-booking.mjs` (også Vekst-rekkefølgen).
+- **SISTE BOOKINGER = dagsgrupper, INGEN egen scroll (03.12.2026, Henrik valgte forslag 2):** ramme uten max-height/overflow-
+  scroll. De 3 siste dagene MED bookinger fullt (`SISTE_FULLE_DAGER`; dager uten bookinger telles ikke). Under dem én sentrert pil
+  (`.siste-mer`: chevron uten tekst og ramme, `<button aria-expanded aria-label="Vis eldre dager">`); trykk viser de eldre dagene i
+  30-dagersvinduet som kompakte dagsrader «Fre 27. nov · 4 timer · 1 650 kr» (`<button aria-expanded aria-controls>`, trykk åpner bare
+  den dagen), nytt trykk skjuler dem, pila snur. Radene tegnes første gang de åpnes. Høyden animeres px → px → auto (`animerHoyde`,
+  reduced-motion: ingen). ≤ 3 dager → ingen pil. Antall = alle radene; sum uten «Kom ikke», rabattert pris der den finnes. Bare HELE
+  kalenderdager: `/bookings` gir «nå − 30 døgn», så den delvise eldste dagen droppes. «Det er alle bookingene fra de siste 30 dagene.»
+  står nederst bare når dagsradene vises; sammenslått er pila slutten. Uendrede data (minutt-tikk, forgrunn) → ingen ny tegning, åpne dager står. Den gamle
+  scrollboksen ble droppet fordi `innerHTML` byttet ut scroll-elementet midt i scrollen på iOS (feed + minutt-tikk). «Senere i dag»
+  (`.kom-boks`) har fortsatt egen scroll. Vakt: `tools/render/siste-bookinger.mjs`.
 - **Tokens `--ov-*`** (hårlinje, segment, knappramme, 0-stolpe): mørk = designets hex nøyaktig,
   lys = egne motstykker. Ingen gradienter på Oversikt.
 - **Vekt-regel på Oversikt (Henrik 17.11 — gjelder header, Oversikt-panelet og bunnmenyen):**

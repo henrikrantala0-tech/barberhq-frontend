@@ -1051,13 +1051,13 @@
      Trykk-respons: flaten under raden lyser opp fra boksens kant til kant (::before, 15 px ut på hver side) mens fingeren
      er nede, og tones ut etterpå. :active virker på iPhone fordi <head>-skriptet lytter på touchstart. */
   .siste-rad{position:relative;align-items:flex-start;padding:11px 0;flex-wrap:wrap;-webkit-tap-highlight-color:transparent;outline:none}
-  /* Trykk-respons, felles for Siste bookinger og Kommende (begge i ramme med 15 px innvendig luft). */
+  /* Trykk-respons, felles for Siste bookinger (rader + dagsrader) og Kommende (begge i ramme med 15 px innvendig luft). */
   .kom-rad{position:relative;-webkit-tap-highlight-color:transparent;outline:none}
-  .siste-rad::before,.kom-rad::before{content:"";position:absolute;top:0;bottom:0;left:-15px;right:-15px;background:var(--ov-seg-sel);opacity:0;transition:opacity .18s;pointer-events:none}
-  @media (hover:hover){ .siste-rad:hover::before,.kom-rad:hover::before{opacity:.5} }
-  .siste-rad:active::before,.kom-rad:active::before{opacity:1;transition:none}   /* ETTER hover (samme spesifisitet) — ellers vinner hover over trykket */
-  html.tastatur .siste-rad:focus::before,html.tastatur .kom-rad:focus::before{opacity:1;box-shadow:inset 0 0 0 2px #4d8bff}
-  .siste-rad>*,.kom-rad>*{position:relative}
+  .siste-rad::before,.siste-daghode::before,.kom-rad::before{content:"";position:absolute;top:0;bottom:0;left:-15px;right:-15px;background:var(--ov-seg-sel);opacity:0;transition:opacity .18s;pointer-events:none}
+  @media (hover:hover){ .siste-rad:hover::before,.siste-daghode:hover::before,.kom-rad:hover::before{opacity:.5} }
+  .siste-rad:active::before,.siste-daghode:active::before,.kom-rad:active::before{opacity:1;transition:none}   /* ETTER hover (samme spesifisitet) — ellers vinner hover over trykket */
+  html.tastatur .siste-rad:focus::before,html.tastatur .siste-daghode:focus::before,html.tastatur .kom-rad:focus::before{opacity:1;box-shadow:inset 0 0 0 2px #4d8bff}
+  .siste-rad>*,.siste-daghode>*,.kom-rad>*{position:relative}
   .siste-rad .up-time{line-height:20px}
   .siste-hvem{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
   .siste-hvem .up-name,.siste-pris{line-height:20px}
@@ -1066,24 +1066,35 @@
   .siste-pris{flex-shrink:0;font-size:14px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
   .siste-pris.fullfort{color:var(--good)}
   .siste-rad.komikke .siste-pris{color:var(--mut);text-decoration:line-through}
-  /* Feed inni boksen: usynlig vakt under lista + rolig sluttlinje når alle 30 dagene er vist. */
-  .siste-vakt{height:1px}
-  .siste-slutt{margin:14px 0 0;font-size:12.5px;color:var(--mut)}
-  /* Ramme med egen scroll: samme flate som Oversikts midlertidige kort (--surface, 1px --ov-seg-line, radius 12).
-     Rammen går ut til 8 px fra skjermkanten (sidemargen 24 − 16); innholdet inni flukter med resten av siden
-     (8 + 1 kant + 15 luft = 24). Maks ~60 % av skjermhøyden (svh: iOS med verktøylinjene synlige), krymper til
-     innholdet. IKKE overscroll-behavior — på toppen/bunnen tar siden over. Fade i bunnen til man er nede. */
-  .siste-ramme{position:relative;margin:0 -16px;border:1px solid var(--ov-seg-line);border-radius:12px;background:var(--surface);overflow:hidden}
-  .siste-boks{max-height:60vh;max-height:60svh;overflow-y:auto;padding:0 15px 10px;-webkit-overflow-scrolling:touch}
-  .siste-boks:focus-visible{outline:none}
-  html.tastatur .siste-boks:focus{outline:2px solid #4d8bff;outline-offset:-2px;border-radius:12px}
-  .siste-boks .up-day{padding:12px 0 6px}   /* ligger stille og scroller med lista (ikke sticky) */
-  .siste-boks .up-row{border-top-color:var(--line)}
-  .siste-boks .up-gruppe{margin-bottom:0}
-  .siste-ramme::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;pointer-events:none;
-    background:linear-gradient(to bottom,transparent,var(--surface));transition:opacity .15s}
-  .siste-ramme.ved-bunn::after{opacity:0}
-  @media (prefers-reduced-motion:reduce){ .siste-ramme::after{transition:none} }
+  /* Ramme UTEN egen scroll (dagsgrupper, Henrik 03.12.2026): samme flate som Oversikts midlertidige kort (--surface, 1px
+     --ov-seg-line, radius 12). Rammen går ut til 8 px fra skjermkanten (sidemargen 24 − 16); innholdet inni flukter med resten
+     av siden (8 + 1 kant + 15 luft = 24). overflow:hidden klipper bare trykkflatene i de runde hjørnene — ingen scroll. */
+  .siste-ramme{position:relative;margin:0 -16px;padding:0 15px 10px;border:1px solid var(--ov-seg-line);border-radius:12px;background:var(--surface);overflow:hidden}
+  .siste-ramme .up-day{padding:12px 0 6px}
+  .siste-ramme .up-row{border-top-color:var(--line)}
+  .siste-ramme .up-gruppe{margin-bottom:0}
+  /* Eldre dager som kompakte rader: «Fre 27. nov · 4 timer · 1 650 kr» + chevron. Knapp med aria-expanded; trykk åpner bare
+     den dagen (radene tegnes da). Høyden animeres fra målt til målt px (animerHoyde), deretter auto. */
+  .siste-dag{border-top:1px solid var(--line)}
+  .siste-daghode{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0;padding:12px 0;border:0;background:none;
+    font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+  .siste-dagtekst{flex:1;min-width:0;font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .siste-dagnavn{font-weight:600}
+  .siste-dagmeta{color:var(--mut);font-variant-numeric:tabular-nums}
+  .siste-daghode .ikon{color:var(--mut);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+  .siste-dag.aapen .siste-daghode .ikon{transform:rotate(-90deg)}
+  .siste-dagklipp{overflow:hidden}
+  /* Pila under de 3 siste dagene (Henrik 03.12.2026): sentrert chevron uten tekst og ramme — knapp, aria-expanded, «Vis eldre
+     dager». Snur når de eldre dagene vises. Sammenslått er pila slutten av lista. */
+  .siste-mer{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin:0;padding:0;border:0;background:none;
+    color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+  .siste-mer .ikon{width:20px;height:20px;transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+  .siste-mer[aria-expanded="true"] .ikon{transform:rotate(-90deg)}
+  @media (hover:hover){ .siste-mer:hover{color:var(--ink)} }
+  html.tastatur .siste-mer:focus{box-shadow:inset 0 0 0 2px #4d8bff;border-radius:8px}
+  .siste-eldre{overflow:hidden}
+  .siste-slutt{margin:0;padding:16px 0 4px;text-align:center;font-size:12.5px;line-height:1.4;color:var(--mut);border-top:1px solid var(--line)}
+  @media (prefers-reduced-motion:reduce){ .siste-daghode .ikon,.siste-mer .ikon{transition:none} }
   .siste-tom{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
   /* BOKSEN I I DAG (29.11.2026, Henrik valgte den sammenslåtte): rett under «Neste kunde» én ramme med resten av dagens
      timer («Senere i dag») og de neste dagene («Onsdag 2. des» …), rullende 7 døgn. Samme geometri og scroll som Siste
@@ -2221,9 +2232,9 @@
 
     <!-- SISTE BOOKINGER (steg 2, 29.11.2026): timer som har skjedd (start ≤ nå), nyeste først, gruppert på dag. Fast liste,
          følger IKKE periodevelgeren. Kilde = samme /bookings-svar som I dag/Kommende (_bookingerKilde, 30 dager bakover).
-         Rad: klokkeslett · navn / tjeneste · pris (gjennomstreket ved «Kom ikke»). Nederst på Oversikt, i en ramme med egen scroll,
-         fade i bunnen; flere dager lastes inni rammen (renderSiste). Trykk på en rad åpner booking-detaljflaten
-         (samme som kalenderen) med «Kom ikke»/«Angre». -->
+         Rad: klokkeslett · navn / tjeneste · pris (gjennomstreket ved «Kom ikke»). Nederst på Oversikt, i en ramme UTEN egen
+         scroll: de nyeste dagene fullt, eldre dager som kompakte dagsrader som åpnes én og én (renderSiste, 03.12.2026). Trykk på
+         en rad åpner booking-detaljflaten (samme som kalenderen) med «Kom ikke»/«Angre». -->
     <section class="ovs-sek" id="ovsSiste" aria-labelledby="ovsSisteH" hidden>
       <h2 class="ovs-etikett ovs-etikett-alene" id="ovsSisteH">Siste bookinger</h2>
       <div id="sisteListe"></div>
@@ -4667,10 +4678,21 @@ var _idagRest=[];   // dagens timer etter «Neste kunde» (renderIdag) → «Sen
 // Pris = det timen teller med i omsetningen (rabattert pris når backend har regnet den, ellers price_nok); grønn når
 // timen er over, dempet grå og gjennomstreket ved «Kom ikke»; mangler prisen, står ingenting. Raden har ingen knapper:
 // trykk åpner booking-detaljflaten (openDetalj, samme komponent som kalenderen), der «Kom ikke»/«Angre» bor.
-// Nederst på Oversikt, i en ramme med egen scroll (maks ~60 % av skjermhøyden, krymper til innholdet). INGEN
-// overscroll-behavior: på toppen/bunnen tar siden over. Dag-linjene scroller med; fade i bunnen til man er nede. Flere dager
-// lastes inni boksen når man nærmer seg bunnen (start: hele dager til minst 8 rader, så +3 dager), opptil 30 dager.
-var _sisteAntall=0, _sisteDager=0, _sisteVakt=null;
+// Nederst på Oversikt, i en ramme UTEN egen scroll — dagsgrupper (Henrik valgte forslag 2, 03.12.2026). De 3 siste dagene MED
+// bookinger vises fullt (dager uten bookinger finnes ikke i lista og telles ikke). Under dem én sentrert pil (knapp, aria-expanded,
+// «Vis eldre dager»): et trykk viser de eldre dagene i 30-dagersvinduet som kompakte rader «Fre 27. nov · 4 timer · 1 650 kr»
+// (knapp, aria-expanded; trykk åpner bare den dagen), et nytt trykk skjuler dem. Høyden animeres. Antall = alle radene den dagen;
+// sum = prisene som teller (ikke «Kom ikke», rabattert pris der den finnes). «Det er alle bookingene fra de siste 30 dagene.» står
+// nederst bare når dagsradene vises; sammenslått er pila slutten. ≤ 3 dager → ingen pil. Alle dataene finnes i /bookings.
+var _sisteAntall=0, _sisteSig='', _sisteAapne={}, _sisteDagRader={}, _sisteRest=[], _sisteEldreApen=false;
+var SISTE_FULLE_DAGER=3;
+function sisteDagKort(k){ var s=sisteDagOverskrift(k); return (s==='I dag'||s==='I går')?s:s.replace(/^(\S{3})\S*/,'$1'); }   // «Fre 27. nov»
+function sisteDagSum(b){
+  var sum=0, har=false;
+  b.forEach(function(x){ if(x.status==='ikke_mott') return; var rd=x.referral_discount, kr=(rd&&rd.price_after_nok!=null)?rd.price_after_nok:x.price_nok;
+    if(kr!=null&&kr!==''){ sum+=+kr; har=true; } });
+  return {sum:sum,har:har};
+}
 function sisteDagOverskrift(k){
   var idag=osloTodayKey();
   if(k===idag) return 'I dag';
@@ -4699,27 +4721,82 @@ document.addEventListener('keydown',function(e){
 });
 function renderSiste(){
   var host=$("#sisteListe"); if(!host) return;
-  var liste=_bookingerKilde.filter(kanMarkeresKomIkke).sort(function(a,c){return new Date(c.start)-new Date(a.start);});
+  // Hele kalenderdager: /bookings har «nå − 30 døgn», så den eldste dagen er bare delvis med → droppes (ellers for lavt antall/sum).
+  var forst=osloDayKey(new Date(Date.now()-30*864e5));
+  var liste=_bookingerKilde.filter(function(b){ return kanMarkeresKomIkke(b) && osloDayKey(b.start)>forst; })
+    .sort(function(a,c){return new Date(c.start)-new Date(a.start);});
   _sisteAntall=liste.length; oppdaterOversiktSeksjoner();
-  if(!liste.length){ host.innerHTML='<p class="siste-tom">Ingen bookinger de siste 30 dagene.</p>'; return; }
+  if(!liste.length){ _sisteSig=''; host.innerHTML='<p class="siste-tom">Ingen bookinger de siste 30 dagene.</p>'; return; }
+  // Uendret (minutt-tikken, forgrunn) → ikke tegn på nytt: åpne dager og en pågående animasjon får stå. Pris blir grønn når timen
+  // er over, så «over» er med i signaturen. Midt i en animasjon → neste tegning tar endringen.
+  var naa=Date.now(), sig=osloTodayKey()+'|'+liste.map(function(b){ return b.id+':'+b.status+':'+(b.end&&new Date(b.end).getTime()<naa?1:0); }).join(',');
+  if(host.querySelector('.siste-dag.anim,.siste-eldre.anim')) return;
+  if(sig===_sisteSig&&host.querySelector('.siste-ramme')) return;
+  _sisteSig=sig;
   var byKey={}, keys=[];
   liste.forEach(function(x){var k=osloDayKey(x.start); if(!byKey[k]){byKey[k]=[];keys.push(k);} byKey[k].push(x);});
-  if(!_sisteDager){ var n=0; while(_sisteDager<keys.length&&n<8){ n+=byKey[keys[_sisteDager]].length; _sisteDager++; } }
-  var gammel=$("#sisteBoks"), topp=gammel?gammel.scrollTop:0;   // ny tegning (feed / «Kom ikke» / minutt-tikk) beholder posisjonen
-  var html=keys.slice(0,_sisteDager).map(function(k){
+  _sisteDagRader=byKey;
+  // De 3 siste dagene med bookinger fullt. Resten bak pila (tegnes første gang pila åpnes).
+  var fulle=Math.min(SISTE_FULLE_DAGER,keys.length);
+  var html=keys.slice(0,fulle).map(function(k){
     return '<div class="up-gruppe"><p class="up-day">'+sisteDagOverskrift(k)+'</p>'+byKey[k].map(sisteRad).join('')+'</div>';
   }).join('');
-  if(_sisteDager<keys.length) html+='<div class="siste-vakt" id="sisteVakt" aria-hidden="true"></div>';
-  else if(liste.length>8) html+='<p class="siste-slutt">Viser de siste 30 dagene.</p>';
-  host.innerHTML='<div class="siste-ramme"><div class="siste-boks" id="sisteBoks" tabindex="0" aria-label="Siste bookinger">'+html+'</div></div>';
-  var boks=$("#sisteBoks"); boks.scrollTop=topp;
-  fadeVedBunn(boks,boks.parentNode);
-  if(_sisteVakt) _sisteVakt.disconnect();
-  var vakt=$("#sisteVakt");
-  if(vakt&&'IntersectionObserver' in window){
-    _sisteVakt=new IntersectionObserver(function(e){ if(e.some(function(x){return x.isIntersecting;})){ _sisteVakt.disconnect(); _sisteDager+=3; renderSiste(); } },{root:boks,rootMargin:'0px 0px 300px 0px'});
-    _sisteVakt.observe(vakt);
+  var rest=keys.slice(fulle); _sisteRest=rest;
+  if(rest.length){
+    var apen=_sisteEldreApen;
+    html+='<button type="button" class="siste-mer" aria-expanded="'+apen+'" aria-controls="sisteEldre" aria-label="Vis eldre dager">'+ikonHtml('chevron','ned')+'</button>'
+      +'<div class="siste-eldre" id="sisteEldre"'+(apen?'>'+sisteEldreHtml(rest,byKey):' style="height:0;visibility:hidden">')+'</div>';
   }
+  host.innerHTML='<div class="siste-ramme">'+html+'</div>';
+}
+// De eldre dagene som kompakte rader + sluttlinja (bare synlig når pila er åpnet).
+function sisteEldreHtml(rest,byKey){
+  return rest.map(function(k){
+    var b=byKey[k], t=sisteDagSum(b), aapen=!!_sisteAapne[k], id='sisteDag'+k;
+    return '<div class="siste-dag'+(aapen?' aapen':'')+'" data-dag="'+k+'">'
+      +'<button type="button" class="siste-daghode" aria-expanded="'+aapen+'" aria-controls="'+id+'"><span class="siste-dagtekst">'
+        +'<span class="siste-dagnavn">'+sisteDagKort(k)+'</span><span class="siste-dagmeta"> · '+b.length+(b.length===1?' time':' timer')+(t.har?' · '+krFmt(t.sum):'')+'</span>'
+      +'</span>'+ikonHtml('chevron','ned')+'</button>'
+      +'<div class="siste-dagklipp" id="'+id+'"'+(aapen?'>'+b.map(sisteRad).join(''):' style="height:0;visibility:hidden">')+'</div></div>';
+  }).join('')+'<p class="siste-slutt">Det er alle bookingene fra de siste 30 dagene.</p>';
+}
+// Pila: viser/skjuler de eldre dagene. Høyden animeres (animerHoyde), pila snur (CSS på aria-expanded).
+function sisteEldreVeksle(mer){
+  var boks=document.getElementById('sisteEldre'); if(!boks||boks.classList.contains('anim')) return;
+  var apne=!_sisteEldreApen; _sisteEldreApen=apne; mer.setAttribute('aria-expanded',String(apne)); boks.classList.add('anim');
+  if(apne){
+    if(!boks.firstChild) boks.innerHTML=sisteEldreHtml(_sisteRest,_sisteDagRader);
+    boks.style.visibility='';
+    animerHoyde(boks,0,boks.scrollHeight,function(){ boks.style.height=''; boks.classList.remove('anim'); });
+  } else {
+    animerHoyde(boks,boks.offsetHeight,0,function(){ boks.style.visibility='hidden'; boks.classList.remove('anim'); });
+  }
+}
+// Trykk på en dagsrad: åpner/lukker bare den dagen. Radene tegnes første gang dagen åpnes.
+function sisteDagKlikk(e){
+  var mer=e.target.closest('.siste-mer'); if(mer){ sisteEldreVeksle(mer); return; }
+  var hode=e.target.closest('.siste-daghode'); if(!hode) return;
+  var dag=hode.parentNode, k=dag.dataset.dag, klipp=dag.querySelector('.siste-dagklipp');
+  if(dag.classList.contains('anim')) return;
+  var aapne=!_sisteAapne[k]; _sisteAapne[k]=aapne;
+  dag.classList.toggle('aapen',aapne); hode.setAttribute('aria-expanded',String(aapne)); dag.classList.add('anim');
+  if(aapne){
+    if(!klipp.firstChild) klipp.innerHTML=(_sisteDagRader[k]||[]).map(sisteRad).join('');
+    klipp.style.visibility='';
+    animerHoyde(klipp,0,klipp.scrollHeight,function(){ klipp.style.height=''; dag.classList.remove('anim'); });
+  } else {
+    animerHoyde(klipp,klipp.offsetHeight,0,function(){ klipp.style.visibility='hidden'; dag.classList.remove('anim'); });
+  }
+}
+(function(){ var h=document.getElementById('sisteListe'); if(h) h.addEventListener('click',sisteDagKlikk); })();
+// Høyde fra målt px til målt px (aldri fast max-height), 340 ms ease-out; ferdig() setter sluttilstanden (auto eller 0).
+// Redusert bevegelse → sluttilstanden med en gang. Reserve-timer i tilfelle transitionend aldri kommer (skjult fane o.l.).
+function animerHoyde(el,fra,til,ferdig){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){ el.style.height=til+'px'; ferdig(); return; }
+  el.style.transition='none'; el.style.height=fra+'px'; el.offsetHeight;
+  el.style.transition='height .34s cubic-bezier(.2,.8,.2,1)'; el.style.height=til+'px';
+  var ok=false; function slutt(e){ if(e&&e.target!==el) return; if(ok) return; ok=true; el.removeEventListener('transitionend',slutt); el.style.transition=''; ferdig(); }
+  el.addEventListener('transitionend',slutt); setTimeout(slutt,460);
 }
 // «Oversikt er vist»: POST /oversikt/sett gir forrige «sist sett» (prikkene nå) og flytter den til nå (borte neste gang).
 // Kalles ved oppstart når Oversikt er fanen, ved bytte til Oversikt og når appen kommer i forgrunnen på Oversikt
@@ -9584,13 +9661,13 @@ anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel).
     // Kalles fra det SENTRALE panel-bytte-punktet (nav-knapp-handleren). Kan ikke bruke bubbling:
     // dropdown-menyen stopPropagation()-er klikk på de flyttede knappene, så nav.nav-lytting bommer.
     window.__syncBunnNav=syncActive;
-    // Trykk på «Oversikt» mens man allerede står på Oversikt → til toppen (siden og Siste bookinger-boksen), uten
+    // Trykk på «Oversikt» mens man allerede står på Oversikt → til toppen (siden og «Senere i dag»-boksen), uten
     // ny lasting. Myk rulling, rett hopp ved redusert bevegelse.
     tabs.forEach(function(t){ t.addEventListener('click',function(){
       if(t.dataset.panel==='oversikt'&&aktivtPanel()==='oversikt'){
         var glatt=!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
         window.scrollTo({top:0,behavior:glatt?'smooth':'auto'});
-        ['sisteBoks','komBoks'].forEach(function(id){ var boks=document.getElementById(id); if(boks) boks.scrollTop=0; });   // ute av syne når siden er øverst → rett hopp
+        var boks=document.getElementById('komBoks'); if(boks) boks.scrollTop=0;   // ute av syne når siden er øverst → rett hopp
         return;
       }
       switchPanel(t.dataset.panel);

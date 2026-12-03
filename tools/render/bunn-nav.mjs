@@ -6,7 +6,7 @@
 //   • .bunn-nav er position:fixed, bunnen = vinduets bunn, også på en kort fane (sticky fulgte dokumentet når iOS bouncet)
 //   • scrollet helt ned, på ALLE fem fanene: siste synlige innhold slutter 24–32 px over menyen (før: 88 px på Oversikt —
 //     baren tok egen plass i flyten OG panelet hadde --bunn-nav-h i bunnpadding), og ingenting ligger bak menyen
-//   • Oversikt med mange bookinger (Siste bookinger fyller boksen) og med bare én
+//   • Oversikt med mange bookinger (Siste bookinger med dagsrader, uten egen scroll) og med bare én
 //   • ingen vannrett overflow, ingen pageerror, INGEN request mot prod (alt under /api/** mockes)
 // Skjermbilder (vinduet, ikke fullPage — det menyen faktisk står over): .render-ut/bunn-nav/TESTDATA-*.png
 //   ROOT=<kopi av site/> OUT=<mappe> node tools/render/bunn-nav.mjs   → mål en annen versjon (f.eks. før endringen)
@@ -38,7 +38,7 @@ const bk = (n, name, service, startZ, min, pris, x = {}) => { const s = new Date
   end: new Date(s.getTime() + min * 60000).toISOString(), status: 'bekreftet', kilde: 'bookingside', phone: '+4791234567',
   price_nok: pris, price_label: pris + ' kr', created_at: '2026-11-01T10:00:00Z', ...x }; };
 const NAVN = ['Jonas Berg', 'Ali Hassan', 'Markus Lie', 'Emil Nordby', 'Kristian Aas', 'Daniel Ruud', 'Thomas Bakke', 'Henrik Dahl', 'Oskar Strand', 'Sindre Moe'];
-function mange() {   // 3 passerte timer per dag de siste 12 dagene + noen kommende → Siste bookinger fyller boksen
+function mange() {   // 3 passerte timer per dag de siste 12 dagene + noen kommende → Siste bookinger får dagsrader
   const l = []; let n = 1;
   for (let d = 0; d < 12; d++) for (const t of [8, 10, 11]) {
     const s = new Date(Date.UTC(2026, 11, 2 - d, t, 0)); if (s >= NAA) continue;
@@ -177,12 +177,12 @@ for (const [bredde, hoyde] of STR) {
         await page.screenshot({ path: path.join(OUT, `TESTDATA-${bredde}-${fane === 'oversikt' ? 'oversikt-' + navn : 'konto'}-bunn.png`) });
       }
     }
-    if (navn === 'mange') {   // Siste bookinger er urørt: maks-høyde og fade som før
+    if (navn === 'mange') {   // Siste bookinger har ingen egen scroll (dagsgrupper, 03.12.2026) — lista ligger rett på siden
       await page.click('.bunn-nav .tab[data-panel="oversikt"]'); await page.waitForTimeout(500);
-      const sb = await page.evaluate(() => { const b = document.querySelector('.siste-boks'), r = document.querySelector('.siste-ramme');
-        if (!b) return null; const cs = getComputedStyle(b);
-        return { maxH: parseFloat(cs.maxHeight), vindu: innerHeight, scroller: b.scrollHeight > b.clientHeight, ob: cs.overscrollBehaviorY, fade: getComputedStyle(r, '::after').opacity }; });
-      if (KREV) sjekk(sb && Math.abs(sb.maxH - sb.vindu * 0.6) < 1 && sb.scroller && sb.ob === 'auto' && sb.fade === '1', `${bredde}: Siste bookinger urørt (60 % maks, egen scroll, ingen overscroll-behavior, fade)`, JSON.stringify(sb));
+      const sb = await page.evaluate(() => { const r = document.querySelector('#ovsSiste .siste-ramme'); if (!r) return null;
+        const scroll = [r, ...r.querySelectorAll('*')].filter(e => { const c = getComputedStyle(e); return /(auto|scroll)/.test(c.overflowY) || c.maxHeight !== 'none'; }).length;
+        return { scroll, rader: r.querySelectorAll('.siste-rad').length }; });
+      if (KREV) sjekk(sb && sb.scroll === 0 && sb.rader > 0, `${bredde}: Siste bookinger uten egen scroll / max-height`, JSON.stringify(sb));
     }
     sjekk(errs.length === 0, `${bredde} ${navn}: ingen pageerror`, errs.join(' | '));
     await ctx.close();
