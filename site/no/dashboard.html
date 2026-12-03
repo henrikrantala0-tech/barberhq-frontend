@@ -3169,7 +3169,6 @@
   .cal-overlay[hidden]{display:none}
   .cal-topbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-shrink:0}
   .cal-datebtn{appearance:none;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:6px}
-  .cal-today{appearance:none;border:0;background:0;color:var(--info);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:8px 4px}
   .cal-close{margin-left:auto;appearance:none;border:0;background:var(--surface);color:var(--mut);width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
   .cal-close:hover{color:var(--ink)}
   /* ── Månedvelger (egenbygd) ── */
@@ -3185,16 +3184,28 @@
   .cal-mp-day.today{color:var(--info);font-weight:700}
   .cal-mp-day.sel{background:var(--ink);color:var(--surface);font-weight:700}
   .cal-mp-day:disabled{color:var(--line-2);cursor:default}
+  /* «I dag» øverst i datovelgeren — veien tilbake når man har bladd langt unna (erstatter knappen ved datoen). */
+  .cal-mp-idag{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .cal-mp-idag>span:last-child{color:var(--mut);font-weight:500}
+  .cal-mp-idag i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--info);margin-right:8px}
   /* ── Dagstripe ── */
-  .cal-daystrip{display:flex;gap:7px;overflow-x:auto;padding:12px 16px;border-bottom:1px solid var(--line);flex-shrink:0;scrollbar-width:none}
+  .cal-daystrip{display:flex;gap:7px;overflow-x:auto;padding:14px 16px;border-bottom:1px solid var(--line);flex-shrink:0;scrollbar-width:none}
   .cal-daystrip::-webkit-scrollbar{display:none}
   .cal-chip{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 11px;cursor:pointer;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;position:relative}
   .cal-chip .chip-wd{font-size:10.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.02em}
   .cal-chip .chip-d{font-size:15px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
-  .cal-chip .chip-count{font-size:10px;color:var(--info);font-weight:600;line-height:1}
-  .cal-chip.is-today .chip-d{color:var(--info)}
+  /* Dagstripa (Henrik 03.12.2026): BLÅTT BETYR BARE «I DAG». Antall i grått, «–» på stengt dag uten bookinger, tomt når
+     dagen er åpen uten bookinger. I dag = blå ring — innenfor kanten, eller utenfor (med luft) når dagen også er valgt
+     (hvit fylling). Passerte dager dempet. Loddrett månedsetikett der stripa krysser til ny måned. */
+  .cal-chip .chip-ant{font-size:10px;font-weight:600;line-height:1;min-height:10px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .cal-chip.is-today{box-shadow:inset 0 0 0 2px var(--info)}
   .cal-chip.active{border-color:var(--ink);background:var(--ink)}
-  .cal-chip.active .chip-wd,.cal-chip.active .chip-d,.cal-chip.active .chip-count{color:var(--surface)}
+  .cal-chip.active .chip-wd,.cal-chip.active .chip-d{color:var(--surface)}
+  .cal-chip.active .chip-ant{color:color-mix(in srgb,var(--surface) 62%,var(--ink))}
+  .cal-chip.is-today.active{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--info)}
+  .cal-chip.forbi:not(.active) .chip-wd,.cal-chip.forbi:not(.active) .chip-d,.cal-chip.forbi:not(.active) .chip-ant{opacity:.42}
+  .chip-mnd{flex:0 0 auto;align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:0 2px 0 6px;border-left:1px solid var(--line);
+    font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
   /* ── Rutenett ── */
   .cal-grid{flex:1;display:flex;overflow:hidden;min-height:0}
   .cal-scroll{flex:1;display:flex;overflow-y:auto;overflow-x:hidden}
@@ -3226,7 +3237,6 @@
      → skjuler ikke kundenavn og stjeler ingen trykk. Vises kun på i dag (Oslo), posisjon = minToPx(nå). */
   .cal-now{position:absolute;left:0;right:0;height:0;border-top:2px solid #4d8bff;z-index:5;pointer-events:none}
   .cal-now-dot{position:absolute;left:-1px;top:-4px;width:7px;height:7px;border-radius:50%;background:#4d8bff}
-  .cal-today[hidden]{display:none}
   /* Tjenestefarge via --blk (settes inline pr. blokk = tjenestens posisjon i sort-lista).
      Lys tint av fargen som bakgrunn; fargen på ramme + venstrestripe. Fallback var(--info)
      hvis --blk mangler; plain background-linje er fallback for nettlesere uten color-mix. */
@@ -5146,7 +5156,7 @@ function calVisibleKeys(){var n=(window.innerWidth>760)?3:1,out=[];for(var i=0;i
 
 function byggCal(){
   var ov=$("#calOverlay");
-  ov.innerHTML='<div class="cal-topbar"><button class="cal-datebtn" id="calDateBtn"></button><button class="cal-today" id="calToday">I dag</button>'
+  ov.innerHTML='<div class="cal-topbar"><button class="cal-datebtn" id="calDateBtn"></button>'
     +'<button class="cal-add" id="calAdd" type="button" aria-label="Legg til booking" title="Legg til booking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="cal-add-txt">Legg til booking</span></button>'
     +'<button class="cal-close" id="calClose" aria-label="Lukk">✕</button></div>'
     +'<div class="cal-monthpick" id="calMonthpick" hidden></div>'
@@ -5154,7 +5164,6 @@ function byggCal(){
     +'<div class="cal-grid"><div class="cal-scroll"><div class="cal-axis" id="calAxis"></div><div class="cal-days" id="calDays"></div></div></div>';
   $("#calClose").onclick=lukkKalender;
   $("#calAdd").onclick=function(){aapneNyBooking(CAL.active,'kalender');};
-  $("#calToday").onclick=function(){calGoto(osloTodayKey());};
   $("#calDateBtn").onclick=function(){toggleMonthpick();};
   $("#calDaystrip").addEventListener('click',function(e){var c=e.target.closest('.cal-chip');if(c)calGoto(Number(c.dataset.key));});
   ov.addEventListener('click',function(e){var bl=e.target.closest('.cal-block');if(bl)openDetalj(bl.dataset.id);});
@@ -5172,8 +5181,15 @@ function renderDaystrip(){
   // ikke redde det: renderCal() kjøres MENS overlayet er skjult (openKalender: render før hidden=false), så
   // den forankrer ikke — venstrekanten må være riktig i seg selv. Desktop (>760) viser hele vinduet som før.
   var start=(window.innerWidth<=760)?Math.max(CAL.minKey,Math.min(todayKey,CAL.active)):CAL.minKey;
-  for(var k=start;k<=CAL.maxKey;k=calNesteKey(k,1)){var d=new Date(k),n=dagSegmenter(k).length;
-    html+='<button class="cal-chip'+(k===todayKey?' is-today':'')+(k===CAL.active?' active':'')+'" data-key="'+k+'"><span class="chip-wd">'+DAYS[(d.getDay()+6)%7].slice(0,3)+'</span><span class="chip-d">'+d.getDate()+'</span>'+(n?'<span class="chip-count">'+n+'</span>':'')+'</button>';}
+  var forrigeMnd=null;
+  for(var k=start;k<=CAL.maxKey;k=calNesteKey(k,1)){
+    var d=new Date(k),n=dagSegmenter(k).length,stengt=!n&&dagTimer(k).closed,mnd=d.getMonth();
+    if(forrigeMnd!=null&&mnd!==forrigeMnd) html+='<span class="chip-mnd" aria-hidden="true">'+MONTHS[mnd].slice(0,3)+'</span>';   // ny måned
+    forrigeMnd=mnd;
+    var navn=DAYS[(d.getDay()+6)%7]+' '+d.getDate()+'. '+MONTHS[mnd]+(k===todayKey?', i dag':'')+(stengt?', stengt':n?', '+n+(n===1?' booking':' bookinger'):', ingen bookinger');
+    html+='<button class="cal-chip'+(k===todayKey?' is-today':'')+(k===CAL.active?' active':'')+(k<todayKey?' forbi':'')+'" data-key="'+k+'"'+(k===todayKey?' aria-current="date"':'')+' aria-label="'+esc(navn)+'">'
+      +'<span class="chip-wd">'+DAYS[(d.getDay()+6)%7].slice(0,3)+'</span><span class="chip-d">'+d.getDate()+'</span><span class="chip-ant">'+(stengt?'–':(n||''))+'</span></button>';
+  }
   strip.innerHTML=html;
   var act=strip.querySelector('.cal-chip.active');if(act)act.scrollIntoView({inline:'center',block:'nearest'});
 }
@@ -5214,7 +5230,6 @@ function renderGrid(){
   $("#calDays").innerHTML=cols;
   oppdaterKalenderBannere(keys);   // Commit 2: «Lag story»-banner øverst i dagen når /ledige gir vis_banner
   var db=$("#calDateBtn");if(db)db.innerHTML=esc(calHeadText(CAL.active))+(enDag&&dagTimer(CAL.active).closed?' <span class="cal-head-stengt">· Stengt</span>':'')+ikonHtml('chevron','ned');
-  var tb=$("#calToday");if(tb)tb.hidden=(CAL.active===osloTodayKey());   // «I dag» kun når valgt ≠ i dag
   tegnNaaStrek(keys,y);
 }
 // «Lag story»-banner (Commit 2): per synlig dag, ØVERST i dagen (mellom header og tidsgrid — aldri i en
@@ -5291,7 +5306,9 @@ function renderMonthpick(){
   for(var i=0;i<startWd;i++)html+='<span></span>';
   for(var dd=1;dd<=dim;dd++){var k=new Date(y,m,dd);k.setHours(0,0,0,0);k=k.getTime();var dis=(k<CAL.minKey||k>CAL.maxKey);
     html+='<button class="cal-mp-day'+(k===todayKey?' today':'')+(k===CAL.active?' sel':'')+'" data-mpk="'+k+'"'+(dis?' disabled':'')+'>'+dd+'</button>';}
-  mp.innerHTML=html+'</div>';
+  var idag=new Date(todayKey);
+  mp.innerHTML='<button type="button" class="cal-mp-idag" data-mp-idag><span><i aria-hidden="true"></i>I dag</span><span>'+DAYS[(idag.getDay()+6)%7]+' '+idag.getDate()+'. '+MONTHS[idag.getMonth()].slice(0,3)+'</span></button>'+html+'</div>';
+  mp.querySelector('[data-mp-idag]').onclick=function(){calGoto(todayKey);toggleMonthpick(true);};
   mp.querySelectorAll('[data-mp]').forEach(function(b){b.onclick=function(){mpYm.m+=Number(b.dataset.mp);if(mpYm.m<0){mpYm.m=11;mpYm.y--;}else if(mpYm.m>11){mpYm.m=0;mpYm.y++;}renderMonthpick();};});
   mp.querySelectorAll('[data-mpk]').forEach(function(b){if(b.disabled)return;b.onclick=function(){calGoto(Number(b.dataset.mpk));toggleMonthpick(true);};});
 }

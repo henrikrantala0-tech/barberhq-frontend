@@ -615,6 +615,12 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
   Stengt dag står som «· Stengt» i datoknappen. Desktop viser fortsatt tre dager med overskrift.
 - **`/ledige` per dag hentes én gang:** `meldVist` setter `vis_banner:false` lokalt i stedet for å slette cachen (samme utfall).
 - Vakt: `node tools/render/kalender-ytelse.mjs` (tallene + at sveip/scroll ikke bytter dag + ingen kall ved bytte til hentet dag).
+- **Dagstripa (Henrik valgte forslag 1, 03.12.2026): BLÅTT BETYR BARE «I DAG».** Valgt dag fylt hvit (som før). I dag = blå ring
+  (`box-shadow` inset), og UTENFOR brikken med luft når i dag også er valgt. Antall i grått (`.chip-ant`), aldri blått; «–» på stengt
+  dag uten bookinger; tomt på åpen dag uten bookinger. Passerte dager dempet (`.forbi`, ikke når valgt). Loddrett månedsetikett
+  (`.chip-mnd`, «des») foran den første dagen i ny måned. i dag har `aria-current="date"`, hver brikke en aria-label med dag og antall.
+  **Ingen «I dag»-knapp ved datoen:** «I dag» står øverst i datovelgeren (`.cal-mp-idag`) og går tilbake til i dag. Bookingkortene
+  er uendret (kort-forslagene ble droppet). Vakt: `node tools/render/kalender-dagstripe.mjs`.
 
 ### Oversikt-diagram (Oversikt-fanen)
 Ett stolpediagram + KPI, én motor. `sliceDaily(daily[], period)` / `sliceMonth(days[], ym)` null-fyller til `[{l,kr,l2,count,new,returning}]` → `renderBarChart(data, period)` (leser `d.l/d.kr/d.l2`). Samme skårne array mater KPI-kortene (Σcount=Kunder, Σrevenue=Estimert omsetning). Diagrammet dekker hele historikken.

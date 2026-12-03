@@ -342,10 +342,10 @@ for (const w of [320, 375]) {
   await page.click(`.cal-chip[data-key="${lorKey}"]`); await page.waitForTimeout(200);
   const topp = await page.evaluate(() => {
     const bar = document.querySelector('.cal-topbar'), a = document.querySelector('#calAdd').getBoundingClientRect(),
-          c = document.querySelector('#calClose').getBoundingClientRect(), t = document.querySelector('#calToday').getBoundingClientRect();
-    return { over: bar.scrollWidth - bar.clientWidth, luft: Math.round(c.left - a.right), etterIdag: Math.round(a.left - t.right), aH: Math.round(a.height) };
+          c = document.querySelector('#calClose').getBoundingClientRect(), t = document.querySelector('#calDateBtn').getBoundingClientRect();
+    return { over: bar.scrollWidth - bar.clientWidth, luft: Math.round(c.left - a.right), etterDato: Math.round(a.left - t.right), aH: Math.round(a.height) };
   });
-  sjekk(topp.over === 0 && topp.luft >= 8 && topp.etterIdag >= 8 && topp.aH === 36, `${w} «+» får plass i toppbaren (lørdag + «I dag» synlig)`, JSON.stringify(topp));
+  sjekk(topp.over === 0 && topp.luft >= 8 && topp.etterDato >= 8 && topp.aH === 36, `${w} «+» får plass i toppbaren (lørdag i datoknappen)`, JSON.stringify(topp));
   await page.click('#calAdd'); await venteDag(page, 'Pause');
   v = await les(page);
   sjekk(v.aapen && v.dato === LOR, `${w} modalen fra kalenderen har kalenderens dag`, v.dato);

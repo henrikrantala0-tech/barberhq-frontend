@@ -97,7 +97,7 @@ async function skudd(navn, bredde, isoUtc, gotoDag) {
     const hour = document.querySelectorAll('.cal-hourline');
     const hLbl = document.querySelectorAll('.cal-axis .cal-hour>span:not(.cal-half)');
     const halfLbl = document.querySelectorAll('.cal-axis .cal-half');
-    const todayBtn = document.querySelector('#calToday');
+    const idagValg = !!document.querySelector('#calToday');   // «I dag»-knappen ved datoen er borte (03.12.2026) — skal være false
     const dateBtn = document.querySelector('#calDateBtn');
     const axis = document.querySelector('.cal-axis');
     const nowTop = now ? Math.round(parseFloat(now.style.top)) : null;
@@ -115,7 +115,7 @@ async function skudd(navn, bredde, isoUtc, gotoDag) {
     const hs = hLbl.length ? getComputedStyle(hLbl[0]) : null, xs = halfLbl.length ? getComputedStyle(halfLbl[0]) : null;
     return {
       header: dateBtn ? dateBtn.textContent.trim() : null,
-      todayBtnVist: todayBtn ? (todayBtn.offsetParent !== null) : false,
+      todayBtnVist: idagValg,
       naaStrek: !!now, nowTop,
       nowColor: now ? getComputedStyle(now).borderTopColor || getComputedStyle(now).backgroundColor : null,
       halvlinjer: half.length, timelinjer: hour.length,
@@ -139,9 +139,9 @@ async function skudd(navn, bredde, isoUtc, gotoDag) {
 }
 
 for (const bredde of [320, 375]) {
-  // I DAG (17.), nå = 10:20 Oslo → strek nær topp, ingen «I dag»-knapp, ingen strek-over-blokk-kollisjon
+  // I DAG (17.), nå = 10:20 Oslo → strek nær topp, ingen strek-over-blokk-kollisjon
   await skudd('idag', bredde, '2026-09-17T08:20:00Z', null);
-  // ANNEN DAG (18.) — dato i header, «I dag»-knapp synlig, INGEN nå-strek
+  // ANNEN DAG (18.) — dato i header, INGEN nå-strek («I dag» står i datovelgeren, ikke som knapp)
   await skudd('annen', bredde, '2026-09-17T08:20:00Z', 18);
   // MOCK 14:15 på i dag — strek gjennom Mikkel-blokka (14:00–14:45)
   await skudd('mock1415', bredde, '2026-09-17T12:15:00Z', null);
@@ -150,7 +150,7 @@ for (const bredde of [320, 375]) {
 console.table(rad);
 console.log('\nForventet:');
 console.log('  idag:     header «I dag», idagKnapp=false, naaStrek=true, halvLbl=timeLbl (HH:30)');
-console.log('  annen:    header «Fredag 18. sep», idagKnapp=true, naaStrek=false');
+console.log('  annen:    header «Fredag 18. sep», idagKnapp=false (borte 03.12.2026), naaStrek=false');
 console.log('  mock1415: naaStrek=true, nowTop ≈ (14:15−09:00)*1.8 = 567px');
 console.log('  Alle:     fs 11px/9px, op 1/.6, ingen kollisjon, ingen utafor akse (46px)');
 console.log('Heltime på HH:MM-format overalt:', rad.every(r=>r.timeHHMM) ? 'OK' : 'FEIL');
