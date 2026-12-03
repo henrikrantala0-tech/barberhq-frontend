@@ -838,7 +838,8 @@ pushet er testrunde-fiksene (bug 3 / beslutning 4–7 / kamerarull / miniatyr-ca
 
 ### SMS-blokka (Konto + Oversikt) — låst design, bygget 09.10 (`f3a1e05`, tekster `5e98f18`)
 Flyttet hit fra `bugjakt-ut/rapport-2026-10-09.md` (slettet).
-- **Vises bare når `sms_pakke_kan_kjopes`** (Gratis). På Vekst/prøve: ingen pakker. Har barberen
+- **Pakkedelen (`#smsGratis`) vises bare når `sms_pakke_kan_kjopes`** (Gratis); selve seksjonen står for alle planer med
+  «Sendt denne måneden» nederst (03.12.2026). På Vekst/prøve: ingen pakker. Har barberen
   `sms_saldo > 0`, står én dempet linje i abonnementskortet: «N kjøpte SMS ligger på kontoen.» / entall
   «1 kjøpt SMS ligger på kontoen.».
 - **Tre nivåer, 34 px luft mellom:**
@@ -922,15 +923,18 @@ Innstillinger → Konto (06.08), og Profil → Din side. Begge fordi innholdet i
 5. **Konto** = innstillingsside (10.10), IKKE trekkspill. Nav-etiketten er «Konto»,
    men `data-panel`/`id` er fortsatt `abonnement` — BEVISST, id-en henger sammen med
    `switchPanel('abonnement')` (Stripe-returen) og hele billing-koden. Ikke døp om id-en.
-   Seksjoner i `#kontoSider` (små dempede overskrifter `.kt-h` utenfor kortene, rader `.kt-rad` skilt
-   med tynne linjer): `#kontoAbonnement` (kontoTilstand/renderKonto, alltid synlig) → `#kontoSms`
-   (kun `sms_pakke_kan_kjopes`; SMS-nivåene står i en innebygd `.subcard.sms-kort` fordi all SMS-CSS er
-   skopet til `.subcard`) → `#kontoKonto` (Navn/E-post/Passord; «Endre» åpner redigering i SAMME rad,
-   flere kan være åpne; E-post uten «Endre» — ingen rute) → `#kontoUtseende` (tema som segmentert
-   valg + hjemskjerm-rad `#kontoHjemskjerm` når relevant) → `#kontoSmsLogg` (antall denne måneden fra
-   `forbruk.sendt_maaned`; ENESTE som foldes) → `#kontoHjelp` (Support/Vilkår/Personvern + de to
-   tilbakemeldingsboksene) → `.kt-bunn` (bare Logg ut — «Avpubliser» er fjernet 27.11.2026) → logo. Lenker hit
-   (Vekst-lås, «Se SMS-pakker», Stripe-retur) går via `aapneKontoSeksjon(id)`, som scroller til seksjonen.
+   **Rekkefølge (Henrik 03.12.2026, struktur fra utkastet `_utkast/konto-mobil`, UTSEENDET fra den gamle Konto-fanen):**
+   `#kontoKonto` «Profil» (Navn/E-post/Passord; hele raden er knappen og åpner redigering i SAMME rad, nytt trykk lukker
+   = Avbryt; E-post uten pil — ingen rute) → `#kontoAbonnement` (plan-linja + det svevende Vekst-kortet med tabellen
+   synlig, ELLER statuskortet — kontoTilstand/renderKonto) → `#kontoSms` (for ALLE planer: Gratis-delen `#smsGratis` er det
+   gamle SMS-kortet — saldo, boble, pakkene, kjøpsknappen — åpent, ingen «Kjøp SMS»-knapp foran; nederst raden «Sendt denne
+   måneden» med nedoverpil som folder ut leveranseloggen) → `#kontoUtseende` (Lys/Mørk = `.ovs-seg`, Oversikts periodevelger)
+   → `#kontoHjelp` (Support/Vilkår/Personvern + «Meld fra» som åpner arket `#meldArk`: «Noe virker ikke» = support /
+   «En idé» = idea, samme felt og `bindFeedbackBoks` som før) → `#loggUt` (rolig rød rad uten kort) → logo.
+   **Ingen nye knappestiler:** Lagre/Send/«Oppdater betaling» = `.btn`, «Administrer abonnement» = `.kl-story` (rammen flukter
+   med teksten), × = `.lukk-x`; blått bare på «Oppgrader til Vekst» og SMS-kjøpet. Kortene i full bredde (520 px var arv),
+   lik luft over og under innholdet. Felt i Konto er 16 px (iOS-zoom). Lenker hit (Vekst-lås, «Se SMS-pakker», Stripe-retur)
+   går via `aapneKontoSeksjon(id)`. Vakt: `tools/render/konto-mobil.mjs` (+ `konto-innstillinger.mjs` for oppførselen).
    Render: `tools/render/konto-innstillinger.mjs`.
 
 - **Konto «Abonnement» — prismodell 09.10.2026 (Gratis / prøveperiode / Vekst).**
@@ -1010,7 +1014,8 @@ Innstillinger → Konto (06.08), og Profil → Din side. Begge fordi innholdet i
   Underteksten sier eksplisitt at dette gjelder dashbordet, ikke kundesida — lys/mørk for
   bookingsida velges under Design, og de to ble blandet sammen så lenge knappen sto løs i headeren.
   **(Oppdatert 10.10:** tema-valget er en segmentert Lys/Mørk-velger (`#themeGrid`, `role=radiogroup`,
-  delegert klikk + piltaster) i Konto → Utseende. Logikken er uendret: `applyTheme` + `localStorage['bhq-theme']`.)
+  delegert klikk + piltaster) i Konto → Utseende. Logikken er uendret: `applyTheme` + `localStorage['bhq-theme']`.
+  03.12.2026: knappene er Oversikts periodevelger (`.ovs-seg`/`.ovs-seg-btn`, valgt via `aria-checked`) i full bredde.)
 - **«Bytt passord» i Konto → Passord-raden er BYGGET (GJORT 26.08).** Raden har to tilstander
   styrt av `profile.hasPassword` (`settInnloggingTilstand`): `false` → «Sett et passord» (kun nytt-felt,
   sender `{password}`); `true` → «Bytt passord» (nåværende + nytt, sender `{current_password,password}`).

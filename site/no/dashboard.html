@@ -1298,7 +1298,7 @@
   .ovs-seg-btn::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
   .ovs-seg-bred{flex:1.3}
   .ovs-seg-btn:hover{color:var(--ink)}
-  .ovs-seg-btn[aria-selected=true],.ovs-seg-btn[aria-pressed=true]{background:var(--ov-seg-sel);color:var(--ink);font-weight:600}
+  .ovs-seg-btn[aria-selected=true],.ovs-seg-btn[aria-pressed=true],.ovs-seg-btn[aria-checked=true]{background:var(--ov-seg-sel);color:var(--ink);font-weight:600}
   @media(max-width:360px){ .ovs-seg-btn{font-size:12px;letter-spacing:-.02em} }
   /* Nøkkeltall: to kolonner med hårlinje imellom. Tallfargene arves (Kunder .info, omsetning #35d07a, gull ved
      rekord) — se kpiCardsHtml. fitKpi() krymper tallet når et stort beløp ikke får plass i kolonnen. */
@@ -1896,7 +1896,7 @@
      statuskort (.ab-kort); Vekst aktiv = grønn ramme + svak glød, ingen animasjon. Farger via tokens, så lys tema følger. */
   .ab-plan{margin:2px 2px 14px;font-size:12.5px;color:var(--tt-mut)}
   .ab-plan[hidden],.ab-salg[hidden],.ab-kort[hidden],.ab-roi[hidden],.ab-hentet[hidden]{display:none}
-  .ab-salg{max-width:520px;margin:0 0 10px;padding:24px 20px 20px;background:var(--surface);border-radius:16px;
+  .ab-salg{max-width:none;margin:0 0 10px;padding:24px 20px 24px;background:var(--surface);border-radius:16px;
     box-shadow:0 0 0 1px rgba(77,139,255,.55),0 10px 40px rgba(77,139,255,.22);animation:abSveve 6s ease-in-out infinite}
   @keyframes abSveve{
     0%,100%{transform:translateY(0);box-shadow:0 0 0 1px rgba(77,139,255,.55),0 10px 40px rgba(77,139,255,.22)}
@@ -1922,7 +1922,7 @@
   .ab-opp:disabled{opacity:.6;cursor:default}
   .ab-binding{margin:12px 0 0;font-size:12px;color:var(--tt-mut);text-align:center}
   .ab-salg-fin{margin:4px 0 0;font-size:11px;line-height:1.45;color:var(--tt-mut-2);text-align:center}
-  .ab-kort{max-width:520px;padding:22px 20px 18px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+  .ab-kort{max-width:none;padding:22px 20px 22px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
   .ab-kort.vekst{border-color:transparent;box-shadow:0 0 0 1px rgba(62,207,126,.35),0 8px 32px rgba(62,207,126,.12)}
   .ab-kort .konto-tekst p{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--ink-2)}
   .ab-kort .konto-tekst p:last-child{margin-bottom:16px}
@@ -1936,7 +1936,7 @@
   .ab-slaa{appearance:none;min-height:44px;padding:0;background:none;border:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--info);cursor:pointer;white-space:nowrap}
   .ab-bunn{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--tt-hair);font-size:13px;color:var(--ink-2)}
   .ab-bunn[hidden],.ab-trekk[hidden]{display:none}
-  .ab-kort .konto-fin{margin:6px 0 0;font-size:11.5px;line-height:1.45;color:var(--mut);max-width:520px}
+  .ab-kort .konto-fin{margin:6px 0 0;font-size:11.5px;line-height:1.45;color:var(--mut);max-width:none}
   .ab-trekk{margin:6px 0 0;font-size:12.5px;color:var(--tt-mut)}
   .kt .subcard{max-width:none}
   .kt-rad{display:block;width:100%;padding:14px 16px;border-top:1px solid var(--line);text-align:left}
@@ -1954,10 +1954,10 @@
   .kt-rad-topp .saved{margin:0;flex-shrink:0}
   .kt-rad-topp .saved:not(.show){display:none}   /* .saved er opacity:0 i hvile og ville ellers tatt plass fra verdien */
   .kt-verdi.kt-hel{flex:1 0 auto}   /* korte verdier (passord, antall) kuttes aldri: utgangsbredde = innholdet */
-  .kt-endre,.kt-avbryt{appearance:none;border:0;background:0;font:inherit;font-size:14px;font-weight:600;color:var(--info);cursor:pointer;padding:10px 4px;margin:-10px -4px;flex-shrink:0}
+  .kt-avbryt{appearance:none;border:0;background:0;font:inherit;font-size:14px;font-weight:600;color:var(--info);cursor:pointer;padding:10px 4px;margin:-10px -4px;flex-shrink:0}
   .kt-avbryt{color:var(--ink-2);margin:0;padding:10px 8px}
-  .kt-endre:hover,.kt-avbryt:hover{text-decoration:underline}
-  html.tastatur .kt-endre:focus,html.tastatur .kt-avbryt:focus,html.tastatur .kt-fold:focus,html.tastatur .kt-lenke:focus{outline:2px solid var(--info);outline-offset:-2px;border-radius:6px}
+  .kt-avbryt:hover{text-decoration:underline}
+  html.tastatur .kt-avbryt:focus,html.tastatur .kt-fold:focus,html.tastatur .kt-lenke:focus{outline:2px solid var(--info);outline-offset:-2px;border-radius:6px}
   .kt-red{padding-top:14px}
   .kt-red .fld:last-of-type{margin-bottom:12px}
   .kt-handl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1970,22 +1970,50 @@
   .kt-lenke{text-decoration:none;color:inherit}
   .kt-lenke .kt-etikett{flex:1}
   .kt-pil{color:var(--mut)}
-  /* «Ideer og ønsker»: dempet rad som foldes ut. Etiketten dempet (ikke en hovedhandling); pila snus når den er åpen. */
-  .kt-ide>summary{list-style:none;cursor:pointer;border-top:0}   /* ikke .kt-lenke: raden er ingen lenke, den folder ut feltet */
-  .kt-ide>summary:hover{background:rgba(127,127,127,.06)}
-  html.tastatur .kt-ide>summary:focus{outline:2px solid var(--info);outline-offset:-2px;border-radius:6px}
-  .kt-ide>summary::-webkit-details-marker{display:none}
-  .kt-ide>summary .kt-etikett{color:var(--ink-2);font-weight:500}
-  .kt-ide>summary .kt-pil{transition:transform .15s ease}
-  .kt-ide[open]>summary .kt-pil{transform:rotate(90deg)}
-  @media (prefers-reduced-motion:reduce){ .kt-ide>summary .kt-pil{transition:none} }
-  .kt-seg{display:inline-flex;flex-shrink:0;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:2px}
-  .kt-seg button{appearance:none;border:0;background:0;font:inherit;font-size:13px;font-weight:600;color:var(--mut);padding:0 16px;border-radius:7px;cursor:pointer;min-height:40px}
-  .kt-seg button[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line-2)}
-  html.tastatur .kt-seg button:focus{outline:2px solid var(--info);outline-offset:1px}
-  .kt-feedback .block-h:first-child{margin-top:0!important}
-  .kt-bunn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:14px}
-  .kt-bunn .lnk-quiet{margin-top:0}
+
+  /* ── Ny rekkefølge med det gamle utseendet (Henrik 03.12.2026) ── Profil → Abonnement → SMS-påminnelser → Utseende → Hjelp
+     → Logg ut → logo. Reglene over er Konto-fanen slik den var før (HEAD d58fee6) — Vekst-kortet svever med glød (låst 27.11),
+     SMS-kortet er det samme. Under står bare det den nye strukturen trenger; ingen nye knappestiler:
+     Lys/Mørk og arkets faner = .ovs-seg (Oversikts periodevelger), Lagre/Send/«Oppdater betaling» = .btn, × = .lukk-x.
+     Vakt: tools/render/konto-mobil.mjs. */
+  .kt .fld input,.kt .fld textarea{font-size:16px}   /* iOS zoomer inn på felt under 16 px */
+  /* Navn/Passord: hele raden er knappen (pil mot høyre, ned når åpen); E-post er ren visning uten pil */
+  .kt-rad-trykk{padding:0 16px}
+  .kt-trykk{appearance:none;border:0;background:none;font:inherit;color:inherit;text-align:left;width:calc(100% + 32px);margin:0 -16px;padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  div.kt-trykk{cursor:default}
+  .kt-rad-trykk .kt-red{padding:0 0 14px}
+  @media (hover:hover){ button.kt-trykk:hover{background:rgba(127,127,127,.06)} }
+  html.tastatur .kt-trykk:focus{outline:2px solid var(--info);outline-offset:-2px;border-radius:6px}
+  .kt-fold:not(:first-child){border-top:1px solid var(--line)}   /* «Sendt denne måneden», «Meld fra»: hårlinja over som de andre radene */
+  .kt .kt-pil{transform:none;transition:transform .15s ease}
+  .kt [aria-expanded="true"] .kt-pil{transform:rotate(90deg)}
+  @media (prefers-reduced-motion:reduce){ .kt .kt-pil{transition:none} }
+  .kt-rad-topp .kt-etikett{white-space:nowrap}   /* radnavn brekker aldri; blir det trangt, får verdien (e-posten) «…» */
+  .kt-verdi.kt-hel{flex:0 0 auto;margin-left:auto}
+  .kt-lenke .kt-etikett,.kt-fold .kt-etikett{flex:1 1 auto}
+  .kt-red .lnk-quiet{min-height:44px}
+  /* Lys/Mørk: periodevelgeren i full bredde i kortet */
+  .kt .ovs-seg{margin-bottom:0}
+  /* Statuskortet: lik luft over og under innholdet (22 px). Den tomme lenkeraden skjules (renderKonto). */
+  .ab-kort .konto-lenker[hidden]{display:none}
+  .ab-kort .konto-lenker{margin-bottom:-5px}   /* knappen er 44 px, rammen 34 px midt i: lik SYNLIG luft over og under */
+  /* «Sendt denne måneden» folder ut loggen: nedoverpil som før, snur opp når den er åpen */
+  .kt .kt-pil.ned{transform:rotate(90deg)}
+  .kt [aria-expanded="true"] .kt-pil.ned{transform:rotate(-90deg)}
+  /* Logg ut: rolig rød rad uten kort — teksten flukter med radene i kortene over */
+  .kt-loggut{display:flex;align-items:center;width:100%;min-height:48px;margin-top:-10px;padding:0 17px;appearance:none;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--bad);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  @media (hover:hover){ .kt-loggut:hover{text-decoration:underline} }
+  html.tastatur .kt-loggut:focus{outline:2px solid var(--info);outline-offset:-2px;border-radius:6px}
+  /* × i «Meld fra»: .lukk-x (global, se over .btn). */
+  /* «Meld fra»-arket (pause-modalens skall) */
+  .meld{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+  .meld:focus{outline:none}
+  .meld .meld-valg{margin:14px 0 14px}
+  .meld-del[hidden]{display:none}
+  .meld-s{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--mut)}
+  .meld-felt{display:block;width:100%;min-height:120px;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;line-height:1.45;resize:vertical;box-sizing:border-box}
+  .meld-felt:focus{outline:none;border-color:var(--info)}
+  .meld .savebar{margin-top:12px}
 </style>
 <link rel="stylesheet" href="dinside-v2.css">
 </head>
@@ -2884,147 +2912,48 @@
          Nav-etiketten har hett «Konto» siden 06.08; nå sier de to det samme. (id-en
          #abonnement er fortsatt bevart — den henger sammen med applyBillingReturn.) -->
     <p class="panel-h">Konto</p>
-    <p class="block-s">Abonnement, publisering og innstillinger.</p>
     <div class="sub-banner" id="subReturn" role="status" style="display:none"></div>
 
-    <!-- Innstillingsside (10.10), ikke trekkspill. Seksjonsnavn står som små dempede overskrifter UTENFOR
-         kortene; radene i kortene skilles med tynne linjer. Ingenting foldes bortsett fra SMS-loggen, og
-         flere rader kan stå i redigering samtidig. Seksjonene har id-er (kontoAbonnement, kontoSms, …) som
-         aapneKontoSeksjon() scroller til — lenker fra Vekst-låsen og SMS-tilbudet lander der.
-         [oversettelse: sv/da/en] -->
+    <!-- Konto (Henrik 03.12.2026: utkastet i _utkast/konto-mobil + vri). Mobil først — brukes på iPhone; bunn-navet står fast.
+         Rekkefølge: Profil → Abonnement → SMS-påminnelser → Utseende → Hjelp → Logg ut. Seksjonsnavn som små dempede overskrifter
+         UTENFOR kortene; rader skilt med hårlinjer, hele raden er trykkflaten (min. 52 px). Abonnementskortet er det ENESTE som
+         skiller seg ut (tynn blå ramme på Gratis); resten er rolige lister. «Oppgrader til Vekst» er sidens eneste primærknapp —
+         «Kjøp SMS» har tynn ramme til butikken er åpnet. Seksjons-id-ene (kontoAbonnement, kontoVekst, kontoSms …) er det
+         aapneKontoSeksjon() scroller til. Skrift i felt 16 px (iOS zoomer ellers). [oversettelse: sv/da/en] -->
     <div class="kt" id="kontoSider">
 
-      <!-- ── ABONNEMENT OG PUBLISERING ── Alltid synlig. Innholdet er uendret: kontoTilstand(b) velger
-           tilstanden, renderKonto tegner den. Prikken følger needs_attention (samme kilde som nav-prikkene). -->
-      <section class="kt-seksjon" id="kontoAbonnement">
-        <h2 class="kt-h">Abonnement<span class="nav-dot" id="kontoAccDot" hidden></span></h2>
-    <!-- Abonnement (27.11.2026). Tilstanden velges av kontoTilstand(b) (ren funksjon av billing-shapen) og tegnes av
-         renderKonto. Gratis: plan-linje + frittstående Vekst-salgskort (#kontoVekst, svever; låse-merkene i Vekst-fanen
-         scroller hit). Alle andre tilstander: ett statuskort (#abKort) — Vekst aktiv med «Hentet inn» denne måneden
-         (lastKontoHentet), de andre med sin melding og knapp. Ingen bookinglenke her: den står i headeren. [oversettelse: sv/da/en] -->
-    <p class="ab-plan" id="abPlan" hidden>Du er på Gratis · 0 kr/mnd</p>
-    <div class="ab-salg" id="kontoVekst" hidden>
-      <p class="ab-salg-et">Vekst</p>
-      <p class="ab-salg-h">Det som fyller stolen.</p>
-      <p class="ab-salg-pris"><b id="abSalgPris">179 kr</b><span>/mnd eks.&nbsp;mva</span></p>
-      <p class="ab-roi" id="abRoi" hidden><svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#trend"></use></svg><span id="abRoiTekst"></span></p>
-      <div class="ab-tabell" role="table" aria-label="Det du har nå og med Vekst">
-        <div class="ab-tr ab-th" role="row"><span role="columnheader"><span class="ab-sr">Funksjon</span></span><span role="columnheader">Nå</span><span role="columnheader" class="ab-vk">Vekst</span></div>
-          <div class="ab-tr" role="row"><span role="cell">Bookingside og kalender</span><span role="cell"><svg class="ikon ab-nei" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
-          <div class="ab-tr" role="row"><span role="cell">SMS-påminnelser</span><span role="cell"><span class="ab-nei">Pakke</span></span><span role="cell"><span class="ab-ja">100 inkl.</span></span></div>
-          <div class="ab-tr" role="row"><span role="cell">Rebooking</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
-          <div class="ab-tr" role="row"><span role="cell">Vinn tilbake</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
-          <div class="ab-tr" role="row"><span role="cell">Verving</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
-          <div class="ab-tr" role="row"><span role="cell">Lojalitetsprogram</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
-          <div class="ab-tr" role="row"><span role="cell">Hvor kundene kommer fra</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
-      </div>
-      <button class="ab-opp" id="kontoOppBtn" type="button">Oppgrader til Vekst</button>
-      <p class="ab-binding">Ingen binding. Si opp når du vil.</p>
-      <p class="ab-salg-fin">Etter 100 SMS: 1,21 kr per SMS på neste faktura. Maks 400 kr i måneden.</p>
-    </div>
-    <div class="ab-kort" id="abKort">
-      <div class="substatus" id="kontoStatus">&#9679; Henter status …</div>
-      <!-- Vekst aktiv: «Hentet inn i <måned>» + total (attribution period=maaned) + rader. Tomt: tekst i stedet for tallet. -->
-      <div class="ab-hentet" id="abHentet" hidden>
-        <p class="ab-hentet-l" id="abHentetL">Hentet inn denne måneden</p>
-        <p class="ab-hentet-sum" id="abHentetSum" hidden></p>
-        <p class="ab-hentet-tom" id="abHentetTom" hidden>Tallene kommer når de første kundene kommer tilbake.</p>
-        <p class="ab-hentet-tom" id="abHentetFeil" hidden>Kunne ikke hente tallene akkurat nå.</p>
-        <div class="ab-rader" id="abRader"></div>
-      </div>
-      <div class="konto-tekst" id="kontoTekst"></div>
-      <!-- ÉN node for hovedhandlingen (oppgrader / oppdater betaling); _kontoAksjon sier hva. -->
-      <button class="btn" id="kontoAksjon" style="display:none"></button>
-      <p class="ab-bunn" id="abBunn" hidden></p>
-      <p class="konto-fin" id="kontoFin" style="display:none"></p>
-      <p class="ab-trekk" id="abTrekk" hidden></p>
-      <!-- Vekst/prøve med kjøpte SMS igjen: én dempet linje (pakkene vises kun på Gratis). -->
-      <p class="sub-micro" id="kontoSmsRest" style="display:none"></p>
-      <div class="konto-lenker">
-        <button class="lnk-quiet" id="manageSub" style="display:none">Administrer abonnement</button>
-      </div>
-    </div>
-      </section>
-
-      <!-- ── SMS-PÅMINNELSER (Gratis) ── Alltid synlig kort, KUN når billing.sms_pakke_kan_kjopes
-           (renderSmsKonto). Bryteren er SAMME innstilling som Vekst-fanens #tog-paam (sms_paaminnelse_enabled
-           via /settings, speilet av settPaamBrytere). Saldo 0: bryter-raden skjules (ingenting sendes). -->
-      <section class="kt-seksjon" id="kontoSms" hidden>
-        <h2 class="kt-h">SMS-påminnelser</h2>
-        <div class="kt-kort">
-          <div class="kt-rad" id="smsPaamRad">
-            <div class="kt-rad-topp kt-start">
-              <span class="kt-tekst">
-                <span class="kt-etikett" id="smsBryterTekst">Påminnelse dagen før</span>
-                <span class="kt-under" id="smsSub">Sendes automatisk dagen før timen</span>
-              </span>
-              <label class="sw sw-green" id="smsBryterRad"><input type="checkbox" id="tog-smsPaam" aria-labelledby="smsBryterTekst"><span class="sl"></span></label>
-            </div>
-            <p class="sett-err" id="smsInnstErr" hidden></p>
-          </div>
-          <div class="kt-rad kt-rad-blokk">
-            <div class="subcard sms-kort">
-              <!-- NIVÅ 2 — STATUS -->
-              <div class="sms-niva">
-                <div class="pln sms-saldo-rad" id="smsSaldoRad"><b id="smsSaldoTall"></b><span>SMS igjen</span><span class="sms-chip" id="smsChip" hidden>Lav saldo</span></div>
-                <p class="sms-hjelp" id="smsStatus" hidden></p>
-                <!-- Forhåndsvisning: KUN når billing.sms_paaminnelse_eksempel finnes. Teksten vises ordrett. -->
-                <div class="sms-eksempel" id="smsEksempel" hidden>
-                  <p class="sms-eksempel-etikett">Dette får kunden dagen før</p>
-                  <p class="sms-boble" id="smsBoble"></p>
-                </div>
-              </div>
-              <!-- NIVÅ 3 — KJØP: radiogruppe (piltaster, roving tabindex) + én kjøpsknapp. -->
-              <div class="sms-niva" id="smsKjopNiva">
-                <p class="sms-niva-h">Kjøp SMS</p>
-                <div class="sms-fliser-wrap" id="smsFliserWrap">
-                  <div class="sms-fliser" id="smsFliser" role="radiogroup" aria-label="Velg SMS-pakke"></div>
-                </div>
-                <button type="button" class="sms-kjop" id="smsKjop"></button>
-                <p class="sett-err" id="smsPakkeErr" hidden></p>
-                <p class="sms-noshow-linje" id="smsNoshow"></p>
-                <p class="sms-fot" id="smsFot">Engangskjøp, eks.&nbsp;mva. Kjøpte SMS utløper aldri.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── KONTO ── Navn / E-post / Passord. «Endre» åpner redigering i SAMME rad (flere kan være åpne);
-           Lagre og Avbryt står i raden. Samme endepunkter som før: PUT /profile (navn) og
-           POST /set-password. E-post er ren visning: det finnes ingen rute for å endre den. -->
+      <!-- ── PROFIL ── Navn / E-post / Passord. Trykk på raden åpner redigering i SAMME rad (flere kan være åpne), trykk igjen
+           lukker (som Avbryt). E-post er ren visning, uten pil — det finnes ingen rute for å endre den.
+           Endepunkter som før: PUT /profile (navn), POST /set-password. -->
       <section class="kt-seksjon" id="kontoKonto">
-        <h2 class="kt-h">Konto</h2>
+        <h2 class="kt-h">Profil</h2>
         <div class="kt-kort">
-          <div class="kt-rad" id="radNavn">
-            <div class="kt-rad-topp">
+          <div class="kt-rad kt-rad-trykk" id="radNavn">
+            <button type="button" class="kt-rad-topp kt-trykk" data-endre="radNavn" aria-expanded="false" aria-controls="radNavnRed">
               <span class="kt-etikett">Navn</span>
               <span class="kt-verdi" id="navnVerdi">—</span>
               <span class="saved" id="navnSaved">Lagret &#10003;</span>
-              <button type="button" class="kt-endre" data-endre="radNavn" aria-expanded="false" aria-controls="radNavnRed">Endre</button>
-            </div>
-            <!-- Navn: identitets-/kontofelt (display_name — rendres ALDRI på kundeflaten; brukt i
-                 e-post/Telegram/Stripe). Lagres av lagreNavn: PUT /profile med NYTT navn + de sist LAGREDE
-                 verdiene for resten (ikke det som står ulagret i Din side). Feil vises i #navnErr her. -->
+              <svg class="ikon kt-pil" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg>
+            </button>
             <div class="kt-red" id="radNavnRed" hidden>
               <div class="fld"><label for="pf-name">Navn</label><input id="pf-name" type="text" autocomplete="name"></div>
               <p class="fld-err" id="navnErr" role="alert" hidden></p>
               <div class="kt-handl"><button class="btn" id="saveNavn" type="button">Lagre</button><button type="button" class="kt-avbryt" data-avbryt="radNavn">Avbryt</button></div>
             </div>
           </div>
-          <div class="kt-rad">
-            <div class="kt-rad-topp">
+          <div class="kt-rad kt-rad-trykk">
+            <div class="kt-rad-topp kt-trykk">
               <span class="kt-etikett">E-post</span>
               <span class="kt-verdi" id="kontoEpost">—</span>
             </div>
           </div>
-          <div class="kt-rad" id="radPassord">
-            <div class="kt-rad-topp">
+          <div class="kt-rad kt-rad-trykk" id="radPassord">
+            <button type="button" class="kt-rad-topp kt-trykk" data-endre="radPassord" aria-expanded="false" aria-controls="radPassordRed">
               <span class="kt-etikett">Passord</span>
               <span class="kt-verdi kt-hel" id="pwVerdi">••••••••</span>
               <span class="saved" id="pwSaved">Endret &#10003;</span>
-              <button type="button" class="kt-endre" data-endre="radPassord" aria-expanded="false" aria-controls="radPassordRed">Endre</button>
-            </div>
+              <svg class="ikon kt-pil" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg>
+            </button>
             <div class="kt-red" id="radPassordRed" hidden>
           <div class="pw-felt">
             <!-- Satt: nåværende + nytt + gjenta. Ikke satt: nytt + gjenta (settInnloggingTilstand skjuler
@@ -3070,33 +2999,104 @@
         </div>
       </section>
 
-      <!-- ── UTSEENDE ── Lys/mørk som segmentert valg direkte i raden. Gjelder DASHBORDET; lys/mørk for
-           bookingsida velges under «Din side». Logikken er uendret: applyTheme() + localStorage['bhq-theme'].
-           «Legg til på hjemskjerm» er en egen rad her, vist KUN når relevant (initHjemskjerm). -->
-      <section class="kt-seksjon" id="kontoUtseende">
-        <h2 class="kt-h">Utseende</h2>
-        <div class="kt-kort">
-          <div class="kt-rad">
-            <div class="kt-rad-topp">
-              <span class="kt-etikett kt-vokser" id="temaEtikett">Tema</span>
-              <div class="kt-seg" id="themeGrid" role="radiogroup" aria-labelledby="temaEtikett"></div>
-            </div>
-            <p class="kt-under kt-under-blokk">Gjelder bare dashbordet. Lyst/mørkt på bookingsiden din velger du under Din side. Huskes i denne nettleseren.</p>
-          </div>
-        </div>
+      <!-- ── ABONNEMENT ── kontoTilstand(b) velger tilstanden, renderKonto tegner den. Gratis: plan-linja + det frittstående
+           Vekst-kortet (#kontoVekst — låse-merkene i Vekst-fanen scroller hit): svever med blå glød og viser sammenligningen
+           Nå | Vekst direkte (LÅST 27.11.2026). Alle andre tilstander: statuskortet (#abKort), som står stille.
+           Prikken følger needs_attention. -->
+      <section class="kt-seksjon" id="kontoAbonnement">
+        <h2 class="kt-h">Abonnement<span class="nav-dot" id="kontoAccDot" hidden></span></h2>
+        <p class="ab-plan" id="abPlan" hidden>Du er på Gratis · 0 kr/mnd</p>
+        <div class="ab-salg" id="kontoVekst" hidden>
+      <p class="ab-salg-et">Vekst</p>
+      <p class="ab-salg-h">Det som fyller stolen.</p>
+      <p class="ab-salg-pris"><b id="abSalgPris">179 kr</b><span>/mnd eks.&nbsp;mva</span></p>
+      <p class="ab-roi" id="abRoi" hidden><svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#trend"></use></svg><span id="abRoiTekst"></span></p>
+      <div class="ab-tabell" role="table" aria-label="Det du har nå og med Vekst">
+        <div class="ab-tr ab-th" role="row"><span role="columnheader"><span class="ab-sr">Funksjon</span></span><span role="columnheader">Nå</span><span role="columnheader" class="ab-vk">Vekst</span></div>
+          <div class="ab-tr" role="row"><span role="cell">Bookingside og kalender</span><span role="cell"><svg class="ikon ab-nei" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
+          <div class="ab-tr" role="row"><span role="cell">SMS-påminnelser</span><span role="cell"><span class="ab-nei">Pakke</span></span><span role="cell"><span class="ab-ja">100 inkl.</span></span></div>
+          <div class="ab-tr" role="row"><span role="cell">Rebooking</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
+          <div class="ab-tr" role="row"><span role="cell">Vinn tilbake</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
+          <div class="ab-tr" role="row"><span role="cell">Verving</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
+          <div class="ab-tr" role="row"><span role="cell">Lojalitetsprogram</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
+          <div class="ab-tr" role="row"><span role="cell">Hvor kundene kommer fra</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
+      </div>
+      <button class="ab-opp" id="kontoOppBtn" type="button">Oppgrader til Vekst</button>
+      <p class="ab-binding">Ingen binding. Si opp når du vil.</p>
+      <p class="ab-salg-fin">Etter 100 SMS: 1,21 kr per SMS på neste faktura. Maks 400 kr i måneden.</p>
+    </div>
+        <div class="ab-kort" id="abKort">
+      <div class="substatus" id="kontoStatus">&#9679; Henter status …</div>
+      <!-- Vekst aktiv: «Hentet inn i <måned>» + total (attribution period=maaned) + rader. Tomt: tekst i stedet for tallet. -->
+      <div class="ab-hentet" id="abHentet" hidden>
+        <p class="ab-hentet-l" id="abHentetL">Hentet inn denne måneden</p>
+        <p class="ab-hentet-sum" id="abHentetSum" hidden></p>
+        <p class="ab-hentet-tom" id="abHentetTom" hidden>Tallene kommer når de første kundene kommer tilbake.</p>
+        <p class="ab-hentet-tom" id="abHentetFeil" hidden>Kunne ikke hente tallene akkurat nå.</p>
+        <div class="ab-rader" id="abRader"></div>
+      </div>
+      <div class="konto-tekst" id="kontoTekst"></div>
+      <!-- ÉN node for hovedhandlingen (oppgrader / oppdater betaling); _kontoAksjon sier hva. -->
+      <button class="btn" id="kontoAksjon" style="display:none"></button>
+      <p class="ab-bunn" id="abBunn" hidden></p>
+      <p class="konto-fin" id="kontoFin" style="display:none"></p>
+      <p class="ab-trekk" id="abTrekk" hidden></p>
+      <!-- Vekst/prøve med kjøpte SMS igjen: én dempet linje (pakkene vises kun på Gratis). -->
+      <p class="sub-micro" id="kontoSmsRest" style="display:none"></p>
+      <div class="konto-lenker">
+        <button type="button" class="kl-story" id="manageSub" style="display:none">Administrer abonnement</button>
+      </div>
+    </div>
       </section>
 
-      <!-- ── SMS-LOGG ── Én rad med antall sendte SMS denne måneden (forbruk.sendt_maaned fra /sms-logg,
-           talt som segmenter som saldoen; mangler feltet → ingen tall). Det ENESTE som foldes på Konto.
-           Leveranselogg: KUN SMS som faktisk ble sendt (omfang 'kun_leveranser'), derfor info-noten. -->
-      <section class="kt-seksjon" id="kontoSmsLogg">
-        <h2 class="kt-h">SMS-logg</h2>
+      <!-- ── SMS-PÅMINNELSER ── Alltid synlig (renderSmsKonto). Gratis (sms_pakke_kan_kjopes): bryteren (skjult ved saldo 0 —
+           ingenting sendes), saldoen,, boblen, pakkeflisene (midterste valgt) og kjøpsknappen. Pakker og priser fra sms_pakker, aldri hardkodet. Vekst/prøve: ingen butikk — bare «Sendt denne
+           måneden», som er siste rad i kortet for alle (forbruk.sendt_maaned; foldes ut til leveranseloggen).
+           Gratis-delen er det gamle SMS-kortet uendret: saldo, boblen, pakkene og kjøpsknappen står åpne (ingen «Kjøp SMS» foran).
+           Bryteren er SAMME innstilling som Vekst-fanens #tog-paam (settPaamBrytere). -->
+      <section class="kt-seksjon" id="kontoSms" hidden>
+        <h2 class="kt-h">SMS-påminnelser</h2>
         <div class="kt-kort">
+          <div class="kt-rad" id="smsPaamRad">
+            <div class="kt-rad-topp kt-start">
+              <span class="kt-tekst">
+                <span class="kt-etikett" id="smsBryterTekst">Påminnelse dagen før</span>
+                <span class="kt-under" id="smsSub">Sendes automatisk dagen før timen</span>
+              </span>
+              <label class="sw sw-green" id="smsBryterRad"><input type="checkbox" id="tog-smsPaam" aria-labelledby="smsBryterTekst"><span class="sl"></span></label>
+            </div>
+            <p class="sett-err" id="smsInnstErr" hidden></p>
+          </div>
+          <div class="kt-rad kt-rad-blokk" id="smsGratis">
+            <div class="subcard sms-kort">
+              <!-- NIVÅ 2 — STATUS -->
+              <div class="sms-niva">
+                <div class="pln sms-saldo-rad" id="smsSaldoRad"><b id="smsSaldoTall"></b><span>SMS igjen</span><span class="sms-chip" id="smsChip" hidden>Lav saldo</span></div>
+                <p class="sms-hjelp" id="smsStatus" hidden></p>
+                <!-- Forhåndsvisning: KUN når billing.sms_paaminnelse_eksempel finnes. Teksten vises ordrett. -->
+                <div class="sms-eksempel" id="smsEksempel" hidden>
+                  <p class="sms-eksempel-etikett">Dette får kunden dagen før</p>
+                  <p class="sms-boble" id="smsBoble"></p>
+                </div>
+              </div>
+              <!-- NIVÅ 3 — KJØP: radiogruppe (piltaster, roving tabindex) + én kjøpsknapp. -->
+              <div class="sms-niva" id="smsKjopNiva">
+                <p class="sms-niva-h">Kjøp SMS</p>
+                <div class="sms-fliser-wrap" id="smsFliserWrap">
+                  <div class="sms-fliser" id="smsFliser" role="radiogroup" aria-label="Velg SMS-pakke"></div>
+                </div>
+                <button type="button" class="sms-kjop" id="smsKjop"></button>
+                <p class="sett-err" id="smsPakkeErr" hidden></p>
+                <p class="sms-noshow-linje" id="smsNoshow"></p>
+                <p class="sms-fot" id="smsFot">Engangskjøp, eks.&nbsp;mva. Kjøpte SMS utløper aldri.</p>
+              </div>
+            </div>
+          </div>
           <button type="button" class="kt-rad kt-fold" id="smsLoggFold" aria-expanded="false" aria-controls="smsLoggBody">
             <span class="kt-rad-topp">
               <span class="kt-etikett">Sendt denne måneden</span>
               <span class="kt-verdi kt-hel" id="smsMaanedTall"></span>
-              <svg class="ikon ned acc-chev" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg>
+              <svg class="ikon ned kt-pil" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg>
             </span>
           </button>
           <div class="kt-rad kt-rad-blokk" id="smsLoggBody" hidden>
@@ -3108,55 +3108,32 @@
         </div>
       </section>
 
-      <!-- ── HJELP ── Lenker med pil. Supportsida har FAQ + kontaktskjema; vilkår og personvern bor i
-           vilkar.html. Tilbakemeldingsboksene under er ikke lenker — de står uendret til Henrik avgjør. -->
+      <!-- ── UTSEENDE ── Lys/Mørk i full bredde. Gjelder DASHBORDET; bookingsiden styres under Din side.
+           Logikken er uendret: applyTheme() + localStorage['bhq-theme']. -->
+      <section class="kt-seksjon" id="kontoUtseende">
+        <h2 class="kt-h" id="temaEtikett">Utseende</h2>
+        <div class="kt-kort">
+          <div class="kt-rad kt-rad-blokk">
+            <div class="ovs-seg kt-tema" id="themeGrid" role="radiogroup" aria-labelledby="temaEtikett"></div>
+            <p class="kt-under kt-under-blokk">Gjelder bare dashbordet. Lys og mørk på bookingsiden velger du under Din side.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── HJELP ── Support (FAQ + kontaktskjema), Vilkår, Personvern, og «Meld fra» som åpner arket #meldArk
+           («Noe virker ikke» = type:'support', «En idé» = type:'idea' — samme endepunkt og handlere som før). -->
       <section class="kt-seksjon" id="kontoHjelp">
         <h2 class="kt-h">Hjelp</h2>
         <div class="kt-kort">
           <a class="kt-rad kt-lenke" href="/no/support.html" target="_blank" rel="noopener"><span class="kt-rad-topp"><span class="kt-etikett">Support</span><svg class="ikon kt-pil" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg></span></a>
           <a class="kt-rad kt-lenke" href="/no/vilkar.html"><span class="kt-rad-topp"><span class="kt-etikett">Vilkår</span><svg class="ikon kt-pil" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg></span></a>
           <a class="kt-rad kt-lenke" href="/no/vilkar.html#personvern"><span class="kt-rad-topp"><span class="kt-etikett">Personvern</span><svg class="ikon kt-pil" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg></span></a>
-        </div>
-        <div class="kt-kort kt-feedback">
-          <div class="kt-rad kt-rad-blokk">
-          <!-- 2. FEIL — type:'support'. Teksten over skiller den fra idé-boksen: dette er
-               «noe er i stykker», ikke «jeg ønsker meg noe». Uten det ville to like
-               tekstfelt under hverandre vært umulige å velge mellom.
-               ⚠ Backend krever name+email+topic+message for type 'support' (feedback.js) og
-               beriker IKKE fra sesjonen slik 'idea' gjør. De tre første fylles fra profilen
-               vi allerede har — se sendFeedback(). [oversettelse: sv/da/en] -->
-          <p class="block-h" id="fbLbl-konto-support" style="margin-top:26px">Noe som ikke virker?</p>
-          <p class="block-s">Beskriv hva som skjer, så ser vi på det. Vi svarer på e-posten din.</p>
-          <div class="ideacard ideacard-flat">
-            <textarea id="fbBox-konto-support" aria-labelledby="fbLbl-konto-support"></textarea>
-            <div class="savebar"><button class="btn" id="fbSend-konto-support">Send</button><span class="saved" id="fbSaved-konto-support">Sendt &#10003;</span></div>
-            <p class="idea-err" id="fbErr-konto-support"></p>
-          </div>
-
-          </div>
-        </div>
-        <!-- 3. ØNSKE — type:'idea'. En dempet rad som foldes ut (22.10.2026: flyttet ut av «Din side»-flyten for v2-barbere).
-             Markupen er duplisert fra «Din side» (to tekstfelt kan ikke være samme node), men handleren er det IKKE. -->
-        <div class="kt-kort">
-          <details class="kt-ide">
-            <summary class="kt-rad"><span class="kt-rad-topp"><span class="kt-etikett" id="fbLbl-konto-ide">Ideer og ønsker</span><svg class="ikon kt-pil" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg></span></summary>
-            <div class="kt-rad kt-rad-blokk">
-              <p class="block-s">Ønsker du en ny funksjon, farge eller layout? Send oss, vi leser alt.</p>
-              <div class="ideacard ideacard-flat">
-                <textarea id="fbBox-konto-ide" aria-labelledby="fbLbl-konto-ide"></textarea>
-                <div class="savebar"><button class="btn" id="fbSend-konto-ide">Send</button><span class="saved" id="fbSaved-konto-ide">Sendt &#10003;</span></div>
-                <p class="idea-err" id="fbErr-konto-ide"></p>
-              </div>
-            </div>
-          </details>
+          <button type="button" class="kt-rad kt-fold" id="meldFraApne" aria-haspopup="dialog" aria-controls="meldArk"><span class="kt-rad-topp"><span class="kt-etikett">Meld fra</span><svg class="ikon kt-pil" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg></span></button>
         </div>
       </section>
 
-      <!-- ── NEDERST ── adskilt med luft: Logg ut. («Avpubliser bookingside» er fjernet 27.11.2026 — en publisert side
-           tas ikke ned fra dashbordet.) -->
-      <div class="kt-bunn">
-        <button class="lnk-quiet" id="loggUt">Logg ut</button>
-      </div>
+      <!-- ── LOGG UT ── rolig rød rad uten kort (ikke en boks). («Avpubliser bookingside» er fjernet 27.11.2026.) -->
+      <button type="button" class="kt-loggut" id="loggUt">Logg ut</button>
     </div>
     <!-- BarberHQ-merket i bunnen av Konto. Lenkene (vilkår/personvern/support) står i Hjelp. -->
     <footer class="konto-brand">
@@ -3599,6 +3576,30 @@
 <!-- Enkeltdager-arket (Tjenester & tider). Ikke modalt: kalenderen over kan trykkes mens arket er åpent.
      Hovedvisning (Åpen | Stengt + tider + «Lagre N dager») og advarselsvisning (berørte bookinger fra dry_run)
      bytter i samme ark. Segment og «Sist brukt» lagrer ingenting — bare «Lagre N dager» og tilbakestillingen. -->
+<!-- «Meld fra» (Konto → Hjelp): ark med «Noe virker ikke» (type:'support') og «En idé» (type:'idea'). Begge tekstfeltene og
+     handlerne er de samme som før (bindFeedbackBoks) — arket viser ett av dem om gangen. Skallet er pause-modalens. -->
+<div class="pause-modal-backdrop" id="meldArk" role="dialog" aria-modal="true" aria-labelledby="meldH" hidden>
+  <div class="pause-modal meld" tabindex="-1">
+    <button class="lukk-x pause-modal-close" id="meldLukk" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p class="pause-modal-h" id="meldH">Meld fra</p>
+    <div class="ovs-seg meld-valg" id="meldValg" role="tablist" aria-label="Hva gjelder det?">
+      <button type="button" class="ovs-seg-btn" role="tab" id="meldTabSupport" aria-selected="true" aria-controls="meldSupport">Noe virker ikke</button>
+      <button type="button" class="ovs-seg-btn" role="tab" id="meldTabIde" aria-selected="false" aria-controls="meldIde" tabindex="-1">En idé</button>
+    </div>
+    <div class="meld-del" id="meldSupport" role="tabpanel" aria-labelledby="meldTabSupport">
+      <p class="meld-s" id="fbLbl-konto-support">Beskriv hva som skjer, så ser vi på det. Vi svarer på e-posten din.</p>
+      <textarea class="meld-felt" id="fbBox-konto-support" aria-labelledby="fbLbl-konto-support" rows="5"></textarea>
+      <div class="savebar"><button class="btn" id="fbSend-konto-support" type="button">Send</button><span class="saved" id="fbSaved-konto-support">Sendt &#10003;</span></div>
+      <p class="idea-err" id="fbErr-konto-support"></p>
+    </div>
+    <div class="meld-del" id="meldIde" role="tabpanel" aria-labelledby="meldTabIde" hidden>
+      <p class="meld-s" id="fbLbl-konto-ide">Ønsker du en ny funksjon, farge eller layout? Send oss, vi leser alt.</p>
+      <textarea class="meld-felt" id="fbBox-konto-ide" aria-labelledby="fbLbl-konto-ide" rows="5"></textarea>
+      <div class="savebar"><button class="btn" id="fbSend-konto-ide" type="button">Send</button><span class="saved" id="fbSaved-konto-ide">Sendt &#10003;</span></div>
+      <p class="idea-err" id="fbErr-konto-ide"></p>
+    </div>
+  </div>
+</div>
 <div class="ed-ark" id="edArk" role="region" aria-label="Valgte dager" inert>
   <div class="ed-ark-topp">
     <div class="ed-ark-tekst">
@@ -7014,7 +7015,8 @@ function renderTemaValg(aktiv){
   var g=$("#themeGrid"); if(!g)return;
   g.innerHTML=TEMAER.map(function(t){
     var p=aktiv===t.key;
-    return '<button type="button" role="radio" data-tema="'+t.key+'" aria-checked="'+p+'" tabindex="'+(p?0:-1)+'">'+t.navn+'</button>';
+    // Samme komponent som Oversikts periodevelger (.ovs-seg-btn), valgt via aria-checked (radiogruppe).
+    return '<button type="button" class="ovs-seg-btn" role="radio" data-tema="'+t.key+'" aria-checked="'+p+'" tabindex="'+(p?0:-1)+'">'+t.navn+'</button>';
   }).join("");
 }
 // UENDRET logikk: samme attributt, samme localStorage-nøkkel, samme default.
@@ -7157,9 +7159,10 @@ bindFeedbackBoks('side','idea');
 bindFeedbackBoks('konto-ide','idea');
 bindFeedbackBoks('konto-support','support');
 
-/* ---- Konto-radene: «Endre» åpner redigering i samme rad, flere kan være åpne ---- */
-// Lagre og Avbryt står i raden. Avbryt tilbakestiller feltene til lagret verdi og lukker. Etter
-// vellykket lagring lukkes raden og den nye verdien vises (kontoRadLagret).
+/* ---- Konto-radene: trykk på raden åpner redigering i samme rad, flere kan være åpne ---- */
+// Hele raden ([data-endre], med chevron) er knappen (03.12.2026; før en «Endre»-lenke). Lagre og Avbryt står i raden. Avbryt — eller
+// et nytt trykk på raden — tilbakestiller feltene til lagret verdi og lukker. Etter vellykket lagring lukkes raden og den nye
+// verdien vises (kontoRadLagret).
 var _lagretNavn='';
 // Sist LAGREDE profil (fra GET /profile, oppdatert etter hver vellykket PUT). PUT /profile skriver alle fem
 // feltene (backend: full erstatning), så hver lagring sender sine egne felt + disse for resten — aldri ulagret
@@ -7169,7 +7172,7 @@ function settRadAapen(radId,aapen){
   var rad=document.getElementById(radId); if(!rad)return;
   var red=rad.querySelector('.kt-red'), endre=rad.querySelector('[data-endre]');
   if(red)red.hidden=!aapen;
-  if(endre){endre.hidden=aapen;endre.setAttribute('aria-expanded',String(aapen));}
+  if(endre)endre.setAttribute('aria-expanded',String(aapen));   // raden står; chevronen snur (CSS)
   if(aapen){var f=red&&red.querySelector('input:not([hidden])');if(f)f.focus();}
 }
 function nullstillRad(radId){
@@ -7183,20 +7186,55 @@ function kontoRadLagret(radId){
   settRadAapen(radId,false);
 }
 $("#kontoKonto").addEventListener("click",function(e){
-  var en=e.target.closest('[data-endre]'); if(en){settRadAapen(en.dataset.endre,true);return;}
+  var en=e.target.closest('[data-endre]');
+  if(en){ var id=en.dataset.endre, aapen=en.getAttribute('aria-expanded')==='true';
+    if(aapen)nullstillRad(id);   // lukke = Avbryt: ingenting ulagret blir stående
+    settRadAapen(id,!aapen); return; }
   var av=e.target.closest('[data-avbryt]'); if(av){nullstillRad(av.dataset.avbryt);settRadAapen(av.dataset.avbryt,false);}
 });
 
+
+/* ---- «Meld fra» (Konto → Hjelp): ark med «Noe virker ikke» (support) / «En idé» (idea) ---- */
+// Tekstfeltene og sendingen er de samme som før (bindFeedbackBoks('konto-support'/'konto-ide')); arket viser ett av dem.
+// Lukkes med ×, trykk utenfor eller Escape; fokus tilbake til raden. Rullingen bak låses mens arket er åpent.
+function velgMeld(type,fokus){
+  var support=type!=='idea';
+  [['meldTabSupport','meldSupport',support],['meldTabIde','meldIde',!support]].forEach(function(x){
+    var tab=document.getElementById(x[0]), del=document.getElementById(x[1]);
+    tab.setAttribute('aria-selected',String(x[2])); tab.tabIndex=x[2]?0:-1; del.hidden=!x[2];
+  });
+  if(fokus){ var f=$(support?'#fbBox-konto-support':'#fbBox-konto-ide'); if(f)f.focus({preventScroll:true}); }
+}
+function aapneMeld(){
+  var ark=$("#meldArk"); ark.hidden=false; document.body.style.overflow='hidden';
+  var p=ark.querySelector('.pause-modal'); if(p)p.focus({preventScroll:true});
+}
+function lukkMeld(){
+  var ark=$("#meldArk"); if(ark.hidden)return;
+  ark.hidden=true; document.body.style.overflow='';
+  var r=$("#meldFraApne"); if(r)r.focus({preventScroll:true});
+}
+$("#meldFraApne").addEventListener("click",function(){ velgMeld('support',false); aapneMeld(); });
+$("#meldLukk").addEventListener("click",lukkMeld);
+$("#meldArk").addEventListener("click",function(e){ if(e.target===e.currentTarget)lukkMeld(); });
+// Escape på dokumentet, ikke bare arket: etter et trykk kan fokus stå på body.
+document.addEventListener("keydown",function(e){ if(e.key==='Escape'&&!$("#meldArk").hidden){ e.preventDefault(); lukkMeld(); } });
+$("#meldValg").addEventListener("click",function(e){ var t=e.target.closest('[role="tab"]'); if(t)velgMeld(t.id==='meldTabIde'?'idea':'support',false); });
+$("#meldValg").addEventListener("keydown",function(e){
+  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return; e.preventDefault();
+  var ide=$("#meldTabIde").getAttribute('aria-selected')==='true';
+  velgMeld(ide?'support':'idea',false); (ide?$("#meldTabSupport"):$("#meldTabIde")).focus();
+});
+
 /* ---- Passord-raden: tilstand styres av profile.hasPassword ---- */
-// false → raden sier «Ikke satt», knappen «Lag passord»: nytt + gjenta, ingen nåværende, ingen glemt-lenke.
-// true  → «••••••••», knappen «Endre»: nåværende + nytt + gjenta, og «Glemt passordet?»-lenka.
+// false → raden sier «Ikke satt»: nytt + gjenta, ingen nåværende, ingen glemt-lenke.
+// true  → «••••••••»: nåværende + nytt + gjenta, og «Glemt passordet?»-lenka. Raden selv er knappen i begge.
 var _harPassord=true; // default = true-tilstanden (markupen); loadProfil setter ekte verdi
 function settInnloggingTilstand(harPassord){
   _harPassord=harPassord;
-  var curFld=$("#pw-current-fld"), forgot=$("#pwForgot"), endre=$('#radPassord [data-endre]');
+  var curFld=$("#pw-current-fld"), forgot=$("#pwForgot");
   if(curFld)curFld.hidden=!harPassord;                             // nåværende-felt kun når passord er satt
   if(forgot)forgot.hidden=!harPassord;                             // glemt-lenke kun når passord er satt
-  if(endre)endre.textContent=harPassord?'Endre':'Lag passord';     // radens knapp
   var v=$("#pwVerdi"); if(v)v.textContent=harPassord?'••••••••':'Ikke satt';
 }
 
@@ -8967,7 +9005,7 @@ function renderKonto(b){
   const bunn=$("#abBunn"); bunn.hidden=t.id!==3; bunn.textContent=PLAN_INFO.vekst.pris+'/mnd eks.\u00a0mva · 100 SMS inkludert';
   const trekk=$("#abTrekk"); trekk.hidden=!t.trekk; trekk.textContent=t.trekk||'';
   vis(fin,!!t.fin); fin.textContent=t.fin?KONTO_FINSKRIFT:'';
-  vis(manage,!!t.manage);
+  vis(manage,!!t.manage); if(manage.parentElement) manage.parentElement.hidden=!t.manage;   // tom rad gir ellers 22 px ekstra luft nederst
   if(t.id===3 && aktivtPanel()==='abonnement') lastKontoHentet(false);   // ellers: switchPanel('abonnement') henter når Konto åpnes
   // Synk etter Stripe-retur: oppgrader-handlingen (salgskortets knapp eller hovedknappen) byttes mot
   // «Aktiverer Vekst …» så barberen ikke trykker Oppgrader en gang til mens Vekst aktiveres.
@@ -9077,8 +9115,11 @@ function renderSmsKonto(b){
     rest.style.display=visRest?'':'none';
   }
   if(!acc)return;
-  acc.hidden=!kanKjope;
-  if(!kanKjope)return;
+  // Seksjonen står for ALLE planer (03.12.2026): «Sendt denne måneden» er siste rad i kortet. Bryter, saldo og butikk
+  // bare på Gratis (sms_pakke_kan_kjopes); Vekst/prøve får ingen pakkebutikk.
+  acc.hidden=false;
+  $("#smsGratis").hidden=!kanKjope;
+  if(!kanKjope){ $("#smsPaamRad").hidden=true; return; }
   // Nivå 1: bryteren eies av /settings (settPaamBrytere); her styres bare om raden vises. Saldo 0 → ingen
   // bryter og ingen «Sendes automatisk …» (ingenting sendes) — seksjonsoverskriften står alene.
   $("#smsPaamRad").hidden=(saldo===0);

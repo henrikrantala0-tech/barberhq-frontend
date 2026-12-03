@@ -1,10 +1,11 @@
 // tools/render/konto-innstillinger.mjs — Konto-fanen som innstillingsside (no/dashboard.html, 10.10).
 // Erstatter konto-trekkspill.mjs (trekkspillene finnes ikke lenger).
 //
-// Dekker: seksjonsrekkefølge + overskrifter, ingen trekkspill (eneste pil = SMS-loggen), abonnementskortet
-// alltid synlig, SMS-kortet kun på Gratis, Konto-radene (Navn/E-post/Passord) med «Endre» i samme rad — ett
-// og flere åpne, Lagre (PUT /profile, POST /set-password) og Avbryt, «Ikke satt» uten passord, tema som
-// segmentert valg, SMS-logg med antall denne måneden (forbruk.sendt_maaned) som eneste fold, Hjelp-lenker,
+// Dekker (ny struktur 03.12.2026 — utseende/første skjerm/arket/butikken vaktes av konto-mobil.mjs): seksjonsrekkefølge
+// Profil → Abonnement → SMS-påminnelser → Utseende → Hjelp + overskrifter, ingen trekkspill, abonnementsstatus alltid synlig,
+// SMS-seksjonen for alle planer (saldo/bryter bare på Gratis), Profil-radene (Navn/E-post/Passord) der hele raden åpner
+// redigering i samme rad — ett og flere åpne, Lagre (PUT /profile, POST /set-password) og Avbryt, «Ikke satt» uten passord,
+// tema som segmentert valg, «Sendt denne måneden» (forbruk.sendt_maaned) som folder ut loggen, Hjelp-lenker,
 // ingen «Avpubliser» (fjernet 27.11.2026), Logg ut nederst, lenker til Konto scroller til seksjonen, varselprikk,
 // og Tjenester-fanens kalenderplassering (arvet fra den gamle testen). Alt /api/** mockes; ingenting når prod.
 //
@@ -99,12 +100,9 @@ async function skudd(page, navn) {
   await page.locator('#abonnement').screenshot({ path: path.join(OUT, navn + '.png') });
 }
 
-const FORVENT_REKKE = { 'gratis-0': ['kontoAbonnement', 'kontoSms', 'kontoKonto', 'kontoUtseende', 'kontoSmsLogg', 'kontoHjelp'],
-  'gratis-120': ['kontoAbonnement', 'kontoSms', 'kontoKonto', 'kontoUtseende', 'kontoSmsLogg', 'kontoHjelp'],
-  'vekst': ['kontoAbonnement', 'kontoKonto', 'kontoUtseende', 'kontoSmsLogg', 'kontoHjelp'],
-  'prove': ['kontoAbonnement', 'kontoKonto', 'kontoUtseende', 'kontoSmsLogg', 'kontoHjelp'] };
-const OVERSKRIFT = { kontoAbonnement: 'Abonnement', kontoSms: 'SMS-påminnelser', kontoKonto: 'Konto',
-  kontoUtseende: 'Utseende', kontoSmsLogg: 'SMS-logg', kontoHjelp: 'Hjelp' };
+const ALLE = ['kontoKonto', 'kontoAbonnement', 'kontoSms', 'kontoUtseende', 'kontoHjelp'];   // samme for alle planer (03.12.2026)
+const FORVENT_REKKE = { 'gratis-0': ALLE, 'gratis-120': ALLE, 'vekst': ALLE, 'prove': ALLE };
+const OVERSKRIFT = { kontoKonto: 'Profil', kontoAbonnement: 'Abonnement', kontoSms: 'SMS-påminnelser', kontoUtseende: 'Utseende', kontoHjelp: 'Hjelp' };
 
 for (const bredde of [320, 375, 1280]) {
   for (const scen of Object.keys(SCEN)) {
@@ -117,14 +115,13 @@ for (const bredde of [320, 375, 1280]) {
         rekke: sek.map(s => s.id),
         overskrifter: Object.fromEntries(sek.map(s => [s.id, s.querySelector('.kt-h').textContent.trim()])),
         trekkspill: document.querySelectorAll('#abonnement .acc, #abonnement .acc-head').length,
-        piler: [...document.querySelectorAll('#abonnement .acc-chev')].filter(synlig).map(p => p.closest('[id]').id),
-        bunnSist: (() => { const b = document.querySelector('#kontoSider > .kt-bunn'); return !!b && b === document.querySelector('#kontoSider').lastElementChild; })(),
+        bunnSist: (() => { const b = document.getElementById('loggUt'); return !!b && b === document.querySelector('#kontoSider').lastElementChild; })(),   // egen rød rad, ikke i kort (03.12.2026)
         overflow: document.documentElement.scrollWidth - innerWidth,
       };
     });
     sjekk(JSON.stringify(m.rekke) === JSON.stringify(FORVENT_REKKE[scen]), `${id}: seksjoner ${m.rekke.join(' → ')}`);
     sjekk(m.rekke.every(s => m.overskrifter[s] === OVERSKRIFT[s]), `${id}: overskrifter ${JSON.stringify(Object.values(m.overskrifter))}`);
-    sjekk(m.trekkspill === 0 && m.piler.length === 1 && m.piler[0] === 'smsLoggFold', `${id}: ingen trekkspill, eneste pil = SMS-loggen (${m.piler})`);
+    sjekk(m.trekkspill === 0, `${id}: ingen trekkspill`);
     sjekk(m.bunnSist, `${id}: Logg ut står nederst`);
     // Gratis: plan-linja («Du er på Gratis · 0 kr/mnd») ER statusen — statuskortet er skjult der (Vekst-kortet, 27.11.2026).
     const statusSel = scen.startsWith('gratis') ? '#abPlan' : '#kontoStatus';
@@ -136,11 +133,11 @@ for (const bredde of [320, 375, 1280]) {
     // Konto-radene
     sjekk(await tekst(page, '#navnVerdi') === 'Henrik Rantala' && await tekst(page, '#kontoEpost') === 'henrik@grandbarber.no'
       && await tekst(page, '#pwVerdi') === '••••••••', `${id}: verdier Navn/E-post/Passord`);
-    sjekk(await page.$$eval('#kontoKonto [data-endre]', b => b.map(x => x.dataset.endre).join(',')) === 'radNavn,radPassord', `${id}: «Endre» på Navn og Passord, ikke E-post`);
+    sjekk(await page.$$eval('#kontoKonto [data-endre]', b => b.map(x => x.dataset.endre).join(',')) === 'radNavn,radPassord', `${id}: Navn og Passord kan åpnes, ikke E-post`);
     // «Avpubliser bookingside» er fjernet (27.11.2026): ingen knapp, ingen feilflate, ingenting med teksten i Konto
     const av = await page.evaluate(() => ({ knapp: !!document.getElementById('unpublish'), feil: !!document.getElementById('avpubErr'),
       tekst: [...document.querySelectorAll('#abonnement button, #abonnement a')].filter(x => /Avpubliser/.test(x.textContent)).length,
-      bunn: [...document.querySelectorAll('.kt-bunn button')].map(b => b.textContent.trim()).join('|') }));
+      bunn: [document.querySelector('#kontoSider').lastElementChild].filter(b => b && b.tagName === 'BUTTON').map(b => b.textContent.trim()).join('|') }));
     sjekk(!av.knapp && !av.feil && av.tekst === 0 && av.bunn === 'Logg ut', `${id}: ingen Avpubliser — bunnen er bare «${av.bunn}»`);
     sjekk(await vis(page, '#loggUt'), `${id}: Logg ut synlig`);
     // SMS-logg: antall denne måneden, lukket til trykk
@@ -162,9 +159,9 @@ for (const bredde of [320, 375, 1280]) {
     if (scen === 'gratis-120' || scen === 'vekst') {
       // Ett «Endre» åpent
       await page.click('#radNavn [data-endre]'); await page.waitForTimeout(200);
-      const en = await page.evaluate(() => ({ red: !document.getElementById('radNavnRed').hidden, endreSkjult: document.querySelector('#radNavn [data-endre]').hidden,
+      const en = await page.evaluate(() => ({ red: !document.getElementById('radNavnRed').hidden, endreAapen: document.querySelector('#radNavn [data-endre]').getAttribute('aria-expanded') === 'true',
         verdi: document.getElementById('pf-name').value, fokus: document.activeElement.id }));
-      sjekk(en.red && en.endreSkjult && en.verdi === 'Henrik Rantala' && en.fokus === 'pf-name', `${id}: «Endre» Navn åpner i raden ${JSON.stringify(en)}`);
+      sjekk(en.red && en.endreAapen && en.verdi === 'Henrik Rantala' && en.fokus === 'pf-name', `${id}: trykk på Navn åpner i raden ${JSON.stringify(en)}`);
       await skudd(page, `${scen}-ett-aapent-${bredde}`);
       // Flere åpne
       await page.click('#radPassord [data-endre]'); await page.waitForTimeout(200);
@@ -189,7 +186,7 @@ for (const bredde of [320, 375, 1280]) {
   sjekk(!(await vis(page, '#radNavnRed')) && await tekst(page, '#navnVerdi') === 'Henrik R.' && await vis(page, '#radNavn [data-endre]'), 'Navn: raden lukkes og viser ny verdi');
   // Passord (satt): «Endre» → nåværende + nytt + gjenta, «Glemt passordet?» under
   await page.click('#radPassord [data-endre]'); await page.waitForTimeout(150);
-  sjekk(await tekst(page, '#radPassord [data-endre]') === 'Endre' && await vis(page, '#pw-current') && await vis(page, '#pw-new') && await vis(page, '#pw-repeat')
+  sjekk(await page.$eval('#radPassord [data-endre]', b => b.getAttribute('aria-expanded')) === 'true' && await vis(page, '#pw-current') && await vis(page, '#pw-new') && await vis(page, '#pw-repeat')
     && await tekst(page, '#pwForgot') === 'Glemt passordet? Få en lenke på e-post' && await tekst(page, '#savePw') === 'Lagre', 'Passord satt: nåværende + nytt + gjenta + glemt-lenke');
   await page.fill('#pw-new', 'y'.repeat(9)); await page.fill('#pw-repeat', 'y'.repeat(9)); await page.click('#savePw'); await page.waitForTimeout(250);
   sjekk(await tekst(page, '#pwErr') === 'Skriv inn nåværende passord' && logg.pw.length === 0, `Passord: mangler nåværende → «${await tekst(page, '#pwErr')}», ingenting sendt`);
@@ -236,15 +233,15 @@ for (const bredde of [320, 375, 1280]) {
 }
 for (const bredde of [320, 375, 1280]) { // Passord: ikke satt / satt / glemt-lenken, bunnen av Konto, ingen publiseringsblokk (ikke live), SMS-kortet
   { const { page, errs, logg } = await side(bredde, { scen: 'vekst', harPassord: false });
-    sjekk(await tekst(page, '#pwVerdi') === 'Ikke satt' && await tekst(page, '#radPassord [data-endre]') === 'Lag passord', `${bredde} ikke satt: «Ikke satt» + «Lag passord»`);
+    sjekk(await tekst(page, '#pwVerdi') === 'Ikke satt', `${bredde} ikke satt: «Ikke satt»`);
     await page.click('#radPassord [data-endre]'); await page.waitForTimeout(200);
     sjekk(!(await vis(page, '#pw-current')) && await vis(page, '#pw-new') && await vis(page, '#pw-repeat') && !(await vis(page, '#pwForgot')),
       `${bredde} ikke satt: bare nytt + gjenta, ingen glemt-lenke`);
     await page.addStyleTag({ content: '.bunn-nav{visibility:hidden!important}' });
     await page.locator('#kontoKonto').screenshot({ path: path.join(OUT, `passord-ikke-satt-${bredde}.png`) });
     await page.fill('#pw-new', 'y'.repeat(9)); await page.fill('#pw-repeat', 'y'.repeat(9)); await page.click('#savePw'); await page.waitForTimeout(700);
-    sjekk(logg.pw.join('|') === 'password' && await tekst(page, '#pwVerdi') === '••••••••' && await tekst(page, '#radPassord [data-endre]') === 'Endre',
-      `${bredde} ikke satt → Lagre sender {${logg.pw}}, raden bytter til «Endre»`);
+    sjekk(logg.pw.join('|') === 'password' && await tekst(page, '#pwVerdi') === '••••••••' && await page.$eval('#radPassord [data-endre]', b => b.getAttribute('aria-expanded')) === 'false',
+      `${bredde} ikke satt → Lagre sender {${logg.pw}}, raden lukkes og viser ••••••••`);
     sjekk(errs.length === 0, `${bredde} ikke satt: JS-feil ${errs.join(' | ')}`); await page.close(); }
   { const { page, errs, logg } = await side(bredde, { scen: 'vekst' });
     await page.click('#radPassord [data-endre]'); await page.waitForTimeout(200);
@@ -327,16 +324,16 @@ for (const bredde of [320, 375, 1280]) { // Passord: ikke satt / satt / glemt-le
     await page.locator('#kontoSms').screenshot({ path: path.join(OUT, `sms-kort-${bredde}.png`) });
     sjekk(errs.length === 0, `${bredde} SMS-kort: JS-feil ${errs.join(' | ')}`); await page.close(); }
 }
-{ // Tankestrek ut av feedback-kortet i Hjelp
+{ // Tankestrek ut av idé-teksten («Meld fra»-arket, 03.12.2026; før i Hjelp)
   const { page, errs } = await side(375, { scen: 'vekst' });
-  const t = await page.$$eval('#kontoHjelp .block-s', ps => ps.map(p => p.textContent));
+  const t = await page.$$eval('#meldArk .meld-s', ps => ps.map(p => p.textContent));
   sjekk(t.includes('Ønsker du en ny funksjon, farge eller layout? Send oss, vi leser alt.') && !t.some(x => x.includes('—')), 'Hjelp: «Send oss, vi leser alt.» uten tankestrek');
   sjekk(errs.length === 0, `Hjelp: JS-feil ${errs.join(' | ')}`); await page.close();
 }
 { // Gammel backend uten sendt_maaned → intet tall; needs_attention → prikk ved overskriften
   const { page, errs } = await side(375, { scen: 'gratis-0', smsTall: false, billing: () => ({ ...SCEN['gratis-0'](), needs_attention: true }) });
   sjekk(await tekst(page, '#smsMaanedTall') === '' , 'SMS-logg uten sendt_maaned: intet tall');
-  sjekk(await vis(page, '#kontoAccDot') && await vis(page, '#kontoAbonnement .kt-h #kontoAccDot'), 'needs_attention: prikk ved «Abonnementering»');
+  sjekk(await vis(page, '#kontoAccDot') && await vis(page, '#kontoAbonnement .kt-h #kontoAccDot'), 'needs_attention: prikk ved «Abonnement»');
   sjekk(errs.length === 0, `gammel backend: JS-feil ${errs.join(' | ')}`);
   await page.close();
 }

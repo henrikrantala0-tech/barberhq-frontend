@@ -98,7 +98,15 @@ const KONTO=[
     vent:{rad:'1 250 | SMS igjen', bryter:true, paa:true, chip:false, hjelp:'—', eks:EKS} },
   { id:'saldo1250-uten-eks', b:gratis({sms_saldo:1250}), paa:false,
     vent:{rad:'1 250 | SMS igjen', bryter:true, paa:false, chip:false, hjelp:'—', eks:'—'}, fliser:true },
+  // 03.12.2026: kjøpte SMS igjen (180) — «Spar»-merkene skal være de samme som ved 0 (13 % på 250, 23 % på 500), se SPAR under
+  { id:'saldo180-med-eks', b:gratis({sms_saldo:180,sms_paaminnelser_sendes:true,sms_paaminnelse_eksempel:EKS}), paa:true,
+    vent:{rad:'180 | SMS igjen', bryter:true, paa:true, chip:false, hjelp:'—', eks:EKS} },
 ];
+// «Spar»-merket per pakke regnes av per_sms_kr mot minste pakke — uavhengig av saldo. Testes i Gratis 0 og Gratis 180 med
+// dagens pakker OG med andre priser (så et merke som tilfeldigvis står riktig, ikke slipper gjennom).
+const ANDRE=[{antall:100,pris_kr:149,per_sms_kr:1.49},{antall:250,pris_kr:299,per_sms_kr:1.2},{antall:500,pris_kr:499,per_sms_kr:0.998}];
+const SPAR=[['saldo0',{sms_saldo:0},PAKKER,['','Spar 13 %','Spar 23 %']],['saldo180',{sms_saldo:180,sms_paaminnelser_sendes:true},PAKKER,['','Spar 13 %','Spar 23 %']],
+            ['saldo0-andre-priser',{sms_saldo:0,sms_pakker:ANDRE},ANDRE,['','Spar 19 %','Spar 33 %']],['saldo180-andre-priser',{sms_saldo:180,sms_paaminnelser_sendes:true,sms_pakker:ANDRE},ANDRE,['','Spar 19 %','Spar 33 %']]];
 const KNAPP={100:'Kjøp 100 SMS · 129 kr',250:'Kjøp 250 SMS · 279 kr',500:'Kjøp 500 SMS · 495 kr'};
 async function maalFliser(page){
   return page.evaluate(()=>{
@@ -217,7 +225,9 @@ for(const [id,bill,forvent] of [['vekst-saldo40',vekst({sms_saldo:40}),'40 kjøp
   await page.$eval('button[data-panel="abonnement"]',x=>x.click());
   await page.waitForTimeout(400);
   const f=[];
-  if(await page.$eval('#kontoSms',e=>!e.hidden)) f.push('SMS-kortet vises (skal ikke)');
+  // 03.12.2026: SMS-seksjonen står for alle planer («Sendt denne måneden»); det er pakke-/saldo-delen som ikke skal vises på Vekst/prøve
+  if(await page.$eval('#smsGratis',e=>!e.closest('[hidden]'))) f.push('SMS-pakkene vises (skal ikke)');
+  if(await page.$$eval('#smsFliser .sms-flis',fs=>fs.some(x=>x.offsetParent))) f.push('pakkeflis synlig (skal ikke)');
   like('kjøpte-linje',await tekstAv(page,'#kontoSmsRest'),forvent,f);
   push(`Konto ${id}`,f,errs);
   await page.close();
@@ -269,6 +279,19 @@ for(const [id,bill,forvent] of [['vekst-saldo40',vekst({sms_saldo:40}),'40 kjøp
   if(logg.kjop!=='{"antall":500}') f.push(`body ${logg.kjop}`);
   if(!page.url().endsWith('/__stripe-sms')) f.push(`url ${page.url()}`);
   push('kjøp: POST {antall} → Stripe-url',f,errs); await page.close();
+}
+
+// ── 1b. «Spar»-merkene: Gratis 0 og Gratis 180, dagens pakker og andre priser, 320/375 ──
+for(const [id,over,pakker,forvent] of SPAR) for(const b of [320,375]){
+  const {page,errs}=await nySide(b,{billing:()=>gratis(over)});
+  await aapneSms(page);
+  const f=[];
+  const m=await page.$$eval('#smsFliser .sms-flis',fl=>fl.map(x=>({antall:x.dataset.smsAntall,spar:((x.querySelector('.sms-flis-spar')||{}).textContent||'').replace(/ /g,' '),synlig:!!x.offsetParent})));
+  if(JSON.stringify(m.map(x=>x.antall))!==JSON.stringify(pakker.map(p=>String(p.antall)))) f.push(`pakker ${JSON.stringify(m.map(x=>x.antall))}`);
+  if(JSON.stringify(m.map(x=>x.spar))!==JSON.stringify(forvent)) f.push(`spar ${JSON.stringify(m.map(x=>x.spar))} ≠ ${JSON.stringify(forvent)}`);
+  if(!m.every(x=>x.synlig)) f.push('ikke alle flisene synlige');
+  push(`Spar-merker ${id} @${b}`,f,errs);
+  await page.close();
 }
 
 // ── 2. Stripe-retur ──

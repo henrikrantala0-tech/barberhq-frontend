@@ -219,18 +219,18 @@ for (const bredde of [320, 375, 1280]) {
     sjekk(!errs.length && m.prod === 0, `${k} Vekst: JS-feil / prod`, errs.join('; '));
     await ctx.close(); }
 
-  // ── Konto: Support/Vilkår/Personvern · Ideer og ønsker (lukket/åpen) · SMS-logg (lukket/åpen) · demo-banneret (tvunget) ──
+  // ── Konto: Support/Vilkår/Personvern · Meld fra · Sendt denne måneden (lukket/åpen) · demo-banneret (tvunget) ──
+  // 03.12.2026: alle Konto-radene har chevron mot høyre lukket og ned åpen; «Ideer og ønsker»-folden er erstattet av «Meld fra»-arket.
   { const { ctx, page, errs, m } = await ny(bredde);
     await fane(page, 'abonnement');
-    for (const [sel, navn] of [['#kontoHjelp a.kt-lenke[href="/no/support.html"]', 'Support'], ['#kontoHjelp a.kt-lenke[href="/no/vilkar.html"]', 'Vilkår']])
+    for (const [sel, navn] of [['#kontoHjelp a.kt-lenke[href="/no/support.html"]', 'Support'], ['#kontoHjelp a.kt-lenke[href="/no/vilkar.html"]', 'Vilkår'], ['#meldFraApne', 'Meld fra']])
       await sjekkEl(page, sel, `${k} Konto ${navn}`, { form: 'chevron', tekst: false });
     await bilde(page, '#kontoHjelp', `${k}-konto-hjelp-lukket`, 6);
-    await page.click('#kontoHjelp .kt-ide > summary').catch(() => {}); await page.waitForTimeout(300);
-    const aapen = await page.$eval('#kontoHjelp .kt-ide > summary .kt-pil', e => getComputedStyle(e).transform);
-    sjekk(/matrix\(6\.1\d*e-17, 1, -1, 6\.1\d*e-17|matrix\(0, 1, -1, 0/.test(aapen), `${k} Ideer og ønsker åpen: chevron peker ned`, aapen);
-    await bilde(page, '#kontoHjelp .kt-ide', `${k}-konto-ideer-aapen`, 6);
-    await sjekkEl(page, '#kontoSmsLogg .acc-chev', `${k} SMS-logg (lukket)`, { form: 'chevron', ned: true, tekst: false });
-    await bilde(page, '#kontoSmsLogg', `${k}-konto-sms-logg`, 6);
+    await sjekkEl(page, '#smsLoggFold', `${k} Sendt denne måneden (lukket)`, { form: 'chevron', tekst: false });
+    await page.click('#smsLoggFold').catch(() => {}); await page.waitForTimeout(300);
+    const aapen = await page.$eval('#smsLoggFold .kt-pil', e => getComputedStyle(e).transform);
+    sjekk(/matrix\(6\.1\d*e-17, 1, -1, 6\.1\d*e-17|matrix\(0, 1, -1, 0/.test(aapen), `${k} Sendt denne måneden åpen: chevron peker ned`, aapen);
+    await bilde(page, '#kontoSms', `${k}-konto-sms-logg`, 6);
     await page.evaluate(() => document.getElementById('demoBanner').classList.add('show'));   // tvunget
     await sjekkEl(page, '#demoBanner a', `${k} demo-banneret (tvunget)`, { form: 'pil-h', etter: true });
     await bilde(page, '#demoBanner', `${k}-demo-banner`, 0);

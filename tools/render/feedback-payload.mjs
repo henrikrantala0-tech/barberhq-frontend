@@ -40,15 +40,17 @@ async function kjor(profil){
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`,{waitUntil:'networkidle'});
   await page.$eval('button[data-panel="abonnement"]',b=>b.click());
   await page.waitForTimeout(1200);
-  // Konto er en innstillingsside: boksene under Hjelp står åpne — ingenting å folde ut.
-
+  // Konto → Hjelp → «Meld fra» (03.12.2026): arket med «Noe virker ikke» (support) og «En idé» (idea). Samme felt og handlere.
+  await page.click('#meldFraApne'); await page.waitForTimeout(300);
   await page.fill('#fbBox-konto-support','Knappen gjør ingenting');
   await page.click('#fbSend-konto-support'); await page.waitForTimeout(800);
   const supportFeil=await page.$eval('#fbErr-konto-support',
     e=>e.offsetParent!==null?e.textContent.trim():'(ingen)');
 
+  await page.click('#meldTabIde'); await page.waitForTimeout(150);
   await page.fill('#fbBox-konto-ide','Ønsker mørkere palett');
   await page.click('#fbSend-konto-ide'); await page.waitForTimeout(800);
+  await page.click('#meldLukk'); await page.waitForTimeout(200);
 
   // Idé-boksen på «Din side»
   await page.$eval('button[data-panel="design"]',b=>b.click());
