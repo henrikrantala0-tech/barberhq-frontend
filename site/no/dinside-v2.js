@@ -341,9 +341,7 @@
     });
     window.addEventListener('pagehide', nodLagre);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') nodLagre(); });
-    // Bunnbaren er fast bare i oppsettet (fokusmodus). Der får PANELET bunnluft lik barens FAKTISKE høyde (status og
-    // hjelpelinje gjør den høyere), så ingenting i panelet — heller ikke det som står etter stegene — havner bak baren.
-    if (window.ResizeObserver) new ResizeObserver(function () { var p = $('#design'); if (p && el.bar.offsetHeight) p.style.setProperty('--dv2-bar-h', el.bar.offsetHeight + 'px'); }).observe(el.bar);
+    // (Bunnbaren står ikke fast lenger — den ruller med innholdet, Henrik 03.12.2026 — så panelet trenger ikke barens høyde.)
 
     // Tekstfelt → utkast. Lagres etter en pause i skrivingen eller når feltet forlates. Telefonen bare når feltet
     // forlates: et halvskrevet nummer ville gitt 400 underveis.

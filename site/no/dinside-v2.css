@@ -98,7 +98,7 @@ html.tastatur .dv2-btn:focus,html.tastatur #dinsideV2 :focus:not(input):not(text
 .dv2-fld>.etikett,.dv2-gruppe>legend,.dv2-etikett{display:block;font-size:var(--dv2-tekst);font-weight:600;color:var(--ink);margin:0 0 var(--dv2-s1);letter-spacing:-.01em;padding:0;line-height:1.4}
 .dv2-hex{width:100%;font:inherit;font-size:1rem;padding:0 var(--dv2-s2);min-height:var(--dv2-felt);border:1px solid var(--line-2);border-radius:var(--dv2-radius);background:var(--surface);color:var(--ink);line-height:1.5}
 #dinsideV2 .fld input,#dinsideV2 .fld textarea{scroll-margin-top:140px;scroll-margin-bottom:var(--dv2-s3)}
-body.fokus #dinsideV2 .fld input,body.fokus #dinsideV2 .fld textarea{scroll-margin-bottom:calc(var(--dv2-bar-h,77px) + var(--dv2-s3))}
+body.fokus #dinsideV2 .fld input,body.fokus #dinsideV2 .fld textarea{scroll-margin-bottom:calc(40px + var(--dv2-s3))}   /* fri av statuslinja */
 #dinsideV2 .dv2-hex:focus{outline:none;border-color:var(--info);box-shadow:0 0 0 3px color-mix(in srgb,var(--info) 18%,transparent)}
 #dinsideV2 .fld.har-feil input,#dinsideV2 .fld.har-feil textarea,#dinsideV2 .dv2-hex[aria-invalid="true"]{border-color:var(--bad)}
 .dv2-teller{float:right;font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -185,28 +185,18 @@ body.fokus #dinsideV2 .fld input,body.fokus #dinsideV2 .fld textarea{scroll-marg
 .dv2-teller-rad .etikett{font-weight:600;color:var(--ink);margin:0}   /* samme etikett som «Portrett eller logo» */
 .dv2-opplast{margin:var(--dv2-s2) 0 0;font-size:var(--dv2-liten);color:var(--mut)}
 
-/* ── Bunnbar: én rad ─────────────────────────────────────────────────────────
-   Aldri to faste barer samtidig:
-     • oppsettet (body.fokus, bunn-navet skjult): fast nederst i vinduet (fra 1024: sticky i redigeringskolonnen)
-     • vanlig Din side (bunn-navet står): IKKE fast — ligger nederst i innholdet
-   Bunnluft (24 px skrevet ut: --dv2-*-tokenene bor på #dinsideV2, INNI panelet, og finnes ikke på #design):
-   i oppsettet får panelet (#design) bunnpadding lik barens målte høyde (--dv2-bar-h, satt i JS) + safe-area.
-   Den står på panelet og ikke på steginnholdet, så ALT som ligger i panelet går fri av baren. I vanlig Din side har
-   panelet allerede luft lik bunn-navets høyde (dashboard.html, .panel ≤719 px). */
+/* ── Bunnbar (Tilbake / Neste / «Publiser siden») ─────────────────────────────
+   BARE i oppsettet (body.fokus), og den står IKKE fast (Henrik 03.12.2026): den ligger nederst i innholdet til hvert steg og
+   ruller med siden, med luft over seg. Samme knapper; på Kontakt står «Når du publiserer …» rett over den (nederst i steget).
+   Statuslinja står fast nederst i vinduet når den har tekst, uten å ta plass (se #dv2Status under).
+   Publisert side: ingen Tilbake/Neste (CSS body:not(.fokus)) — elementet bærer bare statuslinja. */
 .dv2-bar{margin-top:var(--dv2-s5)}
-/* Oppsettet: SLANK fast bar (Henrik 03.12.2026; var ~150–190 px med tom flate over knappen): bare knapperaden, 8 px over og under
-   + safe-area. Statuslinja tar ingen plass i baren — den står rett OVER baren (se #dv2Status under) og er borte når den er tom.
-   Hjelpeteksten om publisering står nederst i innholdet på Kontakt, ikke her. */
-body.fokus .dv2-bar{position:fixed;left:0;right:0;bottom:0;z-index:110;margin:0;background:var(--bg);border-top:1px solid var(--line);padding:var(--dv2-s1) var(--dv2-s3) calc(var(--dv2-s1) + env(safe-area-inset-bottom,0px))}
 /* Publisert side (ikke oppsettet): ingen Tilbake/Neste — stegene velges øverst og alt lagres automatisk. Baren finnes bare i oppsettet. */
 body:not(.fokus) #dinsideV2 #dv2Tilbake,body:not(.fokus) #dinsideV2 #dv2Neste{display:none!important}
 body:not(.fokus) .dv2-bar{margin-top:var(--dv2-s3)}
-/* 24 px er skrevet ut: --dv2-*-tokenene bor på #dinsideV2, INNI panelet, og finnes ikke på #design (var() ville gjort hele calc() ugyldig → 0). */
-/* + 48 px: luft til statuslinja, som står rett over baren når den vises — siste felt skjules aldri, heller ikke av «Lagret ✓». */
-@media(max-width:1023.98px){ body.fokus.sm-v2 #design{padding-bottom:calc(var(--dv2-bar-h,61px) + env(safe-area-inset-bottom,0px) + 48px)} }
-@media(min-width:1024px){ body.fokus .dv2-bar{position:sticky;left:auto;right:auto;padding-left:0;padding-right:0} }
-body.fokus .dv2-bar-inn{max-width:calc(var(--dv2-innhold) - var(--dv2-s3) * 2);margin:0 auto}
-@media(min-width:1024px){ body.fokus .dv2-bar-inn{max-width:none} }
+/* Oppsettet: bunnluft til den faste statuslinja (≈ 40 px + safe-area), så knappene nederst aldri dekkes når «Lagret ✓» vises.
+   Tallene er skrevet ut: --dv2-*-tokenene bor på #dinsideV2, INNI panelet, og finnes ikke på #design. */
+@media(max-width:1023.98px){ body.fokus.sm-v2 #design{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 64px)} }
 .dv2-bar-rad{display:flex;gap:var(--dv2-s1)}
 .dv2-bar-rad .dv2-btn{flex:1 1 0;min-width:0;white-space:nowrap;padding:0 var(--dv2-s15)}
 .dv2-bar-rad .hoved{flex-grow:1.6}
@@ -239,9 +229,9 @@ body.fokus .dv2-bar-inn{max-width:calc(var(--dv2-innhold) - var(--dv2-s3) * 2);m
 }
 #dinsideV2 .dv2-provigjen{appearance:none;border:0;background:0;font:inherit;font-weight:600;color:var(--info);text-decoration:underline;text-underline-offset:2px;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;padding:0 6px;margin:-12px 0 -12px -6px;vertical-align:middle}
 .dv2-hjelpelinje{margin:var(--dv2-s3) 0 0;font-size:var(--dv2-liten);line-height:1.45;color:var(--mut)}   /* nederst i Kontakt-steget (oppsettet) */
-/* Oppsettet: statuslinja («Lagrer …» / «Lagret ✓» / «Ikke lagret …») står rett OVER den faste baren og tar ingen plass i den;
-   tom = ikke tegnet. Samme uttrykk som den faste linja over bunn-navet på publisert side. Trykk går gjennom den. */
-body.fokus #dv2Status{position:absolute;left:0;right:0;bottom:100%;margin:0;min-height:0;padding:9px 16px;background:var(--surface);border-top:1px solid var(--line);pointer-events:none;text-align:center}
+/* Oppsettet: statuslinja («Lagrer …» / «Lagret ✓» / «Ikke lagret …») står FAST nederst i vinduet når den har tekst, og tar ingen
+   plass (baren ruller med innholdet); tom = ikke tegnet. Samme uttrykk som linja over bunn-navet på publisert side. Trykk går gjennom. */
+body.fokus #dv2Status{position:fixed;left:0;right:0;bottom:0;z-index:119;margin:0;min-height:0;padding:9px 16px calc(9px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);pointer-events:none;text-align:center}
 body.fokus #dv2Status:empty{display:none}
 
 /* ── Forhåndsvisning ─────────────────────────────────────────────────────── */

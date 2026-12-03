@@ -14,8 +14,9 @@
 //     står fast ved siden av).
 //   • Desktop: stegene er underordnet hovedmenyen (mindre tekst, tettere, lavere, tynnere strek).
 //   • Ingressen («Det kundene leser om deg.»): --mut, 15 px, 24 px luft over og under.
-//   • Tilbake/Neste-baren (03.12.2026): BARE i oppsettet — fast, slank (≤ 64 px uten safe-area), statuslinja tar ingen plass i
-//     den, «Når du publiserer …» nederst i Kontakt-steget, siste innhold kan rulles fritt over baren og statuslinja.
+//   • Tilbake/Neste-baren (03.12.2026): BARE i oppsettet og IKKE fast — nederst i innholdet til hvert steg (etter siste innhold,
+//     med luft over), ruller med siden; «Når du publiserer …» rett over den på Kontakt; «Publiser siden» kan nås på 320;
+//     statuslinja står fast nederst i vinduet når den har tekst, uten å ta plass.
 //     Publisert side: ingen Tilbake/Neste. Bilder: TESTDATA-bar-*.png.
 // Bilder: .render-ut/dinside-topp/ (TESTDATA — fixtures/dinside-v2.mjs, Grand Barber-testdata). Alle API-kall mockes; exit 1 ved
 // avvik, pageerror eller request mot prod.
@@ -152,7 +153,7 @@ for (const tilstand of ['oppsett', 'live']) for (const bredde of [320, 375, 1280
     return { mut: s.color === mut, px: s.fontSize, mt: s.marginTop, mb: s.marginBottom }; });
   ok(ing.mut && ing.px === '15px' && ing.mt === '24px' && ing.mb === '24px', 'ingressen: --mut, 15 px, 24 px over og under', JSON.stringify(ing));
 
-  // Tilbake/Neste-baren (Henrik 03.12.2026): BARE i oppsettet, slank og fast; publisert side har ingen Tilbake/Neste
+  // Tilbake/Neste-baren (Henrik 03.12.2026): BARE i oppsettet, i innholdet (ikke fast); publisert side har ingen Tilbake/Neste
   const bar = async () => page.evaluate(() => { const b = document.getElementById('dv2Bar'), r = b.getBoundingClientRect(), st = document.getElementById('dv2Status');
     const vis = id => { const e = document.getElementById(id); return !!e && e.checkVisibility(); };
     return { pos: getComputedStyle(b).position, h: Math.round(r.height), topp: Math.round(r.top), tilbake: vis('dv2Tilbake'), neste: vis('dv2Neste'), publiser: vis('dv2Publiser'),
@@ -164,17 +165,39 @@ for (const tilstand of ['oppsett', 'live']) for (const bredde of [320, 375, 1280
       const b = await bar();
       const forventet = i === 0 ? [false, true, false] : i === 3 ? [true, false, true] : [true, true, false];
       ok(JSON.stringify([b.tilbake, b.neste, b.publiser]) === JSON.stringify(forventet), `oppsett steg ${i + 1}: knappene ${['Tilbake', 'Neste', 'Publiser siden'].filter((_, j) => forventet[j]).join(' + ')}`, JSON.stringify(b));
-      if (bredde < 1024) {
-        ok(b.pos === 'fixed' && b.h <= 64 && !b.statusTarPlass, `oppsett steg ${i + 1}: baren fast og slank (${b.h} px, var 104/150), statuslinja tar ingen plass i den`, JSON.stringify(b));
-        // Siste innhold i steget kan rulles helt fram over baren (og over statuslinja når den vises)
-        const fri = await page.evaluate(i => { scrollTo(0, document.documentElement.scrollHeight); const sek = document.getElementById('dv2Sek' + i);
-          const siste = [...sek.querySelectorAll('.fld, .dv2-hjelpelinje, .dv2-del, .ingress')].filter(e => e.checkVisibility()).pop();
-          return { siste: siste && (siste.id || siste.className), bunn: Math.round(siste.getBoundingClientRect().bottom), barTopp: Math.round(document.getElementById('dv2Bar').getBoundingClientRect().top) }; }, i);
-        ok(fri.bunn <= fri.barTopp - 37, `oppsett steg ${i + 1}: siste innhold (${fri.siste}) står fritt over baren og statuslinja når man har rullet ned (${fri.barTopp - fri.bunn} px luft)`, JSON.stringify(fri));
-        await page.evaluate(() => scrollTo(0, 0));
+      // Baren står IKKE fast (Henrik 03.12.2026): den ligger etter siste innhold i steget, med luft over, og ruller med siden
+      const plass = await page.evaluate(i => { const sek = document.getElementById('dv2Sek' + i), bar = document.getElementById('dv2Bar');
+        const siste = [...sek.querySelectorAll('.fld, .dv2-hjelpelinje, .dv2-del, .ingress')].filter(e => e.checkVisibility()).pop();
+        const topp0 = bar.getBoundingClientRect().top + scrollY; scrollTo(0, document.documentElement.scrollHeight); const topp1 = bar.getBoundingClientRect().top + scrollY;
+        return { siste: siste && (siste.id || siste.className), luft: Math.round(bar.getBoundingClientRect().top - siste.getBoundingClientRect().bottom),
+          ruller: Math.abs(topp0 - topp1) < 1, etter: !!(siste.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING) }; }, i);
+      ok(b.pos !== 'fixed' && b.pos !== 'sticky' && plass.ruller && plass.etter && plass.luft >= 24,
+        `oppsett steg ${i + 1}: baren står ikke fast — ligger etter siste innhold (${plass.siste}) med ${plass.luft} px luft og ruller med siden`, JSON.stringify({ b, plass }));
+      if (i === 3) {
+        ok(b.hjelpISeksjon && !b.hjelpIBar && await page.$eval('#dv2Hjelpelinje', e => e.checkVisibility()), '«Når du publiserer …» står nederst i Kontakt-steget, rett over baren');
+        // «Publiser siden» kan nås (også på 320): rullet fram er den synlig, ikke dekket av noe, og trykkbar
+        const pub = await page.evaluate(() => { const k = document.getElementById('dv2Publiser'); k.scrollIntoView({ block: 'center' }); const r = k.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return { synlig: k.checkVisibility(), iVindu: r.top >= 0 && r.bottom <= innerHeight, treff: !!h && (h === k || k.contains(h)), h: Math.round(r.height) }; });
+        ok(pub.synlig && pub.iVindu && pub.treff && pub.h >= 44, `oppsett Kontakt @${bredde}: «Publiser siden» kan nås og trykkes (${pub.h} px, ikke dekket)`, JSON.stringify(pub));
       }
-      if (i === 3) ok(b.hjelpISeksjon && !b.hjelpIBar && await page.$eval('#dv2Hjelpelinje', e => e.checkVisibility()), '«Når du publiserer …» står nederst i Kontakt-steget, ikke i baren');
-      if (bredde < 1024) await page.screenshot({ path: path.join(OUT, `TESTDATA-bar-oppsett-steg${i + 1}-${bredde}.png`) });
+      if (bredde < 1024) {
+        await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100);
+        await page.screenshot({ path: path.join(OUT, `TESTDATA-bar-oppsett-steg${i + 1}-${bredde}-overst.png`) });
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(150);
+        await page.screenshot({ path: path.join(OUT, `TESTDATA-bar-oppsett-steg${i + 1}-${bredde}-nederst.png`) });
+      }
+      await page.evaluate(() => scrollTo(0, 0));
+    }
+    // Statuslinja står FAST nederst i vinduet når den har tekst, og tar ingen plass (baren og innholdet flytter seg ikke)
+    if (bredde < 1024) {
+      await page.evaluate(() => document.querySelector('#dv2Steg [data-steg="0"]').click()); await page.waitForTimeout(200);
+      const for_ = await page.evaluate(() => ({ barTopp: Math.round(document.getElementById('dv2Bar').getBoundingClientRect().top + scrollY), tegnet: document.getElementById('dv2Status').checkVisibility() }));
+      await page.fill('#dv2Tagline', 'Fades og skjegg'); await page.click('#dv2Tittel');
+      await page.waitForFunction(() => /Lagret|Lagrer/.test(document.getElementById('dv2Status').textContent), null, { timeout: 5000 }).catch(() => {});
+      const st = await page.evaluate(() => { const s = document.getElementById('dv2Status'), r = s.getBoundingClientRect();
+        return { tekst: s.textContent, pos: getComputedStyle(s).position, bunnMotVindu: Math.round(innerHeight - r.bottom), barTopp: Math.round(document.getElementById('dv2Bar').getBoundingClientRect().top + scrollY) }; });
+      ok(!for_.tegnet && /Lagre/.test(st.tekst) && st.pos === 'fixed' && st.bunnMotVindu === 0 && st.barTopp === for_.barTopp,
+        `oppsett: statuslinja («${st.tekst}») fast nederst i vinduet, tar ingen plass (tom = ikke tegnet)`, JSON.stringify({ for_, st }));
     }
     await page.evaluate(() => document.querySelector('#dv2Steg [data-steg="0"]').click()); await page.waitForTimeout(200);
   } else {

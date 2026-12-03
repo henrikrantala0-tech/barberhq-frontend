@@ -244,15 +244,16 @@ for (const [bredde, hoyde] of [[320, 568], [375, 667]]) {
   await ctx.close();
 }
 {
-  // Oppsettet (fokus), 03.12.2026: statuslinja står rett OVER den slanke faste baren og tar ingen plass i den — tom = ikke tegnet;
-  // med tekst ligger den kant i kant med barens topp (knappene flytter seg aldri)
+  // Oppsettet (fokus), 03.12.2026: baren ruller med innholdet; statuslinja står FAST nederst i vinduet når den har tekst og tar
+  // ingen plass — tom = ikke tegnet, og baren flytter seg ikke når den kommer
   const { ctx, page } = await ny({ mock: { billing: IKKE_LIVE() } });
-  const tom = await page.$eval('#dv2Status', e => ({ tegnet: e.checkVisibility(), bar: Math.round(document.getElementById('dv2Bar').getBoundingClientRect().height) }));
+  const tom = await page.$eval('#dv2Status', e => ({ tegnet: e.checkVisibility(), barTopp: Math.round(document.getElementById('dv2Bar').getBoundingClientRect().top + scrollY) }));
   await page.fill('#dv2Tagline', 'Fades'); await page.click('#dv2Tittel'); await lagretOk(page);
-  const full = await page.$eval('#dv2Status', e => { const r = e.getBoundingClientRect(), b = document.getElementById('dv2Bar').getBoundingClientRect();
-    return { pos: getComputedStyle(e).position, bunn: Math.round(r.bottom), barTopp: Math.round(b.top), bar: Math.round(b.height) }; });
-  sjekk(!tom.tegnet && full.pos === 'absolute' && Math.abs(full.bunn - full.barTopp) <= 1 && full.bar === tom.bar,
-    'Oppsettet: statuslinja rett over den faste baren, ikke tegnet når den er tom, baren endrer ikke høyde', JSON.stringify({ tom, full }));
+  const full = await page.$eval('#dv2Status', e => { const r = e.getBoundingClientRect();
+    return { pos: getComputedStyle(e).position, motVindu: Math.round(innerHeight - r.bottom), barTopp: Math.round(document.getElementById('dv2Bar').getBoundingClientRect().top + scrollY),
+      barPos: getComputedStyle(document.getElementById('dv2Bar')).position }; });
+  sjekk(!tom.tegnet && full.pos === 'fixed' && full.motVindu === 0 && full.barTopp === tom.barTopp && full.barPos !== 'fixed',
+    'Oppsettet: statuslinja fast nederst i vinduet, ikke tegnet når den er tom, baren ruller med innholdet og flytter seg ikke', JSON.stringify({ tom, full }));
   await ctx.close();
 }
 

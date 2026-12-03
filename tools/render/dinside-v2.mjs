@@ -131,7 +131,8 @@ if (!RASK) {
 }
 
 /* ════════ 1b. Ingen felt bak en fast bar (runde 2, 23.10.2026) ════════
-   Aldri to faste barer: oppsettet (fokusmodus) har bare Tilbake/Neste fast, vanlig Din side bare bunn-navet. Når siden er
+   Aldri to faste barer. 03.12.2026: oppsettet (fokusmodus) har INGEN fast bar — Tilbake/Neste ligger nederst i innholdet og
+   ruller med siden (bunn-navet er skjult); vanlig Din side har bare bunn-navet. Når siden er
    scrollet HELT ned, skal ALT som kan trykkes eller skrives i (i hele panelet, ikke bare stegene) stå over det faste.
    Fanget før: «Ideer & ønsker»-knappen lå bak bunnbaren, fordi bunnluften sto på stegene i stedet for på panelet. */
 for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (const oppsett of [false, true]) {
@@ -152,7 +153,7 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
         .map(e => (e.id || e.textContent.trim().slice(0, 20) || e.tagName) + ' ' + Math.round(e.getBoundingClientRect().bottom) + '>' + Math.round(linje));
       return { antallFaste: faste.length, bak, felt: felt.length };
     });
-    sjekk(r.antallFaste === 1, `${kontekst} steg ${i + 1}: nøyaktig én fast bar`, String(r.antallFaste));
+    sjekk(r.antallFaste === (oppsett ? 0 : 1), `${kontekst} steg ${i + 1}: ${oppsett ? 'ingen fast bar (Tilbake/Neste ruller med innholdet)' : 'nøyaktig én fast bar (bunn-navet)'}`, String(r.antallFaste));
     sjekk(r.felt > 0 && !r.bak.length, `${kontekst} steg ${i + 1}: ingen felt bak en fast bar`, r.bak.join(' · '));
   }
   sjekk(!errs.length, `${kontekst}: pageerror (fast bar)`, errs.join('; '));
@@ -586,6 +587,20 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
       sjekk(/kopiert|markert/i.test(await page.$eval('#dv2Kopiert', e => e.textContent)), '«Kopier lenke» gir beskjed');
       await page.click('#dv2TilOversikt'); await page.waitForTimeout(400);
       sjekk(await page.evaluate(() => document.getElementById('oversikt').classList.contains('active') && document.getElementById('dv2Fullfor').hidden), '«Gå til Oversikt»: Oversikt uten «Fullfør siden din» (siden er live)');
+      // Etter publisering + NY LASTING av dashbordet: Din side åpner som publisert side — ingen fokusmodus, ingen «Publiser siden»,
+      // ingen Tilbake/Neste (Henrik 03.12.2026). Fixturen husker at siden er live (billing.page_status) på tvers av lastingen.
+      await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500);
+      await page.evaluate(() => switchPanel('design')); await page.waitForSelector('#dv2Grid:not([hidden])', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(400);
+      const etter = await page.evaluate(() => { const vis = id => { const e = document.getElementById(id); return !!e && e.checkVisibility(); };
+        return { fokus: document.body.classList.contains('fokus'), tittel: document.getElementById('dv2Tittel').textContent, publiser: vis('dv2Publiser'),
+          tilbake: vis('dv2Tilbake'), neste: vis('dv2Neste'), barFast: getComputedStyle(document.getElementById('dv2Bar')).position === 'fixed', fullfor: !document.getElementById('dv2Fullfor').hidden }; });
+      const stegene = [];
+      for (const i of [3, 0]) { await stegKnapp(page, i); await page.waitForTimeout(200);
+        stegene.push(await page.evaluate(() => ({ publiser: document.getElementById('dv2Publiser').checkVisibility(), tilbake: document.getElementById('dv2Tilbake').checkVisibility(), neste: document.getElementById('dv2Neste').checkVisibility() }))); }
+      sjekk(!etter.fokus && etter.tittel === 'Din side' && !etter.publiser && !etter.tilbake && !etter.neste && !etter.barFast && !etter.fullfor
+        && stegene.every(s => !s.publiser && !s.tilbake && !s.neste),
+        'A: etter publisering og ny lasting åpner Din side som publisert side — ingen fokusmodus, ingen «Publiser siden», ingen Tilbake/Neste (også på siste steg)', JSON.stringify({ etter, stegene }));
+      await skjerm(page, 'A-375-dark-etter-publisering-ny-lasting');
     }
     sjekk(m.prod === 0, `${ctxt}: ingen request mot prod`); sjekk(!errs.length, `${ctxt}: pageerror`, errs.join('; '));
     await ctx.close();
