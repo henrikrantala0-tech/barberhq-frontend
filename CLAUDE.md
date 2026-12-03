@@ -187,6 +187,10 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
   der treffer samme prod-API — samme regel gjelder når du klikker rundt i en draft.
 - **Valider base64/bilder** etter fil-endringer som rører bilder
   (PNG-sig `8950`, JPEG-sig `ffd8`).
+- **CSS-vakt før commit som rører CSS:** kjør `node tools/render/css-syntaks.mjs` (alle CSS-filer under `site/` + `<style>` i
+  `site/no/*.html`). Nettleseren melder ALDRI fra om en løs `}` — den hopper stille over neste regel. Skjedde i `f8ec896`: en
+  rest etter et maskinelt bytte tok stilen fra ingressen i Din side. Vakta feiler ved løs `}`, `{` som ikke lukkes, og kommentar/
+  streng som ikke avsluttes; `node tools/render/css-syntaks.mjs <ref>` sjekker en commit.
 - **Nav-vakt før commit som rører nav eller footer:** kjør `node tools/check-nav.mjs`.
   Nav + footer er kopiert inn i hver markedsside (ingen delt kilde uten byggesteg), så en
   lenke lagt til noen sider og glemt andre gir stille drift (skjedde med «Vanlige spørsmål»).
