@@ -7,7 +7,7 @@
 //   • dagsoverskriftene har samme stil som «Senere i dag» (størrelse, vekt, farge); hver ny dag har ekstra luft over (padding-top
 //     større enn den første) og en HEL strek over — fra rammekant til rammekant (boksens innvendige bredde)
 //   • neste dag heter «I morgen»; dager etter beholder datoen; første gruppe heter fortsatt «Senere i dag»
-//   • ingen sticky overskrift; boksen ellers uendret: max-height 232 px, overflow-y auto, egen scroll, ingen vannrett scroll i boksen
+//   • ingen sticky overskrift; boksen ellers uendret: max-height 276 px (var 232, én rad mer 03.12.2026), overflow-y auto, egen scroll, ingen vannrett scroll i boksen
 //   • ingen vannrett overflow, ingen pageerror, ingen request mot prod (alt under /api/** mockes)
 // Skjermbilder: .render-ut/kom-dagskille/TESTDATA-<bredde>-{topp,i-morgen}.png
 import http from 'node:http';
@@ -83,7 +83,7 @@ for (const bredde of [320, 375]) {
   sjekk(m.vannrett <= 0, `${bredde}: ingen vannrett scroll i boksen`, m.vannrett);
   sjekk(m.dager.map(d => d.tekst).join('|') === 'Senere i dag|I morgen|Lørdag 5. des|Mandag 7. des', `${bredde}: «Senere i dag», «I morgen», så datoene`, m.dager.map(d => d.tekst).join('|'));
   sjekk(m.dager.every(d => d.pos !== 'sticky' && d.pos !== 'fixed'), `${bredde}: ingen sticky overskrift`, JSON.stringify(m.dager.map(d => d.pos)));
-  sjekk(m.maxH === '232px' && m.ov === 'auto', `${bredde}: boksen uendret (max-height 232 px, egen scroll)`, JSON.stringify([m.maxH, m.ov]));
+  sjekk(m.maxH === '276px' && m.ov === 'auto', `${bredde}: boksen max-height 276 px (én rad mer enn 232, 03.12.2026), egen scroll`, JSON.stringify([m.maxH, m.ov]));
   sjekk(m.ow <= 0, `${bredde}: ingen vannrett overflow`, m.ow);
   const skudd = async navn => { await page.mouse.move(0, 0); const r = await page.evaluate(() => { const e = document.getElementById('ovsIdag').getBoundingClientRect(); return { y: e.top + scrollY, h: e.height }; });
     await page.screenshot({ path: path.join(OUT, `TESTDATA-${bredde}-${navn}.png`), fullPage: true, clip: { x: 0, y: r.y, width: bredde, height: Math.ceil(r.h) } }); };

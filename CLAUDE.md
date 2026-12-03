@@ -637,7 +637,7 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
   **«Senere i dag»-boksen (`.kom-boks`, 03.12.2026):** dagene skilles med overskrift, ikke med merking på radene (blå prikker ble
   prøvd og forkastet — så ut som en punktliste). Hver ny dag: samme overskriftsstil som «Senere i dag» (`.kom-dag`), ekstra luft over
   (24 px) og HEL strek fra rammekant til rammekant (`.kom-gruppe+.kom-gruppe`, margin −15 px). Neste dag heter «I morgen», dagene
-  etter beholder datoen. Ingen sticky overskrift; rader, scroll, max-height (232 px) og tekst uendret. Vakt: `node tools/render/kom-dagskille.mjs`.
+  etter beholder datoen. Ingen sticky overskrift; rader, scroll og tekst uendret; max-height 276 px (én rad mer enn 232, Henrik 03.12.2026 — ~34 % av 375 × 812). Vakt: `node tools/render/kom-dagskille.mjs`.
 - **NØKKELTALL:** `.ovs-seg` (valgt = `--ov-seg-sel`, ALDRI blå; 36px knapp, `::after` gir 46px
   trykkflate). `.perbar` er SLETTET (Vekst bruker også `.ovs-seg`). To kolonner (`kpiCardsHtml`), tallfargene arvet (Kunder `.info`,
   omsetning `#35d07a`, gull ved rekord); `fitKpi()` krymper store beløp. ÉN linje under (`#rekordNote`) — se Oversikt-diagram.

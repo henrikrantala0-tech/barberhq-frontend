@@ -342,7 +342,7 @@ for(const bredde of [320,375,402,1280]){
   let g=await dagsgrupper(page);
   sjekk(g.indre.length===0,`${k}: ingen egen scroll / max-height i Siste bookinger`,JSON.stringify(g.indre));
   const kb=await page.$eval('#komBoks',e=>[getComputedStyle(e).maxHeight,getComputedStyle(e).overflowY]).catch(()=>null);
-  sjekk(kb&&kb[0]==='232px'&&kb[1]==='auto',`${k}: «Senere i dag» har fortsatt egen scroll (232px, overflow-y:auto)`,JSON.stringify(kb));
+  sjekk(kb&&kb[0]==='276px'&&kb[1]==='auto',`${k}: «Senere i dag» har fortsatt egen scroll (276px, overflow-y:auto)`,JSON.stringify(kb));
   // Sammenslått: de 3 siste dagene med bookinger (I dag 2 + I går 5 + lør 28. 3 = 10 rader; søndag uten bookinger telles ikke)
   sjekk(g.fulleDager===3&&g.fulle===forv[0].antall+forv[1].antall+forv[2].antall,`${k}: de 3 siste dagene med bookinger fullt (${forv[0].antall}+${forv[1].antall}+${forv[2].antall} rader)`,JSON.stringify([g.fulleDager,g.fulle]));
   sjekk(g.mer&&g.mer.tag==='BUTTON'&&g.mer.exp==='false'&&g.mer.label==='Vis eldre dager'&&g.mer.tekst===''&&g.mer.kontroll&&/^0px\//.test(g.mer.ramme)&&g.mer.h>=44&&Math.abs(g.mer.midt)<=1,
