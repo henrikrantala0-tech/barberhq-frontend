@@ -174,8 +174,10 @@ for (const bredde of [320, 375, 1280]) {
     const { ctx, page, errs, logg } = await ny(bredde, { b, hash: '' });
     await page.evaluate(() => switchPanel('oversikt')); await page.waitForTimeout(700);
     const ov = await page.evaluate(() => ({ tekst: /Hentet inn av BarberHQ|Se Vekst|179 kr\/mnd/.test(document.getElementById('oversikt').innerText),
-      dom: !!document.querySelector('#drivenBy, #drivenByWrap, #vekstHentet, #vekstHentetWrap'), siste: document.querySelector('#oversikt > section.ovs-sek:last-of-type').id }));
-    sjekk(!ov.tekst && !ov.dom && ov.siste === 'ovsTall', `${k} Oversikt (${navn}): ingen Hentet inn, Nøkkeltall er siste seksjon`, JSON.stringify(ov));
+      // Siste SYNLIGE seksjon (Siste bookinger, #ovsSiste, står etter Nøkkeltall i DOM-en men er skjult uten bookinger) — og den
+      // er den som avslutter fanen (.ovs-sek-sist, satt av oppdaterOversiktSeksjoner). «Hentet inn» finnes ikke.
+      siste: (() => { const s = [...document.querySelectorAll('#oversikt > section.ovs-sek')].filter(e => e.checkVisibility()).pop(); return s && { id: s.id, sist: s.classList.contains('ovs-sek-sist') }; })() }));
+    sjekk(!ov.tekst && !ov.dom && ov.siste && ov.siste.sist && ['ovsTall', 'ovsSiste'].includes(ov.siste.id), `${k} Oversikt (${navn}): ingen Hentet inn; siste synlige seksjon (${ov.siste && ov.siste.id}) avslutter fanen`, JSON.stringify(ov));
     await page.evaluate(() => { const s = document.getElementById('ovsTall'); s.scrollIntoView({ block: 'end' }); }); await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(OUT, `${k}-d-oversikt-bunn-${navn}.png`) });
     await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(900);

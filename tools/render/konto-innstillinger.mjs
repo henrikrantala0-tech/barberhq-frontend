@@ -54,11 +54,11 @@ const browser = await chromium.launch();
 let feil = 0; let apiForsok = 0, apiMocket = 0; const skrivUventet = [];
 const sjekk = (ok, t) => { console.log((ok ? 'OK   ' : 'FEIL ') + t); if (!ok) feil++; };
 
-async function side(bredde, { scen = 'vekst', billing, harPassord = true, smsTall = true, godta = false, pageStatus } = {}) {
+async function side(bredde, { scen = 'vekst', billing, harPassord = true, smsTall = true, godta = false } = {}) {
   const page = await browser.newPage({ viewport: { width: bredde, height: 900 }, deviceScaleFactor: 2 });
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   const dialoger = []; page.on('dialog', d => { dialoger.push(d.message()); godta ? d.accept() : d.dismiss(); });
-  const logg = { profilPut: [], pw: [], settingsPut: [], magic: [], pageStatus: [] };
+  const logg = { profilPut: [], pw: [], settingsPut: [], magic: [] };
   // Hvert kall mot api.trybarberhq.com (CONFIG.API_BASE) skal besvares av mocken her — telles begge veier.
   page.on('request', q => { if (new URL(q.url()).hostname === 'api.trybarberhq.com') apiForsok++; });
   await page.route('**/*', async route => {
@@ -78,8 +78,8 @@ async function side(bredde, { scen = 'vekst', billing, harPassord = true, smsTal
     if (p === '/api/dashboard/settings' && m === 'PUT') { logg.settingsPut.push(JSON.parse(req.postData() || '{}')); return json({ ok: true }); }
     if (p === '/api/dashboard/set-password') { logg.pw.push(Object.keys(JSON.parse(req.postData() || '{}')).sort().join(',')); return json({ ok: true }); }
     if (p === '/api/send-magic-link') { logg.magic.push(JSON.parse(req.postData() || '{}')); return json({ ok: true }); }
-    if (p === '/api/dashboard/page-status' && m === 'PUT') { const body = JSON.parse(req.postData() || '{}'); logg.pageStatus.push(body.status);
-      const [st, svar] = pageStatus ? pageStatus(body) : [200, {}]; return json(svar, st); }
+    // «Oversikt er vist» (dashbordet kaller den selv når Oversikt vises) — forventet skriving, svaret = forrige «sist sett»
+    if (p === '/api/dashboard/oversikt/sett' && m === 'POST') return json({ sist_sett: null });
     if (p === '/api/dashboard/sms-logg') return json(SMS_LOGG(smsTall));
     if (p === '/api/dashboard/settings') return json({ sms_paaminnelse_enabled: true, sms_rebooking_enabled: false, rebooking_interval_days: 35 });
     if (p === '/api/dashboard/google/status') return json({ connected: true, scope_ok: true, google_email: 'henrik@grandbarber.no' });
@@ -341,12 +341,15 @@ for (const bredde of [320, 375, 1280]) { // Passord: ikke satt / satt / glemt-le
   for (const bredde of [320, 402]) {
     const { page, errs } = await side(bredde, { scen: 'vekst' });
     await page.$eval('button[data-panel="tjenester"]', b => b.click()); await page.waitForTimeout(1200);
+    // Måles mot overskriften «Arbeidstider», som alltid vises. #hoursList (Faste tider) er skjult i «Tidene mine varierer»
+    // (modusen fra 26.11.2026) og målte da 0 — derfor var sjekken rød uten at kalenderen hadde flyttet seg.
     const t = await page.evaluate(() => {
-      const g = document.querySelector('#gcal').getBoundingClientRect(); const h = document.querySelector('#hoursList').getBoundingClientRect();
+      const g = document.querySelector('#gcal').getBoundingClientRect();
+      const tider = [...document.querySelectorAll('#tjenester .tt-h1')].find(e => e.textContent.trim() === 'Arbeidstider');
       const forste = document.querySelector('#tjenester .tt-h1'); const f = forste ? forste.getBoundingClientRect() : null;
-      return { overTjenester: !f || g.bottom <= f.top, overTider: g.bottom <= h.top };
+      return { synlig: g.height > 0, overTjenester: !f || g.bottom <= f.top, overTider: !!tider && g.bottom <= tider.getBoundingClientRect().top };
     });
-    sjekk(t.overTjenester && t.overTider, `${bredde} Tjenester: Google Kalender øverst`);
+    sjekk(t.synlig && t.overTjenester && t.overTider, `${bredde} Tjenester: Google Kalender øverst (over tjenestene og Arbeidstider) ${JSON.stringify(t)}`);
     sjekk(errs.length === 0, `${bredde} Tjenester: JS-feil ${errs.join(' | ')}`);
     await page.close();
   }

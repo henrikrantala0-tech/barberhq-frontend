@@ -2,7 +2,7 @@
 // planen endres (eller forrige billing-lasting feilet). Ikke-visuell: teller kall.
 //   1. Klikk på påminnelse-bryteren (Vekst-fanen åpen, Vekst-plan): billing hentes på nytt (1 kall), men
 //      ingen /attribution, /momentum, /winback, /referrals, /loyalty.
-//   2. Planskifte (Gratis → Vekst ved neste loadBilling): listene lastes.
+//   2. Planskifte (Gratis → Vekst ved neste loadBilling): listene i Vekst-fanen lastes (winback, referrals, loyalty).
 //   3. Feilet billing → «Prøv igjen» med samme plan: listene lastes (står ellers på «Laster …»).
 // Alt under /api/** mockes; ingen request når api.trybarberhq.com (forsøk === fanget).
 import http from 'node:http';
@@ -76,7 +76,9 @@ const lister=d=>LISTER.reduce((s,k)=>s+d[k],0);
   st.billing=vekst;
   await page.evaluate(()=>loadBilling()); await page.waitForTimeout(1000);
   const d=diff(før,snap()); const f=[];
-  for(const k of ['/api/dashboard/attribution','/api/dashboard/winback','/api/dashboard/referrals','/api/dashboard/loyalty']) if(!d[k]) f.push(`${k.split('/').pop()} ikke lastet`);
+  // /attribution hentes ikke her lenger: «Hentet inn» er borte fra Vekst/Oversikt (27.11.2026), og tallene hentes bare av
+  // Vekst-kortet i Konto når Konto er åpen (lastKontoHentet). Listene i Vekst-fanen er winback, referrals og loyalty.
+  for(const k of ['/api/dashboard/winback','/api/dashboard/referrals','/api/dashboard/loyalty']) if(!d[k]) f.push(`${k.split('/').pop()} ikke lastet`);
   push('planskifte Gratis→Vekst: lister lastes',f,errs); await page.close();
 }
 // 3. Feil → «Prøv igjen», samme plan

@@ -191,9 +191,11 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
   tvers av fanene ALLTID (`css-syntaks`, `bunn-nav`, `lukk-x`, `nav-prikk`, `mobil-gjennomgang`; `check-nav` når en
   markedsside er endret) + vaktene for det som er endret (Din side-filer, endrede vakter/fixturer, og fanene de endrede
   linjene i `dashboard.html` hører til — tabellen står i scriptet). Kjøres mot NØYAKTIG det som pushes (arbeidstre av HEAD i
-  `../barberhq-frontend-for-push`, fjernes etterpå), så ucommittede prototyper er ikke med. `--vis` lister vaktene uten å
-  kjøre, `--med a,b` legger til. Vakter som var røde fra før (står i PLAN.md ## Utsatt) ligger i `KJENT_ROD` og tas ikke med
-  automatisk. Grunn: `e08d3a6` ble pushet uten `bunn-nav` og la 96 px tom luft over bunnmenyen på publisert Din side i prod.
+  `../barberhq-frontend-for-push`, fjernes etterpå), så ucommittede prototyper er ikke med. 4 vakter om gangen (`--parallell N`;
+  vaktene bruker port 0 og hver sin `.render-ut/<navn>`), de lengste først; vakter som MÅLER TID og vakter med fast port går
+  alene til slutt (`ALENE`). `--vis` lister vaktene uten å kjøre, `--med a,b` legger til. `KJENT_ROD` (røde fra før, tas ikke
+  med) skal være tom — en vakt som blir rød uten at endringen har skyld, rettes til å teste det som finnes nå, eller slettes.
+  Grunn: `e08d3a6` ble pushet uten `bunn-nav` og la 96 px tom luft over bunnmenyen på publisert Din side i prod.
 - **CSS-vakt før commit som rører CSS:** kjør `node tools/render/css-syntaks.mjs` (alle CSS-filer under `site/` + `<style>` i
   `site/no/*.html`). Nettleseren melder ALDRI fra om en løs `}` — den hopper stille over neste regel. Skjedde i `f8ec896`: en
   rest etter et maskinelt bytte tok stilen fra ingressen i Din side. Vakta feiler ved løs `}`, `{` som ikke lukkes, og kommentar/

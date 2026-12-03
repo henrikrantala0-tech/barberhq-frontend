@@ -3,6 +3,7 @@
 //   node tools/for-push.mjs                 # vaktene for det som pushes (origin/main..HEAD)
 //   node tools/for-push.mjs --med a,b       # + disse vaktene (navn i tools/render/, uten .mjs)
 //   node tools/for-push.mjs --vis           # bare list hvilke vakter som ville kjørt, og hvorfor
+//   node tools/for-push.mjs --parallell 1   # én og én (standard 4 om gangen; tidsmålende vakter går alltid alene)
 //
 // Hvorfor: 03.12.2026 gikk e08d3a6 (Din side-baren) ut uten at bunn-nav.mjs ble kjørt — den ble rød (96 px tom luft over
 // bunnmenyen på publisert Din side) og lå i prod til neste økt. Vaktene som går PÅ TVERS av fanene kjøres derfor alltid, og
@@ -18,8 +19,8 @@
 //               en endret fixture → alle vaktene som importerer den
 //   DASHBORD    endrede linjer i site/no/dashboard.html leses: ord som story/hqDel, plakat, apiFetch, Konto/abonnement/sms,
 //               Oversikt, kalender, Vekst, Tjenester/arbeidstid, Din side → vaktene for den fanen
-// KJENT_ROD: vakter som var røde FØR (står i PLAN.md ## Utsatt) tas ikke med automatisk — de ville sperret hver push uten at
-// endringen har skyld. Rettes de, flyttes de inn i tabellen.
+// KJENT_ROD: vakter som var røde FØR tas ikke med automatisk (de ville sperret hver push uten at endringen har skyld). Skal
+// være tom: en slik vakt rettes til å teste det som finnes nå, eller slettes hvis det den testet er borte.
 import { execSync, spawn } from 'node:child_process';
 import fs from 'node:fs'; import path from 'node:path';
 
@@ -30,7 +31,8 @@ const MED = (arg.find((a, i) => arg[i - 1] === '--med') || '').split(',').filter
 const BARE_VIS = arg.includes('--vis');
 
 const ALLTID = ['css-syntaks', 'bunn-nav', 'lukk-x', 'nav-prikk', 'mobil-gjennomgang'];
-const KJENT_ROD = ['konto-innstillinger', 'konto-vekst', 'billing-omlasting'];
+// Tom siden 03.12.2026: konto-innstillinger, konto-vekst og billing-omlasting er rettet til å teste det som finnes nå.
+const KJENT_ROD = [];
 const DIN_SIDE = ['dinside-v2', 'dinside-v2-autolagring', 'dinside-topp', 'dinside-storrelse', 'bildeopplasting'];
 const FILREGLER = [
   [/^site\/no\/dinside-v2\.(js|css)$/, DIN_SIDE],
@@ -42,7 +44,8 @@ const DASHBORDREGLER = [
   [/story|hqDel|ledige-timer/i, ['story-stress', 'lag-story', 'story-fullt']],
   [/plakat|hqDel/i, ['plakat-editor']],
   [/apiFetch|tidsavbrudd/i, ['tidsavbrudd', 'komma-og-feilstater']],
-  [/konto|abonnement|billing|sms-?pakke|kontoTilstand/i, ['konto-mobil', 'konto-prismodell', 'sms-pakker']],
+  [/konto|abonnement|billing|sms-?pakke|kontoTilstand/i, ['konto-mobil', 'konto-prismodell', 'sms-pakker', 'konto-innstillinger', 'konto-vekst']],
+  [/billing|loadBilling|settBilling|skjold/i, ['billing-omlasting']],
   [/oversikt|ovs-|idag|kom-boks|siste-?book|forsteBooking/i, ['oversikt-redesign', 'siste-bookinger', 'kom-dagskille', 'idag-topp', 'forste-booking', 'oversikt-kort']],
   [/kalender|calOverlay|cal-|dagstrip|komIkke|kom-ikke/i, ['kalender-ytelse', 'kalender-dagstripe', 'kalender-tz-dst', 'kom-ikke']],
   [/vekst|stolpe|winback|verving|lojalitet|loyal/i, ['vekst-liste', 'stolper-felles', 'skjold', 'lojalitetsprogram']],
@@ -98,10 +101,20 @@ const kjor = v => new Promise(res => {
   const vakt = setTimeout(() => { ut += '\n[tidsavbrudd 10 min]'; p.kill(); }, 10 * 60 * 1000);
   p.on('close', kode => { clearTimeout(vakt); res({ v, kode, ms: Date.now() - t0, ut }); });
 });
+// Parallelt: PARALLELL vakter om gangen (de lengste først, så køen pakkes tett). Vaktene starter hver sin server på port 0 og
+// skriver til hver sin .render-ut/<navn> (kartlagt 03.12.2026), så de kan gå samtidig. ALENE går én og én til slutt:
+// vakter som MÅLER TID (CPU fra de andre ville gitt feil tall) og vakter med fast port.
+const ALENE = ['kalender-ytelse', 'produktvisning', 'siste-bookinger', 'stolper-dybde', 'dinside-v2-oppsett'];
+const ANSLAG = { 'dinside-v2': 220, 'plakat-editor': 190, 'ikon-piler': 105, 'story-stress': 90, 'mobil-gjennomgang': 75, 'dinside-v2-autolagring': 65, 'bunn-nav': 47,
+  'dinside-topp': 41, 'lag-story': 41, 'bildeopplasting': 40, 'lukk-x': 34, 'tjenester-liste': 35, 'story-fullt': 33 };   // sekunder, én og én (03.12.2026)
+const PARALLELL = Math.max(1, +((arg.find((a, i) => arg[i - 1] === '--parallell')) || 4));
 const T0 = Date.now(), res = [];
-console.log('');
+const skriv = r => console.log(`  ${r.kode === 0 ? 'grønn' : 'RØD  '}  ${r.v.padEnd(26)} ${(r.ms / 1000).toFixed(1).padStart(6)} s`);
+console.log(`\n${PARALLELL} om gangen${[...valgt.keys()].some(v => ALENE.includes(v)) ? ', tidsmålende vakter alene til slutt' : ''}:`);
 try {
-  for (const v of valgt.keys()) { const r = await kjor(v); res.push(r); console.log(`  ${r.kode === 0 ? 'grønn' : 'RØD  '}  ${v.padEnd(26)} ${(r.ms / 1000).toFixed(1).padStart(6)} s`); }
+  const ko = [...valgt.keys()].filter(v => !ALENE.includes(v)).sort((a, b) => (ANSLAG[b] || 60) - (ANSLAG[a] || 60));
+  await Promise.all(Array.from({ length: Math.min(PARALLELL, ko.length) }, async () => { for (let v; (v = ko.shift());) { const r = await kjor(v); res.push(r); skriv(r); } }));
+  for (const v of [...valgt.keys()].filter(v => ALENE.includes(v))) { const r = await kjor(v); res.push(r); skriv(r); }
 } finally { rydd(); }
 const rode = res.filter(r => r.kode !== 0);
 for (const r of rode) { console.log(`\n── ${r.v} (exit ${r.kode}) ──`); console.log(r.ut.split('\n').filter(l => /✗|FEIL|Error|tidsavbrudd/i.test(l)).slice(0, 12).join('\n') || r.ut.slice(-1500)); }
