@@ -100,7 +100,13 @@ for (const bredde of [320, 375]) {
   const { ctx, page, errs } = await side(bredde, 'dark', { oppsett: true }); await page.waitForTimeout(500);
   const fokus = await page.evaluate(() => document.body.classList.contains('fokus'));
   if (fokus) { sjekkX('Fokusmodus-krysset', await maal(page, '#fokusX')); await bilde(page, '.topband', `TESTDATA-fokusmodus-${bredde}.png`);
-    const h = await page.$eval('.topband', e => Math.round(e.getBoundingClientRect().height)); console.log('  (headerhøyde', h, 'px)'); }
+    const h = await page.$eval('.topband', e => Math.round(e.getBoundingClientRect().height)); console.log('  (headerhøyde', h, 'px)');
+    // Krysset fanger BARE sin egen flate: ingen utvidende ::after (den dekket en stor flate da .fokus-x mistet position:relative,
+    // og trykk på «Lys» i Din side traff krysset — regresjon 4ebe30e, rettet 03.12.2026). Punkter under headeren skal treffe innholdet.
+    const fang = await page.evaluate(() => { const x = document.getElementById('fokusX'), etter = getComputedStyle(x, '::after').content;
+      const punkter = [[innerWidth / 2, 200], [innerWidth / 2, 400], [innerWidth - 30, 150], [30, 300]];
+      return { etter, treff: punkter.filter(([px, py]) => { const e = document.elementFromPoint(px, py); return e && (e === x || x.contains(e)); }).length }; });
+    ok((fang.etter === 'none' || fang.etter === 'normal') && fang.treff === 0, 'fokusmodus-krysset fanger ingen trykk utenfor sine egne 44×44', JSON.stringify(fang)); }
   else ok(false, 'fokusmodus åpnes i oppsettet');
   ok(errs.length === 0, 'ingen pageerror', errs.join(' | '));
   await ctx.close();

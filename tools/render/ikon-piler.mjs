@@ -226,10 +226,11 @@ for (const bredde of [320, 375, 1280]) {
     for (const [sel, navn] of [['#kontoHjelp a.kt-lenke[href="/no/support.html"]', 'Support'], ['#kontoHjelp a.kt-lenke[href="/no/vilkar.html"]', 'Vilkår'], ['#meldFraApne', 'Meld fra']])
       await sjekkEl(page, sel, `${k} Konto ${navn}`, { form: 'chevron', tekst: false });
     await bilde(page, '#kontoHjelp', `${k}-konto-hjelp-lukket`, 6);
-    await sjekkEl(page, '#smsLoggFold', `${k} Sendt denne måneden (lukket)`, { form: 'chevron', tekst: false });
+    // «Sendt denne måneden» folder ut loggen som før: pil NED lukket, snur OPP åpen (03.12.2026)
+    await sjekkEl(page, '#smsLoggFold', `${k} Sendt denne måneden (lukket)`, { form: 'chevron', ned: true, tekst: false });
     await page.click('#smsLoggFold').catch(() => {}); await page.waitForTimeout(300);
     const aapen = await page.$eval('#smsLoggFold .kt-pil', e => getComputedStyle(e).transform);
-    sjekk(/matrix\(6\.1\d*e-17, 1, -1, 6\.1\d*e-17|matrix\(0, 1, -1, 0/.test(aapen), `${k} Sendt denne måneden åpen: chevron peker ned`, aapen);
+    sjekk(/matrix\(-?[\d.e-]+, -1, 1, -?[\d.e-]+/.test(aapen), `${k} Sendt denne måneden åpen: chevron peker opp`, aapen);
     await bilde(page, '#kontoSms', `${k}-konto-sms-logg`, 6);
     await page.evaluate(() => document.getElementById('demoBanner').classList.add('show'));   // tvunget
     await sjekkEl(page, '#demoBanner a', `${k} demo-banneret (tvunget)`, { form: 'pil-h', etter: true });
