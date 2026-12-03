@@ -250,16 +250,19 @@
             '<p class="ingress">Hvor kundene finner deg.</p>' +
             handle('Instagram', 'dv2Instagram', 'instagram') + handle('TikTok', 'dv2Tiktok', 'tiktok') + handle('Snapchat', 'dv2Snapchat', 'snapchat') +
             '<div class="fld" data-felt="contact_phone"><label for="dv2Telefon">Telefon</label><input id="dv2Telefon" aria-describedby="dv2TelefonHjelp" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" placeholder="91 23 45 67"><p class="fld-hint" id="dv2TelefonHjelp">Vises bare i bookingbekreftelsen.</p><p class="fld-err" role="alert" hidden></p></div>' +
+            // Hjelpeteksten om publisering står nederst i innholdet på Kontakt (oppsettet), ikke i den faste baren (03.12.2026)
+            '<p class="dv2-hjelpelinje" id="dv2Hjelpelinje" hidden>Når du publiserer, går siden live og kundene kan booke.</p>' +
           '</section>' +
           '</div>' +
-          // Fast bunnbar: én rad. Steg 1–3 «← Tilbake» + «Neste →». Siste steg: live side bare «← Tilbake» (alt lagres
-          // automatisk); side som ikke er live «← Tilbake» + «Publiser siden».
+          // Bunnbar — BARE i oppsettet (body.fokus): fast nederst, slank. Steg 1–3 «← Tilbake» + «Neste →», siste steg
+          // «← Tilbake» + «Publiser siden». På publisert side finnes ikke Tilbake/Neste (stegene velges øverst, alt lagres
+          // automatisk — Henrik 03.12.2026); elementet står bare for statuslinja (fast over bunn-navet på mobil, i flyten
+          // på desktop) og «Publiser siden» hvis en side som ikke er live åpnes utenfor oppsettet.
           '<div class="dv2-bar" id="dv2Bar"><div class="dv2-bar-inn">' +
             '<p class="dv2-status" id="dv2Status" role="status" aria-live="polite"></p>' +
             '<div class="dv2-bar-rad"><button type="button" class="dv2-btn" id="dv2Tilbake">' + ik('pil-v') + 'Tilbake</button>' +
               '<button type="button" class="dv2-btn prim hoved" id="dv2Neste">Neste' + ik('pil-h') + '</button>' +
               '<button type="button" class="dv2-btn prim hoved" id="dv2Publiser" hidden>Publiser siden</button></div>' +
-            '<p class="dv2-hjelpelinje" id="dv2Hjelpelinje" hidden>Når du publiserer, går siden live og kundene kan booke.</p>' +
           '</div></div>' +
         '</div>' +
         '<aside class="dv2-pv" id="dv2Pv" aria-label="Forhåndsvisning av siden din">' +
@@ -594,8 +597,9 @@
     var steg = {}; Object.keys(S.feil).forEach(function (f) { steg[FELT_STEG[f]] = true; });
     $$('#dv2Steg [data-steg]').forEach(function (b) { var p = $('.feilpunkt', b); if (p) p.hidden = !steg[+b.dataset.steg]; });
   }
-  // Bunnbar: én rad. Steg 1–3: «← Tilbake» + «Neste →». Siste steg: live side bare «← Tilbake» (alt lagres automatisk);
-  // side som ikke er live «← Tilbake» + «Publiser siden» (aktiv også uten endringer — den publiserer).
+  // Bunnbar (oppsettet): steg 1–3 «← Tilbake» + «Neste →», siste steg «← Tilbake» + «Publiser siden» (aktiv også uten
+  // endringer — den publiserer). Utenfor oppsettet skjuler CSS Tilbake/Neste (body:not(.fokus), Henrik 03.12.2026), så
+  // de følger fokusmodus av seg selv; hjelpelinja står nederst i Kontakt-steget.
   function tegnKnapper() {
     if (!el.publiser) return;
     var sist = S.steg === STEG.length - 1, live = erLive();

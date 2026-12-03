@@ -13,6 +13,10 @@
 //     ikoner.svg#oye foran teksten, ingen ↗, trykkflate 44 px, åpner forhåndsvisningen; skjult fra 1024 px (forhåndsvisningen
 //     står fast ved siden av).
 //   • Desktop: stegene er underordnet hovedmenyen (mindre tekst, tettere, lavere, tynnere strek).
+//   • Ingressen («Det kundene leser om deg.»): --mut, 15 px, 24 px luft over og under.
+//   • Tilbake/Neste-baren (03.12.2026): BARE i oppsettet — fast, slank (≤ 64 px uten safe-area), statuslinja tar ingen plass i
+//     den, «Når du publiserer …» nederst i Kontakt-steget, siste innhold kan rulles fritt over baren og statuslinja.
+//     Publisert side: ingen Tilbake/Neste. Bilder: TESTDATA-bar-*.png.
 // Bilder: .render-ut/dinside-topp/ (TESTDATA — fixtures/dinside-v2.mjs, Grand Barber-testdata). Alle API-kall mockes; exit 1 ved
 // avvik, pageerror eller request mot prod.
 import http from 'node:http';
@@ -140,6 +144,49 @@ for (const tilstand of ['oppsett', 'live']) for (const bredde of [320, 375, 1280
     res.push({ i, ok: st.valgt === String(i) && st.synlig === String(i) && !over && /^none|0px$/.test(st.ring), over, ...st });
   }
   ok(res.every(x => x.ok), 'direkte trykk på Kontakt → Utseende → Bilder → Profil: riktig steg og innhold, ingenting over raden, ingen fokusramme', JSON.stringify(res));
+
+  // Ingressen («Det kundene leser om deg.» osv.): grå, 15 px, 24 px luft over og under (fanget en løs «}» i dinside-v2.css som
+  // fikk nettleseren til å hoppe over regelen — f8ec896, rettet 03.12.2026)
+  const ing = await page.evaluate(() => { const i = document.querySelector('#dv2Sek0 > .ingress'), s = getComputedStyle(i), d = document.createElement('div'); d.style.color = 'var(--mut)';
+    document.getElementById('dinsideV2').appendChild(d); const mut = getComputedStyle(d).color; d.remove();
+    return { mut: s.color === mut, px: s.fontSize, mt: s.marginTop, mb: s.marginBottom }; });
+  ok(ing.mut && ing.px === '15px' && ing.mt === '24px' && ing.mb === '24px', 'ingressen: --mut, 15 px, 24 px over og under', JSON.stringify(ing));
+
+  // Tilbake/Neste-baren (Henrik 03.12.2026): BARE i oppsettet, slank og fast; publisert side har ingen Tilbake/Neste
+  const bar = async () => page.evaluate(() => { const b = document.getElementById('dv2Bar'), r = b.getBoundingClientRect(), st = document.getElementById('dv2Status');
+    const vis = id => { const e = document.getElementById(id); return !!e && e.checkVisibility(); };
+    return { pos: getComputedStyle(b).position, h: Math.round(r.height), topp: Math.round(r.top), tilbake: vis('dv2Tilbake'), neste: vis('dv2Neste'), publiser: vis('dv2Publiser'),
+      statusTom: st.textContent === '', statusTarPlass: st.checkVisibility() && b.contains(st) && getComputedStyle(st).position !== 'absolute',
+      hjelpISeksjon: document.getElementById('dv2Hjelpelinje').closest('#dv2Sek3') !== null, hjelpIBar: b.contains(document.getElementById('dv2Hjelpelinje')) }; });
+  if (tilstand === 'oppsett') {
+    for (const i of [0, 2, 3]) {
+      await page.evaluate(i => document.querySelector(`#dv2Steg [data-steg="${i}"]`).click(), i); await page.waitForTimeout(250);
+      const b = await bar();
+      const forventet = i === 0 ? [false, true, false] : i === 3 ? [true, false, true] : [true, true, false];
+      ok(JSON.stringify([b.tilbake, b.neste, b.publiser]) === JSON.stringify(forventet), `oppsett steg ${i + 1}: knappene ${['Tilbake', 'Neste', 'Publiser siden'].filter((_, j) => forventet[j]).join(' + ')}`, JSON.stringify(b));
+      if (bredde < 1024) {
+        ok(b.pos === 'fixed' && b.h <= 64 && !b.statusTarPlass, `oppsett steg ${i + 1}: baren fast og slank (${b.h} px, var 104/150), statuslinja tar ingen plass i den`, JSON.stringify(b));
+        // Siste innhold i steget kan rulles helt fram over baren (og over statuslinja når den vises)
+        const fri = await page.evaluate(i => { scrollTo(0, document.documentElement.scrollHeight); const sek = document.getElementById('dv2Sek' + i);
+          const siste = [...sek.querySelectorAll('.fld, .dv2-hjelpelinje, .dv2-del, .ingress')].filter(e => e.checkVisibility()).pop();
+          return { siste: siste && (siste.id || siste.className), bunn: Math.round(siste.getBoundingClientRect().bottom), barTopp: Math.round(document.getElementById('dv2Bar').getBoundingClientRect().top) }; }, i);
+        ok(fri.bunn <= fri.barTopp - 37, `oppsett steg ${i + 1}: siste innhold (${fri.siste}) står fritt over baren og statuslinja når man har rullet ned (${fri.barTopp - fri.bunn} px luft)`, JSON.stringify(fri));
+        await page.evaluate(() => scrollTo(0, 0));
+      }
+      if (i === 3) ok(b.hjelpISeksjon && !b.hjelpIBar && await page.$eval('#dv2Hjelpelinje', e => e.checkVisibility()), '«Når du publiserer …» står nederst i Kontakt-steget, ikke i baren');
+      if (bredde < 1024) await page.screenshot({ path: path.join(OUT, `TESTDATA-bar-oppsett-steg${i + 1}-${bredde}.png`) });
+    }
+    await page.evaluate(() => document.querySelector('#dv2Steg [data-steg="0"]').click()); await page.waitForTimeout(200);
+  } else {
+    for (const i of [0, 3]) {
+      await page.evaluate(i => document.querySelector(`#dv2Steg [data-steg="${i}"]`).click(), i); await page.waitForTimeout(250);
+      const b = await bar();
+      ok(!b.tilbake && !b.neste && !b.publiser, `publisert side steg ${i + 1}: ingen Tilbake/Neste (stegene velges øverst, alt lagres automatisk)`, JSON.stringify(b));
+    }
+    await page.evaluate(() => document.querySelector('#dv2Steg [data-steg="0"]').click()); await page.waitForTimeout(200);
+    if (bredde < 1024) { await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(200);
+      await page.screenshot({ path: path.join(OUT, `TESTDATA-bar-publisert-profil-nederst-${bredde}.png`) }); await page.evaluate(() => scrollTo(0, 0)); }
+  }
   ok(errs.length === 0, 'ingen pageerror', errs.join(' | '));
   ok(m.prod === 0 && ekte.length === 0, 'ingen request mot prod', ekte.join(' | '));
   await ctx.close();

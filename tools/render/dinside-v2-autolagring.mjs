@@ -210,10 +210,12 @@ for (const bredde of [320, 375]) {
   sjekk(/Ikke lagret/.test(st.t) && /feil/.test(st.k) && fortsatt, `S ${bredde}: feilmeldingen står fortsatt etter 3 s (ved feltet og i statuslinja)`, JSON.stringify(st));
   await page.evaluate(() => document.querySelector('[data-dv2-feil="font"]').scrollIntoView({ block: 'center' })); await page.waitForTimeout(150);
   await page.screenshot({ path: `${OUT}/${bredde}-feil.png` });
-  // Rullet helt ned med feilen synlig: statuslinja dekker ikke «← Tilbake» / «Neste →»
+  // Rullet helt ned med feilen synlig: statuslinja dekker ikke det siste innholdet i steget (publisert side har ingen Tilbake/Neste
+  // siden 03.12.2026 — før var det knappene som ble målt)
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(150);
-  const dekk = await page.evaluate(() => { const p = document.getElementById('dv2Status').getBoundingClientRect();
-    return ['#dv2Tilbake', '#dv2Neste'].map(s => document.querySelector(s)).filter(e => e && e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(); return { id: e.id, bunn: Math.round(r.bottom), pilleTopp: Math.round(p.top), overlapp: r.bottom > p.top && r.top < p.bottom }; }); });
+  const dekk = await page.evaluate(() => { const p = document.getElementById('dv2Status').getBoundingClientRect(), sek = [...document.querySelectorAll('.dv2-sek')].find(s => !s.hidden);
+    return [[...sek.querySelectorAll('.fld, .dv2-del, .dv2-hjelpelinje')].filter(e => e.checkVisibility()).pop()].filter(Boolean).map(e => { const r = e.getBoundingClientRect();
+      return { siste: e.id || e.className, bunn: Math.round(r.bottom), pilleTopp: Math.round(p.top), overlapp: r.bottom > p.top && r.top < p.bottom }; }); });
   sjekk(dekk.length && dekk.every(d => !d.overlapp), `S ${bredde}: statuslinja dekker ikke knappene når man har rullet helt ned`, JSON.stringify(dekk));
   m.opts.putFeil = null;
   await page.click('[data-dv2-feil="font"] .dv2-provigjen'); await lagretOk(page);
@@ -242,10 +244,15 @@ for (const [bredde, hoyde] of [[320, 568], [375, 667]]) {
   await ctx.close();
 }
 {
-  // Oppsettet (fokus): statuslinja står i den faste bunnbaren og holder plassen også tom (ingen pille, knappene hopper ikke)
+  // Oppsettet (fokus), 03.12.2026: statuslinja står rett OVER den slanke faste baren og tar ingen plass i den — tom = ikke tegnet;
+  // med tekst ligger den kant i kant med barens topp (knappene flytter seg aldri)
   const { ctx, page } = await ny({ mock: { billing: IKKE_LIVE() } });
-  const s = await page.$eval('#dv2Status', e => ({ fast: getComputedStyle(e).position === 'fixed', h: Math.round(e.getBoundingClientRect().height), iBar: !!e.closest('#dv2Bar') && getComputedStyle(document.getElementById('dv2Bar')).position === 'fixed' }));
-  sjekk(!s.fast && s.iBar && s.h > 0, 'Oppsettet: statuslinja i den faste bunnbaren, plassen holdt når den er tom', JSON.stringify(s));
+  const tom = await page.$eval('#dv2Status', e => ({ tegnet: e.checkVisibility(), bar: Math.round(document.getElementById('dv2Bar').getBoundingClientRect().height) }));
+  await page.fill('#dv2Tagline', 'Fades'); await page.click('#dv2Tittel'); await lagretOk(page);
+  const full = await page.$eval('#dv2Status', e => { const r = e.getBoundingClientRect(), b = document.getElementById('dv2Bar').getBoundingClientRect();
+    return { pos: getComputedStyle(e).position, bunn: Math.round(r.bottom), barTopp: Math.round(b.top), bar: Math.round(b.height) }; });
+  sjekk(!tom.tegnet && full.pos === 'absolute' && Math.abs(full.bunn - full.barTopp) <= 1 && full.bar === tom.bar,
+    'Oppsettet: statuslinja rett over den faste baren, ikke tegnet når den er tom, baren endrer ikke høyde', JSON.stringify({ tom, full }));
   await ctx.close();
 }
 
@@ -303,7 +310,7 @@ for (const bredde of [320, 375]) {
     await stegKnapp(page, 3); await page.waitForTimeout(200);
     const k = await page.evaluate(() => ({ publiser: document.getElementById('dv2Publiser').checkVisibility(), neste: document.getElementById('dv2Neste').checkVisibility(),
       tilbake: document.getElementById('dv2Tilbake').checkVisibility(), hjelp: document.getElementById('dv2Hjelpelinje').checkVisibility() }));
-    sjekk(!k.publiser && !k.neste && k.tilbake && !k.hjelp, `F ${bredde}: live, siste steg — bare «← Tilbake», ingen lagreknapp`, JSON.stringify(k));
+    sjekk(!k.publiser && !k.neste && !k.tilbake && !k.hjelp, `F ${bredde}: live, siste steg — ingen Tilbake/Neste, ingen lagreknapp (03.12.2026)`, JSON.stringify(k));
     await page.fill('#dv2Snapchat', 'grand'); await page.click('#dv2Tittel'); await lagretOk(page);
     await skjerm(page, `${bredde}-siste-steg-live`);
     await ctx.close();

@@ -88,7 +88,6 @@ html.tastatur .dv2-btn:focus,html.tastatur #dinsideV2 :focus:not(input):not(text
   .dv2-steg button{min-height:40px;font-size:12.5px;font-weight:500}   /* 40: dashbordets minste trykkflate på desktop, fortsatt lavere enn hovedmenyen (49) */
   .dv2-steg button[aria-selected="true"]::before{height:1.5px}
 }
-}
 
 /* ── Steginnhold ─────────────────────────────────────────────────────────── */
 /* Bunnluften står på panelet (#design), se «Bunnbar» under — ikke her: det som står etter stegene havnet ellers bak baren. */
@@ -195,9 +194,16 @@ body.fokus #dinsideV2 .fld input,body.fokus #dinsideV2 .fld textarea{scroll-marg
    Den står på panelet og ikke på steginnholdet, så ALT som ligger i panelet går fri av baren. I vanlig Din side har
    panelet allerede luft lik bunn-navets høyde (dashboard.html, .panel ≤719 px). */
 .dv2-bar{margin-top:var(--dv2-s5)}
-body.fokus .dv2-bar{position:fixed;left:0;right:0;bottom:0;z-index:110;margin:0;background:var(--bg);border-top:1px solid var(--line);padding:var(--dv2-s2) var(--dv2-s3) calc(var(--dv2-s2) + env(safe-area-inset-bottom,0px))}
+/* Oppsettet: SLANK fast bar (Henrik 03.12.2026; var ~150–190 px med tom flate over knappen): bare knapperaden, 8 px over og under
+   + safe-area. Statuslinja tar ingen plass i baren — den står rett OVER baren (se #dv2Status under) og er borte når den er tom.
+   Hjelpeteksten om publisering står nederst i innholdet på Kontakt, ikke her. */
+body.fokus .dv2-bar{position:fixed;left:0;right:0;bottom:0;z-index:110;margin:0;background:var(--bg);border-top:1px solid var(--line);padding:var(--dv2-s1) var(--dv2-s3) calc(var(--dv2-s1) + env(safe-area-inset-bottom,0px))}
+/* Publisert side (ikke oppsettet): ingen Tilbake/Neste — stegene velges øverst og alt lagres automatisk. Baren finnes bare i oppsettet. */
+body:not(.fokus) #dinsideV2 #dv2Tilbake,body:not(.fokus) #dinsideV2 #dv2Neste{display:none!important}
+body:not(.fokus) .dv2-bar{margin-top:var(--dv2-s3)}
 /* 24 px er skrevet ut: --dv2-*-tokenene bor på #dinsideV2, INNI panelet, og finnes ikke på #design (var() ville gjort hele calc() ugyldig → 0). */
-@media(max-width:1023.98px){ body.fokus.sm-v2 #design{padding-bottom:calc(var(--dv2-bar-h,77px) + env(safe-area-inset-bottom,0px) + 24px)} }
+/* + 48 px: luft til statuslinja, som står rett over baren når den vises — siste felt skjules aldri, heller ikke av «Lagret ✓». */
+@media(max-width:1023.98px){ body.fokus.sm-v2 #design{padding-bottom:calc(var(--dv2-bar-h,61px) + env(safe-area-inset-bottom,0px) + 48px)} }
 @media(min-width:1024px){ body.fokus .dv2-bar{position:sticky;left:auto;right:auto;padding-left:0;padding-right:0} }
 body.fokus .dv2-bar-inn{max-width:calc(var(--dv2-innhold) - var(--dv2-s3) * 2);margin:0 auto}
 @media(min-width:1024px){ body.fokus .dv2-bar-inn{max-width:none} }
@@ -232,7 +238,11 @@ body.fokus .dv2-bar-inn{max-width:calc(var(--dv2-innhold) - var(--dv2-s3) * 2);m
   body.sm-v2:not(.fokus) #design{padding-bottom:calc(var(--bunn-nav-h,56px) + env(safe-area-inset-bottom,0px) + 12px + 48px + 12px)}
 }
 #dinsideV2 .dv2-provigjen{appearance:none;border:0;background:0;font:inherit;font-weight:600;color:var(--info);text-decoration:underline;text-underline-offset:2px;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;padding:0 6px;margin:-12px 0 -12px -6px;vertical-align:middle}
-.dv2-hjelpelinje{margin:var(--dv2-s1) 0 0;font-size:var(--dv2-liten);line-height:1.45;color:var(--mut);text-align:center}
+.dv2-hjelpelinje{margin:var(--dv2-s3) 0 0;font-size:var(--dv2-liten);line-height:1.45;color:var(--mut)}   /* nederst i Kontakt-steget (oppsettet) */
+/* Oppsettet: statuslinja («Lagrer …» / «Lagret ✓» / «Ikke lagret …») står rett OVER den faste baren og tar ingen plass i den;
+   tom = ikke tegnet. Samme uttrykk som den faste linja over bunn-navet på publisert side. Trykk går gjennom den. */
+body.fokus #dv2Status{position:absolute;left:0;right:0;bottom:100%;margin:0;min-height:0;padding:9px 16px;background:var(--surface);border-top:1px solid var(--line);pointer-events:none;text-align:center}
+body.fokus #dv2Status:empty{display:none}
 
 /* ── Forhåndsvisning ─────────────────────────────────────────────────────── */
 .dv2-pv-topp{display:flex;align-items:center;justify-content:space-between;gap:var(--dv2-s2);margin:0 0 var(--dv2-s2);flex-wrap:wrap}

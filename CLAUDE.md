@@ -466,6 +466,11 @@ Hvordan systemet fungerer NÅ. Forløp/debugging-historikk ligger i git-historik
   avstand, 1,5 px strek), hvert steg trykkes direkte i oppsett og på live side (ingen sperre). «Se siden» = samme uttrykk som
   «Lag story»/«Åpne kalender», 36 px, øye `ikoner.svg#oye`; skjult fra 1024 (forhåndsvisningen står fast). Vakt:
   `tools/render/dinside-topp.mjs` (begge tilstander × 320/375/1280 + lys, direkte trykk på hvert steg, alle fanetitlene like).
+  **Tilbake/Neste-baren finnes BARE i oppsettet (Henrik 03.12.2026):** fast nederst og slank (61 px + safe-area; var 104/150):
+  knapperaden med 8 px over og under. Statuslinja står rett OVER baren når den har tekst og tar ingen plass i den; hjelpeteksten
+  «Når du publiserer …» står nederst i Kontakt-steget. Panelets bunnluft = barens høyde + safe-area + 48 px, så siste felt aldri
+  skjules (heller ikke av «Lagret ✓»). Publisert side: ingen Tilbake/Neste (CSS `body:not(.fokus)` — følger fokusmodus av seg selv);
+  statuslinja står fast over bunn-navet som før. Siste steg i oppsettet heter fortsatt «Publiser siden».
 - **ÉTT lukkekryss: `.lukk-x` (godkjent 23.10.2026, rullet ut 03.12.2026).** Ingen boks, ramme eller bakgrunn — heller ikke ved
   hover — bare SVG-ikonet (24 px, strek 2, `--mut`), 44×44 trykkflate. Utseendet bor BARE i `.lukk-x`; dialogens egen klasse
   (`.pause-modal-close`, `.cal-close`, `.bk-detail-close`, `.hs-kort-x`, `.fokus-x`, `.pk-crop-x`) gir kun plassering. JS-maler bruker

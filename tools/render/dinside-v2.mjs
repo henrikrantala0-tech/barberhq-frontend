@@ -163,12 +163,12 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
 {
   // 2a. Verdier holdes på tvers av steg · autolagring: bare endrede felt, aldri sjappenavn, aldri publiser, aldri /page-status
   const { ctx, page, m, errs } = await ny({ bredde: 375, mock: {} });
-  // Runde 2 (23.10.2026): ingen «← Tilbake» på første steg — ikke en deaktivert knapp, den står ikke der.
-  sjekk(await synlig(page, '#dv2Neste') && !(await synlig(page, '#dv2Publiser')) && !(await synlig(page, '#dv2Tilbake')), 'Steg 1: bare «Neste →» — ingen «← Tilbake», ingen lagre-/publiserknapp');
+  // 03.12.2026: publisert side har ingen Tilbake/Neste (stegene velges øverst, alt lagres automatisk) — og ingen lagre-/publiserknapp.
+  sjekk(!(await synlig(page, '#dv2Neste')) && !(await synlig(page, '#dv2Publiser')) && !(await synlig(page, '#dv2Tilbake')), 'Publisert side, steg 1: ingen Tilbake/Neste, ingen lagre-/publiserknapp');
   sjekk(!(await synlig(page, '#dv2Hjelpelinje')), 'Siden er live: ingen hjelpelinje');
   await page.fill('#dv2Tagline', 'Ny spesialitet æøå');
   await stegKnapp(page, 3); await page.fill('#dv2Instagram', 'https://instagram.com/mitt_navn/');
-  await page.click('#dv2Tilbake'); await page.click('#dv2Tilbake'); await page.click('#dv2Tilbake');
+  await stegKnapp(page, 0);
   sjekk(await verdi(page, '#dv2Tagline') === 'Ny spesialitet æøå', 'Verdi holdes etter steg-bytte (profil)');
   await stegKnapp(page, 3);
   sjekk(await verdi(page, '#dv2Instagram') === 'mitt_navn', 'Handle lagret og normalisert av serveren når feltet er forlatt', await verdi(page, '#dv2Instagram'));
