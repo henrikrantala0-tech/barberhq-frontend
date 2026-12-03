@@ -469,7 +469,7 @@
   .pause-modal-backdrop[hidden]{display:none}
   .pause-modal{background:var(--surface);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:20px;position:relative;box-shadow:0 -6px 30px rgba(0,0,0,.2);max-height:88vh;overflow-y:auto}
   @media(min-width:561px){.pause-modal-backdrop{align-items:center}.pause-modal{border-radius:14px}}
-  .pause-modal-close{position:absolute;top:14px;right:14px;appearance:none;border:0;background:var(--bg);width:32px;height:32px;border-radius:8px;cursor:pointer;color:var(--mut);font-size:16px;line-height:1}
+  .pause-modal-close{position:absolute;top:8px;right:8px}   /* utseende: .lukk-x */
   .pause-modal-h{font-size:18px;font-weight:700;letter-spacing:-.02em;padding-right:36px}
   .pause-modal-s{font-size:12.5px;color:var(--mut);margin:4px 0 12px}
   .at-bekr-t{margin:8px 0 0;font-size:14px;line-height:1.55;color:var(--ink-2)}
@@ -512,6 +512,14 @@
   /* Påminnelse sperret (Gratis uten SMS): hele kortet er en lenke til Konto → SMS. */
   #accPaam.handlingslaas .acc-head,#accPaam.handlingslaas .sw .sl{cursor:pointer}
 
+  /* ÉN felles lukkeknapp (×) for alle dialoger, ark og kort (godkjent 23.10.2026; rullet ut 03.12.2026). Ingen boks, ramme eller
+     bakgrunn — heller ikke ved hover/trykk — bare ikonet: SVG 24 px, 2 px strek, var(--mut) (leses både på lyse flater og på de
+     alltid-mørke plakatlagene, i lys og mørk). Trykkflaten er 44×44 (usynlig). Utseendet bor BARE her; dialogens egen klasse
+     (.pause-modal-close, .cal-close …) gir kun plassering. Ikonet kommer fra LUKK_X_SVG i JS — samme markup i statisk HTML.
+     Vakt: tools/render/lukk-x.mjs. */
+  .lukk-x{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer;line-height:0;-webkit-tap-highlight-color:transparent}
+  .lukk-x[hidden]{display:none}
+  .lukk-x svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;pointer-events:none}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:13px;padding:10px 20px;border-radius:8px;cursor:pointer;background:var(--ink);color:#fff;letter-spacing:-.01em}
   .btn:active{transform:scale(.985)}
   .btn-outline{appearance:none;font:inherit;font-weight:600;font-size:13px;padding:9px 18px;border-radius:8px;cursor:pointer;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);letter-spacing:-.01em}
@@ -1440,9 +1448,7 @@
     padding:18px;margin:18px 0}
   .hs-kort[hidden],.hs-kort [hidden]{display:none}
   .hs-kort-h{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink);margin:0 34px 12px 0;line-height:1.3}
-  .hs-kort-x{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:8px;border:0;background:0;
-    color:var(--mut);font-size:20px;line-height:1;cursor:pointer}
-  .hs-kort-x:hover{color:var(--ink);background:rgba(127,127,127,.14)}
+  .hs-kort-x{position:absolute;top:6px;right:6px}   /* utseende: .lukk-x */
   .hs-steg{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:hs}
   .hs-steg li{display:grid;grid-template-columns:12px 18px minmax(0,1fr);column-gap:10px;align-items:start;
     font-size:13.5px;line-height:20px;color:var(--ink-2)}
@@ -1789,8 +1795,7 @@
   body.fokus .header-lenke{display:none}   /* fokusmodus: skjul bookinglenka, behold butikknavnet + × */
   body.fokus .ideacard{display:none}
   .fokus-x{display:none}
-  body.fokus .fokus-x{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;position:relative}
-  body.fokus .fokus-x:hover{border-color:var(--ink)}
+  body.fokus .fokus-x{display:inline-flex;margin:-4px}   /* utseende: .lukk-x; −4 px holder headerens høyde (var 36 px) */
   .fokus-bar{display:none}
   body.fokus .fokus-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
   .fokus-bar .btn,.fokus-bar .btn-outline{padding:12px 22px;font-size:14px}
@@ -2047,7 +2052,7 @@
     </span>
     <div class="header-lenke" id="headerLenke" hidden></div>
     <!-- Kun synlig i fokusmodus (body.fokus) — «X øverst til høyre» = avslutt fokus. -->
-    <button class="fokus-x" id="fokusX" type="button" aria-label="Lukk fokusmodus og vis hele dashbordet">&times;</button>
+    <button class="lukk-x fokus-x" id="fokusX" type="button" aria-label="Lukk fokusmodus og vis hele dashbordet"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </header>
 
   <nav class="nav" role="tablist">
@@ -2093,7 +2098,7 @@
          ikke er installert og ikke er lukket, og avslører NØYAKTIG én [data-hs]-variant. Ikonene er egne
          strek-SVG-er (ikke Apples). [oversettelse: sv/da/en] -->
     <div class="hs-kort" id="hsKort" hidden>
-      <button class="hs-kort-x" id="hsKortX" type="button" aria-label="Lukk">&times;</button>
+      <button class="lukk-x hs-kort-x" id="hsKortX" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <p class="hs-kort-h">Legg BarberHQ på hjemskjermen</p>
       <!-- iPhone: Safari og Chrome (Del finnes i begge; i Safari med kompakt fanelinje ligger den bak ⋯) -->
       <ol class="hs-steg" data-hs="ios" hidden>
@@ -2551,7 +2556,7 @@
     <div class="plakat-top">
       <button class="plakat-back m-ikon" id="plakatBack" type="button" hidden><svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#pil-v"></use></svg>Tilbake</button>
       <span class="plakat-tittel" id="plakatTittel">Velg plakat</span>
-      <button class="plakat-x" id="plakatX" type="button" aria-label="Lukk">×</button>
+      <button class="lukk-x" id="plakatX" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="plakat-scroll" id="plakatScroll"></div>
   </div>
@@ -2560,7 +2565,7 @@
   <div class="story-overlay" id="storyOverlay" role="dialog" aria-modal="true" aria-label="Lag story">
     <div class="plakat-top">
       <span class="plakat-tittel">Lag story</span>
-      <button class="plakat-x" id="storyX" type="button" aria-label="Lukk">×</button>
+      <button class="lukk-x" id="storyX" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="story-layout">
       <div class="story-prev-col">
@@ -3171,8 +3176,7 @@
   .cal-overlay[hidden]{display:none}
   .cal-topbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-shrink:0}
   .cal-datebtn{appearance:none;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:6px}
-  .cal-close{margin-left:auto;appearance:none;border:0;background:var(--surface);color:var(--mut);width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
-  .cal-close:hover{color:var(--ink)}
+  .cal-close{margin-left:auto}   /* utseende: .lukk-x */
   /* ── Månedvelger (egenbygd) ── */
   .cal-monthpick{position:absolute;top:56px;left:16px;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:12px;width:280px}
   .cal-monthpick[hidden]{display:none}
@@ -3263,7 +3267,7 @@
   .bk-detail-backdrop[hidden]{display:none}
   .bk-detail{background:var(--surface);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:20px;position:relative;box-shadow:0 -6px 30px rgba(0,0,0,.2)}
   @media(min-width:561px){.bk-detail-backdrop{align-items:center}.bk-detail{border-radius:14px}}
-  .bk-detail-close{position:absolute;top:14px;right:14px;appearance:none;border:0;background:var(--bg);width:32px;height:32px;border-radius:8px;cursor:pointer;color:var(--mut);font-size:16px;line-height:1}
+  .bk-detail-close{position:absolute;top:8px;right:8px}   /* utseende: .lukk-x */
   .bk-detail-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;padding-right:36px}
   .bk-detail-name{font-size:18px;font-weight:700;letter-spacing:-.02em;min-width:0;overflow-wrap:break-word}
   .bk-detail-phone{display:inline-block;font-size:14px;color:var(--info);font-weight:600;text-decoration:none;margin-bottom:14px}
@@ -3397,10 +3401,9 @@
   body.plakat-lock{overflow:hidden}
   .plakat-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex:0 0 auto}
   .plakat-top .plakat-tittel{flex:1 1 auto;font-size:16px;font-weight:700;color:var(--ink);text-align:center}
-  .plakat-back,.plakat-x{background:none;border:0;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;border-radius:8px}
+  .plakat-back{background:none;border:0;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;border-radius:8px}
   .plakat-back{font-size:15px;padding:0 6px}
   .plakat-back[hidden]{display:none} /* author-display slår ellers av UA [hidden]{display:none} */
-  .plakat-x{font-size:28px;line-height:1;padding:0 10px;justify-content:center}
   .plakat-scroll{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch}
   /* Tre like kort i én rad på alle bredder — ingen anbefalt-tier, ingen «Flere maler». */
   .plakat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px}
@@ -3462,7 +3465,7 @@
   .pk-crop-inner{display:flex;flex-direction:column;gap:12px;width:100%;max-width:520px;max-height:100%}
   .pk-crop-topp{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .pk-crop-tittel{margin:0;color:#fff;font-size:15px;font-weight:600}
-  .pk-crop-x{background:transparent;border:none;color:#fff;font-size:30px;line-height:1;cursor:pointer;padding:0 4px;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:flex-end}
+  .pk-crop-x{margin-right:-10px}   /* utseende: .lukk-x; ikonet flukter med høyrekanten som før */
   /* Fast-forhold-indikator: forklarer HVORFOR crop-boksen har formen den har (celle-aspektet er låst =
      WYSIWYG mot plakaten), og at 9:16-format er veien til et høyere utsnitt. */
   .pk-crop-aspekt{display:flex;flex-direction:column;gap:3px;margin:-2px 0 2px}
@@ -3512,7 +3515,7 @@
      persisteres av «Lagre arbeidstider» (PUT /hours {days,breaks}) — ingen egen auto-save. -->
 <div class="pause-modal-backdrop" id="pauseBackdrop" role="dialog" aria-modal="true" aria-label="Pauser" hidden>
   <div class="pause-modal">
-    <button class="pause-modal-close" id="pauseClose" type="button" aria-label="Lukk">×</button>
+    <button class="lukk-x pause-modal-close" id="pauseClose" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <p class="pause-modal-h">Pauser</p>
     <p class="pause-modal-s">Én pause per dag. Kunder kan ikke booke i pausen. Lagres med arbeidstidene.</p>
     <div class="pause-modal-list" id="pauseModalList"></div>
@@ -3524,7 +3527,7 @@
      fritt (ikke slots, ikke åpningstid); bare overlapp med en tatt booking stopper lagringen. -->
 <div class="pause-modal-backdrop" id="bkNyBackdrop" role="dialog" aria-modal="true" aria-labelledby="bkNyH" hidden>
   <div class="pause-modal bkn" tabindex="-1">
-    <button class="pause-modal-close" id="bkNyLukk" type="button" aria-label="Lukk">×</button>
+    <button class="lukk-x pause-modal-close" id="bkNyLukk" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <p class="pause-modal-h" id="bkNyH" style="margin-bottom:14px">Legg til booking</p>
     <form id="bkNyForm" novalidate autocomplete="off">
       <div class="fld">
@@ -3561,7 +3564,7 @@
      åpning; Enter lagrer). Lukkes arket uten lagring, forkastes endringene. Arket lukkes først når backend har svart ok. -->
 <div class="pause-modal-backdrop tj-ark" id="tjArk" role="dialog" aria-modal="true" aria-labelledby="tjArkH" hidden>
   <div class="pause-modal" tabindex="-1">
-    <button class="pause-modal-close" id="tjArkLukk" type="button" aria-label="Lukk">×</button>
+    <button class="lukk-x pause-modal-close" id="tjArkLukk" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <p class="pause-modal-h" id="tjArkH" style="margin-bottom:14px">Ny hovedtjeneste</p>
     <form id="tjArkForm" novalidate autocomplete="off">
       <div class="fld">
@@ -3638,7 +3641,7 @@
      (PUT /hours). Bookinglisten kommer fra PUT /hours dry_run (berorte). Skallet er pause-modalens. -->
 <div class="pause-modal-backdrop" id="atBekreft" role="dialog" aria-modal="true" aria-labelledby="atBekreftH" hidden>
   <div class="pause-modal">
-    <button class="pause-modal-close" id="atBekreftX" type="button" aria-label="Lukk">×</button>
+    <button class="lukk-x pause-modal-close" id="atBekreftX" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <p class="pause-modal-h" id="atBekreftH">Tidene mine varierer</p>
     <p class="at-bekr-t" id="atBekreftTekst">Alle faste dager settes som stengt. Du åpner dagene du jobber i kalenderen under. Dager du allerede har lagt inn beholdes.</p>
     <div class="at-bekr-b" id="atBekreftBookinger" hidden>
@@ -3660,6 +3663,8 @@
 <script src="palett.js"></script>
 <script src="lib/cropper.min.js"></script>
 <script>
+// ── ÉN felles lukkeknapp (×) — se .lukk-x i CSS. Alle × i JS-genererte maler bruker denne, så ikonet ikke kan drive.
+var LUKK_X_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 let IS_DEMO=false;
 
 const CONFIG={
@@ -5166,7 +5171,7 @@ function byggCal(){
   var ov=$("#calOverlay");
   ov.innerHTML='<div class="cal-topbar"><button class="cal-datebtn" id="calDateBtn"></button>'
     +'<button class="cal-add" id="calAdd" type="button" aria-label="Legg til booking" title="Legg til booking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="cal-add-txt">Legg til booking</span></button>'
-    +'<button class="cal-close" id="calClose" aria-label="Lukk">✕</button></div>'
+    +'<button type="button" class="lukk-x cal-close" id="calClose" aria-label="Lukk">'+LUKK_X_SVG+'</button></div>'
     +'<div class="cal-monthpick" id="calMonthpick" hidden></div>'
     +'<div class="cal-daystrip" id="calDaystrip"></div>'
     +'<div class="cal-grid"><div class="cal-scroll"><div class="cal-axis" id="calAxis"></div><div class="cal-days" id="calDays"></div></div></div>';
@@ -5361,7 +5366,7 @@ function renderDetalj(id){
   var prisHtml=(rd&&rd.price_after_nok!=null)
     ? '<span class="pris-fra">'+esc(b.price_label||'')+'</span>'+rd.price_after_nok+' kr'
     : esc(b.price_label||'—');
-  $("#bkDetailBackdrop").innerHTML='<div class="bk-detail" role="dialog" aria-modal="true"><button class="bk-detail-close" aria-label="Lukk">✕</button>'
+  $("#bkDetailBackdrop").innerHTML='<div class="bk-detail" role="dialog" aria-modal="true"><button type="button" class="lukk-x bk-detail-close" aria-label="Lukk">'+LUKK_X_SVG+'</button>'
     +'<div class="bk-detail-head"><span class="bk-detail-name">'+esc(b.name)+'</span><span class="tag '+tagC+'">'+tagT+'</span></div>'
     +(rd?'<div class="bk-detail-badge">'+discountPill(b)+'</div>':'')+tel
     +'<dl class="bk-detail-rows"><div><dt>Tjeneste</dt><dd>'+esc(b.service||'—')+'</dd></div>'+tilleggRad+'<div><dt>Pris</dt><dd>'+prisHtml+'</dd></div><div><dt>Tid</dt><dd>'+tid+'</dd></div></dl>'
@@ -10459,7 +10464,7 @@ function settPlakatVersjon(v){
     var inner=document.createElement('div'); inner.className='pk-crop-inner';
     var topp=document.createElement('div'); topp.className='pk-crop-topp';
     var tittel=document.createElement('p'); tittel.className='pk-crop-tittel'; tittel.textContent='Beskjær bilde';
-    var xbtn=document.createElement('button'); xbtn.type='button'; xbtn.className='pk-crop-x'; xbtn.setAttribute('aria-label','Ferdig'); xbtn.textContent='×';
+    var xbtn=document.createElement('button'); xbtn.type='button'; xbtn.className='lukk-x pk-crop-x'; xbtn.setAttribute('aria-label','Ferdig'); xbtn.innerHTML=LUKK_X_SVG;
     topp.appendChild(tittel); topp.appendChild(xbtn);
     var wrap=document.createElement('div'); wrap.className='pk-crop-canvas';
     // INGEN crossOrigin: R2 sender ikke Access-Control-Allow-Origin, så crossOrigin='anonymous' gjorde
@@ -10533,7 +10538,7 @@ function settPlakatVersjon(v){
     var inner=document.createElement('div'); inner.className='pk-bildevelg-inner';
     var topp=document.createElement('div'); topp.className='pk-crop-topp';
     var tittel=document.createElement('p'); tittel.className='pk-crop-tittel'; tittel.textContent='Velg bilde';
-    var xbtn=document.createElement('button'); xbtn.type='button'; xbtn.className='pk-crop-x'; xbtn.setAttribute('aria-label','Lukk'); xbtn.textContent='×';
+    var xbtn=document.createElement('button'); xbtn.type='button'; xbtn.className='lukk-x pk-crop-x'; xbtn.setAttribute('aria-label','Lukk'); xbtn.innerHTML=LUKK_X_SVG;
     topp.appendChild(tittel); topp.appendChild(xbtn);
     var grid=document.createElement('div'); grid.className='pk-bildevelg-grid';
     var naa = p.bilder && p.bilder[celle.slot];

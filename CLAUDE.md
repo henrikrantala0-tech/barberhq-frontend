@@ -466,6 +466,12 @@ Hvordan systemet fungerer NÅ. Forløp/debugging-historikk ligger i git-historik
   avstand, 1,5 px strek), hvert steg trykkes direkte i oppsett og på live side (ingen sperre). «Se siden» = samme uttrykk som
   «Lag story»/«Åpne kalender», 36 px, øye `ikoner.svg#oye`; skjult fra 1024 (forhåndsvisningen står fast). Vakt:
   `tools/render/dinside-topp.mjs` (begge tilstander × 320/375/1280 + lys, direkte trykk på hvert steg, alle fanetitlene like).
+- **ÉTT lukkekryss: `.lukk-x` (godkjent 23.10.2026, rullet ut 03.12.2026).** Ingen boks, ramme eller bakgrunn — heller ikke ved
+  hover — bare SVG-ikonet (24 px, strek 2, `--mut`), 44×44 trykkflate. Utseendet bor BARE i `.lukk-x`; dialogens egen klasse
+  (`.pause-modal-close`, `.cal-close`, `.bk-detail-close`, `.hs-kort-x`, `.fokus-x`, `.pk-crop-x`) gir kun plassering. JS-maler bruker
+  `LUKK_X_SVG`. Gjelder alle ark og dialoger (Pauser, Legg til booking, tjenestearket, «Varierer»-bekreftelsen, «Meld fra», kalenderen,
+  bookingdetaljer, fokusmodus, hjemskjerm-kortet, plakat/story og beskjæringen). Unntak med vilje: story-bannerets «Skjul» i kalenderen og
+  ×-menyen på bildene (ikke lukkeknapper for ark). Vakt: `tools/render/lukk-x.mjs`.
 - **Piler og chevroner er ikoner, aldri tekst (27.11.2026).** ÉN definisjon: `site/no/ikoner.svg` (`<symbol>` pil-h / pil-v /
   chevron), brukt via `<svg class="ikon"><use href="ikoner.svg#…"></use></svg>` — fra JS med `ikonHtml(navn, kl)` (dinside-v2.js
   bruker den via `window.ikonHtml`). 16 px, strek 2, runde ender; `.m-ikon` på elementet gir 6 px og vertikal sentrering.
