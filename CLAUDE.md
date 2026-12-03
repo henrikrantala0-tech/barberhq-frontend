@@ -13,19 +13,18 @@ relative til det nøstede nivået**, ikke til git-rota: `src/lib/trial.js` betyr
 hele dashboard/winback-koden. Ikke rediger den; bør slettes/omdøpes. Se «flagg» i chat 04.09.)
 
 ## ⚠️ Språk-status (viktig)
-- **Norsk (no/) er ALLTID kilden.** sv/, da/, en/ oversettes FRA norsk.
-- **sv/, da/, en/ er bevisst utdaterte akkurat nå.** Kun no/ har dagens
-  nyeste dashboard og kom-i-gang (23.06). Oversettelse gjøres HELT TIL SLUTT,
-  etter at norsk innhold er ferdig — ikke underveis (ville krevd re-oversetting
-  ved hver endring).
-- **Alle fire språk HAR dashboard.html.** Her sto det at da/ og sv/ manglet fila — feil.
-  Det som faktisk skiller er alderen: sv/, da/ og en/ er fra 24.07 og har den GAMLE
-  fanestrukturen. Talt 12.08 i hver fil: «Din side», «Konto» og «Tjenester & tider» gir
-  **0 treff i alle tre**, mens no/ har 47 til sammen (16 / 33 / 1). Motsatt har sv/da/en
-  fortsatt 10 treff hver på «Profil», fanen som er slått inn i «Din side» i no/. De tre
-  må altså ikke bare oversettes — de må bygges om til fem-fane-strukturen.
+- **Bare no/ finnes. sv/, da/ og en/ er SLETTET (03.12.2026)** — de var uoversatte kopier fra juli (gammel fanestruktur,
+  noindex). `netlify.toml` (seksjon 2b) 301-er `/sv`, `/da`, `/en` → `/no/`, `/sv/*` osv. → `/no/:splat`, og
+  `/en/privacy(.html)` → `/no/personvern(.html)`, alle før `/:slug`; noindex-headerne for mappene er borte. sv/da/en er
+  reserverte slugs i backend. Vakt: `node tools/render/sprak-301.mjs` (lokal `netlify dev` mot en mock-backend; kjøres av
+  for-push.mjs når netlify.toml endres). ⚠ `netlify dev` gir 403 på katalog-URL-er (`/no/`) med reglene `/no` og `/:slug` —
+  prod gjør det ikke (målt på en draft 03.12.2026), så vakta sjekker `/no/index.html`.
+- **Norsk (no/) er ALLTID kilden.** Andre språk bygges FRA norsk, HELT TIL SLUTT, når norsk innhold er ferdig.
+  Med dem forsvant også den engelske onboardingen (land-velger UK/USA + tidssone, under) og det engelske layout-galleriet —
+  begge ligger i git-historikken før slettingen. Avsnittene om en/ lenger ned er historikk.
+- Resten av v1-oppryddingen (v1-koden i dashboard.html, palett.js, v1-vaktene) er en egen oppgave.
 
-### Land + tidssone i site/en/kom-i-gang.html (bygget 27.07, pushet 28.07)
+### Land + tidssone i site/en/kom-i-gang.html (bygget 27.07, pushet 28.07 — SLETTET med en/ 03.12.2026)
 Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac98`:**
 - **Land-felt** (`#countryPick`, UK/USA, ingen forhåndsvalgt verdi) mellom By og E-post.
   `market` sendes nå fra dette valget, ikke fra språk — `L2M`-mappen er FJERNET i en/.
@@ -45,9 +44,8 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
 - **Publish-rot er `site/`** (satt i netlify.toml `[build] publish = "site"`, commit `04558f9`).
   Alt utenfor `site/` — CLAUDE.md, tools/, .claude/, _utkast/, assets/, config — ligger
   strukturelt utenfor prod og kan ikke serveres.
-- site/no/ site/sv/ site/da/ site/en/ — én mappe per språk.
-  **Kortform:** `no/`, `sv/`, `da/`, `en/` brukes videre i dette dokumentet som språk-kortform;
-  på disk er stien alltid `site/<språk>/`.
+- site/no/ — den eneste språkmappa (sv/, da/, en/ slettet 03.12.2026, 301 til no/ — se Språk-status).
+  **Kortform:** `no/` (og i historiske avsnitt `sv/`, `da/`, `en/`) betyr `site/<språk>/`.
 - netlify.toml — styrer språk-ruting på Netlify. (`_redirects` er BORTE — rutingen ble
   konsolidert inn i netlify.toml i commit `6c4be83`.)
 - **⚠ FAST SJEKK — ny offentlig backend-rute = oppdater Netlify-proxyen.** Backend-ruter serveres via
@@ -1084,7 +1082,9 @@ på `layGrid/palGrid/preview-tjenester` nå. Render-testene måler `scrollWidth 
 
 Alle gjøremål står i C:\Users\henri\Desktop\barberhq-plan\PLAN.md.
 
-## Layout-galleri på engelsk — FERDIG 28.07 (pushet, `aa7ac98`)
+## Layout-galleri på engelsk — FERDIG 28.07 (pushet, `aa7ac98`) — SLETTET med en/ 03.12.2026
+
+> Historikk: `site/en/` finnes ikke lenger (301 til no/). Byggekjeden i `_utkast/layout_gallery_en/` står fortsatt.
 
 Galleriet er bygget, rammet inn og koblet i `site/en/kom-i-gang.html`. Hele kjeden ligger i
 `_utkast/layout_gallery_en/` (fem scripts + kilder) — kjør dem i rekkefølge for å bygge på nytt.
