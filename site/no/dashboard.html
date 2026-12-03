@@ -10919,7 +10919,7 @@ window.hqDel = (function(){
    Tilgjengelig på BÅDE Basis og Vekst (kortet ligger utenfor Vekst-låsen; endepunktene svarer 200 for Basis). */
 (function(){
   var BASE='/api/dashboard/story/ledige-timer';
-  var ov, frame, prev, laster, feil, kontr, statusLinje;
+  var ov, frame, prev, laster, feil, kontr;
   // Dagvelgeren: 5, 6, 7 med 5 som standard (Henrik 03.12.2026; var 4–7 med 4). Færre åpne dager enn MIN_DAGER → ett valg = antallet
   // som finnes (velgeren skjules, storyen lages med de dagene). Backend henter maks 7 åpne dager.
   var MIN_DAGER=5, MAKS_DAGER=7, STANDARD_DAGER=5;
@@ -10986,7 +10986,6 @@ window.hqDel = (function(){
     if(!frame) return;
     if(feil) feil.style.display='none'; visLaster(true); settKlar(false);
     frame.style.visibility='';   // vist igjen etter en tidligere feil
-    if(statusLinje){ statusLinje.hidden=true; statusLinje.textContent=''; } // vent på ny melding fra iframen
     clearTimeout(_previewVakt);
     _previewVakt=setTimeout(function(){ frame.onload=null; visFeil(STORY_FEIL); }, API_TIMEOUT_MS);
     frame.onload=function(){
@@ -10999,8 +10998,7 @@ window.hqDel = (function(){
     frame.src=BASE+'/preview?'+q();
   }
   // Dag-/lenkebytte = REN KLIENTSIDE: be iframen vise valgt utsnitt ({type:'ledige-timer-set', dager, lenke},
-  // målrettet STORY_ORIGIN). INGEN reload, INGEN nettverkskall, ingen spinner. iframen melder
-  // «shownDays/totalDays» tilbake via message-lytteren under. (iOS del-blob klargjøres debouncet i
+  // målrettet STORY_ORIGIN). INGEN reload, INGEN nettverkskall, ingen spinner. (iOS del-blob klargjøres debouncet i
   // bakgrunnen via /render — blokkerer aldri.)
   // vent: ms før iOS-bildet hentes (0 når forhåndsvisningen nettopp er lastet, DEL_VENT_MS etter et valg).
   function sendApply(vent){
@@ -11030,18 +11028,9 @@ window.hqDel = (function(){
     }).catch(function(){ return MAKS_DAGER; });
   }
 
-  // postMessage fra story-iframen: {type:'ledige-timer-story', shownDays, totalDays}. Robust på tvers av
-  // origin (Netlify-proxy i prod = same-origin; lokal dev = kryss-origin — postMessage funker begge).
-  // «X av Y» vises KUN når shownDays < totalDays (totalDays = dager med innhold, stengte gir aldri linje).
-  window.addEventListener('message', function(ev){
-    if(ev.origin!==STORY_ORIGIN) return;   // M4: valider origin. Iframen er same-origin (relativ BASE) → ev.origin===location.origin alltid; avvis alt annet
-    if(!frame || ev.source!==frame.contentWindow) return;
-    var d=ev.data; if(!d || d.type!=='ledige-timer-story' || !statusLinje) return;
-    var s=d.shownDays, t=d.totalDays;
-    if(typeof s==='number' && typeof t==='number' && s<t){
-      statusLinje.textContent=s+' av '+t+' dager fikk plass'; statusLinje.hidden=false;
-    } else { statusLinje.hidden=true; statusLinje.textContent=''; }
-  });
+  // «X av Y dager fikk plass» er FJERNET (Henrik 03.12.2026). Den nye malen (backend 8dce427) tegner alltid alle valgte dager
+  // (min(valgt, tilgjengelige)); får tidene ikke plass, krymper skriften og «flere» tas i bruk — ingen dag kuttes. Malens
+  // postMessage {type:'ledige-timer-story', …} brukes derfor ikke av editoren lenger.
 
   function lagAvkryss(label, sjekket){
     var row=document.createElement('label'); row.className='pk-check';
@@ -11091,8 +11080,6 @@ window.hqDel = (function(){
     lCol.appendChild(cbS.row); lCol.appendChild(hj); lCol.appendChild(cbB.row);
     lBlk.appendChild(lCol); kontr.appendChild(lBlk);
 
-    // «X av Y dager fikk plass» (fra postMessage)
-    statusLinje=document.createElement('p'); statusLinje.className='story-status'; statusLinje.hidden=true; kontr.appendChild(statusLinje);
 
     // ÉN knapp (delt hqDel): «Del» hvis enheten kan dele filer, ellers «Last ned». iOS: ferskBlob → synkron share.
     // «Laster ned …» / «Deler …» mens bildet hentes — knappen er da «Avbryt» (aldri låst i 45 s).

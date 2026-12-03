@@ -123,13 +123,13 @@ for(const plan of ['basis','vekst']){
   // Flere dagbytter (7 → 5 → 6 → 7) — INGEN skal utløse nytt /preview- eller /data-kall.
   await klikkDager(page,7); await klikkDager(page,5); await klikkDager(page,6); await klikkDager(page,7);
   const previewEtterBytter = previewReqs, dataEtterBytter = dataReqs;   // skal fremdeles være 1 hver
-  const status7=await page.evaluate(()=>{const s=document.querySelector('.story-status');return s&&!s.hidden?s.textContent:'';});
+  const status7=await page.evaluate(()=>[...document.querySelectorAll('#storyKontroller, #storyKontroller *')].filter(e=>e.children.length===0&&/dager fikk plass/.test(e.textContent)).map(e=>e.textContent).join(' | '));   // «X av Y dager fikk plass» er fjernet (03.12.2026)
   await shot(page,`${plan}-${bredde}-7dager`);
-  // TESTTILFELLE: simuler at iframen melder 5 av 7 → linja SKAL vises
+  // TESTTILFELLE: iframen melder 5 av 7 (som den nye malen gjør når 5 av 7 dager er valgt) → INGEN «X av Y» (fjernet 03.12.2026)
   const fr=page.frames().find(f=>/story\/ledige-timer\/preview/.test(f.url()));
   if(fr) await fr.evaluate(()=>window.parent.postMessage({type:'ledige-timer-story',shownDays:5,totalDays:7},'*'));
   await page.waitForTimeout(250);
-  const statusCut=await page.evaluate(()=>{const s=document.querySelector('.story-status');return s&&!s.hidden?s.textContent:'';});
+  const statusCut=await page.evaluate(()=>[...document.querySelectorAll('#storyKontroller, #storyKontroller *')].filter(e=>e.children.length===0&&/dager fikk plass/.test(e.textContent)).map(e=>e.textContent).join(' | '));
   await shot(page,`${plan}-${bredde}-xavy-test`);
   await klikkDager(page,5);
   rad.push({plan,bredde,oversiktKnapp,kortSynlig,kortLaast,...m0,hjelpBookher,bioHjelp:eks.hjelp,bookherAvVedBio:eks.bookherAv,bioPa:eks.bioPa,status7,statusCut,previewEtterAapning,previewEtterBytter,dataEtterAapning,dataEtterBytter,overflow:m0.scrollW-bredde,jsfeil:errs.length?errs.join('|'):'ingen'});
@@ -208,8 +208,8 @@ for(const r of rad){
   if(r.bioHjelp!==true) feil.push(`${r.plan}/${r.bredde}: hjelp synlig ved bio`);
   if(r.bookherAvVedBio!==true) feil.push(`${r.plan}/${r.bredde}: «Book her» fortsatt krysset ved bio`);
   if(r.bioPa!==true) feil.push(`${r.plan}/${r.bredde}: bio ikke krysset etter klikk`);
-  if(r.status7!=='') feil.push(`${r.plan}/${r.bredde}: standard 7 dager viser «X av Y» («${r.status7}») — skal være tom`);
-  if(r.statusCut!=='5 av 7 dager fikk plass') feil.push(`${r.plan}/${r.bredde}: testtilfelle «X av Y» = «${r.statusCut}» (ventet «5 av 7 dager fikk plass»)`);
+  if(r.status7!=='') feil.push(`${r.plan}/${r.bredde}: «X av Y» står etter dagbytte («${r.status7}») — meldingen er fjernet`);
+  if(r.statusCut!=='') feil.push(`${r.plan}/${r.bredde}: «X av Y» står etter melding 5 av 7 fra iframen («${r.statusCut}») — meldingen er fjernet`);
   if(r.previewEtterAapning!==1) feil.push(`${r.plan}/${r.bredde}: /preview hentet ${r.previewEtterAapning}× ved åpning (skal være 1)`);
   if(r.previewEtterBytter!==1) feil.push(`${r.plan}/${r.bredde}: /preview hentet ${r.previewEtterBytter}× etter dagbytter (skal fremdeles være 1)`);
   if(r.dataEtterAapning!==1) feil.push(`${r.plan}/${r.bredde}: /data hentet ${r.dataEtterAapning}× ved åpning (skal være 1)`);

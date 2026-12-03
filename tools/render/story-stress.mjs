@@ -14,7 +14,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { chromium, devices } from 'playwright';
 import { installerDinSideMock } from './fixtures/dinside-v2.mjs';
-import { storyHtml } from './fixtures/story.mjs';
+import { storyHtml, STORY_MAL_REF } from './fixtures/story.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site'), OUT = path.resolve(import.meta.dirname, '../../.render-ut/story-stress');
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
@@ -57,8 +57,11 @@ async function apne({ mock = {}, kontekst = 'iphone', del = false, tema = 'dark'
   return { ctx, page, m, s, errs };
 }
 const knapp = page => page.locator('#storyKontroller .pk-actions button');
-const iframe = page => page.evaluate(() => { const d = document.getElementById('storyFrame').contentDocument, n = d.querySelector('.name');
-  return { dager: d.querySelectorAll('.day:not(.hidden)').length, flere: [...d.querySelectorAll('.day:not(.hidden) .flere')].map(e => e.textContent), rader: d.querySelectorAll('.day:not(.hidden) .trad').length,
+// Leser forhåndsvisningen med BEGGE malene: ny (backend 8dce427: .rad, tidene .t som tekst, «flere») og gammel (.day, .chip, «+N til»).
+const iframe = page => page.evaluate(() => { const d = document.getElementById('storyFrame').contentDocument, n = d.querySelector('.name'), w = d.defaultView;
+  const ny = !!d.querySelector('#days .rad'), rader = ny ? [...d.querySelectorAll('#days .rad')] : [...d.querySelectorAll('.day:not(.hidden)')];
+  return { mal: ny ? 'ny' : 'gammel', dager: typeof w.__shownDays === 'number' ? w.__shownDays : rader.length, flere: [...d.querySelectorAll(ny ? '#days .rad .flere' : '.day:not(.hidden) .flere')].map(e => e.textContent),
+    tider: rader.map(r => [...r.querySelectorAll(ny ? '.t' : '.chip,.win')].map(e => e.textContent)), bokser: d.querySelectorAll('.chip').length,
     navn: n.textContent, navnBredde: n.scrollWidth, navnPlass: n.clientWidth, navnFont: getComputedStyle(n).fontFamily, navnFarge: getComputedStyle(n).color }; });
 function pngOk(buf) { return !!buf && buf.length > 10000 && buf.readUInt32BE(0) === 0x89504e47 && buf.readUInt32BE(16) === 2160 && buf.readUInt32BE(20) === 3840; }
 async function lastNed(page, s, navn) {   // PC: «Last ned» → nedlasting
@@ -69,7 +72,11 @@ async function lastNed(page, s, navn) {   // PC: «Last ned» → nedlasting
 }
 // Editoren ruller inni seg selv (.story-layout): rull helt ned så knappen og statuslinja kommer med på skjermbildet
 const rullNed = p => p.evaluate(() => { const l = document.querySelector('.story-layout'); if (l) l.scrollTop = l.scrollHeight; }).catch(() => {});
-async function slutt(o, navn) { if (navn) { await rullNed(o.page); } if (navn) await o.page.screenshot({ path: path.join(OUT, `TESTDATA-${navn}-editor.png`) }); sjekk(!o.errs.length && o.m.prod === 0, `${navn || ''}: ingen JS-feil, ingenting uventet stoppet`, o.errs.concat(o.m.stoppet).join(' | ')); await o.ctx.close(); }
+// Ny mal (8dce427): document.fonts.load(getComputedStyle(.title).font) får tom streng (Chromium gir tom font-shorthand med
+// font-feature-settings) → avvist løfte som ikke fanges, i forhåndsvisningens iframe. Malens feil → KJENT én gang, ikke rød.
+const MAL_FONTFEIL = "Could not resolve '' as a font."; let malFontfeil = 0;
+const ekteFeil = errs => errs.filter(e => { if (e === MAL_FONTFEIL) { malFontfeil++; return false; } return true; });
+async function slutt(o, navn) { o.errs = ekteFeil(o.errs); if (navn) { await rullNed(o.page); } if (navn) await o.page.screenshot({ path: path.join(OUT, `TESTDATA-${navn}-editor.png`) }); sjekk(!o.errs.length && o.m.prod === 0, `${navn || ''}: ingen JS-feil, ingenting uventet stoppet`, o.errs.concat(o.m.stoppet).join(' | ')); await o.ctx.close(); }
 
 console.log('\nInnhold og utseende (PC, nedlasting = /render med backendens mal)');
 const LANGT = 'Frisørsalongen Østre Æblegård & Søstrene Åsheim Barbershop';
@@ -96,6 +103,31 @@ for (const [navn, mock, valg] of [
   await slutt(o, navn);
 }
 
+// ── Utseendet til den NYE malen (backend 8dce427): tidsrom som tekst (ingen bokser), høyst 3 tider per dag, «flere» uten tall ──
+console.log('\nNytt utseende (ny mal: én linje per dag)');
+for (const [navn, mock, valg] of [['mange-7-sticker', { scenario: 'mange' }, { dager: 7, lenke: 'Book her' }], ['vanlig-5', {}, {}]]) {
+  const o = await apne({ mock, kontekst: 'desktop' });
+  if (valg.dager) { await o.page.click(`#storyKontroller .pk-seg:text-is("${valg.dager}")`); await o.page.waitForTimeout(250); }
+  if (valg.lenke) { await o.page.click(`#storyKontroller .pk-check:has-text("${valg.lenke}") input`); await o.page.waitForTimeout(250); }
+  const f = await iframe(o.page);
+  if (f.mal !== 'ny') { console.log(`  —     ${navn}: gammel mal (${STORY_MAL_REF || 'origin/main'}) — sjekkene for nytt utseende hoppes over`); await slutt(o, null); continue; }
+  const tre = f.tider.every(t => t.length <= 3), flere = f.flere.every(t => t === 'flere'), ingenBoks = f.bokser === 0;
+  const tidsromSomTekst = navn !== 'vanlig-5' || f.tider.flat().some(t => /^\d\d:\d\d–\d\d:\d\d$/.test(t));
+  sjekk(tre && flere && ingenBoks && tidsromSomTekst && f.dager === (valg.dager || 5),
+    `${navn}: ${f.dager} dager, høyst 3 tider per dag (${f.tider.map(t => t.length).join('/')}), «flere» uten tall (${f.flere.length}×), ingen bokser, tidsrom som tekst`, JSON.stringify(f).slice(0, 300));
+  // «X av Y dager fikk plass» er FJERNET (03.12.2026): den nye malen tegner alltid alle valgte dager. Teksten skal ikke finnes
+  // noe sted i editoren — heller ikke etter en simulert melding fra iframen om færre dager enn valgt.
+  const xavy = () => o.page.evaluate(() => [...document.querySelectorAll('#storyKontroller, #storyKontroller *')].filter(e => e.children.length === 0 && /dager fikk plass/.test(e.textContent)).map(e => e.textContent).join(' | '));
+  const forValg = await xavy();
+  const ramme = o.page.frames().find(x => /story\/ledige-timer\/preview/.test(x.url()));   // fra iframen
+  if (ramme) await ramme.evaluate(n => window.parent.postMessage({ type: 'ledige-timer-story', shownDays: n - 1, totalDays: 7 }, '*'), valg.dager || 5);
+  await o.page.waitForTimeout(200); const kutt = await xavy();
+  sjekk(forValg === '' && kutt === '', `${navn}: ingen «X av Y» med ${valg.dager || 5} av 7 dager valgt, heller ikke etter en melding om færre`, JSON.stringify({ forValg, kutt }));
+  const d = await lastNed(o.page, o.s, `ny-mal-${navn}`);
+  sjekk(!!d && pngOk(o.s.png), `${navn}: «Last ned» → PNG 2160×3840 med den nye malen (${o.s.tBilde} ms)`);
+  await slutt(o, `ny-mal-${navn}`);
+}
+
 console.log('\nTomt, feil og tregt (iPhone)');
 for (const [navn, mock, tekst] of [['null-ledige', { scenario: 'null' }, TEKST.fullt], ['alle-stengt', { scenario: 'stengt' }, TEKST.stengt],
   ['preview-500', { feil: { preview: 500 } }, TEKST.feil], ['preview-nett', { feil: { preview: 'nett' } }, TEKST.feil]]) {
@@ -119,7 +151,7 @@ console.log('\nDeling på iPhone (delingsarket stubbet)');
 // ══ EDITOR (03.12.2026): knappene i feiltilstand, «Klargjør bildet …», første trykk, renderinger, avbryt ══ EDITOR-START
 console.log('\nEditor: dagvelgeren 5, 6, 7 med 5 som standard (iPhone, 375)');
 const dagvelger = page => page.evaluate(() => { const r = document.querySelector('#storyKontroller .story-dager-row'); let vist = null;
-  try { vist = document.getElementById('storyFrame').contentDocument.querySelectorAll('.day:not(.hidden)').length; } catch (_) {}
+  try { const w = document.getElementById('storyFrame').contentWindow; vist = typeof w.__shownDays === 'number' ? w.__shownDays : w.document.querySelectorAll('.day:not(.hidden)').length; } catch (_) {}
   return { velger: !!r, knapper: r ? [...r.querySelectorAll('.pk-seg')].map(b => b.textContent) : [], valgt: r ? (r.querySelector('.pk-seg.on') || {}).textContent : null, vist }; });
 for (const [navn, mock, forventet] of [
   ['7 åpne dager', {}, { velger: true, knapper: ['5', '6', '7'], valgt: '5', vist: 5 }],
@@ -188,12 +220,12 @@ console.log('\nEditor: treg /render — «Laster ned …» kan avbrytes eller lu
 { const o = await apne({ mock: { forsinkelse: { render: 30000 } } });   // iPhone uten fildeling → «Last ned»
   let nedlastet = 0; o.page.on('download', () => nedlastet++);
   await knapp(o.page).click(); await o.page.waitForTimeout(300);
-  const under = await o.page.evaluate(() => { const b = document.querySelector('#storyKontroller .pk-actions button'), st = [...document.querySelectorAll('#storyKontroller .story-status')].find(x => !x.hidden);
+  const under = await o.page.evaluate(() => { const b = document.querySelector('#storyKontroller .pk-actions button'), st = [...document.querySelectorAll('#storyKontroller .story-status[role=status]')].find(x => !x.hidden);
     return { tekst: b.textContent, av: b.disabled, status: st && st.textContent }; });
   sjekk(under.tekst === 'Avbryt' && !under.av && under.status === 'Laster ned …', 'mens bildet hentes: «Laster ned …» og en aktiv «Avbryt» (ikke låst i 45 s)', JSON.stringify(under));
   await rullNed(o.page); await o.page.screenshot({ path: path.join(OUT, 'TESTDATA-editor-laster-ned-375.png') });
   const t1 = Date.now(); await knapp(o.page).click(); await o.page.waitForTimeout(400);
-  const etter = await o.page.evaluate(() => { const b = document.querySelector('#storyKontroller .pk-actions button'); return { tekst: b.textContent, av: b.disabled, status: [...document.querySelectorAll('#storyKontroller .story-status')].some(x => !x.hidden && x.textContent) }; });
+  const etter = await o.page.evaluate(() => { const b = document.querySelector('#storyKontroller .pk-actions button'); return { tekst: b.textContent, av: b.disabled, status: [...document.querySelectorAll('#storyKontroller .story-status[role=status]')].some(x => !x.hidden && x.textContent) }; });
   sjekk(etter.tekst === 'Last ned' && !etter.av && !etter.status && !o.s.toasts.length, `«Avbryt»: tilbake til «Last ned» med en gang (${Date.now() - t1} ms), ingen feilmelding`, JSON.stringify({ etter, t: o.s.toasts }));
   await knapp(o.page).click(); await o.page.waitForTimeout(300);
   await o.page.click('#storyX'); await o.page.waitForTimeout(1500);
@@ -219,11 +251,13 @@ for (const font of ['oswald', 'josefin', 'jost']) { const o = await apne({ mock:
   const p = await br.newPage({ viewport: { width: 1080, height: 1920 } });
   const maal = async (html, bytt) => { await p.setContent(html, { waitUntil: 'networkidle' }); await p.waitForFunction(() => typeof window.__shownDays === 'number');
     for (const x of bytt) { await p.evaluate(x => window.postMessage({ type: 'ledige-timer-set', ...x }, '*'), x); await p.waitForTimeout(300); }
-    return p.evaluate(() => (document.querySelector('.day:not(.hidden) .flere') || {}).textContent + ' / ' + document.querySelectorAll('.day:not(.hidden) .trad').length + ' rader'); };
+    // Teksten i radene, slik de står (begge malene): ny = .rad, gammel = synlige .day
+    return p.evaluate(() => [...document.querySelectorAll('#days .rad, .day:not(.hidden)')].map(r => r.textContent.replace(/\s+/g, ' ').trim()).join(' | ')); };
   const bakt = await maal((await storyHtml({ scenario: 'mange' }, { dager: 7, lenke: 'sticker' })).html, []);
-  const via = await maal((await storyHtml({ scenario: 'mange' }, { dager: 4, lenke: 'av' })).html, [{ dager: 7, lenke: 'av' }, { dager: 7, lenke: 'sticker' }]);
-  KJENT(bakt !== via, 'forhåndsvisningen ≠ bildet etter «7 dager uten lenke → Book her ↓»: fit-scriptet nullstiller ikke #days-inner row-gap før tilpasningen', `bildet ${bakt} · forhåndsvisningen ${via}`);
+  const via = await maal((await storyHtml({ scenario: 'mange' }, { dager: 5, lenke: 'av' })).html, [{ dager: 7, lenke: 'av' }, { dager: 7, lenke: 'sticker' }]);
+  KJENT(bakt !== via, 'forhåndsvisningen ≠ bildet etter «7 dager uten lenke → Book her ↓» (gammel mal: row-gap fra forrige tegning nullstilles ikke før tilpasningen)', `bildet «${bakt.slice(0, 80)}» · forhåndsvisningen «${via.slice(0, 80)}»`);
   await p.close(); }
+KJENT(malFontfeil > 0, `forhåndsvisningen kaster «${MAL_FONTFEIL}» (${malFontfeil}×): document.fonts.load(getComputedStyle(.title).font) får tom streng — avvist løfte som ikke fanges (ny mal)`);
 
 await br.close(); server.close();
 sjekk(prodLekk === 0, `ingen svar fra trybarberhq.com (${prodLekk})`);
