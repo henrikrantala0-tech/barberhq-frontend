@@ -326,7 +326,7 @@ for (const w of [320, 375]) {
   sjekk(v.ok && !v.okSms && v.okTekst === 'Booking lagt til Vis i kalender', `${w} telefon + paaminnelse_sendes false → ingen SMS-linje`, v.okTekst);
   await page.click('#bkLagtTilVis'); await page.waitForTimeout(400);
   const kalv = await page.evaluate(() => ({ open:!document.querySelector('#calOverlay').hidden,
-    hode:document.querySelector('#calDays .cal-day .cal-dayhead')?.textContent.trim(),
+    hode:(document.querySelector('#calDays .cal-day .cal-dayhead')||document.getElementById('calDateBtn'))?.textContent.trim(),   // mobil: datoen står i datoknappen
     navn:[...document.querySelectorAll('#calDays .cal-day:first-child .cal-block .blk-name')].map(e => e.textContent) }));
   sjekk(kalv.open && /14\./.test(kalv.hode) && ['Jonas Berg', 'Lars Moe', 'Kari Nilsen'].every(n => kalv.navn.includes(n)), `${w} «Vis i kalender» åpner lørdag 14. med alle tre`, JSON.stringify(kalv));
   sjekk(errs.length === 0, `${w} ingen pageerror (Oversikt)`, errs.join(' | '));

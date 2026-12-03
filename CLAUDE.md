@@ -602,6 +602,20 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
 - **Bunn-nav:** Oversikt-ikonet er fire fliser (`#ic-oversikt`), strek 1.75 som de andre.
 - **Forsidens dashbordklon (`site/no/index.html`) viser fortsatt den GAMLE Oversikt** — bevisst urørt, Henrik avgjør.
 
+### Bookingkalenderen (Oversikt → «Åpne kalender», `#calOverlay`)
+- **Ytelse og dagbytte (03.12.2026):** målt i iPhone 13-profil, 4× CPU-throttle, ~320 bookinger: åpning 7 711 → 130 ms, dagbytte
+  7 691 → 33 ms. Rotårsak: `osloParts()` laget en ny `Intl.DateTimeFormat` PER KALL, og hvert dagbytte bygde hele dagstripa på
+  nytt der hver brikke gikk gjennom alle bookingene (~24 000 formateringer). Nå: ÉN gjenbrukt formatter (`_osloFmt`); `dagSegmenter`
+  leser en indeks dag → segmenter (`byggSegIndeks`, bygges på nytt av seg selv når `CAL.alle` byttes ut — ny henting / ny booking);
+  dagbytte (`calGoto`) flytter bare markeringen i stripa (`markerDaystrip`) og tegner tidslinja; de fire kallene ved åpning går
+  parallelt. Ikke gjeninnfør formatering eller full stripe-tegning per dagbytte.
+- **Scroll bytter ALDRI dag (Henrik 03.12.2026):** dagen byttes bare ved trykk i dagstripa eller i datovelgeren (+ piltastene på
+  desktop). Sveip-lytteren på `#calDays` er fjernet — den så bare på x, så et skrått sveip nedover byttet til forrige dag.
+- **Mobil (≤760): tidslinja viser bare valgt dag, uten dagsoverskrift** (`.cal-grid.en-dag`, 10 px toppluft på aksen og dagen).
+  Stengt dag står som «· Stengt» i datoknappen. Desktop viser fortsatt tre dager med overskrift.
+- **`/ledige` per dag hentes én gang:** `meldVist` setter `vis_banner:false` lokalt i stedet for å slette cachen (samme utfall).
+- Vakt: `node tools/render/kalender-ytelse.mjs` (tallene + at sveip/scroll ikke bytter dag + ingen kall ved bytte til hentet dag).
+
 ### Oversikt-diagram (Oversikt-fanen)
 Ett stolpediagram + KPI, én motor. `sliceDaily(daily[], period)` / `sliceMonth(days[], ym)` null-fyller til `[{l,kr,l2,count,new,returning}]` → `renderBarChart(data, period)` (leser `d.l/d.kr/d.l2`). Samme skårne array mater KPI-kortene (Σcount=Kunder, Σrevenue=Estimert omsetning). Diagrammet dekker hele historikken.
 - **Perioder:** pill-er (Siste uke=7d / Siste 2 uker=14d / Denne måneden=1.→i dag), rullende, forankret Oslo-i-dag. `daily[]` = 90-dagers vindu fra `/stats`.

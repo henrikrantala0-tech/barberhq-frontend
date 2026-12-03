@@ -3199,6 +3199,9 @@
   .cal-grid{flex:1;display:flex;overflow:hidden;min-height:0}
   .cal-scroll{flex:1;display:flex;overflow-y:auto;overflow-x:hidden}
   .cal-axis{flex-shrink:0;width:46px;position:relative;padding-top:34px}  /* 34px = dayhead-høyde */
+  /* Mobil: én dag, ingen dagsoverskrift i tidslinja. Aksen og dagen får samme lille toppluft (i stedet for 34 px
+     overskrift), ellers kuttes den første timeetiketten (top:-7px) i overkanten. */
+  .cal-grid.en-dag .cal-axis,.cal-grid.en-dag .cal-days{padding-top:10px}
   .cal-hour{height:108px;position:relative}  /* 60min × 1.8px/min (PX_PER_MIN) — hold i synk */
   .cal-hour>span{position:absolute;top:-7px;right:8px;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
   /* Halvtimeetikett: samme plassering/format som timeetiketten (right:8px, tabular), men mindre
@@ -4002,7 +4005,9 @@ async function hentLedigeDag(dato){
 var _vistPostet={};
 function meldVist(dato){ if(!dato||_vistPostet[dato]) return; _vistPostet[dato]=true;
   try{ apiFetch('/api/dashboard/ledige/vist',{method:'POST',body:JSON.stringify({dato:dato})}).catch(function(){}); }catch(e){}
-  delete _ledigeCache[dato]; }
+  // Lokalt «vist» i stedet for å slette cachen: samme utfall (banneret/knappen vises maks ÉTT sted), uten ny henting
+  // av dagen neste gang kalenderen bytter dit.
+  if(_ledigeCache[dato]) _ledigeCache[dato]=Object.assign({},_ledigeCache[dato],{vis_banner:false}); }
 function meldSkjul(dato){ if(!dato) return;
   try{ apiFetch('/api/dashboard/ledige/skjul',{method:'POST',body:JSON.stringify({dato:dato})}).catch(function(){}); }catch(e){}
   _ledigeCache[dato]={antall:0,vis_banner:false}; }
@@ -5002,7 +5007,10 @@ function svcFarge(serviceId){
 // plassert og bucketet på nettleser-tid, mens nå-strek/«i dag» sto på Oslo-tid → forskjøvet).
 // osloParts gir Oslo-veggklokka for et instant; Intl håndterer sommertid, så en 15:00-booking
 // havner på 15:00-linja også på overgangsdøgnene (M6). Samme mønster som osloNowMin/osloTodayKey.
-function osloParts(iso){var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(iso)).forEach(function(x){if(x.type!=='literal')p[x.type]=x.value;});return{y:+p.year,mo:+p.month,d:+p.day,h:+p.hour,mi:+p.minute};}
+// ÉN formatter, laget første gang den trengs. Før ble en ny Intl.DateTimeFormat laget per kall: kalenderen gjorde ~24 000
+// slike per dagbytte (hver brikke i dagstripa gikk gjennom alle bookingene), ~7,7 s på en iPhone-profil med 4× CPU-throttle.
+var _osloFmt=null;
+function osloParts(iso){if(!_osloFmt)_osloFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});var p={};_osloFmt.formatToParts(new Date(iso)).forEach(function(x){if(x.type!=='literal')p[x.type]=x.value;});return{y:+p.year,mo:+p.month,d:+p.day,h:+p.hour,mi:+p.minute};}
 // Dag-nøkkel = Oslo-datoens lokal-midnatt-ms (samme form som osloTodayKey → direkte sammenlignbar).
 function calDayKey(iso){var p=osloParts(iso);return new Date(p.y,p.mo-1,p.d).getTime();}
 // Minutter siden Oslo-midnatt (veggklokke) → posisjon på tidsaksen, som selv er veggklokke.
@@ -5031,11 +5039,15 @@ function calNesteKey(k,n){var d=new Date(k);d.setDate(d.getDate()+n);d.setHours(
 function finnBooking(id){var f=function(a){return (a||[]).find(function(x){return String(x.id)===String(id);});};return f(CAL.alle)||f(_upcoming)||f(_bookingerKilde);}   // _bookingerKilde: Siste bookinger før kalenderen er åpnet
 
 async function calFetch(){
-  var bs=await api.bookings();                    // 30 bakover + alle framtidige
-  var hr=await apiFetch('/api/dashboard/hours');  // RÅ (ikke api.hours(), som tvinger NULL→09:00/17:00)
+  // De fire kallene er uavhengige → parallelt (før etter hverandre: fire rundturer før kalenderen kunne tegnes).
+  var svar=await Promise.all([
+    api.bookings(),                              // 30 bakover + alle framtidige
+    apiFetch('/api/dashboard/hours'),            // RÅ (ikke api.hours(), som tvinger NULL→09:00/17:00)
+    hentAvvik(),                                 // Enkeltdager-unntakene (dagTimer). Feil → ukedagstidene alene.
+    apiFetch('/api/dashboard/services')          // {hoved,tillegg}, sortert på sort
+  ]);
+  var bs=svar[0], hr=svar[1], sv=svar[3];
   CAL.hours=(hr&&hr.ok)?await hr.json():[];        // {weekday(0=søn),is_closed,open_time,close_time}
-  await hentAvvik();                               // Enkeltdager-unntakene (dagTimer). Feil → ukedagstidene alene.
-  var sv=await apiFetch('/api/dashboard/services'); // {hoved,tillegg}, sortert på sort
   var svj=(sv&&sv.ok)?await sv.json():{};
   // KUN hovedtjenester gir posisjon/farge. Nøkkel = service_id (ikke navn); posisjon = indeks i
   // lista sortert på sort. sort-fallback 0: dagens deployede backend leverer allerede hoved i sort-
@@ -5062,17 +5074,26 @@ async function calFetch(){
 // til 24:00 og neste dag fra 00:00 — begge med samme booking-id, så begge kan klikkes og åpner samme
 // detalj (H3/L-13). Hel mellomdag (svært sjelden for en frisør) fylles 00:00–24:00. Slutt nøyaktig
 // på midnatt gir INGEN hale (me>0-vakt). Sortert på segment-start.
+// Indeks dag → segmenter, bygget ÉN gang per CAL.alle (ny array ved henting / ny booking → bygges på nytt av seg selv).
+// Før gikk hver dag (hver brikke i dagstripa + tidslinja) gjennom alle bookingene med fire Oslo-formateringer per booking.
+// Statusendringer («Kom ikke») endrer ikke segmentene — blokka leser statusen fra bookingen ved tegning.
 function dagSegmenter(key){
-  var out=[];
-  CAL.alle.forEach(function(b){
+  if(CAL._segKilde!==CAL.alle) byggSegIndeks();
+  return CAL._seg[key]||[];
+}
+function byggSegIndeks(){
+  var idx={};
+  function legg(k,o){ (idx[k]||(idx[k]=[])).push(o); }
+  (CAL.alle||[]).forEach(function(b){
     var ks=calDayKey(b.start), ms=calMin(b.start);
     var hasEnd=!!b.end, ke=hasEnd?calDayKey(b.end):ks, me=hasEnd?calMin(b.end):ms;
-    if(!hasEnd||ke<=ks){ if(ks===key) out.push({b:b,segStart:ms,segEnd:me}); return; }   // samme dag
-    if(key===ks) out.push({b:b,segStart:ms,segEnd:1440,cont:'ned'});                       // startdag → 24:00
-    else if(key===ke){ if(me>0) out.push({b:b,segStart:0,segEnd:me,cont:'opp'}); }         // sluttdag 00:00 → slutt
-    else if(key>ks&&key<ke) out.push({b:b,segStart:0,segEnd:1440,cont:'begge'});           // hel mellomdag
+    if(!hasEnd||ke<=ks){ legg(ks,{b:b,segStart:ms,segEnd:me}); return; }                   // samme dag
+    legg(ks,{b:b,segStart:ms,segEnd:1440,cont:'ned'});                                      // startdag → 24:00
+    if(me>0) legg(ke,{b:b,segStart:0,segEnd:me,cont:'opp'});                                // sluttdag 00:00 → slutt
+    for(var k=calNesteKey(ks,1);k<ke;k=calNesteKey(k,1)) legg(k,{b:b,segStart:0,segEnd:1440,cont:'begge'});   // hel mellomdag
   });
-  return out.sort(function(a,c){return (a.segStart-c.segStart)||(new Date(a.b.start)-new Date(c.b.start));});
+  Object.keys(idx).forEach(function(k){ idx[k].sort(function(a,c){return (a.segStart-c.segStart)||(new Date(a.b.start)-new Date(c.b.start));}); });
+  CAL._seg=idx; CAL._segKilde=CAL.alle;
 }
 function dagTimer(key){   // → {closed} | {open,close} i minutter. getDay() 0=søn matcher /hours weekday.
   // Enkeltdager (datoavvik) overstyrer ukedagen: samme AVVIK-kart som Tjenester & tider tegner fra.
@@ -5137,9 +5158,8 @@ function byggCal(){
   $("#calDateBtn").onclick=function(){toggleMonthpick();};
   $("#calDaystrip").addEventListener('click',function(e){var c=e.target.closest('.cal-chip');if(c)calGoto(Number(c.dataset.key));});
   ov.addEventListener('click',function(e){var bl=e.target.closest('.cal-block');if(bl)openDetalj(bl.dataset.id);});
-  var x0=null;
-  $("#calDays").addEventListener('touchstart',function(e){x0=e.touches[0].clientX;},{passive:true});
-  $("#calDays").addEventListener('touchend',function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50)(dx<0?calNext:calPrev)();},{passive:true});
+  // INGEN sveip mellom dager (Henrik 03.12.2026): sveip-lytteren så bare på x, så et skrått sveip nedover i timene (≥ 50 px
+  // sidelengs drift) byttet dag — «hopper en dag tilbake». Dagen byttes bare ved trykk i dagstripa eller i datovelgeren.
   ov.tabIndex=-1;
   ov.addEventListener('keydown',function(e){if(e.key==='ArrowRight')calNext();else if(e.key==='ArrowLeft')calPrev();else if(e.key==='Escape')lukkKalender();});
   CAL.dombuilt=true;
@@ -5159,6 +5179,9 @@ function renderDaystrip(){
 }
 function renderGrid(){
   var keys=calVisibleKeys(),y=yAkse(keys),dayH=(y.max-y.min)*PX_PER_MIN,todayKey=osloTodayKey();
+  // Mobil (én kolonne): tidslinja viser bare valgt dag og har ingen dagsoverskrift — datoen står i datoknappen over.
+  var enDag=keys.length===1&&window.innerWidth<=760;
+  var gr=document.querySelector('#calOverlay .cal-grid'); if(gr) gr.classList.toggle('en-dag',enDag);
   CAL.viewKeys=keys;CAL.viewY=y;   // lagres for per-minutt-oppdatering av nå-streken (oppdaterNaaStrek)
   // Time- + halvtimeetikett i SAMME løkke, fra samme y.min..y.max, SAMME format (fmtTid → HH:MM).
   // Hierarki kun via CSS (heltime større/sterkere, halvtime mindre/svakere). Halvtimen sitter midt i
@@ -5167,7 +5190,7 @@ function renderGrid(){
   $("#calAxis").innerHTML=ax;
   var cols='';
   keys.forEach(function(k){
-    var head='<div class="cal-dayhead'+(k===todayKey?' is-today':'')+'">'+dayHead(new Date(k))+'</div>',h=dagTimer(k);
+    var head=enDag?'':'<div class="cal-dayhead'+(k===todayKey?' is-today':'')+'">'+dayHead(new Date(k))+'</div>',h=dagTimer(k);
     var segs=dagSegmenter(k);
     // Stengt UTEN bookinger: bare «Stengt». Stengt MED bookinger (dagen satt til stengt etter at kunder
     // booket): stripene for stengt dag beholdes, bookingene tegnes oppå dem + dempet «Stengt»-merke i
@@ -5190,7 +5213,7 @@ function renderGrid(){
   });
   $("#calDays").innerHTML=cols;
   oppdaterKalenderBannere(keys);   // Commit 2: «Lag story»-banner øverst i dagen når /ledige gir vis_banner
-  var db=$("#calDateBtn");if(db)db.innerHTML=esc(calHeadText(CAL.active))+ikonHtml('chevron','ned');
+  var db=$("#calDateBtn");if(db)db.innerHTML=esc(calHeadText(CAL.active))+(enDag&&dagTimer(CAL.active).closed?' <span class="cal-head-stengt">· Stengt</span>':'')+ikonHtml('chevron','ned');
   var tb=$("#calToday");if(tb)tb.hidden=(CAL.active===osloTodayKey());   // «I dag» kun når valgt ≠ i dag
   tegnNaaStrek(keys,y);
 }
@@ -5242,7 +5265,16 @@ function oppdaterNaaStrek(){   // per-minutt: fjern gammel strek, tegn på nytt 
 function startNaaTikk(){stopNaaTikk();CAL.tick=setInterval(function(){if(!CAL.open){stopNaaTikk();return;}oppdaterNaaStrek();},60000);}
 function stopNaaTikk(){if(CAL.tick){clearInterval(CAL.tick);CAL.tick=null;}}
 function renderCal(){renderDaystrip();renderGrid();}
-function calGoto(key){CAL.active=Math.max(CAL.minKey,Math.min(CAL.maxKey,key));renderCal();}
+// Dagbytte: stripa bygges IKKE på nytt (antallene endres ikke av å bytte dag) — bare markeringen flyttes. Ligger dagen
+// utenfor stripa (mobil starter på i dag; datovelgeren kan gå bakover), bygges den på nytt.
+function calGoto(key){CAL.active=Math.max(CAL.minKey,Math.min(CAL.maxKey,key));if(!markerDaystrip())renderDaystrip();renderGrid();}
+function markerDaystrip(){
+  var strip=$("#calDaystrip"); if(!strip) return false;
+  var ny=strip.querySelector('.cal-chip[data-key="'+CAL.active+'"]'); if(!ny) return false;
+  var gml=strip.querySelector('.cal-chip.active'); if(gml&&gml!==ny) gml.classList.remove('active');
+  ny.classList.add('active'); ny.scrollIntoView({inline:'center',block:'nearest'});
+  return true;
+}
 function calNext(){calGoto(calNesteKey(CAL.active,1));}
 function calPrev(){calGoto(calNesteKey(CAL.active,-1));}
 

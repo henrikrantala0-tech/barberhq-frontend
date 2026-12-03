@@ -56,9 +56,10 @@ async function aapne(bredde,scen){
   const geo=await page.evaluate(()=>{
     const col=document.querySelector('#calDays .cal-day'), body=col.querySelector('.cal-daybody');
     const blokker=[...body.querySelectorAll('.cal-block')].map(b=>({id:b.dataset.id,top:b.offsetTop,h:b.offsetHeight,left:b.offsetLeft,w:b.offsetWidth}));
-    return {hode:col.querySelector('.cal-dayhead').textContent.trim(), // Aksens lengde (inline høyde = (yMax−yMin)×PX_PER_MIN). clientHeight er IKKE målet: .cal-day strekkes bare
+    const dh=col.querySelector('.cal-dayhead');   // mobil (03.12.2026): ingen dagsoverskrift i tidslinja — datoen (og «· Stengt») står i datoknappen
+    return {hode:(dh||document.getElementById('calDateBtn')).textContent.trim(), // Aksens lengde (inline høyde = (yMax−yMin)×PX_PER_MIN). clientHeight er IKKE målet: .cal-day strekkes bare
       // til den synlige høyden i .cal-scroll (flex), mens linjer og blokker er absolutte og tegnes/scrolles under.
-      bodyH:parseFloat(body.style.height), kolH:col.offsetHeight, hodeH:col.querySelector('.cal-dayhead').offsetHeight, blokker,
+      bodyH:parseFloat(body.style.height), kolH:col.offsetHeight, hodeH:dh?dh.offsetHeight:0, blokker,
       akse:document.querySelector('#calAxis .cal-hour span')?.textContent.trim()};
   });
   return {ctx,page,errs,geo};
