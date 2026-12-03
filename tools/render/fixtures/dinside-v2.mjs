@@ -3,6 +3,12 @@
 //   const m = await installerDinSideMock(page, { ... });   // alt mot /api/** og api.trybarberhq.com mockes
 //   m.kall                 hver request: { metode, sti, body }
 //   m.prod                 antall request som IKKE ble fanget (skal være 0)
+//   m.stoppet              hvilke det var ([metode url]) — så en rød vakt sier HVA som slapp ut, ikke bare at noe gjorde det
+//
+// prodSide:true — siden lastes fra trybarberhq.com (prod-verifisering etter deploy). Da er sidens egne statiske filer
+// forventet (frontendfiler fra Netlify, ikke API-et) og slippes gjennom uten å telles. Stier Netlify proxyer til backend
+// besvares lokalt og når aldri prod: /book/_/datovelger.* fra backend-repoets src/klient/ (som /book/_/ serverer i prod),
+// /images/* med et 1×1-bilde, /book|avmeld|verv|lojalitet med 404. API-kall (/api/**, api.trybarberhq.com) mockes som alltid.
 //   m.tilstand             serverens «database» (profil/utseende/kontakt/bilder) — PUT oppdaterer den
 //
 // Formene følger backend-branchen redesign-v2 (src/lib/dinSide.js, routes/dashboard.js): GET/PUT /din-side,
@@ -114,7 +120,7 @@ export const bildeVersjon = bilder => bilder.filter(b => b.slot === 'portrett' |
 // m.utkast: hvert multipart-kall { action:'lagre'|'preview', draft, filer }
 export async function installerDinSideMock(page, opts = {}) {
   const t = opts.tilstand || startTilstand();
-  const m = { tilstand: t, kall: [], prod: 0, fontForesp: 0, previewHtml: [], utkast: [], opts };
+  const m = { tilstand: t, kall: [], prod: 0, stoppet: [], fontForesp: 0, previewHtml: [], utkast: [], opts };
   const fontModus = opts.fontModus || 'ok';
   const billing = opts.billing || (opts.sidemal === 'v1' ? gratis({ page_status: 'live' }) : v2());
   const PROFIL = { slug: 'grand-barber', email: 'g@b.no', hasPassword: true, name: 'Henrik', shop: t.profil.shop, address: t.profil.address,
@@ -226,11 +232,30 @@ export async function installerDinSideMock(page, opts = {}) {
     }
     if (p === '/api/dashboard/images/rekkefolge' && metode === 'PUT') { (body.ids || []).forEach((id, i) => { const b = t.bilder.find(x => x.id === id); if (b) b.sort_order = i; }); return json({ slot: body.slot, bilder: [] }); }
     if (p.startsWith('/api/dashboard/images/') && metode === 'DELETE') { const id = p.split('/').pop(); t.bilder = t.bilder.filter(b => b.id !== id); return json({ ok: true }); }
+    // «Neste ledige» i I DAG og «Lag story» (samme kilde): { tjenester, apne_dager_7, neste_ledige:{dato,tid}|null }. I morgen 10:00.
+    if (p === '/api/dashboard/story/ledige-timer/data') {
+      const d = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Oslo' }) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1);
+      return json({ tjenester: 2, apne_dager_7: 5, neste_ledige: { dato: d.toISOString().slice(0, 10), tid: '10:00' }, dager: [] });
+    }
     return json(/images|bookings|recent|services|hours|stats|attribution|winback|referrals|sms-logg|ledige/.test(p) ? [] : {});
   };
   // Alt under /api/ (uansett vert) og alt mot api.trybarberhq.com (bilder/fonter) fanges. Resten (localhost-sider) slippes gjennom.
   await page.route(u => { const x = new URL(u); return x.pathname.startsWith('/api/') || x.hostname === 'api.trybarberhq.com'; }, handler);
   // Sikkerhetsnett: andre trybarberhq.com-verter avbrytes og telles.
-  await page.route(u => { const x = new URL(u); return /trybarberhq\.com$/.test(x.hostname) && x.hostname !== 'api.trybarberhq.com'; }, r => { m.prod++; return r.abort(); });
+  // /api/ unntas: ellers tar nettet (registrert sist = vinner) også same-origin API-kall på trybarberhq.com, som handleren over skal svare på.
+  await page.route(u => { const x = new URL(u); return /trybarberhq\.com$/.test(x.hostname) && x.hostname !== 'api.trybarberhq.com' && !x.pathname.startsWith('/api/'); }, r => { m.prod++; m.stoppet.push(r.request().method() + ' ' + r.request().url()); return r.abort(); });
+  if (opts.prodSide) {   // registrert sist → vinner over sikkerhetsnettet for disse; /api/** går fortsatt til handleren over
+    const KLIENT = path.resolve(HER, '../../../../barberhq-backend/barberhq-backend/src/klient');
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+    await page.route(u => { const x = new URL(u); return x.hostname === 'trybarberhq.com' && !x.pathname.startsWith('/api/'); }, r => {
+      const p = new URL(r.request().url()).pathname;
+      const dv = p.match(/^\/book\/_\/(datovelger\.(?:css|js))$/);
+      if (dv) { const f = path.join(KLIENT, dv[1]);
+        return r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: dv[1].endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); }
+      if (p.startsWith('/images/')) return r.fulfill({ status: 200, contentType: 'image/png', body: PNG });
+      if (/^\/(book|avmeld|verv|lojalitet)\//.test(p)) return r.fulfill({ status: 404, body: '' });
+      return r.continue();   // sidens egne statiske filer (Netlify), også HEAD-versjonssjekken på /no/dashboard.html
+    });
+  }
   return m;
 }
