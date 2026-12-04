@@ -29,7 +29,7 @@ const sjekk = (ok, t) => { console.log((ok ? 'OK   ' : 'FEIL ') + t); if (!ok) f
 const LIK = [
   ['Kunden får én SMS dagen før timen. Færre glemte avtaler.', 4],
   ['Kunder som ikke har booket ny time får én SMS når intervallet er passert.', 4],
-  ['Kunder som ikke møtte opp, eller har vært borte lenge. En personlig melding fra deg, ikke en maskin.', 4],
+  ['Kunder som ikke møtte opp, eller har vært borte lenge. En personlig melding fra deg.', 4],
   ['Kunder som verver en venn utløser rabatt når vennen har vært innom.', 4],
 ];
 const BORTE = ['kvelden før', 'SLIK SER DEN UT', 'Del vervelenke', 'deg — ikke en maskin'];
