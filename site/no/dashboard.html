@@ -546,7 +546,10 @@
   .loading{padding:26px;text-align:center;color:var(--mut);font-size:13px}
 
   /* Mobil: stable høyre-blokk vertikalt (tag over knapp) → smalere, gir navnet plass i stedet for tegn-brekk */
-  @media(max-width:560px){.row .when{min-width:auto}.row-right{flex-direction:column-reverse;align-items:flex-end;gap:7px}.chartbars{overflow-x:auto;gap:3px}.cbar-col{min-width:28px}}
+  @media(max-width:560px){.row .when{min-width:auto}.row-right{flex-direction:column-reverse;align-items:flex-end;gap:7px}}
+  /* (04.12.2026) Diagrammet scroller ikke lenger på mobil: alle stolpene får plass (.cbar-col min-width:0, gap 8/4/2). Den gamle
+     scroll-boksen (.chartbars overflow-x:auto + .cbar-col min-width:28px fra juni) klippet datoen under siste stolpe i «Siste 2 uker»,
+     som står noen px utenfor fordi den er sentrert under en smal kolonne — og ga 5–7 px sideveis scroll. Ikke legg overflow tilbake. */
   @media(max-width:480px){
     .day{padding:10px 12px;gap:8px}
     .dn{min-width:68px;font-size:12.5px}
