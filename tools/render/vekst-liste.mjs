@@ -199,7 +199,7 @@ for (const bredde of [320, 375]) {
   { const { ctx, page, errs } = await aapne({ plan:'vekst', bredde, tema:'dark', kt:{ tilbake:19, av:30 } });
     await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(700);
     let m = await ktMaal(page);
-    sjekk(`${k}: rad to, mellom «Kunder i snitt per måned» og «Klipp totalt»`, JSON.stringify(m.etiketter)==='["Kunder i snitt per måned","Kommer tilbake","Klipp totalt"]', JSON.stringify(m.etiketter));
+    sjekk(`${k}: rad to, mellom «Kunder i snitt per måned» og «Kunder totalt»`, JSON.stringify(m.etiketter)==='["Kunder i snitt per måned","Kommer tilbake","Kunder totalt"]', JSON.stringify(m.etiketter));
     sjekk(`${k}: «63 %» og «19 av 30 kunder»`, m.kt && m.kt.v==='63 %' && m.kt.sub==='19 av 30 kunder', JSON.stringify(m.kt));
     sjekk(`${k}: samme stil på alle tre radene, etiketter i vanlig skrift, blått tall`, m.stiler.length===1 && /^none /.test(m.stiler[0]) && / rgb\(77, 139, 255\)$/.test(m.stiler[0]), JSON.stringify(m.stiler));
     sjekk(`${k}: ⓘ er info-ikonet med ≥ 44×44 trykkflate, lukket fra start`, m.ikon && m.trykk && m.trykk[0]>=44 && m.trykk[1]>=44 && m.utvidet==='false' && m.forklaring===null, JSON.stringify([m.ikon, m.trykk, m.utvidet, m.forklaring]));

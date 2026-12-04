@@ -183,8 +183,8 @@ sjekk(alle('paa_tom').every(r => r.kand === 3 && r.mer === 'Vis flere (2)' && r.
 sjekk(alle('paa_liste').every(r => r.kand === 3 && r.mer === 'Vis flere (1)' && r.delt === 5 && r.fjern === 5), 'paa_liste (4 kandidater, 5 deltakere): 3 vist + «Vis flere (1)», 5 rader med fjern-knapp',
   avvik(alle('paa_liste'), r => r.kand === 3 && r.mer === 'Vis flere (1)' && r.delt === 5 && r.fjern === 5, r => `${r.kand} vist, «${r.mer}», ${r.delt}/${r.fjern}`));
 sjekk(alle('paa_innlost').every(r => r.delt === 4 && r.fjern === 4), 'paa_innlost: 4 deltakere med fjern-knapp', avvik(alle('paa_innlost'), r => r.delt === 4 && r.fjern === 4, r => `${r.delt}/${r.fjern}`));
-sjekk(rad.filter(r => r.kand).every(r => r.leggMeta.length === r.kand && r.leggMeta.every(t => /^\d+ klipp · /.test(t))), 'kandidat-meta: «N klipp · …» (completed_count + ferskhet) på hver kandidat',
-  avvik(rad.filter(r => r.kand), r => r.leggMeta.every(t => /^\d+ klipp · /.test(t)), r => JSON.stringify(r.leggMeta)));
+sjekk(rad.filter(r => r.kand).every(r => r.leggMeta.length === r.kand && r.leggMeta.every(t => /^\d+ besøk · /.test(t))), 'kandidat-meta: «N besøk · …» (completed_count + ferskhet) på hver kandidat',
+  avvik(rad.filter(r => r.kand), r => r.leggMeta.every(t => /^\d+ besøk · /.test(t)), r => JSON.stringify(r.leggMeta)));
 sjekk(alle('paa_innlost').every(r => r.belonn === '50 % rabatt') && alle('paa_liste').every(r => r.belonn === 'Gratis klipp'), 'belønning: pct 50 → «50 % rabatt», pct 100 → «Gratis klipp»',
   avvik(alle('paa_innlost').concat(alle('paa_liste')), r => r.belonn === (r.variant === 'paa_innlost' ? '50 % rabatt' : 'Gratis klipp'), r => r.belonn));
 

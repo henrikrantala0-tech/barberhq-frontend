@@ -8,7 +8,7 @@
 //   - Boksen i I dag: «Senere i dag» (dagens rader etter neste) + dagene etter i dag («Onsdag 18. nov»), daglinjer i vanlig skrift
 //     og grå (ikke versaler), ingen avlyste, ingen utenfor 7 døgn. Ingen egen Kommende-seksjon.
 //   - Nøkkeltall: .ovs-seg valgt = nøytral flate (aldri blå), tallfargene arvet (Kunder --info, omsetning
-//     #35d07a), ÉN linje under tallene, 110px stolpeområde (felles .stolpe, se stolper-felles.mjs), 0-dag = 3px, dybde-gradient i stolpens egen farge (se stolper-dybde.mjs).
+//     #35d07a), ÉN linje under tallene, 110px stolpeområde (felles .stolpe, grafstilene: se grafstil.mjs), 0-dag = 3px.
 //   - Ingen «Hentet inn»-seksjon og ingen /attribution-kall fra Oversikt (Vekst og Gratis).
 //   - Header: én rad, navnet 20px på mobil / 26px på desktop, INGEN dato i headeren — datoen står i I DAG-etiketten
 //     («I DAG · TIRSDAG 17. NOV»). Detaljene vaktes av header-lenke.mjs. Bunn-nav: nytt Oversikt-ikon (fire fliser).
@@ -227,7 +227,7 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
   sjekk('Seg-container ≥44px (trykkflate)', d.segHoyde>=44, d.segHoyde);
   sjekk('Kunder-tallet arver --info (blå)', d.kpiFarge==='rgb(77, 139, 255)', d.kpiFarge);
   sjekk('Omsetning arver #35d07a (grønn)', d.revFarge==='rgb(53, 208, 122)', d.revFarge);
-  sjekk('KPI: 23 kunder / 9 850 kr', /Kunder 23 fullførte klipp/.test(d.kpiTekst) && /9 850 ?kr/.test(d.kpiTekst), d.kpiTekst);
+  sjekk('KPI: 23 kunder / 9 850 kr', /Kunder 23 fullførte timer/.test(d.kpiTekst) && /9 850 ?kr/.test(d.kpiTekst), d.kpiTekst);
   sjekk('Én linje: «Beste uke: 14 768 kr · august»', norm(d.note)==='Beste uke: 14 768 kr · august' && d.noteLinjer===1, d.note+' ('+d.noteLinjer+' linjer)');
   sjekk('Stolpeområde 110px, 7 stolper', Math.round(d.sporHoyde)===110 && d.antallStolper===7, d.sporHoyde+' / '+d.antallStolper);
   sjekk('0-dag (søndag) = 3px', d.nullHoyde.length===1 && Math.round(d.nullHoyde[0])===3, JSON.stringify(d.nullHoyde));
@@ -278,7 +278,7 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
   sjekk('klipp uten pris (0 kr, 2 klipp): ikke låst, har peker', !t.tom[3] && t.cursor[3]==='pointer', JSON.stringify([t.tom[3], t.cursor[3]]));
   await trykk(3); t = await tilst();
   const hud = await page.evaluate(() => document.getElementById('hudKr').textContent + ' ' + document.getElementById('hudCuts').textContent);
-  sjekk('klipp uten pris: trykk åpner boksen «0 kr · 2 klipp»', t.sel && t.aktiv===3 && hud==='0 kr · 2 klipp', JSON.stringify([t.sel, t.aktiv, hud]));
+  sjekk('besøk uten pris: trykk åpner boksen «0 kr · 2 kunder»', t.sel && t.aktiv===3 && hud==='0 kr · 2 kunder', JSON.stringify([t.sel, t.aktiv, hud]));
   sjekk('0-stolper: ingen pageerror', st.errs.length===0, st.errs.join(' | '));
   await ctx.close();
 }

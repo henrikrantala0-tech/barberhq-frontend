@@ -1,15 +1,15 @@
-// tools/render/stolper-dybde.mjs — «myk 3D»-stolpen + entré-animasjonen i den FELLES stolpen (Henrik 27.11.2026, valgt G).
+// tools/render/stolper-dybde.mjs — stolpene (grafstil, standard Gradient) + entré-animasjonen i den FELLES stolpen.
 //
-// Begge diagrammene (Oversikt #chartBars og Vekst #trend) tegnes av stolpeHtml/.stolpe og animeres av stolpeEntre.
-// Vakter (LÅSER variant G — ingen andre stiler, ingen variantbryter):
-//   • gradient: vannrett, kant–midte–kant, fra stolpens EGEN grunnfarge med color-mix — kant 75 % + svart, midte 75 % +
-//     hvitt, regnet mot grunnfargen per stolpe; samme på begge diagrammene
-//   • skygger: inset 3px 0 6px rgba(255,255,255,.18), inset -4px 0 8px rgba(0,0,0,.35), 0 8px 12px -6px rgba(0,0,0,.6);
-//     radius 4 i toppen; 0-stolper uten gradient og skygge
-//   • gull bare på Vekst-rekordmåneden, med gradient, skygger OG glød; Oversikt ingen gullstolpe
-//   • ingen rester av variantene (data-stolpe, --stolpe-mix, --dybde, .mspor, stolpeFra/stolpeTil) i dashbordet
-//   • hakking: Chrome-sporing under entréen — alle overganger composited (bare transform/opacity, skyggene statiske),
-//     ingen layout midt i animasjonen, jevne bildeintervaller
+// Begge diagrammene (Oversikt #chartBars og Vekst #trend) tegnes av grafStolpe/.stolpe og animeres av stolpeEntre.
+// Utseendet per stil (Gradient/Kontur/Enkel, lys/mørk, Konto-valget) vaktes av tools/render/grafstil.mjs; HER: standardstilen
+// (ingen grafstil fra backend → Gradient) og animasjonen. «Myk 3D» (G, 27.11) er erstattet av grafstilene (Henrik 04.12.2026).
+// Vakter:
+//   • Gradient: Oversikt-stolpene i gradienten (festet til grafen), radius 3 i toppen / 0 i bunnen, toppkant på avsluttede dager,
+//     ingen på dagens; Vekst: avsluttede måneder i aksent med fade + toppkant, inneværende i gradienten, rekorden i 9c-gull
+//     (#d4a03f) uten glød; Oversikt ingen gull; 0-stolper uten bilde og skygge
+//   • ingen rester av den gamle stolpen eller prototypen (stolpeHtml, colorForRatio, STOLPE_GULL, --stolpe-farge, proto-vekst …)
+//   • hakking: Chrome-sporing under entréen — alle overganger composited (bare transform/opacity), ingen layout midt i
+//     animasjonen, jevne bildeintervaller
 //   • animasjon: venter under bretten (IntersectionObserver), starter når diagrammet kommer til syne; scaleY 0→1,
 //     700 ms, cubic-bezier(.2,.8,.2,1), 60 ms mellom stolpene; tallene (.mval) toner inn når stolpen er oppe; bare
 //     transform/opacity; kjører igjen ved periodebytte og når man går tilbake til fanen; reduced motion → ferdige stolper
@@ -68,25 +68,16 @@ async function aapne({ bredde, hoyde=900, bevegelse=false }) {
   return { ctx, page, errs };
 }
 
-// Gradientens stopp, grunnfargen og skyggene per stolpe (farger i 0–255).
+// Klasser, bilde, farge og skygge per stolpe.
 const MAAL = sel => [...document.querySelectorAll(sel+' .stolpe')].map(e => {
   const c = getComputedStyle(e);
-  const tall = s => { const m = s.match(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)/); if (m) return [m[1],m[2],m[3]].map(v=>+v*255);
-    const r = s.match(/rgba?\(([\d.]+), ([\d.]+), ([\d.]+)/); return r ? [+r[1],+r[2],+r[3]] : null; };
-  const stopp = (c.backgroundImage.match(/(color\(srgb[^)]*\)|rgba?\([^)]*\))/g) || []).map(tall);
-  return { null:e.classList.contains('null'), rekord:e.classList.contains('rekord'), bilde:c.backgroundImage, retning:/linear-gradient\(90deg/.test(c.backgroundImage) || /to right/.test(c.backgroundImage),
-    grunn:tall(c.backgroundColor), stopp, filter:c.filter, skygge:c.boxShadow, rTopp:c.borderTopLeftRadius, rBunn:c.borderBottomLeftRadius };
+  return { null:e.classList.contains('null'), rekord:e.classList.contains('rekord'), aktiv:e.classList.contains('gs-aktiv'), avs:e.classList.contains('gs-avs'),
+    bilde:c.backgroundImage, farge:c.backgroundColor, filter:c.filter, skygge:c.boxShadow, rTopp:c.borderTopLeftRadius, rBunn:c.borderBottomLeftRadius };
 });
-const naer = (a, b) => a && b && a.every((v,i) => Math.abs(v-b[i]) <= 1.5);
-const SKYGGE = 'rgba(255, 255, 255, 0.18) 3px 0px 6px 0px inset, rgba(0, 0, 0, 0.35) -4px 0px 8px 0px inset, rgba(0, 0, 0, 0.6) 0px 8px 12px -6px';
-function sjekkStolper(tag, liste) {
-  const med = liste.filter(b => !b.null);
-  const feil = med.filter(b => !(b.retning && b.stopp.length===3 && naer(b.stopp[0], b.grunn.map(v=>v*.75)) && naer(b.stopp[2], b.stopp[0])
-    && naer(b.stopp[1], b.grunn.map(v=>v*.75+255*.25))));
-  sjekk(`${tag}: vannrett gradient kant 75 % + svart / midte 75 % + hvitt, fra stolpens egen farge`, med.length>0 && feil.length===0,
-    feil.slice(0,2).map(b => JSON.stringify({grunn:b.grunn, stopp:b.stopp})).join(' | '));
-  sjekk(`${tag}: myk 3D — indre skygger + bunnskygge, radius 4 / 0`, med.every(b => b.skygge===SKYGGE && b.rTopp==='4px' && b.rBunn==='0px'), med[0] && (med[0].skygge+' '+med[0].rTopp));
-  sjekk(`${tag}: 0-stolper uten gradient og skygge`, liste.filter(b=>b.null).every(b => b.bilde==='none' && b.skygge==='none'));
+const TOPPKANT = 'rgba(255, 255, 255, 0.5) 0px 1.5px 0px 0px inset';
+function sjekkNull(tag, liste) {
+  sjekk(`${tag}: radius 3 i toppen / 0 i bunnen`, liste.filter(b=>!b.null).every(b => b.rTopp==='3px' && b.rBunn==='0px'), JSON.stringify(liste.map(b=>b.rTopp)));
+  sjekk(`${tag}: 0-stolper uten bilde og skygge`, liste.filter(b=>b.null).every(b => b.bilde==='none' && b.skygge==='none'));
 }
 
 // ── 1) Stilen (G) + skjermbilder: 320/375/1280 ───────────────────────────────────────────────────────
@@ -96,11 +87,15 @@ for (const bredde of [320,375,1280]) {
   const tag = `${bredde}`;
   if (bredde===375) {
     const rester = await page.evaluate(async () => { const t = await (await fetch(location.pathname)).text();
-      return (t.match(/data-stolpe|--stolpe-mix|--dybde|mspor|stolpeFra|stolpeTil/g) || []).join(','); });
-    sjekk('ingen rester av variantene A–F eller variantbryteren i dashbordet', !rester, rester);
+      return [...new Set(t.match(/stolpeHtml|stolpeFarge|stolpeFyll|colorForRatio|STOLPE_GULL|--stolpe-farge|data-stolpe|--stolpe-mix|--dybde|stolpeFra|stolpeTil|ProtoVekst|proto-vekst/g) || [])].join(','); });
+    sjekk('ingen rester av den gamle stolpen, variantene eller prototypen i dashbordet', !rester, rester);
   }
   const ov = await page.evaluate(MAAL, '#chartBars');
-  sjekkStolper(`${tag} Oversikt`, ov);
+  sjekkNull(`${tag} Oversikt`, ov);
+  const ovMed = ov.filter(b => !b.null);
+  sjekk(`${tag} Oversikt (Gradient): alle stolpene i gradienten, toppkant på avsluttede dager, ingen på dagens`,
+    ovMed.length>0 && ovMed.every(b => /linear-gradient/.test(b.bilde) && /rgb\(62, 207, 126\)/.test(b.bilde)) && ovMed.filter(b=>b.avs).every(b => b.skygge===TOPPKANT) && ovMed.filter(b=>b.aktiv).every(b => b.skygge==='none'),
+    JSON.stringify(ovMed.map(b => [b.avs, b.aktiv, b.skygge]).slice(0,3)));
   sjekk(`${tag} Oversikt: ingen gullstolpe, ingen glød`, ov.every(b => !b.rekord && b.filter==='none'));
   const ovFil = path.join(OUT, `_ov-${bredde}.png`);
   const r0 = await page.evaluate(() => { const a=document.getElementById('segs').getBoundingClientRect(), b=document.querySelector('.chart-wrap').getBoundingClientRect(), p=document.getElementById('oversikt').getBoundingClientRect();
@@ -109,10 +104,13 @@ for (const bredde of [320,375,1280]) {
   await page.screenshot({ path:ovFil, fullPage:true, clip:{ x:Math.max(0,r0.x-16), y:r0.y-16, width:w, height:r0.h+32 } });
   await page.evaluate(() => switchPanel('vekst')); await page.waitForSelector('#trend .mcol'); await page.waitForTimeout(400);
   const vk = await page.evaluate(MAAL, '#trend');
-  sjekkStolper(`${tag} Vekst`, vk);
-  const gull = vk.filter(b => b.rekord);
-  sjekk(`${tag} Vekst: gull bare på rekordmåneden — med gradient, skygger og glød`, gull.length===1 && naer(gull[0].grunn,[240,194,75]) && /drop-shadow/.test(gull[0].filter)
-    && gull[0].skygge===SKYGGE && vk.filter(b=>!b.rekord).every(b => b.filter==='none'), JSON.stringify(gull.map(b=>[b.grunn,b.filter])));
+  sjekkNull(`${tag} Vekst`, vk);
+  const gull = vk.filter(b => b.rekord), avs = vk.filter(b => b.avs), akt = vk.filter(b => b.aktiv);
+  sjekk(`${tag} Vekst: gull bare på rekordmåneden — 9c-gull (#d4a03f, satin + toppkant), ingen glød`, gull.length===1 && gull[0].farge==='rgb(212, 160, 63)' && /repeating-linear-gradient/.test(gull[0].bilde)
+    && /rgba\(255, 232, 178, 0\.8\) 0px 1\.5px 0px 0px inset/.test(gull[0].skygge) && vk.every(b => b.filter==='none'), JSON.stringify(gull.map(b=>[b.farge,b.filter])));
+  sjekk(`${tag} Vekst (Gradient): avsluttede i aksent med fade + toppkant, inneværende i gradienten uten toppkant`,
+    avs.length>0 && avs.every(b => /^linear-gradient\(rgb\(77, 139, 255\)/.test(b.bilde) && /inset/.test(b.skygge)) && akt.length===1 && /rgb\(62, 207, 126\)/.test(akt[0].bilde) && akt[0].skygge==='none',
+    JSON.stringify([avs[0] && avs[0].bilde.slice(0,60), akt[0] && akt[0].skygge]));
   const vkFil = path.join(OUT, `_vk-${bredde}.png`);
   const r1 = await page.evaluate(() => { const a=document.getElementById('vekstTrendH').getBoundingClientRect(), b=document.getElementById('trend').getBoundingClientRect(), p=document.getElementById('vekst').getBoundingClientRect();
     return { x:p.left, w:p.width, y:a.top+scrollY, h:b.bottom-a.top }; });

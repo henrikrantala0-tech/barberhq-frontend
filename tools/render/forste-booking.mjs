@@ -239,7 +239,8 @@ const vekst=page=>page.evaluate(()=>{
   const y=id=>{const e=document.getElementById(id);return v(e)?Math.round(e.getBoundingClientRect().top+scrollY):null;};
   const synlige=ids.filter(id=>v(document.getElementById(id)));
   return {synlige, rekke:synlige.slice().sort((a,b)=>y(a)-y(b)), tekst:document.getElementById('vekst').innerText,
-    delEtterTrend:(()=>{const t=document.getElementById('trend'),d=document.getElementById('vkDelH').closest('.vk-sek');
+    delEtterTrend:(()=>{const t=document.getElementById('trendWrap'),   // grafen + trykk-kortet (Vekst, 04.12.2026)
+     d=document.getElementById('vkDelH').closest('.vk-sek');
       let n=t.nextElementSibling; while(n&&!v(n)) n=n.nextElementSibling; return n===d;})(),
     overflow:document.documentElement.scrollWidth-innerWidth};
 });
