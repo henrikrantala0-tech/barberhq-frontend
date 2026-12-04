@@ -1,0 +1,336 @@
+<!DOCTYPE html><html lang="no"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Grand Barber</title>
+<style>@font-face{font-family:'Inter';src:url(/fonts/Inter.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:'PlusJakartaSans';src:url(/fonts/PlusJakartaSans.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--bg:#fafafa;--surface:#ffffff;--ink:#171717;--muted:#626262;--line:#e3e3e3;--line-2:#d4d4d4;--accent:#0071e3;--accent-ink:#ffffff;--accent-text:#026ad3;--accent-soft:#dceaf7;--danger:#d94b3f;--r:12px;--r-sm:10px;--bilde-kant:rgba(0,0,0,.08);color-scheme:light}
+/* Faste skala-tokens (like for alle barbere): avstand = headerens 4/8/12/16/20/24/32, to små tekststørrelser
+   og minste berøringsflate. Innført 22.10.2026 for bunnen av bekreft-steget; resten av malen bruker ennå px. */
+:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-7:32px;--fs-display:34px;--fs-title:22px;--fs-small:13px;--fs-micro:12px;--touch-min:44px;
+  /* Codex' valgmarkering (gjennomsiktig aksent): ÉN definisjon for valgt tjeneste, tillegg, dag og tid. */
+  --valgt-flate:color-mix(in srgb,var(--accent) 16%,transparent);--valgt-kant:color-mix(in srgb,var(--accent) 45%,transparent)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;font-size:15px;-webkit-font-smoothing:antialiased;min-height:100dvh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{cursor:default}
+a{color:inherit;text-decoration:none}
+:focus:not(.tab-fokus){outline:none}
+.tab-fokus{outline:2px solid var(--accent-text);outline-offset:2px;border-radius:6px}
+input{font:inherit}
+img{display:block;max-width:100%}
+
+/* ── Ramme ─────────────────────────────────────────────────────────── */
+.frame{width:100%;max-width:520px;margin:0 auto;padding:0 16px 40px}
+@media(min-width:720px){.frame{padding-top:24px}}
+.surface{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+/* Forhåndsvisnings-topplinje (kun forhandsvist, ikke i dashbordets preview): v1-teksten ordrett, malens tokens.
+   Ligger utenfor .frame, så den står øverst over hele flyten. Hårlinja er den samme 1px var(--line) som resten av malen. */
+.pv-topbar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--space-1) var(--space-3);padding:var(--space-2) var(--space-4);background:var(--surface);border-bottom:1px solid var(--line);font-size:var(--fs-small);color:var(--ink);text-align:center;line-height:1.4}
+.pv-topbar-t{font-weight:500}
+.pv-topbar-a{color:var(--accent-text);font-weight:600;text-decoration:underline;text-underline-offset:.15em;white-space:nowrap}
+.v2-footer{margin:32px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+.v2-footer a{color:var(--muted)}
+.v2-footer a:hover{color:var(--ink)}
+
+/* ── Forside ────────────────────────────────────────────────────────── */
+.v2-top{display:flex;justify-content:flex-end;padding:14px 0 6px}
+.v2-manage{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent);padding:8px 12px;border-radius:999px;text-decoration:none}
+.v2-manage:hover{background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.v2-head{display:flex;gap:16px;align-items:flex-start;padding:8px 0 20px}
+.v2-head.har-portrett{align-items:center}
+.v2-portrett{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:1px solid var(--line)}
+.v2-head-tekst{min-width:0;flex:1}
+.v2-navn{font-family:'PlusJakartaSans',Inter,sans-serif;font-weight:700;font-size:calc(clamp(24px,7vw,32px) * 1);line-height:1.1;letter-spacing:-0.01em;overflow-wrap:anywhere;margin:0}
+.v2-spes{font-size:14px;color:var(--muted);margin-top:6px}
+.v2-adr{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-top:8px}
+.v2-adr svg{width:14px;height:14px;flex:0 0 auto}
+.v2-adr:hover{color:var(--ink)}
+.v2-bio{font-size:14px;color:var(--ink);line-height:1.55;margin:0 0 16px}
+.v2-sosial{margin:0 0 20px}
+.v2-sosial .social{display:flex;gap:16px}
+.v2-sosial .social-link{display:inline-flex;color:var(--muted)}
+.v2-sosial .social-link:hover{color:var(--ink)}
+.v2-sosial svg{width:20px;height:20px}
+.v2-h2{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+.v2-bestill{padding-top:4px}
+
+.v2-tabs{position:relative}
+.v2-tabs::after{content:"";position:absolute;left:0;bottom:-1px;height:2px;width:var(--line-w,0px);transform:translateX(var(--line-x,0px));background:var(--accent);pointer-events:none;transition:transform .26s cubic-bezier(.22,.61,.36,1),width .26s cubic-bezier(.22,.61,.36,1)}
+@media(prefers-reduced-motion:reduce){.v2-tabs::after{transition:none}}
+
+.v2-tabs{display:flex;gap:6px;margin:4px 0 16px;border-bottom:1px solid var(--line)}
+.v2-tab{flex:0 0 auto;padding:10px 4px;margin-right:14px;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.v2-tab[aria-selected=true]{color:var(--ink);border-bottom-color:transparent}
+.v2-pane[hidden]{display:none}
+/* Tjenesterad — ÉN komponent for forside (lenke) og flytens steg 1 (.service, valg). Kun linjer. */
+.v2-tjenester{display:flex;flex-direction:column;gap:0}
+.v2-tj{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;border:0;border-bottom:1px solid var(--line);background:none;text-decoration:none;color:inherit;text-align:left;border-radius:0}
+.v2-tjenester>.v2-tj:last-of-type{border-bottom:0}
+.v2-tj-navn{flex:1;min-width:0;font-weight:500;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.v2-tj-min{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.v2-tj-pris{font-weight:600;font-size:14px;color:var(--ink);white-space:nowrap}
+.v2-tj-pil{display:flex;color:var(--muted)}
+.v2-tj-hake{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;border:1px solid var(--line-2);background:transparent;flex:0 0 auto;font-size:12px;font-weight:700;color:transparent}
+/* Codex' hake — samme utseende på valgt tjeneste og tillegg. Valgt dag og tid bruker samme flate/kant uten hake (under). */
+.service.selected .v2-tj-hake,.flow-addon.sel .v2-tj-hake{background:var(--valgt-flate);border-color:var(--valgt-kant);color:var(--accent-text)}
+.service.selected .v2-tj-navn{font-weight:600}
+.service.selected .v2-tj-pris{font-weight:700}
+.v2-note{font-size:12px;color:var(--muted);text-align:center;margin:14px 0 0}
+.v2-h3{font-size:14px;font-weight:600;margin:20px 0 6px}
+.v2-tider{font-size:14px}
+.v2-tid{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+.v2-tid:last-child{border-bottom:0}
+.v2-tid.stengt span:last-child{color:var(--muted)}
+.v2-tider-varierer{margin:0;padding:9px 0;color:var(--muted)}
+/* Galleri: 2 per rad, like store (1:1), skjøtet. Hjørner og kanter beregnes per bilde (v2-galleri.cjs):
+   r-* = rundet hjørne, e-* = utsatt side (svak kantlinje), o-l/o-t = 1 px overlapp under naboen mot
+   sømmer. Oddetall: siste bilde i samme størrelse, venstrestilt. Ett bilde: full bredde, kvadrat. */
+.v2-galleri{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.v2-galleri .bilde{display:block;aspect-ratio:1/1;position:relative;padding:0;border:0;background:none;cursor:zoom-in;border-radius:0}
+/* Bildet bærer rundingen (inherit). Overlapp mot sømmer: bildet strekker seg 1 px OPP/til VENSTRE
+   (o-t/o-l) inn under et tidligere bilde, som ligger øverst (z-index n − i i markupen). Tomrommet ved
+   oddetall ligger nede til høyre, så overlappen kan aldri stikke ut i det, og hjørnet den ligger under
+   er alltid rett (hjørneregelen) — ingen klipping. Boksene i rutenettet er urørt. */
+.v2-galleri .bilde img{position:absolute;top:0;left:0;width:100%;height:100%;max-width:none;object-fit:cover;display:block;border-radius:inherit}
+/* INGEN plassholderbakgrunn (verken på boksen eller bildet): bakgrunnen og bildeinnholdet rastreres med
+   ulike kanter ved brøkdels-skalering (dashbordets 0.72-forhåndsvisning) → grå/lys søm i skjøtene.
+   Målt 19.10: med bakgrunn 203/186 i sømmen, uten 255. Ruta er tom et øyeblikk mens bildet laster. */
+.v2-galleri .bilde.o-l img{left:-1px;width:calc(100% + 1px)}
+.v2-galleri .bilde.o-t img{top:-1px;height:calc(100% + 1px)}
+.v2-galleri .bilde.r-tl{border-top-left-radius:var(--r)}
+.v2-galleri .bilde.r-tr{border-top-right-radius:var(--r)}
+.v2-galleri .bilde.r-bl{border-bottom-left-radius:var(--r)}
+.v2-galleri .bilde.r-br{border-bottom-right-radius:var(--r)}
+.v2-galleri .bilde::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;border:0 solid var(--bilde-kant)}
+.v2-galleri .bilde.e-t::after{border-top-width:1px}
+.v2-galleri .bilde.e-r::after{border-right-width:1px}
+.v2-galleri .bilde.e-b::after{border-bottom-width:1px}
+.v2-galleri .bilde.e-l::after{border-left-width:1px}
+.v2-galleri .bilde.tab-fokus{outline:2px solid var(--accent-text);outline-offset:2px;z-index:20!important}
+.v2-galleri.solo .bilde{grid-column:1/-1}
+/* Lightbox — mørk flate i begge moduser, bildet contain, fokusring i aksent. */
+html.v2-lb-laast,html.v2-lb-laast body{overflow:hidden;overscroll-behavior:none}
+.v2-lb{position:fixed;inset:0;z-index:100;background:#0b0b0b;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .18s ease}
+.v2-lb[hidden]{display:none}
+.v2-lb.apen{opacity:1}
+.v2-lb-scene{position:absolute;inset:56px 0 24px;display:flex;align-items:center;justify-content:center;touch-action:pinch-zoom}
+.v2-lb-img{max-width:100%;max-height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
+.v2-lb-topp{position:absolute;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 20px;z-index:2}
+.v2-lb-teller{color:#e6e6e6;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.v2-lb-lukk{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:18px;display:grid;place-items:center}
+.v2-lb-lukk:hover{background:rgba(255,255,255,.2)}
+.v2-lb-pil{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:28px;line-height:1;display:none;place-items:center;z-index:2}
+.v2-lb-pil:hover{background:rgba(255,255,255,.2)}
+.v2-lb-forrige{left:16px}.v2-lb-neste{right:16px}
+@media(hover:hover) and (pointer:fine){.v2-lb-pil:not([hidden]){display:grid}}
+.v2-lb button.tab-fokus{outline:2px solid var(--accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.v2-lb{transition:none}}
+.v2-tomt{font-size:14px;color:var(--muted);padding:24px 0;text-align:center}
+.v2-om{font-size:14px;line-height:1.6}
+.v2-om p+p{margin-top:10px}
+
+/* ── Bookingflyt (samme markup som flytmodulen) ────────────────────── */
+/* Pil-/chevron-ikonene (src/lib/ikoner.cjs): størrelse, strek og farge ligger i SVG-en. Her: ikke krymp i flex,
+   og midtstilt på linja der ikonet står i løpende tekst. Avstanden (6 px) er forelderens gap. */
+.ikon{flex:none;vertical-align:middle}
+.flow{padding-bottom:8px}
+.flow-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 10px}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted);padding:6px 0}
+.back-link:hover{color:var(--ink)}
+.flow-brand{font-family:'PlusJakartaSans',Inter,sans-serif;font-weight:700;font-size:calc(18px * 1);letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:62%;text-align:right}
+/* Stegraden: «Tjeneste › Dato og tid › Opplysninger». Skillet er en chevron (IKON.chevronHoyre, aria-hidden — leses
+   ikke opp) først i hvert steg etter det første, i dempet farge; aktivt steg i tekstfarge og vekt 600, resten dempet. Ikke trykkbar. Skjult «Steg X av N:» i .v2-skjult (booking-flow.cjs). */
+.steps{display:flex;align-items:center;gap:var(--space-2);list-style:none;padding:var(--space-3) 0 var(--space-5);font-size:var(--fs-micro);color:var(--muted);overflow:hidden}
+.steps li{display:flex;align-items:center;gap:var(--space-2);min-width:0;white-space:nowrap}
+.steps li>.ikon{color:var(--muted)}
+.steps .active{color:var(--ink);font-weight:600}
+.v2-skjult{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.flow-title{font-size:22px;font-weight:600;line-height:1.2;letter-spacing:-.01em;margin:4px 0 20px;outline:none}
+.flow-intro{font-size:14px;color:var(--muted);margin:0 0 18px}
+.booking header{padding:0 0 10px}
+.booking h2{font-size:22px;font-weight:600;letter-spacing:-.01em}
+/* Tillegg — foldes ut under valgt tjeneste (flyttes dit av JS). Samme linjestil, innrykket. */
+.v2-tillegg{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .22s ease,opacity .18s ease}
+.v2-tillegg.open{grid-template-rows:1fr;opacity:1}
+.v2-tillegg-inner{overflow:hidden;min-height:0}
+/* Tilleggspanelet: svak grå tone utledet fra tekstfargen (7 % --ink inn i --bg — nøytral grå i lys og mørk; 5 % ble lik --surface i mørk),
+   ingen kant, radius --r-sm, luft innvendig. Rett under valgt tjeneste uten hårlinje imellom; hårlinje etter panelet. */
+.v2-tillegg-panel{background:color-mix(in srgb,var(--ink) 7%,var(--bg));border-radius:var(--r-sm);padding:0 var(--space-4)}
+.service[aria-expanded="true"]{border-bottom-color:transparent}
+.v2-tillegg.open{padding-bottom:var(--space-3);border-bottom:1px solid var(--line)}
+.v2-tillegg-lbl{display:flex;justify-content:space-between;gap:var(--space-2);font-size:var(--fs-small);font-weight:500;color:var(--ink);padding:var(--space-3) 0 var(--space-1)}.v2-tillegg-lbl span{font-size:12px;font-weight:400;color:var(--muted)}
+.v2-tj-tillegg{padding:10px 0;gap:10px}
+.v2-tj-tillegg .v2-tj-navn{font-size:14px;font-weight:500}
+.v2-tj-meta{font-size:13px;color:var(--muted);white-space:nowrap}
+.v2-tj-hake.liten{width:22px;height:22px;font-size:12px;border:1px solid var(--line-2);border-radius:6px}.v2-tj-tillegg{min-height:52px;flex-wrap:wrap}.v2-tj-meta{white-space:normal}.v2-valg-total{display:flex;justify-content:center;font-size:14px;font-weight:500;margin-top:20px}.v2-valg-total[hidden]{display:none}
+.flow-addon.sel .v2-tj-navn{font-weight:600}
+.v2-tillegg .v2-tj:last-of-type{border-bottom:0}
+@media(prefers-reduced-motion:reduce){.v2-tillegg{transition:none}}
+.primary{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:14px 48px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:500;font-size:15px;line-height:1.4;margin-top:18px;transition:filter .16s ease,transform .16s ease}
+/* Pila (IKON.pilHoyre) står ytterst til høyre som tegnet gjorde før — teksten forblir midtstilt. */
+.primary>.ikon{position:absolute;right:20px}
+.primary:active:not(:disabled){transform:translateY(1px);filter:brightness(.94)}
+@media(prefers-reduced-motion:reduce){.primary{transition:none}.primary:active:not(:disabled){transform:none}}
+.primary:hover:not(:disabled){filter:brightness(1.05)}
+/* Deaktivert: nøytral, lik for alle aksenter (aldri brun/gjørmete gull). Aksenten først når aktiv. */
+.primary:disabled{background:var(--line);color:var(--muted);opacity:1;filter:none}
+.text-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--accent-text);padding:4px 0}
+.flow-action{margin-top:4px}
+.flow-foot{font-size:12px;color:var(--muted);text-align:center;margin-top:14px}
+.service-recap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 18px;border:0;background:transparent;margin:0}.service-recap .text-link{min-height:44px;flex-shrink:0}
+.service-recap strong{display:block;font-size:14px;font-weight:500}
+.service-recap small{font-size:12px;color:var(--muted)}
+.calendar{padding:14px 0 10px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;margin-bottom:14px}
+/* Datovelgeren (BhqDatovelger): delt CSS fra src/klient/datovelger.css, lagt inn HER fordi rekkefølgen teller
+   (etter .tab-fokus, så dagens radius vinner). Bookingsiden kobler variablene til barberens palett. */
+.bhq-dv{--dv-tekst:var(--ink);--dv-dempet:var(--muted);--dv-linje:var(--line);--dv-linje-2:var(--line-2);--dv-hover:var(--accent-soft);--dv-valgt-flate:var(--valgt-flate);--dv-valgt-kant:var(--valgt-kant);--dv-valgt-tekst:var(--accent-text)}
+/* BarberHQ datovelger (BhqDatovelger) — ÉN kilde for kalenderens CSS, bookingsiden og dashbordet.
+   Bookingsiden: lagt inn i V2_CSS der kalenderreglene sto (rekkefølgen teller — etter .tab-fokus).
+   Dashbordet: /book/_/datovelger.css. API og variabler: docs/systemtilstand.md § Datovelger.
+   Farger: --dv-tekst, --dv-dempet, --dv-linje, --dv-linje-2, --dv-hover, --dv-valgt-flate, --dv-valgt-kant,
+   --dv-valgt-tekst. Uten dem er alt nøytralt: grått blandet av tekstfargen, ingen aksent.
+   Containeren (rotelementet) styles av siden selv — her styles bare innholdet.
+   Resettene står i :where() (spesifisitet 0,0,1) så klassereglene under alltid vinner, som før. */
+:where(.bhq-dv),:where(.bhq-dv) *{box-sizing:border-box}
+:where(.bhq-dv) button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:where(.bhq-dv) button:disabled{cursor:default}
+:where(.bhq-dv) h3,:where(.bhq-dv) p{margin:0}
+.bhq-dv-topp{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.bhq-dv-topp h3{font-size:15px;font-weight:600}
+.bhq-dv-piler{display:flex;gap:6px}
+.bhq-dv-piler button{width:32px;height:32px;min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--dv-linje,color-mix(in srgb,currentColor 14%,transparent));display:grid;place-items:center;font-size:14px;color:var(--dv-tekst,currentColor)}
+.bhq-dv-piler button:disabled{opacity:.3}
+.bhq-dv-ukedager,.bhq-dv-dager{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.bhq-dv-ukedager span{text-align:center;font-size:11px;color:var(--dv-dempet,color-mix(in srgb,currentColor 55%,transparent));padding:4px 0}
+.bhq-dv-dag{min-height:44px;border-radius:10px;font-size:14px;font-weight:500;display:grid;place-items:center;color:var(--dv-tekst,currentColor)}
+.bhq-dv-dag:hover:not(:disabled):not(.er-valgt){background:var(--dv-hover,color-mix(in srgb,currentColor 8%,transparent))}
+.bhq-dv-dag:disabled{color:var(--dv-dempet,color-mix(in srgb,currentColor 55%,transparent));opacity:.35}
+.bhq-dv-dag.er-idag:not(.er-valgt){box-shadow:inset 0 0 0 1px var(--dv-linje-2,color-mix(in srgb,currentColor 28%,transparent))}
+.bhq-dv-dag.er-valgt{background:var(--dv-valgt-flate,color-mix(in srgb,currentColor 16%,transparent));color:var(--dv-valgt-tekst,currentColor);box-shadow:inset 0 0 0 1px var(--dv-valgt-kant,color-mix(in srgb,currentColor 45%,transparent));font-weight:600}
+.bhq-dv-tom{display:block}
+.bhq-dv-fot{font-size:12px;color:var(--dv-dempet,color-mix(in srgb,currentColor 55%,transparent));margin-top:10px;text-align:center}
+
+.time-panel{margin-bottom:8px}
+.time-heading{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
+.time-heading h3{font-size:15px;font-weight:600}
+.time-heading span{font-size:12px;color:var(--muted)}
+.time-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(min-width:400px){.time-grid{grid-template-columns:repeat(4,1fr)}}
+.time{padding:11px 0;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);font-size:14px;font-weight:500;text-align:center;color:var(--ink)}
+.time:hover{border-color:var(--line-2)}
+.time.chosen{background:var(--valgt-flate);border-color:var(--valgt-kant);color:var(--accent-text);font-weight:600}
+.selection-line{font-size:13px;color:var(--muted);margin-top:12px}
+.appointment{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:0 0 18px}
+.appointment .label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.appointment .date-line{font-size:16px;font-weight:600}
+.appointment .time-line{font-size:13px;color:var(--muted);margin-top:2px}
+.appointment .detail-line{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.flow-ref{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.flow-ref-line{font-size:13px;line-height:1.45;padding:10px 14px;border-radius:var(--r-sm);border:1px solid var(--line);color:var(--ink)}
+.flow-ref-line.on{border-color:var(--accent);background:var(--accent-soft)}
+.form-total{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--muted);margin:0 0 18px}
+.form-total strong{font-size:16px;color:var(--ink);font-weight:600}
+.form-total .flow-strike{text-decoration:line-through;color:var(--muted);font-weight:400;margin-right:6px}
+.form-row{margin:0 0 14px}
+.form-row label{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.form-row input{width:100%;padding:13px 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font-size:16px}
+.form-row input::placeholder{color:var(--muted)}
+.form-row input:focus{border-color:var(--accent);outline:none}
+.field-note{font-size:12px;color:var(--muted);margin-top:6px}
+.flow-consent-slot{display:none;margin:0 0 16px}.flow-consent-slot.shown{display:block}
+.opt-in{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.opt-in input{width:18px;height:18px;margin-top:2px;accent-color:var(--accent)}
+.flow-err{color:var(--danger);font-size:13px;margin:0 0 10px;display:none}
+.confirmation-mark{width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:24px;font-weight:700;margin:8px 0 16px}
+.confirmation-title{font-size:26px;font-weight:600;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px;outline:none}
+.confirmation-copy{font-size:14px;color:var(--muted);margin:0 0 18px}
+/* Detaljkortet (som v1 Moderne): dato liten og dempet, klokkeslettet stort i aksentfargen (som den er), så
+   Navn / Tjeneste / Total med hårlinje over hver rad. Prisen står i tekstfarge. */
+.receipt{padding:var(--space-5) var(--space-4) var(--space-1);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:0 0 var(--space-4)}
+.receipt-lead{padding:0 0 var(--space-5)}
+.receipt-lead p{font-size:var(--fs-micro);color:var(--muted);margin:0 0 var(--space-2)}
+.receipt-lead>strong{display:block;font-size:var(--fs-display);font-weight:500;line-height:1;letter-spacing:-.04em;color:var(--accent);font-variant-numeric:tabular-nums}
+.receipt dl{display:block}
+.receipt dl>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-4);align-items:baseline;padding:var(--space-3) 0;border-top:1px solid var(--line)}
+.receipt dt{font-size:var(--fs-micro);color:var(--muted)}
+.receipt dd{text-align:right;font-size:var(--fs-small);font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.det-strike{color:var(--muted)}
+.loyalty-row{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:0 0 var(--space-4)}
+.loyalty-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.loyalty-top h2{font-size:14px;font-weight:600}
+.loyalty-top strong{font-size:16px;font-weight:600}
+.loyalty-top strong span{color:var(--muted);font-weight:400}
+.stamp-track{display:flex;flex-wrap:wrap;gap:6px}
+.stamp{width:22px;height:22px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-size:11px;color:var(--accent-ink)}
+.stamp.filled{background:var(--accent);border-color:var(--accent)}
+.loyalty-caption{font-size:12px;color:var(--muted);margin-top:10px}
+/* Kontaktradene: ingen boks. Ikon i aksentfarge, teksten som dempet understreket lenke; hele raden trykkbar. */
+.visit-details{display:flex;flex-direction:column;margin:0 0 var(--space-4)}
+.visit-details a{display:flex;align-items:center;gap:var(--space-3);min-height:var(--touch-min);color:var(--ink)}
+.visit-details svg{width:var(--space-5);height:var(--space-5);fill:none;stroke:currentColor;stroke-width:1.6;flex:0 0 auto;color:var(--accent)}
+.visit-details a>span{flex:1;min-width:0;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:.2em}
+.reminder-note{font-size:13px;color:var(--muted);margin:0 0 var(--space-4)}
+.manage-appointment{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent);padding:10px 14px;border-radius:999px}
+.manage-appointment:hover{background:color-mix(in srgb,var(--ink) 11%,transparent)}
+/* Sekundærknapp på bekreftelsen («Endre / avbestill»): samme form som .primary (full bredde, min-height
+   52px, radius 12px = --r), men i den halvtransparente grå stilen. Luft over fra teksten. */
+.flow-secondary{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:var(--space-4);padding:var(--space-3) var(--space-4);border-radius:var(--r);background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);font-weight:500;text-align:center;text-decoration:none}
+.flow-secondary:hover{background:color-mix(in srgb,var(--ink) 11%,transparent)}
+/* Bekreftelsen: kort → kontaktrader → fristteksten har ÉN avstand (--space-4), satt som margin-bottom på
+   blokkene over («Legg i kalender» fjernet 23.10.2026 — fristteksten står nå der knappen sto). */
+/* Bekreftelsens topp: haken (36px = --space-7 + --space-1) til venstre for h1-en på samme rad, sentrert mot
+   tittelens FØRSTE linje: tittelen får padding-top = (hake − én linjehøyde)/2, så midten av linje 1 = midten
+   av haken også når tittelen brytes (text-wrap: balance). --fs-title holder «Timen er bekreftet» på én linje
+   ved 320/375. Sirkel i tekstfarge (--ink) med hake i bakgrunnsfarge (--bg). Gjelder bare .confirmation-head — manage-
+   kvitteringene (Avbestilt / Tid endret) bruker fortsatt den store haken over tittelen. */
+.confirmation-head{--hake:calc(var(--space-7) + var(--space-1));display:flex;align-items:flex-start;gap:var(--space-3);margin:var(--space-2) 0 var(--space-5)}
+.confirmation-head .confirmation-mark{flex:0 0 auto;width:var(--hake);height:var(--hake);margin:0;border-radius:50%;background:var(--ink);color:var(--bg);font-size:var(--fs-title)}
+.confirmation-head .confirmation-title{flex:1;min-width:0;margin:0;font-size:var(--fs-title);line-height:1.2;padding-top:calc((var(--hake) - 1.2em) / 2);text-wrap:balance}
+.bk-card{padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:0 0 12px}
+.bk-svc{font-size:15px;font-weight:600;margin-bottom:2px}
+.bk-when{font-size:13px;color:var(--muted);margin-bottom:14px}
+.bk-actions{display:flex;gap:8px}
+.bk-act{flex:1;padding:12px 8px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid var(--line-2);color:var(--ink)}
+.bk-act.primary{margin:0;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:13px;padding:12px 8px}
+.bk-act.danger{border-color:var(--danger);color:var(--danger)}
+.bk-confirm{margin-top:12px;padding:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:var(--r-sm);display:none}
+.bk-confirm.open{display:block}
+.bk-confirm-q{font-size:13px;color:var(--muted);margin-bottom:10px}
+.bk-confirm-btns{display:flex;gap:8px}
+.no-bk{font-size:14px;color:var(--muted);padding:20px 0;text-align:center}
+
+.v2-manage,.manage-appointment,.bk-act{min-height:48px;border-radius:12px;align-items:center;justify-content:center}
+.v2-sosial .social-link{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+.confirmation-mark{background:var(--accent-soft);color:var(--accent-text);border-radius:12px;font-size:28px}
+.confirmation-title{font-size:28px;line-height:1.15}.confirmation-copy{margin-top:12px}
+.time{min-height:48px}
+.form-row{margin-bottom:24px}.form-row label{font-size:14px;margin-bottom:8px}
+.form-row input.tab-fokus{outline:3px solid var(--accent-text);outline-offset:3px;border-color:var(--accent-text)}
+.form-row input[aria-invalid=true]{border:2px solid var(--danger)}
+.empty-actions{display:grid;gap:12px;margin:16px 0}.empty-actions button{min-height:48px;border:1px solid var(--line-2);border-radius:12px;padding:10px}
+.v2-tj-description{display:block;font-size:14px;font-weight:400;line-height:1.45;color:var(--muted);margin:4px 0}
+/* Infolinjene under «Bekreft time» (steg 3): sentrert i knappens kolonne, uten boks, tett sammen.
+   Tekst 35 % mot --ink fra --muted (lysere i mørk modus, mørkere i lys — mer lesbar begge veier;
+   kontrast mot --bg: mørk 10,8:1, lys 8,8:1). «Ingen betaling nå.» framheves med --ink + vekt 600. */
+.flow-info{margin-top:var(--space-4);display:flex;flex-direction:column;gap:var(--space-1);text-align:center;font-size:var(--fs-small);line-height:1.5;color:color-mix(in srgb,var(--ink) 35%,var(--muted))}
+.flow-info p{text-wrap:balance}
+.flow-info-lead{color:var(--ink);font-weight:600}
+/* Footer (alle steg): mindre og dimmere enn infolinjene (--muted: mørk 7,8:1, lys 5,8:1), mer luft over. Lenkene er
+   dempet understreket (ikke standardblå) med berøringsflate ≥ --touch-min. */
+.flow-footer{margin:calc(var(--space-7) + var(--space-2)) 0 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:var(--space-1);font-size:var(--fs-micro);color:var(--muted)}
+.flow-footer a{display:inline-flex;align-items:center;min-height:var(--touch-min);color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:.2em}
+.flow-footer a:hover{color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){.rise-in{animation:riseIn .22s ease-out}}
+@keyframes riseIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<main class="frame"><section class="flow" id="flow-frame"><nav class="flow-nav" aria-label="Booking"><button class="back-link" id="flow-back" type="button"><svg class="ikon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g transform="rotate(180 12 12)"><path d="M5 12h14M12 5l7 7-7 7"></path></g></svg>Tilbake</button><div class="flow-brand" aria-label="Grand Barber">Grand Barber</div></nav><div id="flow-steps"><ol class="steps" aria-label="Bookingsteg"><li class="done">Tjeneste</li><li class="active" aria-current="step"><svg class="ikon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg><span class="v2-skjult">Steg 2 av 3: </span>Dato og tid</li><li class=""><svg class="ikon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg>Opplysninger</li></ol></div><div id="flow-body"><div id="flow-step1" hidden=""><section class="booking" aria-label="Behandlinger"><header><h2>Velg tjeneste</h2></header><div class="v2-tjenester services" id="flow-services"><button class="v2-tj service selected" type="button" role="radio" aria-checked="true" aria-expanded="true" data-id="svc-skinfade" data-min="30" data-price="350" data-name="Skinfade"><span class="v2-tj-navn">Skinfade<span class="v2-tj-min">30 min</span></span><span class="v2-tj-pris">350&nbsp;kr</span><span class="v2-tj-hake" aria-hidden="true">✓</span></button><div class="v2-tillegg open" id="flow-addons" aria-hidden="false"><div class="v2-tillegg-inner"><div class="v2-tillegg-panel"><p class="v2-tillegg-lbl">Legg til <span>Valgfritt</span></p><button class="v2-tj v2-tj-tillegg flow-addon" type="button" aria-pressed="false" data-id="svc-skjegg" data-min="15" data-price="150" data-name="Skjegg"><span class="v2-tj-navn">Skjegg</span><span class="v2-tj-meta">+15 min · +150&nbsp;kr</span><span class="v2-tj-hake liten" aria-hidden="true">✓</span></button></div></div></div><button class="v2-tj service" type="button" role="radio" aria-checked="false" aria-expanded="false" data-id="svc-saksklipp" data-min="30" data-price="399" data-name="Saksklipp"><span class="v2-tj-navn">Saksklipp<span class="v2-tj-min">30 min</span></span><span class="v2-tj-pris">399&nbsp;kr</span><span class="v2-tj-hake" aria-hidden="true">✓</span></button><button class="v2-tj service" type="button" role="radio" aria-checked="false" aria-expanded="false" data-id="svc-barn" data-min="30" data-price="300" data-name="BarneKlipp"><span class="v2-tj-navn">BarneKlipp<span class="v2-tj-min">30 min</span></span><span class="v2-tj-pris">300&nbsp;kr</span><span class="v2-tj-hake" aria-hidden="true">✓</span></button></div><button class="primary" id="flow-to-date" type="button">Velg dato og tid<svg class="ikon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></button></section></div><div id="flow-dynamic" style="animation: 0.22s cubic-bezier(0.4, 0, 0.2, 1) 0s 1 normal none running flow-rise;"><h1 class="flow-title" tabindex="-1">Velg dato og tid</h1><div class="service-recap"><div><strong>Skinfade</strong><small>30 min · 350&nbsp;kr</small></div><button class="text-link" id="flow-endre-svc" type="button">Endre tjeneste</button></div><section class="calendar bhq-dv" id="flow-cal" aria-label="Velg dato"><div class="bhq-dv-topp"><h3>September 2026</h3><div class="bhq-dv-piler"><button type="button" data-mon="-1" aria-label="Forrige måned" disabled=""><svg class="ikon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g transform="rotate(180 12 12)"><path d="M9 6l6 6-6 6"></path></g></svg></button><button type="button" data-mon="1" aria-label="Neste måned"><svg class="ikon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"></path></svg></button></div></div><div class="bhq-dv-ukedager" aria-hidden="true"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="bhq-dv-dager"><span class="bhq-dv-tom" aria-hidden="true"></span><button class="bhq-dv-dag " type="button" data-date="2026-09-01" aria-label="tirsdag 1. sep" aria-pressed="false" disabled="">1</button><button class="bhq-dv-dag " type="button" data-date="2026-09-02" aria-label="onsdag 2. sep" aria-pressed="false" disabled="">2</button><button class="bhq-dv-dag " type="button" data-date="2026-09-03" aria-label="torsdag 3. sep" aria-pressed="false" disabled="">3</button><button class="bhq-dv-dag " type="button" data-date="2026-09-04" aria-label="fredag 4. sep" aria-pressed="false" disabled="">4</button><button class="bhq-dv-dag " type="button" data-date="2026-09-05" aria-label="lørdag 5. sep" aria-pressed="false" disabled="">5</button><button class="bhq-dv-dag " type="button" data-date="2026-09-06" aria-label="søndag 6. sep" aria-pressed="false" disabled="">6</button><button class="bhq-dv-dag " type="button" data-date="2026-09-07" aria-label="mandag 7. sep" aria-pressed="false" disabled="">7</button><button class="bhq-dv-dag " type="button" data-date="2026-09-08" aria-label="tirsdag 8. sep" aria-pressed="false" disabled="">8</button><button class="bhq-dv-dag " type="button" data-date="2026-09-09" aria-label="onsdag 9. sep" aria-pressed="false" disabled="">9</button><button class="bhq-dv-dag " type="button" data-date="2026-09-10" aria-label="torsdag 10. sep" aria-pressed="false" disabled="">10</button><button class="bhq-dv-dag " type="button" data-date="2026-09-11" aria-label="fredag 11. sep" aria-pressed="false" disabled="">11</button><button class="bhq-dv-dag " type="button" data-date="2026-09-12" aria-label="lørdag 12. sep" aria-pressed="false" disabled="">12</button><button class="bhq-dv-dag " type="button" data-date="2026-09-13" aria-label="søndag 13. sep" aria-pressed="false" disabled="">13</button><button class="bhq-dv-dag " type="button" data-date="2026-09-14" aria-label="mandag 14. sep" aria-pressed="false" disabled="">14</button><button class="bhq-dv-dag " type="button" data-date="2026-09-15" aria-label="tirsdag 15. sep" aria-pressed="false" disabled="">15</button><button class="bhq-dv-dag " type="button" data-date="2026-09-16" aria-label="onsdag 16. sep" aria-pressed="false" disabled="">16</button><button class="bhq-dv-dag " type="button" data-date="2026-09-17" aria-label="torsdag 17. sep" aria-pressed="false" disabled="">17</button><button class="bhq-dv-dag " type="button" data-date="2026-09-18" aria-label="fredag 18. sep" aria-pressed="false" disabled="">18</button><button class="bhq-dv-dag " type="button" data-date="2026-09-19" aria-label="lørdag 19. sep" aria-pressed="false" disabled="">19</button><button class="bhq-dv-dag " type="button" data-date="2026-09-20" aria-label="søndag 20. sep" aria-pressed="false" disabled="">20</button><button class="bhq-dv-dag " type="button" data-date="2026-09-21" aria-label="mandag 21. sep" aria-pressed="false" disabled="">21</button><button class="bhq-dv-dag " type="button" data-date="2026-09-22" aria-label="tirsdag 22. sep" aria-pressed="false" disabled="">22</button><button class="bhq-dv-dag " type="button" data-date="2026-09-23" aria-label="onsdag 23. sep" aria-pressed="false" disabled="">23</button><button class="bhq-dv-dag " type="button" data-date="2026-09-24" aria-label="torsdag 24. sep" aria-pressed="false" disabled="">24</button><button class="bhq-dv-dag er-valgt er-idag" type="button" data-date="2026-09-25" aria-label="fredag 25. sep" aria-pressed="true">25</button><button class="bhq-dv-dag " type="button" data-date="2026-09-26" aria-label="lørdag 26. sep" aria-pressed="false" disabled="">26</button><button class="bhq-dv-dag " type="button" data-date="2026-09-27" aria-label="søndag 27. sep" aria-pressed="false">27</button><button class="bhq-dv-dag " type="button" data-date="2026-09-28" aria-label="mandag 28. sep" aria-pressed="false">28</button><button class="bhq-dv-dag " type="button" data-date="2026-09-29" aria-label="tirsdag 29. sep" aria-pressed="false">29</button><button class="bhq-dv-dag " type="button" data-date="2026-09-30" aria-label="onsdag 30. sep" aria-pressed="false">30</button></div><p class="bhq-dv-fot">Velg en dag som passer deg.</p></section><div id="flow-times"><section class="time-panel" aria-label="Velg klokkeslett"><div class="time-heading"><h3>fre 25. sep</h3><span>Ledige klokkeslett</span></div><div class="time-grid"><button class="time chosen" type="button" aria-pressed="true" data-label="11:00" data-start="2026-09-25T11:00:00+02:00">11:00</button><button class="time" type="button" aria-pressed="false" data-label="11:30" data-start="2026-09-25T11:30:00+02:00">11:30</button><button class="time" type="button" aria-pressed="false" data-label="13:30" data-start="2026-09-25T13:30:00+02:00">13:30</button><button class="time" type="button" aria-pressed="false" data-label="14:00" data-start="2026-09-25T14:00:00+02:00">14:00</button><button class="time" type="button" aria-pressed="false" data-label="14:30" data-start="2026-09-25T14:30:00+02:00">14:30</button><button class="time" type="button" aria-pressed="false" data-label="15:00" data-start="2026-09-25T15:00:00+02:00">15:00</button><button class="time" type="button" aria-pressed="false" data-label="15:30" data-start="2026-09-25T15:30:00+02:00">15:30</button><button class="time" type="button" aria-pressed="false" data-label="16:00" data-start="2026-09-25T16:00:00+02:00">16:00</button><button class="time" type="button" aria-pressed="false" data-label="16:30" data-start="2026-09-25T16:30:00+02:00">16:30</button><button class="time" type="button" aria-pressed="false" data-label="17:00" data-start="2026-09-25T17:00:00+02:00">17:00</button><button class="time" type="button" aria-pressed="false" data-label="17:30" data-start="2026-09-25T17:30:00+02:00">17:30</button><button class="time" type="button" aria-pressed="false" data-label="18:00" data-start="2026-09-25T18:00:00+02:00">18:00</button><button class="time" type="button" aria-pressed="false" data-label="18:30" data-start="2026-09-25T18:30:00+02:00">18:30</button><button class="time" type="button" aria-pressed="false" data-label="20:00" data-start="2026-09-25T20:00:00+02:00">20:00</button><button class="time" type="button" aria-pressed="false" data-label="20:30" data-start="2026-09-25T20:30:00+02:00">20:30</button><button class="time" type="button" aria-pressed="false" data-label="21:00" data-start="2026-09-25T21:00:00+02:00">21:00</button><button class="time" type="button" aria-pressed="false" data-label="22:30" data-start="2026-09-25T22:30:00+02:00">22:30</button></div><p class="selection-line" id="flow-selline" aria-live="polite">Valgt: fre 25. sep kl. 11:00</p></section></div><div class="flow-action"><button class="primary" id="flow-to-details" type="button">Opplysninger<svg class="ikon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"></path></svg></button></div><p class="flow-foot">30 min · 350&nbsp;kr · Betales på stedet</p></div></div><footer class="flow-footer">Bygget med <a href="https://trybarberhq.com" target="_blank" rel="noopener">BarberHQ</a> · <a href="https://trybarberhq.com/no/personvern" target="_blank" rel="noopener">Personvern</a></footer></section></main>
+
+
+
+</body></html>

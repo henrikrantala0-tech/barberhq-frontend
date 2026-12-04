@@ -2,7 +2,7 @@
 // kalenderen som dagens dashbord, pinnen = innholdets høyde, J-krok-landingen og «Få kunder tilbake»-diagrammene.
 //
 // Vakter (exit 1 ved avvik):
-//   1. Selvbooking (v2-klonen, _utkast/ks-v2book/bygg.mjs): t0 steg 1 (Skinfade + Skjegg, «Velg dato og tid →» aktiv),
+//   1. Selvbooking (v2-klonen, tools/klon/funksjoner.mjs): t0 steg 1 (Skinfade + Skjegg, «Velg dato og tid →» aktiv),
 //      t18 steg 2 med fredagen valgt og klokkeslettene synlige, t25 11:00 valgt, t32 «Opplysninger →» aktiv og synlig i
 //      skjermen. Statuslinja hvit hele veien.
 //   2. Klonen = den ekte siden: beregnede stiler (farge, flate, skrift, avstander, kanter, bredde/høyde) for hvert nøkkel-
@@ -21,7 +21,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
-const KILDE = path.resolve(import.meta.dirname, '../../_utkast/ks-v2book/kilde');
+const KILDE = path.resolve(import.meta.dirname, '../klon/kilde/funksjoner');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut/funksjoner-ks');
 fs.rmSync(OUT, { recursive:true, force:true }); fs.mkdirSync(OUT, { recursive:true });
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp', '.mp4':'video/mp4' };

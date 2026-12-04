@@ -37,7 +37,9 @@ const DIN_SIDE = ['dinside-v2', 'dinside-v2-autolagring', 'dinside-topp', 'dinsi
 const FILREGLER = [
   [/^site\/no\/dinside-v2\.(js|css)$/, DIN_SIDE],
   [/^site\/no\/funksjoner\.html$/, ['funksjoner-v2', 'funksjoner-ks']],
-  [/^site\/no\/index\.html$/, ['forside-klon', 'produktvisning']],
+  [/^site\/no\/index\.html$/, ['forside-klon', 'produktvisning', 'booking-tilstander']],
+  [/^tools\/klon\//, ['booking-tilstander', 'produktvisning', 'funksjoner-ks']],   // felles klonemotor (04.12.2026): begge klonene
+  [/^tools\/render\/fixtures\/v2-fasit\.mjs$/, ['booking-tilstander']],
   [/^site\/no\/ikoner\.svg$/, ['ikon-piler']],
   [/^site\/no\/bildesjekk\.js$/, ['bildeopplasting', 'plakat-editor', 'onboarding-grenser', ...DIN_SIDE]],   // felles bildesjekk (03.12.2026)
   [/^site\/no\/kom-i-gang\.html$/, ['onboarding-grenser', 'overflow-kom-i-gang', 'bildeopplasting']],

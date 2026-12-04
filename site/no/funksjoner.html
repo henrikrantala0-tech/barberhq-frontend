@@ -325,12 +325,12 @@ html{overflow-x:clip}
 .ks-scene .ks-cal .ks-blk-svc{display:block;font-size:10.5px;color:var(--mut);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){.ks-scene .ks-cal .ks-block,.ks-scene .ks-cal .ks-now{transition:none}}
 /* ==================== SELVBOOKING-TELEFONEN: v2-bookingen (Grand Barber) — 18.11.2026 ====================
-   Innholdet mellom KS-V2BOOK-CSS-markørene er GENERERT av _utkast/ks-v2book/bygg.mjs fra den ekte v2-bookingsiden
-   (sidens egen <style>, scopet til .ks-scene .v2b). Ikke rediger der — kjør `node _utkast/ks-v2book/bygg.mjs --skriv`.
+   Innholdet mellom KS-V2BOOK-CSS-markørene er GENERERT av tools/klon/funksjoner.mjs (felles klonemotor: tools/klon/v2klon.mjs) fra den ekte v2-bookingsiden
+   (sidens egen <style>, scopet til .ks-scene .v2b). Ikke rediger der — kjør `node tools/klon/funksjoner.mjs --skriv`.
    Reglene ETTER markørene er klonens egne og retter bare det som er meningsløst i en fastbreddet klon (ingen ny spacing
    i innholdet). Erstatter v1-klonen (bookingmodulen med nummererte trekkspill, datostripe og «Til bekreftelse»). */
 /* KS-V2BOOK-CSS:START */
-/* ===== Selvbooking-telefonen: v2-bookingen (Grand Barber) — GENERERT av _utkast/ks-v2book/bygg.mjs, ikke rediger for hånd.
+/* ===== Selvbooking-telefonen: v2-bookingen (Grand Barber) — GENERERT av tools/klon/funksjoner.mjs, ikke rediger for hånd.
    Kilde: den ekte v2-bookingsiden i prod 18.11.2026 (sidens egen <style>), scopet til .ks-scene .v2b. ===== */
 .ks-scene .v2b{--bg: #0c0c0c; --surface: #161616; --ink: #f5f5f5; --muted: #a3a3a3; --line: #2a2a2a; --line-2: #3a3a3a; --accent: #4d8bff; --accent-ink: #141210; --accent-text: #4d8bff; --accent-soft: #182338; --danger: #d94b3f; --r: 12px; --r-sm: 10px; --bilde-kant: transparent; color-scheme: dark;}
 .ks-scene .v2b{--space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-7: 32px; --fs-display: 34px; --fs-title: 22px; --fs-small: 13px; --fs-micro: 12px; --touch-min: 44px; --valgt-flate: color-mix(in srgb,var(--accent) 16%,transparent); --valgt-kant: color-mix(in srgb,var(--accent) 45%,transparent);}
@@ -1168,7 +1168,7 @@ window.PinInit=(function(){
   function nextFriday(){var d=new Date();var a=(5-d.getDay()+7)%7;if(a===0)a=7;d.setDate(d.getDate()+a);d.setHours(0,0,0,0);return d;}
   var FRI=nextFriday(),THU=new Date(FRI);THU.setDate(THU.getDate()-1);
   // ===== Selvbooking-telefonen (v2-bookingen, 18.11.2026): TO SCENER, tilstandene som REN funksjon av t =====
-  // Markupen er den ekte v2-siden (KS-V2BOOK-HTML, generert av _utkast/ks-v2book/bygg.mjs — også klokkeslettene).
+  // Markupen er den ekte v2-siden (KS-V2BOOK-HTML, generert av tools/klon/funksjoner.mjs — også klokkeslettene).
   //   Scene 1 — Velg tjeneste (Skinfade + Skjegg krysset av): «Velg dato og tid →» trykkes t8–10.
   //   Sideskifte t10–14: hele siden tones kort ut og inn (som et nytt steg i den ekte flyten); scrollposisjonen settes
   //   mens den er ute — ingen scrolling inne i telefonen.

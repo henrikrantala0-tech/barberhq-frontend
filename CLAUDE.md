@@ -288,11 +288,11 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
 - Profilering: engangsskript i scratchpad (Chrome-sporing, CPU 4×, jevn scroll, per scene). Tall i commit-meldingen.
 
 ## site/no/funksjoner.html — Kjernefunksjoner-scenen (18.11.2026)
-- **Selvbooking-telefonen (`#ksBook`) er v2-bookingen**, GENERERT fra den ekte prod-siden: `node _utkast/ks-v2book/bygg.mjs --skriv`
+- **Selvbooking-telefonen (`#ksBook`) er v2-bookingen**, GENERERT fra den ekte prod-siden: `node tools/klon/funksjoner.mjs --skriv`
   scoper sidens egen `<style>` til `.ks-scene .v2b` og skriver CSS + markup mellom `KS-V2BOOK-*`-markørene. Ikke rediger der.
   Byggeskriptet vurderer `@media` ved 390 px (telefon), regner vw/dvh om til px, dropper @font-face/@keyframes og regler som
   ikke treffer klonen (basis-selektor, pseudo strippet), og avbryter ved viewport-enheter/`position:fixed` igjen. Kilden (prod,
-  kun GET, stoppet før Opplysninger) ligger i `_utkast/ks-v2book/kilde/`. Klonens egne regler står ETTER markørene (390-skala,
+  kun GET, stoppet før Opplysninger) ligger i `tools/klon/kilde/funksjoner/`. Klonens egne regler står ETTER markørene (390-skala,
   toppinnrykk for statuslinja, steg 1/2 i samme celle, aktiv knapp oppå den deaktiverte, klipp under statuslinja).
 - **To scener** (Henrik 18.11), drevet av `v2bTick(t)` i `frame()` som ren funksjon av t: scene 1 Velg tjeneste (Skinfade + Skjegg),
   «Velg dato og tid →» trykkes t8–10 · sideskifte t10–14 (hele siden tones kort ut/inn, scrollposisjonen settes mens den er ute) ·
@@ -324,6 +324,18 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
 5. Avsluttende CTA (`.final-cta`)
 Mangler (skrives separat): Problemet (#2), Din side/anti-marketplace (#5), Prøv gratis 30d (#7).
 sv/, da/, en/ følger ikke denne rekkefølgen ennå — gjøres i oversettelses-jobben.
+
+## Klonene av v2-bookingsiden — ÉN motor (04.12.2026)
+- **Begge klonene bygges av `tools/klon/v2klon.mjs`** (Henrik 04.12.2026: «bare én type klone»): funksjoner.html (`tools/klon/funksjoner.mjs`,
+  `.ks-scene .v2b`, 390×848, id-er prefikset `ksv2-`) og forsidens produktvisning (`tools/klon/forside.mjs`, `#produkt .pv-book`,
+  320×693, id-er fjernet — fire kopier av flyten står samtidig, @keyframes beholdt med `pvb-`, prefers-* står som @media).
+  Metoden: kilde = den ekte v2-siden lagret som HTML i `tools/klon/kilde/<mål>/`; målets markup-funksjon + supermengde;
+  sidens `<style>` scopet (basis-selektor, @media ved designbredden, vw/vh → px); vakter mot viewport-enheter/`position:fixed`;
+  skrives mellom `KS-V2BOOK-*` / `FORSIDE-V2BOOK-*` med telling før skriving. Ikke rediger mellom markørene.
+- **Forsidens kilde hentes fra dagens backend:** `node tools/klon/forside-kilde.mjs` rendrer v2-sida LOKALT med backendens
+  `fillV2`/`fillBookV2` (`tools/render/fixtures/v2-fasit.mjs`, demobarberen Grand Barber, mocket /api, ingen nett) i fire tilstander;
+  så `node tools/klon/forside.mjs --skriv`. Vakter: `booking-tilstander.mjs` (klonen = den ekte sida i computed style, seks
+  tilstander) og `produktvisning.mjs` (scenen). Den gamle v1-klonen (/henrik-fades) er erstattet.
 
 ## site/no/index.html — kjente fikser og tilstand (02.07)
 - **Telefon-mockup tastatur (02.07):** Delt tastatur i `.rbscope` og `.vvscope`
