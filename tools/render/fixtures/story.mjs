@@ -70,7 +70,10 @@ export function kalender(scenario, nu = new Date()) {
     let n = 0;
     return datoer(21, nu).map(({ date, søndag }, i) => (i === 0 || søndag || n >= 4) ? { date, status: 'closed', slots: [] } : (n++, { date, status: 'open', slots: tider(10, 17.5), heleDagen: true }));
   }
-  return datoer(21, nu).map(({ date, søndag }, i) => i === 0 ? utenPasserte(dag(scenario, date, søndag, i), nu) : dag(scenario, date, søndag, i));
+  const ds = datoer(21, nu);
+  // «en»: den ene ledige timen ligger på første ikke-søndag fra og med dag 2 (dag 2 er søndag når i dag er fredag — da var vakta rød hver fredag)
+  const enDag = ds.findIndex((d, i) => i >= 2 && !d.søndag);
+  return ds.map(({ date, søndag }, i) => i === 0 ? utenPasserte(dag(scenario, date, søndag, i, enDag), nu) : dag(scenario, date, søndag, i, enDag));
 }
 // = computeAvailableSlots sitt fortidsfilter: i dag mister tidene som har vært (ingen igjen → full, og velgAapneDager dropper dagen)
 function utenPasserte(d, nu) {
@@ -79,13 +82,13 @@ function utenPasserte(d, nu) {
   const slots = d.slots.filter(x => x.label > naa);
   return slots.length ? { ...d, slots, heleDagen: d.heleDagen && slots.length === d.slots.length } : { date: d.date, status: 'full', slots: [] };
 }
-function dag(scenario, date, søndag, i) {
+function dag(scenario, date, søndag, i, enDag = 2) {
   {   // (blokk beholdt fra den første versjonen — én dag per scenario)
     if (scenario === 'stengt' || søndag) return { date, status: 'closed', slots: [] };
     const full = { date, status: 'full', slots: [] };
     switch (scenario) {
       case 'null': return full;
-      case 'en': return i === 2 ? { date, status: 'open', slots: [{ label: '15:30' }] } : full;
+      case 'en': return i === enDag ? { date, status: 'open', slots: [{ label: '15:30' }] } : full;
       case 'hele': return { date, status: 'open', slots: tider(10, 17.5), heleDagen: true };
       case 'mange': return { date, status: 'open', slots: tider(8, 20, 60) };   // 13 spredte enkelttider per dag
       default: {   // vanlig
