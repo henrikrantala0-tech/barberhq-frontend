@@ -5670,30 +5670,35 @@ function skjulLagtTil(){clearTimeout(BKNY.okT);var t=$("#bkLagtTil");if(t)t.hidd
 
 function monthLbl(ym){ return MONTHS[(+String(ym).slice(5,7))-1] || ""; } // "2026-07" → "juli"
 
-// KPI: snitt kunder/måned over MÅNEDER-MED-DATA (ikke fast 6) + all-time klipp-total. Ekte /stats.
+// Vekst teller BESØK og kaller dem «kunder», som Oversikt (Henrik 04.12.2026): months[].klipp — en kunde som kommer to ganger i
+// samme måned teller som 2. Skillet mellom kunder og klipp vises ingen steder. «Kommer tilbake» er uendret (ulike kunder som
+// kommer igjen). Eldre backend uten klipp → customers.
+function vekstVerdi(r){ return r ? (typeof r.klipp==='number' ? r.klipp : (r.customers||0)) : 0; }
+// Rekorden: beste AVSLUTTEDE måned i hele historikken. Går inneværende måned forbi, beholder den gradienten ut måneden og blir
+// gull først når den er over (da er den ikke lenger «nå» og tas med her). Krever minst 2 måneder med data — med én måned er den
+// trivielt «rekord», og gull overdriver en fersk konto.
+function vekstRekord(data,naaYm){
+  if(!data || data.length<2) return null;
+  return data.filter(function(r){ return r.ym!==naaYm; }).reduce(function(b,r){ var v=vekstVerdi(r); return (!b||v>b.v)?{ym:r.ym,v:v}:b; },null);
+}
+// KPI: snitt kunder/måned over MÅNEDER-MED-DATA (ikke fast 6) + kunder totalt (completed_all_time = alle fullførte besøk). Ekte /stats.
 function renderVekstKpi(stats){
   var wrap=$("#vekstStats"); if(!wrap)return;
   var months=(stats&&stats.months)||[];
-  var klipp=(stats&&stats.completed_all_time)||0;
-  // Tom konto: ingen fullførte klipp ennå (completed_all_time og months deler samme filter i
-  // backend, så klipp===0 ⇒ months===[]). Vis IKKE to store «0» — skjul hele stats-blokken; den
-  // forklarende tom-teksten bæres av diagrammet under (renderMonthChart). [oversettelse: sv/da/en]
-  if(klipp<=0){ wrap.innerHTML=''; wrap.hidden=true; return; }
+  var totalt=(stats&&stats.completed_all_time)||0;
+  // Tom konto: ingen fullførte besøk ennå (completed_all_time og months deler samme filter i backend, så 0 ⇒ months===[]).
+  // Vis IKKE to store «0» — skjul hele stats-blokken. [oversettelse: sv/da/en]
+  if(totalt<=0){ wrap.innerHTML=''; wrap.hidden=true; return; }
   wrap.hidden=false;
-  var rec=stats&&stats.record_customers_month;
-  var total=months.reduce(function(a,m){return a+(m.customers||0);},0);
-  var avg=months.length?Math.round(total/months.length):0;
-  // «Beste måned»-linja skjules til det finnes MINST 2 måneder med data — SAMME betingelse som
-  // gull-dempingen i renderMonthChart (data.length>=2). Med bare én måned ER snittet den måneden,
-  // så «Beste måned: X med N» gjentar bare snittet og hevder en rekord en fersk konto ikke har.
-  // Snitt + Klipp totalt vises som før. [oversettelse: sv/da/en]
-  var bestSub=(months.length>=2 && rec)?("Beste måned: "+monthLbl(rec.ym)+" med "+rec.customers):""; // full måned, liten forbokstav (MONTHS)
-  var snittSub=bestSub?('<div class="sub mut">'+bestSub+'</div>'):''; // tom .sub ville gitt et fantom-gap
-  // Etikettene i vanlig skrift alle tre (Henrik 29.11: én stil — «KLIPP TOTALT» sto i versaler).
+  var rec=vekstRekord(months,ymKey(new Date()));
+  var sum=months.reduce(function(a,m){return a+vekstVerdi(m);},0);
+  var avg=months.length?Math.round(sum/months.length):0;
+  // «Beste måned» = samme rekord som gullstolpen (avsluttede måneder, minst 2 måneder med data). [oversettelse: sv/da/en]
+  var snittSub=rec?('<div class="sub mut">Beste måned: '+monthLbl(rec.ym)+' med '+rec.v+'</div>'):'';
   wrap.innerHTML=
      '<div class="stat"><div class="l l-plain">Kunder i snitt per måned</div><div class="v info">'+avg+'</div>'+snittSub+'</div>'
     +kommerTilbakeStat(stats)
-    +'<div class="stat"><div class="l l-plain">Klipp totalt</div><div class="v info">'+klipp.toLocaleString("no-NO")+'</div><div class="sub mut">gjennom hele historikken</div></div>';
+    +'<div class="stat"><div class="l l-plain">Kunder totalt</div><div class="v info">'+totalt.toLocaleString("no-NO")+'</div><div class="sub mut">gjennom hele historikken</div></div>';
 }
 // «Kommer tilbake» (steg 6, 29.11.2026): rad to i boksen. Andelen av kundene med første fullførte besøk for minst 6 uker
 // siden som har et senere besøk (fullført eller booket) — regnet i backend (/stats.kommer_tilbake {tilbake, av},
