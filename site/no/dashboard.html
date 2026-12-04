@@ -4126,7 +4126,7 @@ function kpiCardsHtml(count,rev){
   return '<div class="ovs-kpi-kol">'
       +'<span class="ovs-kpi-l">Kunder</span>'
       +'<span class="ovs-kpi-v info" id="kpiCount">'+count+'</span>'
-      +'<span class="ovs-kpi-s">fullførte klipp</span>'
+      +'<span class="ovs-kpi-s">fullførte timer</span>'   // hvert besøk = én kunde, som Vekst (Henrik 04.12.2026) — aldri «klipp»
     +'</div>'
     +'<div class="ovs-kpi-kol">'
       +'<span class="ovs-kpi-l" title="Anslaget baseres på fullførte timer × gjennomsnittspris. No-shows og kommende bookinger er ikke inkludert.">Estimert omsetning</span>'
@@ -4481,7 +4481,7 @@ function colForX(x){
 function fillHud(d){
   $("#hudDay").textContent=d.dlabel;
   $("#hudKr").textContent=d.kr.toLocaleString("no-NO")+" kr";
-  $("#hudCuts").textContent="· "+d.count+" klipp";
+  $("#hudCuts").textContent="· "+d.count+(d.count===1?" kunde":" kunder");   // besøk = kunder (som Vekst), aldri «klipp»
   $("#hudNew").textContent=d.new+" nye";
   $("#hudRet").textContent=d.returning+" gjengangere";
 }
@@ -8310,9 +8310,9 @@ function renderLoyalLeggTil(list){
   }
   var vis=_loyalKandAlle?_loyalKand:_loyalKand.slice(0,LOYAL_FORST);
   el.innerHTML='<div class="wb-card">'+vis.map(function(c){
-    // completed_count = totalt antall klipp → skiller stamkunde fra engangskunde (det tallet
-    // barberen trenger for å velge hvem som er verdt å ha med). last_visit gir ferskhet.
-    var antall=(c.completed_count||0), meta=antall+(antall===1?' klipp':' klipp')+loyalSisteBesok(c.last_visit);
+    // completed_count = totalt antall fullførte besøk → skiller stamkunde fra engangskunde (det tallet
+    // barberen trenger for å velge hvem som er verdt å ha med). last_visit gir ferskhet. «besøk», ikke «klipp» (Henrik 04.12.2026).
+    var antall=(c.completed_count||0), meta=antall+' besøk'+loyalSisteBesok(c.last_visit);
     return '<div class="wb-row"><div class="wb-info">'
       +'<div class="wb-name">'+esc(c.name||'–')+'</div>'
       +'<div class="wb-meta">'+meta+'</div></div>'
@@ -8565,7 +8565,7 @@ function wbRowsHtml(list){
       '<div class="wb-info">'+
         '<div class="wb-name">'+ny+esc(c.name||"–")+'</div>'+
         // Nummeret vises, men er IKKE en handling — den som vil ringe kan lese det.
-        '<div class="wb-meta">'+(c.completed_count||0)+' klipp'+
+        '<div class="wb-meta">'+(c.completed_count||0)+' besøk'+   // antall fullførte besøk — «besøk», ikke «klipp» (04.12.2026)
           (c.phone?'<a class="wb-phone" href="tel:'+esc(c.phone)+'" data-tel="'+esc(c.phone)+'">'+esc(c.phone)+'</a>':'')+'</div>'+
       '</div>'+
       '<div class="wb-right"><div class="wb-ctx">'+ctx+'</div></div>'+
