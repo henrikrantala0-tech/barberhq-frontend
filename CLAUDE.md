@@ -973,8 +973,19 @@ Innstillinger → Konto (06.08), og Profil → Din side. Begge fordi innholdet i
    trykk-kort `#trendHud`; teller BESØK — months[].klipp — og kaller dem «kunder», som Oversikt; skillet vises ingen steder) → **DEL** («Ledige timer» + «Lag story»,
    `#accStory`/`#storyOpen` — rett under diagrammet siden 27.11.2026) → momentum (uten boks) → **AUTOMATIKK** (SMS-påminnelse,
    Rebooking — bryter 46×28) / **PERSONLIG** (Vinn tilbake med antall = lista, Verving, Lojalitetsprogram — chevron).
-   Uten data (ingen fullførte klipp): KPI-boksene, diagrammet og overskriftene er borte, ingen tom-tekst — fanen starter
-   med DEL. `.ovs-etikett`-etiketter og 32px mellom. Rad = `.acc` uten boks, 16px
+   **Nye barbere: UKER FØRST, SÅ MÅNEDER (Henrik 04.12.2026, godkjent prototype).** Til det finnes to HELE kalendermåneder med
+   data (avsluttede måneder etter den første måneden med data — `vekstHeleMnd`), viser Vekst «Kunder per uke» (`renderUkeChart`/
+   `renderUkeKpi`): én stolpe per uke (mandag–søndag, Oslo-dagnøkler) fra /stats `daily[]`, etikett «U48», maks 8 under 720 px
+   (den eldste faller ut) / 12 ellers. Samme stilregler (aktiv uke uten toppkant med spor opp til beste uke, toppen = beste uke),
+   INGEN gull. Første uke: bare den aktive stolpen, uten spor. Kortene: «Kunder i snitt per uke» (alle avsluttede uker, ikke bare de
+   som vises) + «Beste uke: uke 48 med 17»; første uke «Kunder denne uka» + «din første uke». Trykk-kortet: «uke 49 · 30.11–6.12»,
+   nye/gjengangere, «+N kunder fra uke 48» / «Uka er ikke over ennå». Uten data (ingen fullførte besøk): KPI-boksene er borte, og
+   «Kunder per uke» står med en tom aktiv stolpe + «Her kommer kundene dine, uke for uke.» (erstatter «diagrammet er borte»,
+   27.11.2026). Ved to hele måneder: «Kunder per måned» med gull som før. Månedsgrafen starter på første måned med data (maks 6,
+   aldri måneder før start), og «Kunder i snitt per måned» regnes av AVSLUTTEDE måneder fra første måned (tomme med, inneværende
+   ikke) — som snittet per uke; frontend regner det, /stats gir bare months[]. «Kommer tilbake» står i begge visningene etter
+   samme grense (≥ 10 kunder med første besøk for minst 6 uker siden). Vakt: `tools/render/grafstil.mjs` (2b).
+   `.ovs-etikett`-etiketter og 32px mellom. Rad = `.acc` uten boks, 16px
    padding, hårlinje under; navn 15/600, beskrivelse 13/400. All stil er avgrenset til `#vekst` (`.acc*` deles med
    «Din side»/Konto). Utfoldet innhold uten bokser; «Vis flere» 44px. SMS-knottene: ekte `GET/PUT /api/dashboard/settings`.
    Lojalitetsprogram: se egen seksjon. Gratis: se Basis-visning.

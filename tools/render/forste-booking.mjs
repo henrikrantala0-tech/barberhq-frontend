@@ -15,8 +15,8 @@
 //   • reserve: bare har_booking → som før; 500 / upublisert / mangler felt → ingenting
 //   • rett etter første booking: stegene borte, «Første booking er inne.» (grønn, hake) ÉN gang — reload → borte;
 //     aldri for en barber som ikke har sett stegene i denne nettleseren; hjemskjerm-kortet kommer
-//   • Vekst-fanen: «Lag story» (DEL) rett under «Kunder per måned», før Automatikk; uten data er tallene, diagrammet og
-//     tom-teksten borte, og fanen starter med «Lag story» → Automatikk → Personlig
+//   • Vekst-fanen: «Lag story» (DEL) rett under «Kunder per måned», før Automatikk; uten data er tallene borte, og «Kunder per
+//     uke» står med en tom aktiv stolpe + «Her kommer kundene dine, uke for uke.» over «Lag story» (Henrik 04.12.2026)
 //   • INGEN request mot prod: alt under /api/** mockes, resten avbrytes og telles
 // Skjermbilder (mørk, 320/375/1280): oversikt-ny, oversikt-etter, vekst-uten, vekst-med → .render-ut/forste-booking/
 import http from 'node:http';
@@ -235,7 +235,7 @@ for(const bredde of [320,375,1280]){
 // ── 5) Vekst-fanen ───────────────────────────────────────────────────────────────────────────────────
 const vekst=page=>page.evaluate(()=>{
   const v=el=>!!el&&el.checkVisibility();
-  const ids=['vekstStats','vekstTrendH','trendSub','trend','vkDelH','vkAutoH','vkPersH'];
+  const ids=['vekstStats','vekstTrendH','trendSub','trend','vekstTomLinje','vkDelH','vkAutoH','vkPersH'];
   const y=id=>{const e=document.getElementById(id);return v(e)?Math.round(e.getBoundingClientRect().top+scrollY):null;};
   const synlige=ids.filter(id=>v(document.getElementById(id)));
   return {synlige, rekke:synlige.slice().sort((a,b)=>y(a)-y(b)), tekst:document.getElementById('vekst').innerText,
@@ -249,7 +249,7 @@ for(const [navn,stats,bill] of [['vekst-uten',STATS_TOM,billing()],['vekst-med',
   await page.evaluate(()=>switchPanel('vekst')); await page.waitForTimeout(600);
   const t=await vekst(page), k=`${navn} ${bredde}`;
   if(navn==='vekst-uten'){
-    sjekk(JSON.stringify(t.rekke)===JSON.stringify(['vkDelH','vkAutoH','vkPersH']),`${k}: Lag story → Automatikk → Personlig, ingen tall/diagram`,t.rekke.join(','));
+    sjekk(JSON.stringify(t.rekke)===JSON.stringify(['vekstTrendH','trendSub','trend','vekstTomLinje','vkDelH','vkAutoH','vkPersH']),`${k}: ingen tall; «Kunder per uke» med tom stolpe + én linje → Lag story → Automatikk → Personlig`,t.rekke.join(','));
     sjekk(!/Her ser du kundene dine/.test(t.tekst),`${k}: tom-teksten er borte`);
   }else{
     sjekk(JSON.stringify(t.rekke)===JSON.stringify(['vekstStats','vekstTrendH','trendSub','trend','vkDelH','vkAutoH','vkPersH']),`${k}: tall → diagram → Lag story → Automatikk`,t.rekke.join(','));

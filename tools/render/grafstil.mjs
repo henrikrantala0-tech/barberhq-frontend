@@ -10,6 +10,12 @@
 //     «Kommer tilbake», «Kunder totalt»; trykk-kortet «N kunder», nye/gjengangere, endring fra forrige måned og «Holder tempoet».
 //     Ordet «klipp» står ingen steder i Vekst-grafen, kortene eller trykk-kortet.
 //   • Rekorden = beste AVSLUTTEDE måned (9c-gull #d4a03f); går inneværende måned forbi, beholder den gradienten.
+//   • «Kunder i snitt per måned» = avsluttede måneder fra første måned med data (tomme med, inneværende ikke); grafen starter på
+//     første måned med data (maks 6), aldri tomme måneder før start.
+//   • Nye barbere: UKER FØRST, SÅ MÅNEDER — under to hele kalendermåneder «Kunder per uke» (daily[], mandag–søndag, «U48», maks 8
+//     under 720 px / 12 ellers, samme stilregler, ingen gull, toppen = beste uke), første uke uten spor, ingen data = tom aktiv
+//     stolpe + én linje, kortene «Kunder i snitt per uke»/«Beste uke» og «Kunder denne uka», trykk-kortet per uke; ved to hele
+//     måneder byttes det til «Kunder per måned» med gull.
 //   • Konto → Utseende → Grafstil: tre fliser på én rad (også 320), valget gjelder med en gang og lagres med PUT /settings
 //     {grafstil}; feil → tilbake + melding; piltaster; eldre backend uten feltet → raden skjult, Gradient, ingen PUT.
 //   • Første tegning venter på /profile (ingen Gradient-blink for en Kontur-barber).
@@ -49,7 +55,7 @@ const browser = await chromium.launch();
 const sjekker = []; const sjekk = (navn, ok, detalj = '') => sjekker.push({ navn, ok:!!ok, detalj:String(detalj).slice(0, 300) });
 let forbi = 0;
 
-async function aapne({ bredde = 375, tema = 'dark', grafstil = 'gradient', klippDes = 90, bevegelse = false, putFeil = false, profilForsink = 0 } = {}) {
+async function aapne({ bredde = 375, tema = 'dark', grafstil = 'gradient', klippDes = 90, bevegelse = false, putFeil = false, profilForsink = 0, stats = null } = {}) {
   const ctx = await browser.newContext({ viewport:{ width:bredde, height:900 }, deviceScaleFactor:2, reducedMotion: bevegelse ? 'no-preference' : 'reduce', isMobile:true, hasTouch:true });
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.clock.setFixedTime(NAA);
@@ -64,7 +70,7 @@ async function aapne({ bredde = 375, tema = 'dark', grafstil = 'gradient', klipp
     if (p === '/api/dashboard/profile') { if (profilForsink) await new Promise(r => setTimeout(r, profilForsink));
       const pr = { hasPassword:true, name:'Test', shop:'Testbarber', slug:'testbarber' }; if (grafstil !== null) pr.grafstil = lagret; return J(pr); }
     if (p === '/api/dashboard/billing/status') return J({ effective_plan:'vekst', effective_plan_grunn:'subscription', subscription_status:'active', plan:'vekst', page_status:'live', needs_attention:false, sms_pakke_kan_kjopes:false });
-    if (p === '/api/dashboard/stats') return J(statsMed(klippDes));
+    if (p === '/api/dashboard/stats') return J(stats || statsMed(klippDes));
     if (p === '/api/dashboard/hours') return J(HOURS);
     if (p === '/api/dashboard/date-overrides') return J({ overrides:[] });
     if (p === '/api/dashboard/settings') return J(Object.assign({ sms_paaminnelse_enabled:true, sms_rebooking_enabled:false, rebooking_interval_days:35 }, grafstil !== null ? { grafstil:lagret } : {}));
@@ -72,7 +78,7 @@ async function aapne({ bredde = 375, tema = 'dark', grafstil = 'gradient', klipp
     if (p === '/api/dashboard/ledige') return J({ antall:0, vis_banner:false });
     return J(/images|bookings|recent|services|referrals|customers|winback|loyalty|sms-logg/.test(p) ? [] : {}); });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'domcontentloaded' });
-  await page.waitForSelector('#chartBars .stolpe', { state:'attached' });
+  if (!stats || stats.daily.length) await page.waitForSelector('#chartBars .stolpe', { state:'attached' }); else await page.waitForTimeout(1200);
   await page.addStyleTag({ content:'.bunn-nav{display:none!important}' });
   await page.waitForTimeout(400);
   return { ctx, page, errs, put };
@@ -151,7 +157,7 @@ async function klipp(page, sel, fil) {
     // toLocaleString gir hardt mellomrom i «1 440» → normaliseres
     v:[...document.querySelectorAll('#vekstStats .v')].map(e => e.textContent.replace(/\s/g, ' ').trim()), sub:(document.querySelector('#vekstStats .sub') || {}).textContent }));
   sjekk('Vekst: «Kunder per måned» og kortene «Kunder i snitt per måned», «Kommer tilbake», «Kunder totalt»', t.h === 'Kunder per måned' && JSON.stringify(t.kpi) === JSON.stringify(['Kunder i snitt per måned', 'Kommer tilbake', 'Kunder totalt']), JSON.stringify(t));
-  sjekk('Vekst: snitt = besøk ÷ måneder med data (140), beste måned = rekorden (oktober med 180), totalt 1 440', t.v[0] === '140' && t.sub === 'Beste måned: oktober med 180' && t.v[2] === '1 440', JSON.stringify(t));
+  sjekk('Vekst: snitt = besøk ÷ AVSLUTTEDE måneder fra første måned, tomme med (jul–nov: 610 ÷ 5 = 122; ikke desember), beste måned = rekorden (oktober med 180), totalt 1 440', t.v[0] === '122' && t.sub === 'Beste måned: oktober med 180' && t.v[2] === '1 440', JSON.stringify(t));
   const kort = async i => { await page.evaluate(i => { document.querySelectorAll('#trend .mcol')[i].click(); }, i); await page.waitForTimeout(100);
     return page.evaluate(() => ({ sel:document.getElementById('trendWrap').classList.contains('sel'), dag:document.getElementById('trendHudDag').textContent, n:document.getElementById('trendHudN').textContent,
       enh:document.querySelector('#trendHud .hud-cuts').textContent, nye:document.getElementById('trendHudNye').textContent, gj:document.getElementById('trendHudGj').textContent, en:document.getElementById('trendHudEndring').textContent })); };
@@ -170,6 +176,98 @@ async function klipp(page, sel, fil) {
   const vk = await page.evaluate(LES, '#trend'), sub = await page.evaluate(() => document.querySelector('#vekstStats .sub').textContent);
   sjekk('rekordregelen: inneværende måned (200) forbi rekorden — beholder gradienten, gullet står på okt (180) til måneden er over', vk[5].aktiv && !vk[5].rekord && vk[3].rekord && sub === 'Beste måned: oktober med 180', JSON.stringify([vk[5].kl, vk[3].kl, sub]));
   await ctx.close(); }
+
+// ── 2b) Nye barbere: uker først, så måneder ──
+// Testdata fra en startdag til «nå» (17.12.2026, torsdag i uke 51): søndag stengt, 1–5 besøk per dag. Forventet per uke regnes
+// her uavhengig av dashbordet (ISO-uke, mandag–søndag).
+function statsFra(fra, kommer_tilbake = null) {
+  const dl = [];
+  for (let x = new Date(fra + 'T00:00:00Z'); x <= new Date('2026-12-17T00:00:00Z'); x.setUTCDate(x.getUTCDate() + 1)) {
+    if (x.getUTCDay() === 0) continue; const n = Math.floor((x - Date.UTC(2026, 0, 1)) / 864e5), c = 1 + (n * 7) % 5;
+    dl.push({ day:x.toISOString().slice(0, 10), revenue:c * 400, count:c, new:n % 3 === 0 ? 1 : 0, returning:c - (n % 3 === 0 ? 1 : 0) }); }
+  const mnd = {}; for (const d of dl) { const m = mnd[d.day.slice(0, 7)] ||= { ym:d.day.slice(0, 7), klipp:0, customers:0, nye:0 }; m.klipp += d.count; m.customers += d.count; m.nye += d.new; }
+  const months = Object.values(mnd), sum = dl.reduce((a, d) => a + d.count, 0);
+  return { daily:dl, months, months_with_data:months.map(m => m.ym), completed_all_time:sum, kommer_tilbake, record_customers_month:null,
+    current_week_revenue:0, best_week_revenue:0, best_week_start:null, weekly_revenue:[] };
+}
+const STATS_TOM = { daily:[], months:[], months_with_data:[], completed_all_time:0, kommer_tilbake:null, record_customers_month:null, current_week_revenue:0, best_week_revenue:0, best_week_start:null, weekly_revenue:[] };
+function isoUke(key) { const t = new Date(key + 'T00:00:00Z'), n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); }
+function forventUker(stats) { const u = new Map();
+  for (const d of stats.daily) { const t = new Date(d.day + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); const k = t.toISOString().slice(0, 10);
+    const w = u.get(k) || { start:k, uke:isoUke(k), c:0, nye:0 }; w.c += d.count; w.nye += d.new; u.set(k, w); }
+  return [...u.values()]; }
+// «Kommer tilbake» krever minst 10 kunder med første besøk for minst 6 uker siden (kommerTilbakeStat) — gjelder også ukevisningen.
+const UKER7 = statsFra('2026-11-02', { tilbake:9, av:14 }), UKER12 = statsFra('2026-10-01'), FORSTE = statsFra('2026-12-14', { tilbake:0, av:0 }), BYTTE = statsFra('2026-09-01', { tilbake:31, av:52 });
+const LES_UKE = () => ({ h:document.getElementById('vekstTrendH').textContent, sub:document.getElementById('trendSub').textContent,
+  lbl:[...document.querySelectorAll('#trend .mlbl')].map(e => e.textContent), tall:[...document.querySelectorAll('#trend .mcol')].map(c => (c.querySelector('.mval') || {}).textContent || null),
+  hoyde:[...document.querySelectorAll('#trend .stolpe')].map(e => Math.round(e.getBoundingClientRect().height)), gh:parseFloat(getComputedStyle(document.getElementById('trend')).getPropertyValue('--graf-h')),
+  spor:document.querySelectorAll('#trend .gs-spor').length, gull:document.querySelectorAll('#trend .gull, #trend .rekord, #trend .rekord-gull').length,
+  tomStolpe:document.querySelectorAll('#trend .uke-tom-stolpe').length, linje:document.getElementById('vekstTomLinje').checkVisibility() ? document.getElementById('vekstTomLinje').textContent : null,
+  kpiVis:document.getElementById('vekstStats').checkVisibility(), kpi:[...document.querySelectorAll('#vekstStats .l')].map(e => e.textContent.trim()),
+  v:[...document.querySelectorAll('#vekstStats .v')].map(e => e.textContent.replace(/\s/g, ' ').trim()), kpiSub:[...document.querySelectorAll('#vekstStats .sub')].map(e => e.textContent),
+  side:document.documentElement.scrollWidth - innerWidth });
+// Stilene × tema × 320/375 — ny konto, 7 uker (alle får plass)
+const e7 = forventUker(UKER7);
+for (const stil of ['gradient', 'kontur', 'enkel']) for (const tema of ['dark', 'light']) for (const bredde of [375, 320]) {
+  const { ctx, page, errs } = await aapne({ bredde, tema, grafstil:stil, stats:UKER7 }); await vekst(page);
+  const tag = `${stil} ${tema === 'light' ? 'lys' : 'mørk'} ${bredde} Vekst-uker`, vk = await page.evaluate(LES, '#trend'), m = await page.evaluate(LES_UKE);
+  stilSjekk(tag, stil, tema, vk, 'vk');
+  sjekk(`${tag}: «Kunder per uke», 7 stolper U45–U51, tallene = besøk per uke`, m.h === 'Kunder per uke' && m.sub === 'Siste 7 uker.' && JSON.stringify(m.lbl) === JSON.stringify(e7.map(w => 'U' + w.uke))
+    && JSON.stringify(m.tall) === JSON.stringify(e7.map(w => String(w.c))), JSON.stringify(m));
+  const best = Math.max(...e7.map(w => w.c));
+  sjekk(`${tag}: toppen = beste uke (${best}) — den stolpen er full høyde, ingen gull`, m.gh === 120 && m.hoyde[e7.findIndex(w => w.c === best)] === 120 && m.gull === 0 && vk.every(b => !b.rekord), JSON.stringify([m.gh, m.hoyde, m.gull]));
+  sjekk(`${tag}: ingen sideveis scroll`, m.side === 0);
+  if (stil === 'gradient') await klipp(page, '#vekstStats|#trendWrap', `TESTDATA-uker-ny-${tema}-${bredde}.png`);
+  sjekk(`${tag}: ingen pageerror`, errs.length === 0, errs.join(' | ')); await ctx.close();
+}
+// Kortene og trykk-kortet (7 uker)
+{ const { ctx, page, errs } = await aapne({ stats:UKER7 }); await vekst(page);
+  const m = await page.evaluate(LES_UKE), ferdige = e7.slice(0, -1), b = ferdige.reduce((x, w) => w.c > x.c ? w : x);
+  const snitt = Math.round(ferdige.reduce((a, w) => a + w.c, 0) / ferdige.length);
+  sjekk(`uker: kortene «Kunder i snitt per uke» (${snitt}, avsluttede uker) med «Beste uke: uke ${b.uke} med ${b.c}», «Kommer tilbake» (9 av 14 → 64 %), «Kunder totalt»`, JSON.stringify(m.kpi) === '["Kunder i snitt per uke","Kommer tilbake","Kunder totalt"]' && m.v[1] === '64 %'
+    && m.v[0] === String(snitt) && m.kpiSub[0] === `Beste uke: uke ${b.uke} med ${b.c}` && m.v[2] === UKER7.completed_all_time.toLocaleString('no-NO').replace(/\s/g, ' '), JSON.stringify(m));
+  const kort = async i => { await page.evaluate(i => document.querySelectorAll('#trend .mcol')[i].click(), i); await page.waitForTimeout(100);
+    return page.evaluate(() => ({ sel:document.getElementById('trendWrap').classList.contains('sel'), dag:document.getElementById('trendHudDag').textContent, n:document.getElementById('trendHudN').textContent,
+      nye:document.getElementById('trendHudNye').textContent, gj:document.getElementById('trendHudGj').textContent, en:document.getElementById('trendHudEndring').textContent })); };
+  const w5 = e7[5], w4 = e7[4], k5 = await kort(5), d = w5.c - w4.c;
+  const dm = k => { const s = new Date(k + 'T00:00:00Z'), e = new Date(s); e.setUTCDate(e.getUTCDate() + 6); return `${s.getUTCDate()}.${s.getUTCMonth() + 1}–${e.getUTCDate()}.${e.getUTCMonth() + 1}`; };
+  const enForv = d === 0 ? `Like mange som uke ${w4.uke}` : `${d > 0 ? '+' : '−'}${Math.abs(d)} kunder fra uke ${w4.uke}`;
+  sjekk(`trykk-kortet (uke ${w5.uke}): «uke ${w5.uke} · ${dm(w5.start)}», ${w5.c} kunder, nye/gjengangere, «${enForv}»`, k5.sel && k5.dag === `uke ${w5.uke} · ${dm(w5.start)}` && k5.n === String(w5.c)
+    && k5.nye === `${w5.nye} nye` && k5.gj === `${w5.c - w5.nye} gjengangere` && k5.en === enForv, JSON.stringify(k5));
+  const k6 = await kort(6); sjekk('trykk-kortet (inneværende uke): «Uka er ikke over ennå»', k6.en === 'Uka er ikke over ennå' && k6.dag.startsWith('uke 51 · 14.12–20.12'), JSON.stringify(k6));
+  const k0 = await kort(0); sjekk('trykk-kortet (første uke): ingen endringslinje', k0.n === String(e7[0].c) && k0.en === '', JSON.stringify(k0));
+  const ord = await page.evaluate(() => ['#vekstStats', '#vekstTrendH', '#trendSub', '#trendWrap'].map(s => document.querySelector(s).textContent).join(' '));
+  sjekk('uker: ordet «klipp» står ingen steder', !/klipp/i.test(ord));
+  sjekk('uker (kort): ingen pageerror', errs.length === 0, errs.join(' | ')); await ctx.close(); }
+// Maks 8 uker under 720 px (den eldste faller ut), 12 ellers
+{ const e12 = forventUker(UKER12);
+  for (const [bredde, n] of [[320, 8], [375, 8], [1280, 12]]) { const { ctx, page } = await aapne({ bredde, stats:UKER12 }); await vekst(page); const m = await page.evaluate(LES_UKE);
+    sjekk(`uker ${bredde}: ${n} stolper (${e12.length} uker med data), de nyeste — U${e12.at(-n).uke}–U51`, m.lbl.length === n && JSON.stringify(m.lbl) === JSON.stringify(e12.slice(-n).map(w => 'U' + w.uke)) && m.sub === `Siste ${n} uker.` && m.side === 0, JSON.stringify(m.lbl));
+    await ctx.close(); } }
+// Første uke: bare den aktive stolpen, uten spor
+for (const tema of ['dark', 'light']) { const { ctx, page, errs } = await aapne({ tema, stats:FORSTE }); await vekst(page); const m = await page.evaluate(LES_UKE), vk = await page.evaluate(LES, '#trend');
+  sjekk(`første uke (${tema}): én aktiv stolpe, ingen spor, «Din første uke.», kortet «Kunder denne uka» + «din første uke»`, vk.length === 1 && vk[0].aktiv && m.spor === 0 && m.sub === 'Din første uke.'
+    && JSON.stringify(m.kpi) === '["Kunder denne uka","Kunder totalt"]' && m.v[0] === String(forventUker(FORSTE)[0].c) && m.kpiSub[0] === 'din første uke' && m.linje === null, JSON.stringify([m, vk.map(b => b.kl)]));
+  await klipp(page, '#vekstStats|#trendWrap', `TESTDATA-uker-forste-${tema}-375.png`);
+  sjekk(`første uke (${tema}): ingen pageerror`, errs.length === 0, errs.join(' | ')); await ctx.close(); }
+// Ingen data: tom aktiv stolpe + én linje, ingen kort
+for (const bredde of [320, 375]) { const { ctx, page, errs } = await aapne({ bredde, stats:STATS_TOM }); await vekst(page); const m = await page.evaluate(LES_UKE);
+  sjekk(`ingen data ${bredde}: «Kunder per uke» med en tom aktiv stolpe og «Her kommer kundene dine, uke for uke.», ingen kort`, m.h === 'Kunder per uke' && m.tomStolpe === 1 && m.hoyde.length === 0
+    && m.linje === 'Her kommer kundene dine, uke for uke.' && !m.kpiVis && m.lbl.length === 1 && m.side === 0, JSON.stringify(m));
+  const t = await page.evaluate(() => { document.querySelector('#trend .mcol').click(); return document.getElementById('trendWrap').classList.contains('sel'); });
+  sjekk(`ingen data ${bredde}: den tomme stolpen åpner ikke trykk-kortet`, !t);
+  if (bredde === 375) await klipp(page, '#vekstTrendH|#vekstTomLinje', `TESTDATA-uker-tom-dark-375.png`);
+  sjekk(`ingen data ${bredde}: ingen pageerror`, errs.length === 0, errs.join(' | ')); await ctx.close(); }
+// Byttet: én hel måned (nov) → fortsatt uker; to hele måneder (okt + nov) → «Kunder per måned» med gull på beste avsluttede måned
+{ const { ctx, page } = await aapne({ stats:UKER12 }); await vekst(page);
+  sjekk('byttet: data fra oktober (én hel måned, november) → fortsatt uker', (await page.evaluate(LES_UKE)).h === 'Kunder per uke'); await ctx.close(); }
+for (const tema of ['dark', 'light']) { const { ctx, page, errs } = await aapne({ tema, stats:BYTTE }); await vekst(page); const m = await page.evaluate(LES_UKE), vk = await page.evaluate(LES, '#trend');
+  const avs = BYTTE.months.filter(x => x.ym !== '2026-12'), rek = avs.reduce((a, x) => x.klipp > a.klipp ? x : a), snittM = Math.round(avs.reduce((a, x) => a + x.klipp, 0) / avs.length);
+  sjekk(`byttet (${tema}): data fra september (to hele måneder) → «Kunder per måned» som starter i september (sep–des, ingen måneder før start), gull på beste avsluttede måned (${rek.ym}, ${rek.klipp}), «Kunder i snitt per måned» ${snittM} (sep–nov, ikke desember), «Kommer tilbake»`,
+    m.h === 'Kunder per måned' && m.sub === 'Siste 4 måneder.' && m.lbl.join() === 'sep,okt,nov,des' && m.linje === null && JSON.stringify(m.kpi) === '["Kunder i snitt per måned","Kommer tilbake","Kunder totalt"]' && m.v[0] === String(snittM)
+    && vk.filter(b => b.rekord).length === 1 && vk.find(b => b.rekord).tall === String(rek.klipp), JSON.stringify([m.h, m.lbl, m.kpi, vk.map(b => [b.tall, b.rekord])]));
+  await klipp(page, '#vekstStats|#trendWrap', `TESTDATA-uker-byttet-${tema}-375.png`);
+  sjekk(`byttet (${tema}): ingen pageerror`, errs.length === 0, errs.join(' | ')); await ctx.close(); }
 
 // ── 3) Konto → Grafstil ──
 for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) {
