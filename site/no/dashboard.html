@@ -858,6 +858,20 @@
   .sms-flis-pris{font-size:15px;font-weight:700;white-space:nowrap}
   .sms-flis-per{font-size:13px;color:var(--mut);white-space:nowrap}
   /* «Spar»-pillen: samme pill som «MEST VERDI» på priser.html (sentrert over toppkanten, blå tone, 11px). */
+  /* Konto → Utseende → Grafstil: tre fliser på rad (SMS-flisenes komponent: radiogruppe, blå ramme + svak blå tone på valgt).
+     Forhåndsvisningen er tre stolper i stilen, uten gull (gullet skal være en overraskelse når rekorden slås), og følger lys/mørk
+     (samme tokener som grafen). */
+  .grafstil-fliser{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grafstil-fliser .sms-flis{padding:16px 6px 12px;gap:10px}
+  .gs-navn{font-size:14px;font-weight:600;letter-spacing:-.01em}
+  .gs-mini{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:44px;width:100%}
+  .gs-mini i{position:relative;display:block;width:14px;border-radius:3px 3px 0 0;box-sizing:border-box}
+  .gs-mini-gradient i{background:var(--gs-grad);background-size:100% 44px;background-position:bottom;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5)}
+  .gs-mini-kontur i{background:var(--gs-blaa);background-size:100% 44px;background-position:bottom}
+  .gs-mini-kontur i::before{content:"";position:absolute;inset:2px 2px 0 2px;background:var(--gs-kontur-fyll);border-radius:1px 1px 0 0}
+  .gs-mini-enkel i{background:linear-gradient(180deg,var(--gs-aksent) 0%,var(--gs-aksent) 22%,color-mix(in srgb,var(--gs-aksent) 45%,#0a0a0a) 100%);box-shadow:inset 0 1.5px 0 color-mix(in srgb,var(--gs-aksent) 50%,white)}
+  #grafstilRad[hidden]{display:none}
+  .grafstil-feil{color:var(--bad)}
   .sms-flis-spar{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;
     background:var(--info-bg);border:1px solid color-mix(in srgb,var(--info) 45%,transparent);color:var(--info);
     font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:99px}
@@ -3230,6 +3244,18 @@
           <div class="kt-rad kt-rad-blokk">
             <div class="ovs-seg kt-tema" id="themeGrid" role="radiogroup" aria-labelledby="temaEtikett"></div>
             <p class="kt-under kt-under-blokk">Gjelder bare dashbordet. Lys og mørk på bookingsiden velger du under Din side.</p>
+          </div>
+          <!-- Grafstil (Henrik 04.12.2026): barbers.grafstil, lest i /profile og lagret med PUT /settings {grafstil}. Skjult til
+               backend sender feltet (eldre backend → Gradient, ingen rad). Valget gjelder stolpene i Oversikt og Vekst med en gang. -->
+          <div class="kt-rad kt-rad-blokk" id="grafstilRad" hidden>
+            <span class="kt-etikett" id="grafstilEtikett">Grafstil</span>
+            <div class="sms-fliser grafstil-fliser" id="grafstilValg" role="radiogroup" aria-labelledby="grafstilEtikett">
+              <button type="button" class="sms-flis" role="radio" data-stil="gradient" aria-checked="true" tabindex="0"><span class="gs-mini gs-mini-gradient" aria-hidden="true"><i style="height:26px"></i><i style="height:44px"></i><i style="height:34px"></i></span><span class="gs-navn">Gradient</span></button>
+              <button type="button" class="sms-flis" role="radio" data-stil="kontur" aria-checked="false" tabindex="-1"><span class="gs-mini gs-mini-kontur" aria-hidden="true"><i style="height:26px"></i><i style="height:44px"></i><i style="height:34px"></i></span><span class="gs-navn">Kontur</span></button>
+              <button type="button" class="sms-flis" role="radio" data-stil="enkel" aria-checked="false" tabindex="-1"><span class="gs-mini gs-mini-enkel" aria-hidden="true"><i style="height:26px"></i><i style="height:44px"></i><i style="height:34px"></i></span><span class="gs-navn">Enkel</span></button>
+            </div>
+            <p class="kt-under kt-under-blokk">Gjelder stolpene i Oversikt og Vekst.</p>
+            <p class="kt-under kt-under-blokk grafstil-feil" id="grafstilFeil" role="alert" hidden></p>
           </div>
         </div>
       </section>
@@ -9985,6 +10011,29 @@ function applyDemoMode(){
     if(el){el.disabled=true;el.title='Ikke tilgjengelig i forhåndsvisning';}
   });
 }
+
+// Konto → Utseende → Grafstil: trykk/piltaster velger; valget vises med en gang og lagres med PUT /settings {grafstil}.
+// Feiler lagringen, går valget tilbake til det backend sist bekreftet, og en feilmelding står under flisene til neste valg.
+async function velgGrafstil(st){
+  if(GRAFSTILER.indexOf(st)<0 || _grafstilLagret==null) return;
+  var feil=$("#grafstilFeil"); if(feil){ feil.hidden=true; feil.textContent=''; }
+  if(st===_grafstil) return;
+  settGrafstil(st);
+  var seq=++_grafstilSeq, r=await api.saveSettings({grafstil:st});
+  if(seq!==_grafstilSeq) return;   // et nyere valg er på vei — det avgjør
+  if(r && r.ok){ _grafstilLagret=st; return; }
+  settGrafstil(_grafstilLagret);
+  if(feil){ feil.textContent='Klarte ikke å lagre grafstilen. Prøv igjen.'; feil.hidden=false; }
+}
+(function(){
+  var g=$("#grafstilValg"); if(!g) return;
+  g.addEventListener('click',function(e){ var b=e.target.closest('.sms-flis'); if(b) velgGrafstil(b.getAttribute('data-stil')); });
+  g.addEventListener('keydown',function(e){
+    var l=[].slice.call(g.querySelectorAll('.sms-flis')), i=l.indexOf(document.activeElement); if(i<0) return;
+    var n={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:l.length-1}[e.key]; if(n==null) return;
+    e.preventDefault(); n=(n+l.length)%l.length; velgGrafstil(l[n].getAttribute('data-stil')); l[n].focus();
+  });
+})();
 
 /* init */
 initTheme();
