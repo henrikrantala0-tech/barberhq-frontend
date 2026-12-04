@@ -69,7 +69,8 @@ ALLTID.forEach(v => legg(v, 'alltid (på tvers av fanene)'));
 if (filer.some(f => /^site\/no\/(?!dashboard)[^/]+\.html$/.test(f))) legg('check-nav', 'markedsside endret');
 for (const f of filer) {
   for (const [re, vakter] of FILREGLER) if (re.test(f)) vakter.forEach(v => legg(v, f));
-  const m = f.match(/^tools\/render\/([^/]+)\.mjs$/); if (m && m[1] !== 'prod-verifisering') legg(m[1], 'vakta er endret');
+  // En vakt som er SLETTET i det som pushes (f.eks. erstattet av en ny), skal ikke kjøres — diff --name-only lister også slettede filer.
+  const m = f.match(/^tools\/render\/([^/]+)\.mjs$/); if (m && m[1] !== 'prod-verifisering' && fs.existsSync(path.join(REPO, f))) legg(m[1], 'vakta er endret');
   const fx = f.match(/^tools\/render\/fixtures\/([^/]+)\.mjs$/);
   if (fx) for (const v of fs.readdirSync(path.join(REPO, 'tools/render')).filter(x => x.endsWith('.mjs'))) {
     const s = fs.readFileSync(path.join(REPO, 'tools/render', v), 'utf8');
