@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="no" data-theme="dark">
+<html lang="no" data-theme="dark" data-grafstil="gradient">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -70,6 +70,13 @@
     --komikke:#b8433a;--komikke-bg:rgba(184,67,58,.10);   /* «Kom ikke» (lys): mørkere motstykke, 5,3:1 på #fff */
     --tt-hair:rgba(0,0,0,.08);--tt-mut:rgba(0,0,0,.62);--tt-mut-2:rgba(0,0,0,.55);--tt-h2:rgba(0,0,0,.55);   /* Tjenester & tider (lys): kontrast ≥ 4,5 */
     --ov-seg-line:#e2e2e2;--ov-seg-sel:#e9e9e9;--ov-btn-line:#d4d4d4;--ov-null:#e2e2e2;
+    /* Stolpene (grafstil, 04.12.2026) — lys: gradienten slutter på #2fb36c (lyseste grønn forsvant mot #fafafa), lyst grått
+       spor, svake mørke skillelinjer, Kontur-fyll lyst med svak blå tone. Mørke verdier under html[data-theme="dark"]. */
+    --gs-aksent:#4d8bff;
+    --gs-grad:linear-gradient(to top,#3a63c8 0%,#4277ec 18%,#4d8bff 40%,#3fb0ff 62%,#3ecf7e 86%,#2fb36c 100%);   /* lys: starter på middels mørk blå — #1a2a5c ble en tung, mørk sokkel på hvit bakgrunn */
+    --gs-bunn:#3a63c8;
+    --gs-blaa:linear-gradient(to top,#1a2a5c 0%,#2a4a9c 25%,#4d8bff 62%,#3fb0ff 100%);
+    --gs-spor:#ececef;--gs-skille:rgba(0,0,0,.06);--gs-kontur-fyll:rgba(234,241,255,.84);
     /* Enkeltdager (Tjenester & tider): statusprikkene + valgt dag. Mørk tema = designets verdier nøyaktig;
        her mørkere motstykker så prikkene bærer mot hvit flate (grønn 3,5:1, blå 5,2:1). */
     --ed-gronn:#1f9d55;--ed-blaa:#2563eb;
@@ -584,6 +591,9 @@
     --komikke:#e06c63;--komikke-bg:rgba(224,108,99,.13);   /* «Kom ikke»: dempet rød, samme lyshet som #4d8bff/#3ecf7e (6,4:1 på #0a0a0a) */
     --tt-hair:rgba(255,255,255,.08);--tt-mut:rgba(255,255,255,.55);--tt-mut-2:rgba(255,255,255,.4);--tt-h2:rgba(255,255,255,.45);
     --ov-seg-line:#1f1f1f;--ov-seg-sel:#262626;--ov-btn-line:#2a2a2a;--ov-null:#262626;
+    --gs-grad:linear-gradient(to top,#1a2a5c 0%,#2a4a9c 16%,#4d8bff 40%,#3fb0ff 62%,#3ecf7e 86%,#c6f7da 100%);
+    --gs-bunn:#1a2a5c;
+    --gs-spor:#17191c;--gs-skille:rgba(255,255,255,.055);--gs-kontur-fyll:rgba(10,10,10,.76);
     --ed-gronn:#3ecf7e;--ed-blaa:#4d8bff;
     --ed-fyll-vanlig:rgba(62,207,126,.18);--ed-fyll-endret:rgba(77,139,255,.18);--ed-tall-fylt:#fff;   /* hvitt tall 14,8:1 / 16,1:1 */
   }
@@ -1180,48 +1190,133 @@
   .trend{display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:8px 0 0;border-bottom:1px solid var(--line);min-height:150px;width:100%}
   /* Tom-tilstand (0 måneder med data): ingen akselinje under forklaringsteksten. */
   .trend[hidden]{display:none}
-  /* Vekst måneds-diagram: Oversikts gradient-stolpe-mekanikk, men TRE diskrete tilstander (blå/grønn/gull) */
+  /* Vekst måneds-diagram: «Kunder per måned» — stolpene: se «STOLPENE — GRAFSTIL» under */
   /* flex:1 → kolonnene deler containerbredden likt, men max-width:96px kapper dem på desktop
      (170px-stolper ble for fete) — resten blir luft via .trend justify-center. .mbar under har
      ingen max-width: den fyller kolonnen (uten det ble det luft rundt en kappet stolpe). */
   .mcol{flex:1 1 0;max-width:96px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
   .mval{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink-2);letter-spacing:-.01em}
-  .mbar{width:100%}   /* fyll, radius, 0-strek, rekord-glød og entré kommer fra den FELLES .stolpe (stolpeHtml/stolpeEntre) — samme som Oversikt */
+  .mbar{width:65%;max-width:62px;z-index:1}   /* utseendet: .stolpe (grafStolpe); entré: stolpeEntre — samme som Oversikt */
+  /* Kolonnen: stolpen, tallet over (absolutt, så alle stolpene står på samme bunnlinje) og sporet bak inneværende måned */
+  .mspor{position:relative;width:100%;display:flex;align-items:flex-end;justify-content:center}
+  .mspor .mval{position:absolute;left:0;right:0;text-align:center;z-index:2}
+  .mcol:not(.tom){cursor:pointer}
+  .trend.valgt .mcol{opacity:.34;transition:opacity .14s ease}
+  .trend.valgt .mcol.valgt{opacity:1}
+  /* Trykk-kortet (samme komponent som Oversikt: .chart-hud/.hud-*, caret + peker) */
+  .chart-wrap.trend-wrap{margin:0}
+  .trend-hud{width:auto;min-width:194px}
+  .trend-endring{margin-top:8px;font-size:12px;color:var(--mut);white-space:nowrap}
+  .trend-endring:empty{display:none}
   .mlbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
-  /* Gull-tallet gjenbruker .rekord-gull (samme gradient + glød som Oversikts rekord-KPI) — se renderMonthChart */
   /* ----- Stolpediagram (omsetning) ----- */
   /* Oversikt-redesign (17.11): diagrammet står uten kort og uten egen overskrift. 110px stolpeområde (.cbar-spor).
-     Selve stolpen er den FELLES .stolpe (stolpeHtml, delt med Vekst): grunnfarge fra colorForRatio, myk 3D, radius 4 i toppen,
-     0-dager 3px i --ov-null. Gap 8px (7 stolper) → 4px (14) → 2px (måned), så 31 stolper får plass på 320. */
+     Selve stolpen: se «STOLPENE — GRAFSTIL» under (grafStolpe, delt med Vekst); 0-dager 3px i --ov-null. Gap 8px (7 stolper) → 4px (14) → 2px (måned), så 31 stolper får plass på 320. */
   .chart-wrap{position:relative;margin:26px 0 0}
   .chartbars{display:flex;gap:8px}
   .chartbars.n14{gap:4px}
   .chartbars.nmnd{gap:2px}
   .cbar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0}
-  .cbar-spor{width:100%;height:110px;display:flex;align-items:flex-end;justify-content:center}
+  .cbar-spor{position:relative;width:100%;height:110px;display:flex;align-items:flex-end;justify-content:center}
   /* Entréen (stolpeEntre) skalerer med transform (scaleY), ikke height — height-transition ga hvert stolpe-lag en
      iOS-repaint-feil ved temabytte. transform-origin:bottom (på .stolpe) → vokser opp fra aksen. */
-  .cbar-bar{width:100%;max-width:56px}   /* fyll/radius/0-strek/entré: .stolpe */
-  /* ══ FELLES STOLPE (Henrik 17.11) — Oversikt (#chartBars) OG Vekst-fanens månedsdiagram (#trend) bruker samme
-     renderer (stolpeHtml) og samme klasse. Grunnfarge fra colorForRatio + myk 3D (under), radius 4 i toppen / 0 i bunnen,
-     0-verdi = 3px flat strek i --ov-null (#262626 mørk), rekord = gull med DEMPET glød (bare den stolpen). Høyden og
-     etikettene (tall over / ukedag under) styres per fane. Vakt: tools/render/stolper-felles.mjs. ══ */
-  .stolpe{border-radius:4px 4px 0 0;background:var(--stolpe-farge);transform-origin:bottom}
-  /* Dybde — «myk 3D» (Henrik 27.11.2026, valgt blant A–G): vannrett gradient i stolpens EGEN farge — kantene 75 % farge +
-     svart, midten 75 % farge + hvitt — blandet fra grunnfargen (--stolpe-farge) med color-mix, aldri en hardkodet farge per
-     stolpe. Indre skygger (lys venstre, mørk høyre) og en myk skygge mot bunnlinja. Gjelder også gullstolpen (gløden står).
-     Skyggene er statiske — bare transform/opacity animeres. background-color = grunnfargen (reserve, og den testene måler).
-     Uten color-mix-støtte: ensfarget som før. */
-  @supports (background:color-mix(in srgb,red 50%,white)){
-    .stolpe{background:linear-gradient(90deg,
-        color-mix(in srgb,var(--stolpe-farge) 75%,black),
-        color-mix(in srgb,var(--stolpe-farge) 75%,white) 50%,
-        color-mix(in srgb,var(--stolpe-farge) 75%,black));
-      background-color:var(--stolpe-farge)}
-  }
-  .stolpe:not(.null){box-shadow:inset 3px 0 6px rgba(255,255,255,.18),inset -4px 0 8px rgba(0,0,0,.35),0 8px 12px -6px rgba(0,0,0,.6)}
+  .cbar-bar{width:58%;max-width:28px;z-index:1}   /* utseendet: .stolpe; entré: stolpeEntre */
+  /* ══ STOLPENE — GRAFSTIL (Henrik 04.12.2026, godkjent prototype) — Oversikt (#chartBars) og Vekst (#trend).
+     Tre stiler, valgt i Konto → Utseende → Grafstil (barbers.grafstil: /profile + PUT /settings), satt som
+     <html data-grafstil="gradient|kontur|enkel">. Markeringen er lik i alle stilene (grafStolpe); CSS velger utseendet, så
+     bytte av stil eller tema trenger ingen ny tegning.
+     · Gradient — Oversikt: alle stolpene i ÉN gradient festet til grafen (mørk blå → lyseblå → grønn → lys grønn; i lys modus
+       slutter den på #2fb36c). Toppen (--graf-h) = medianen av de fem beste dagene siste 90 dager (grafTopp); høyden skaleres
+       til visningen som før, så dager over toppen får hele gradienten. Vekst: avsluttede måneder i aksent med mørk fade mot
+       bunnen + toppkant (begge modusene), inneværende måned i gradienten (toppen = beste måned i visningen).
+     · Kontur — som Gradient, men en bare blå gradient (mørk blå → lyseblå) i kant og fyll: fyllet er en gjennomsiktig flate 2 px
+       inn (mørk; i lys modus lys med svak blå tone). Avsluttede måneder i Vekst: kontur i aksent med svakt fyll.
+     · Enkel — alle stolpene i aksent med mørk fade + toppkant.
+     Avsluttede dager/måneder (.gs-avs) har toppkant; den aktive stolpen (i dag / inneværende måned, .gs-aktiv) har ingen, ingen
+     tekst under, og et spor bak seg opp til beste periode (.gs-spor). Rekordmåneden i Vekst: 9c-gull (satin + tynn lys toppkant),
+     ingen glød; Oversikt har ingen gull. Ingen fargeforklaring (låst 27.11). Vakt: tools/render/grafstil.mjs. ══ */
+  .stolpe{position:relative;border-radius:3px 3px 0 0;transform-origin:bottom}
   .stolpe.null{height:3px!important;background:var(--ov-null)}
-  .stolpe.rekord{filter:drop-shadow(0 0 2px rgba(255,224,138,.55)) drop-shadow(0 0 6px rgba(240,194,75,.28))}
+  html{--gs-bilde:var(--gs-grad)}
+  html[data-grafstil="kontur"]{--gs-bilde:var(--gs-blaa);--gs-bunn:#1a2a5c}
+  /* gradientbildet (Gradient og Kontur): festet til grafen, så samme høyde har samme farge i alle stolpene */
+  html:not([data-grafstil="enkel"]) #chartBars .stolpe:not(.null),
+  html:not([data-grafstil="enkel"]) #trend .stolpe.gs-aktiv{background:var(--gs-bilde);background-size:100% max(var(--graf-h,120px),100%);background-position:center bottom;background-repeat:no-repeat;background-color:var(--gs-bunn)}
+  /* aksent med mørk fade mot bunnen + toppkant (Gradient: avsluttede måneder i Vekst · Enkel: alle stolpene) */
+  html[data-grafstil="gradient"] #trend .stolpe.gs-avs,
+  html[data-grafstil="enkel"] :is(#chartBars,#trend) .stolpe:not(.null):not(.rekord){background:linear-gradient(180deg,var(--gs-aksent) 0%,var(--gs-aksent) 22%,color-mix(in srgb,var(--gs-aksent) 45%,#0a0a0a) 100%);background-color:var(--gs-aksent);box-shadow:inset 0 1.5px 0 color-mix(in srgb,var(--gs-aksent) 50%,white),0 6px 10px -6px rgba(0,0,0,.45)}
+  /* toppkant på avsluttede dager i Oversikt (Gradient; Kontur har ingen — toppen fortsetter fargen fra sidene) */
+  html[data-grafstil="gradient"] #chartBars .stolpe.gs-avs{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5)}
+  /* Kontur: flaten 2 px inn lar bare kanten stå i full farge */
+  html[data-grafstil="kontur"] #chartBars .stolpe:not(.null)::before,
+  html[data-grafstil="kontur"] #trend .stolpe.gs-aktiv::before{content:"";position:absolute;inset:2px 2px 0 2px;background:var(--gs-kontur-fyll);border-radius:1px 1px 0 0;pointer-events:none}
+  /* Kontur, avsluttede måneder i Vekst: kontur i aksent som lysner mykt mot toppen (ingen egen toppkant), svakt fyll 2 px inn */
+  html[data-grafstil="kontur"] #trend .stolpe.gs-avs{background:linear-gradient(to top,var(--gs-aksent) 0%,var(--gs-aksent) 55%,color-mix(in srgb,var(--gs-aksent) 70%,white) 100%);background-color:var(--gs-aksent)}
+  html[data-grafstil="kontur"] #trend .stolpe.gs-avs::before{content:"";position:absolute;inset:2px 2px 0 2px;background:color-mix(in srgb,var(--gs-aksent) 20%,var(--bg));border-radius:1px 1px 0 0;pointer-events:none}
+  /* den aktive stolpen: ingen toppkant (står etter stilreglene og er mer spesifikk, så den vinner) */
+  html[data-grafstil] :is(#chartBars,#trend) .stolpe.gs-aktiv:not(.null):not(.rekord){box-shadow:none}
+  /* Overlegget (::after): to lag — fade mot bakgrunnen nederst i Vekst og svak 3D (Gradient og Enkel). Gløden (z-index 1) ligger
+     over, så strålen i Kontur-bunnkanten dempes ikke. */
+  :is(#chartBars,#trend) .stolpe:not(.null)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background-image:var(--gs-fade-lag,none),var(--gs-3d-lag,none)}
+  /* Vekst: en subtil fade mot bakgrunnen nederst på alle stolpene (også gullet), så bunnen ikke slutter brått. Stolpene som alt har
+     aksent-fade (historikken i Gradient, alle i Enkel) får den ikke — ellers ble fadén dobbel. */
+  #trend .stolpe:not(.null){--gs-fade-lag:linear-gradient(to top,color-mix(in srgb,var(--bg) 55%,transparent) 0,transparent 22px)}
+  html[data-grafstil="gradient"] #trend .stolpe.gs-avs,html[data-grafstil="enkel"] #trend .stolpe:not(.rekord){--gs-fade-lag:none}
+  /* Svak 3D (Henrik 04.12.2026, valgt): litt lysere midte, litt mørkere kanter — i Gradient (gradientstolpene og aksentstolpene i
+     Vekst-historikken) og Enkel (alle stolpene), Oversikt og Vekst. Ikke Kontur, ikke gullet (har satin). Fadén nederst står som før. */
+  html[data-grafstil="gradient"] :is(#chartBars,#trend) .stolpe:not(.null):not(.rekord),
+  html[data-grafstil="enkel"] :is(#chartBars,#trend) .stolpe:not(.null):not(.rekord){--gs-3d-lag:linear-gradient(90deg,rgba(0,0,0,.16),rgba(255,255,255,.1) 50%,rgba(0,0,0,.16))}
+  /* rekorden (bare Vekst): 9c-gull — svake loddrette striper (børstet), lys midte, mørkere kanter + tynn lys toppkant, ingen glød */
+  #trend .stolpe.rekord:not(.null){border:0;background-color:#d4a03f;
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,rgba(0,0,0,.05) 1px 2px,transparent 2px 4px),
+      linear-gradient(90deg,color-mix(in srgb,#d4a03f 60%,black),color-mix(in srgb,#d4a03f 90%,black) 24%,color-mix(in srgb,#d4a03f 76%,white) 50%,color-mix(in srgb,#d4a03f 90%,black) 76%,color-mix(in srgb,#d4a03f 60%,black)),#d4a03f;
+    box-shadow:inset 0 1.5px 0 rgba(255,232,178,.8),inset -3px 0 6px rgba(0,0,0,.22),0 6px 10px -6px rgba(0,0,0,.45)}
+  #trend .mval.rekord-gull{background:none;-webkit-text-fill-color:currentColor;color:#d4a03f;filter:none}
+  /* svake skillelinjer midt i mellomrommet mellom kolonnene */
+  #trend .mcol+.mcol .mspor::before,#chartBars .cbar-col+.cbar-col .cbar-spor::before{content:"";position:absolute;bottom:0;width:1px;background:var(--gs-skille);pointer-events:none}
+  #trend .mspor::before{left:-5.5px;height:var(--graf-full,140px)}
+  #chartBars{--gh:4px}
+  #chartBars.n14{--gh:2px}
+  #chartBars.nmnd{--gh:1px}
+  #chartBars .cbar-spor::before{left:calc(-1 * var(--gh) - .5px);height:100%}
+  /* sporet bak den aktive stolpen (opp til beste periode), samme bredde som stolpen; toner inn når stolpen har vokst ferdig */
+  .gs-spor{position:absolute;left:50%;bottom:0;transform:translateX(-50%);opacity:0;transition:opacity .35s ease;pointer-events:none;border-radius:3px 3px 0 0;background:var(--gs-spor);z-index:0}
+  .gs-spor.vis{opacity:1}
+  #trend .gs-spor{width:65%;max-width:62px}
+  #chartBars .gs-spor{width:58%;max-width:28px}
+  /* ── Gløden (bare transform og opacity; reduced motion: ingen) — lagene er klippet til stolpens form og toner inn når
+     stolpen har vokst ferdig (.vis). Begge typene ligger i den aktive stolpen; stilen viser den riktige.
+     · flyt (Gradient, Enkel): lysbånd (24 px) med fast avstand (96 px) glir oppover med fast fart (24 px/s). Under ~72 px er det
+       bare ett bånd om gangen. Fargen er den stolpen har øverst, aldri mørkere enn aksent (--glod-m mørk / --glod-l lys, regnet
+       i grafStolpe); i Enkel aksent.
+     · stråle (Kontur): en lysstråle glir frem og tilbake langs bunnkanten av konturen (2,5 s hver vei). I hjørnet reflekteres lyset
+       ~30 px opp langs sidekanten og tones ut når strålen snur. Bare konturringen lyser (2 px maske — teknikken fra Border Beam,
+       Magic UI/MIT), det ytre laget toner alt ut over ~40 px. Refleksen er bare sidekanten (2 px), starter på null i hjørnet og
+       legger seg oppå strålen med lighten — ingen strek der de møtes. Fargen er aksent.
+     · glans (gullet): en skrå lysstripe glir nedenfra og opp (1,8 s) på tilfeldige tider — se glansKjor. ── */
+  .gs-glod{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .6s ease;z-index:1}
+  .gs-glod.vis{opacity:1}
+  .gs-glod i{position:absolute}
+  html[data-grafstil="kontur"] .gs-flyt,html:not([data-grafstil="kontur"]) .gs-straale{display:none}
+  .gs-flyt{--glod:var(--glod-m)}
+  html[data-theme="light"] .gs-flyt{--glod:var(--glod-l)}
+  html[data-grafstil="enkel"] .gs-flyt{--glod:var(--gs-aksent)}
+  .gs-flyt i{left:0;right:0;top:0;height:calc(var(--h) + 192px);background:repeating-linear-gradient(to top,transparent 0,transparent 36px,color-mix(in srgb,var(--glod) 50%,white) 48px,transparent 60px,transparent 96px);opacity:.42;will-change:transform;animation:gsFlyt 4s linear infinite}
+  @keyframes gsFlyt{0%{transform:translateY(0)}100%{transform:translateY(-96px)}}
+  .gs-glans{--glod:#e2b65a}
+  .gs-glans i{left:-80%;width:260%;top:-12px;height:24px;background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--glod) 30%,white) 50%,transparent);opacity:.7;transform:translateY(calc(var(--h) + 30px)) rotate(-30deg)}
+  .gs-straale{--glod:var(--gs-aksent);-webkit-mask:linear-gradient(to top,#000 0,#000 3px,transparent 40px);mask:linear-gradient(to top,#000 0,#000 3px,transparent 40px)}
+  .gs-straale>span{position:absolute;inset:0;border-radius:inherit;padding:2px;box-sizing:border-box;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  .gs-straale i{will-change:transform,opacity}
+  .gs-straale .ks-b{left:-45%;bottom:0;width:90%;height:100%;background:radial-gradient(50% 30px at 50% 100%,color-mix(in srgb,var(--glod) 55%,white) 0%,var(--glod) 40%,transparent 100%);animation:gsKsB 5s ease-in-out infinite}
+  @keyframes gsKsB{0%,100%{transform:translateX(0)}50%{transform:translateX(111%)}}
+  .gs-straale .ks-v,.gs-straale .ks-h{bottom:0;width:2px;height:30px;background:linear-gradient(to top,transparent 0,color-mix(in srgb,var(--glod) 55%,white) 6px,var(--glod) 40%,transparent);mix-blend-mode:lighten;transform-origin:50% 100%;opacity:0}
+  .gs-straale .ks-v{left:0;animation:gsKsV 5s ease-in-out infinite}
+  .gs-straale .ks-h{right:0;animation:gsKsH 5s ease-in-out infinite}
+  @keyframes gsKsV{0%,100%{opacity:1;transform:scaleY(1)}14%,86%{opacity:0;transform:scaleY(.35)}}
+  @keyframes gsKsH{0%,36%,64%,100%{opacity:0;transform:scaleY(.35)}50%{opacity:1;transform:scaleY(1)}}
+  html[data-theme="light"] .gs-straale .ks-b{background:radial-gradient(50% 30px at 50% 100%,var(--glod) 0%,var(--glod) 40%,transparent 100%)}
+  html[data-theme="light"] .gs-straale .ks-v,html[data-theme="light"] .gs-straale .ks-h{background:linear-gradient(to top,transparent 0,var(--glod) 6px,var(--glod) 40%,transparent)}
   .cbar-lbl{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:0;white-space:nowrap;text-align:center;line-height:1.2}
   .cbar-col.idag .cbar-lbl>span:first-child,.cbar-col.idag .cbar-lbl:not(:has(span)){color:var(--ink)}
   .cbar-lbl-sub{font-size:10.5px;font-weight:400;color:var(--mut);text-transform:none;font-variant-numeric:tabular-nums}
@@ -1278,6 +1373,8 @@
   /* Reduced-motion (lag 3+4): nøytraliser HELE diagrammets bevegelse + rekord-puls (gull-farge står — ikke bevegelse) */
   @media (prefers-reduced-motion: reduce){
     .stolpe,.mval{transition:none!important;transform:none!important;opacity:1!important}
+    .gs-glod{display:none!important}
+    .gs-spor{transition:none}
     .cbar-col.active .cbar-bar{animation:none}
     .chartbars.scanning .cbar-col{transition:none}
     .rekord-puls{animation:none}
@@ -2295,7 +2392,17 @@
     <!-- Teksten settes av renderMonthChart — «Siste seks måneder» løy så lenge
          barbereren hadde færre enn seks måneder med data. [oversettelse: sv/da/en] -->
     <p class="block-s" id="trendSub">Siste seks måneder.</p>
-    <div class="trend" id="trend"></div>
+    <div class="chart-wrap trend-wrap" id="trendWrap">
+      <div class="trend" id="trend"></div>
+      <div class="chart-pointer" id="trendPointer"></div>
+      <div class="chart-caret" id="trendCaret"></div>
+      <div class="chart-hud trend-hud" id="trendHud" role="status" aria-live="polite">
+        <div class="hud-day" id="trendHudDag"></div>
+        <div class="hud-main"><span class="hud-kr" id="trendHudN"></span><span class="hud-cuts">kunder</span></div>
+        <div class="hud-pills"><span class="hud-new" id="trendHudNye"></span><span class="hud-ret" id="trendHudGj"></span></div>
+        <div class="trend-endring" id="trendHudEndring"></div>
+      </div>
+    </div>
 
     <!-- DEL — «Lag story»-generatoren (ledige timer). Rett under «Kunder per måned», før Automatikk (Henrik 27.11.2026);
          uten data (ingen fullførte klipp) er tallene og diagrammet borte, og fanen starter her. ÅPEN ØY: tilgjengelig på
@@ -4116,6 +4223,7 @@ async function tegnMaaned(ym,opts){
 }
 // Pille-perioden (curPeriod: uke / 2uker / maaned) fra /stats → Nøkkeltall + diagram.
 function tegnPeriode(payload,stille){
+  _grafTopp=grafTopp(payload.daily);   // toppen av gradienten (også for tidligere måneder i velgeren)
   const days=sliceDaily(payload.daily||[],curPeriod);
   const totalRev=days.reduce(function(a,d){return a+d.kr;},0);
   const totalCount=days.reduce(function(a,d){return a+d.count;},0);
@@ -4148,6 +4256,7 @@ async function loadOversikt(opts){
     _ovsFullforte = (payload && typeof payload.completed_all_time==='number') ? payload.completed_all_time : null;
     oppdaterOversiktSeksjoner();
     fillMonths(payload.months_with_data); // sync "Tidligere"-dropdown med ekte måneder
+    await _grafstilKlar;   // første tegning: vent på barberens grafstil (/profile), maks 1,5 s
     if(!_valgtYm) tegnPeriode(payload,stille);   // en tidligere måned valgt mens tallene var på vei → ikke tegn pille-perioden oppå
   }catch(e){
     _ovsFullforte=null; oppdaterOversiktSeksjoner();   // feil → seksjonen står med «Prøv igjen»
@@ -4201,46 +4310,86 @@ function sliceMonth(days,ym){
   return out;
 }
 // Volum-farge: ratio (dagens kr / periodens max) → {top,bot} gradient-shades.
-// Glidende lineær RGB gjennom tre ankre: dempet blågrå → brand-blå → brand-grønn.
-// ⚠ DELT AV BEGGE DIAGRAMMENE — Oversikts dagsdiagram (renderBarChart) OG Vekst-fanens
-// månedsdiagram (renderMonthChart). Endrer du et anker, endrer du begge flater.
-// A0 var #4E5D78; senket til #3A4560 (06.08) fordi det gamle bunnpunktet var for lyst
-// til å lese som «svak måned/dag». Merk at stolpens EGEN gradient trekker bunnen
-// ytterligere 20 % mot svart, så A0 er lysere enn det man faktisk ser nederst i stolpen.
-function colorForRatio(r){
-  r = r>1?1 : r<0?0 : r; // klemme; NaN (0/0-vernet av max||1) → behandles som 0 nedenfor
-  if(!(r>0)) r=0;
-  var A0=[58,69,96], A5=[77,139,255], A1=[62,207,126]; // #3A4560 / #4D8BFF / #3ECF7E
-  function lerp(a,b,t){return a+(b-a)*t;}
-  function mix(c,d,t){return [Math.round(lerp(c[0],d[0],t)),Math.round(lerp(c[1],d[1],t)),Math.round(lerp(c[2],d[2],t))];}
-  var c = r<=0.5 ? mix(A0,A5,r/0.5) : mix(A5,A1,(r-0.5)/0.5);
-  var top = mix(c,[255,255,255],0.22); // topp lysere (synlig, men subtil per-stolpe-gradient av stolpens egen farge)
-  var bot = mix(c,[0,0,0],0.20);       // bunn mørkere — grunnfargen (volum-koding) uendret
-  return { top:'rgb('+top.join(',')+')', bot:'rgb('+bot.join(',')+')' };
+// ══ STOLPENE — GRAFSTIL (Henrik 04.12.2026, godkjent prototype). Utseendet står i CSS-blokka «STOLPENE — GRAFSTIL»; her er
+// valget, toppen av gradienten, ÉN renderer for begge diagrammene (grafStolpe), sporet og gløden. ══
+var GRAFSTILER=['gradient','kontur','enkel'];
+var _grafstil='gradient';            // gjeldende stil (data-grafstil på <html>)
+var _grafstilLagret=null;            // siste stil backend har bekreftet (null = backend sender ikke feltet → ingen Konto-rad)
+var _grafstilSeq=0;                  // nyeste lagring vinner; et eldre svar ruller aldri tilbake et nyere valg
+// Første tegning av Oversikt venter på /profile (der grafstil står), maks 1,5 s — ellers kunne stolpene blinke fra
+// Gradient til barberens stil. Ingen lokal lagring (Henrik 04.12.2026): stilen følger kontoen.
+var _grafstilKlarFn=null, _grafstilKlar=new Promise(function(r){ _grafstilKlarFn=r; setTimeout(r,1500); });
+function settGrafstil(st){
+  if(GRAFSTILER.indexOf(st)<0) st='gradient';
+  _grafstil=st; document.documentElement.setAttribute('data-grafstil',st);
+  document.querySelectorAll('#grafstilValg .sms-flis').forEach(function(b){ var v=b.getAttribute('data-stil')===st; b.setAttribute('aria-checked',v?'true':'false'); b.tabIndex=v?0:-1; });
 }
-// Ensfarget stolpe (Oversikt-redesign 17.11) = colorForRatio sin GRUNNFARGE, ikke gradienten. colorForRatio er
-// URØRT (delt med Vekst-fanens månedsdiagram); grunnfargen hentes tilbake fra bunn-nyansen, som er grunnfargen
-// blandet 20 % mot svart (= ×0,8). ÷0,8 gir den tilbake (±1 av avrunding). Fargekodingen er dermed den samme.
-function stolpeFarge(r){
-  var m=colorForRatio(r).bot.match(/\d+/g)||[0,0,0];
-  return 'rgb('+m.map(function(v){return Math.min(255,Math.round(+v/0.8));}).join(',')+')';
+// Gradientens stopp (samme som CSS-tokenet --gs-grad; lys modus slutter på #2fb36c). Brukes bare til glødens farge.
+var GS_STOPP=[['#1a2a5c',0],['#2a4a9c',.16],['#4d8bff',.40],['#3fb0ff',.62],['#3ecf7e',.86],['#c6f7da',1]];
+var GS_STOPP_LYS=[['#3a63c8',0],['#4277ec',.18],['#4d8bff',.40],['#3fb0ff',.62],['#3ecf7e',.86],['#2fb36c',1]];   // = --gs-grad i lys modus
+var GS_AKSENT='#4d8bff';
+function gsFarge(t,ST){   // fargen gradienten har i høyde t (0 = bunn, 1 = toppen)
+  t=Math.max(0,Math.min(1,+t||0)); var hx=function(h){ return [1,3,5].map(function(i){ return parseInt(h.slice(i,i+2),16); }); };
+  for(var i=1;i<ST.length;i++) if(t<=ST[i][1]){ var a=hx(ST[i-1][0]), b=hx(ST[i][0]), u=(t-ST[i-1][1])/(ST[i][1]-ST[i-1][1]);
+    return 'rgb('+a.map(function(v,j){ return Math.round(v+(b[j]-v)*u); }).join(',')+')'; }
+  return ST[ST.length-1][0];
 }
-// FELLES STOLPE-RENDERER (Henrik 17.11) — ENESTE sted en stolpe tegnes, for BÅDE Oversikt (renderBarChart) og Vekst
-// (renderMonthChart). Farge: stolpeFarge(ratio) = colorForRatio sin grunnfarge (eneste fargekilde), eller gull for
-// rekordstolpen (STOLPE_GULL — Vekst-rekordens gull, som før; Oversikt har ingen rekordstolpe). 0 → .null (3px strek).
-// o = { ratio, hoyde (px), rekord (bool), klasse (fanens egen klasse for layout/oppførsel: cbar-bar / mbar) }
-var STOLPE_GULL='#F0C24B';   // rekord-gullet (paret #F0C24B/#FFE08A) — nå som ett fyll
-function stolpeFyll(ratio, rekord){ return rekord ? STOLPE_GULL : stolpeFarge(ratio); }
-function stolpeHtml(o){
-  var null0=!(o.ratio>0);
-  var cls='stolpe'+(o.klasse?' '+o.klasse:'')+(null0?' null':'')+(o.rekord&&!null0?' rekord':'');
-  return '<div class="'+cls+'" style="height:'+(null0?3:o.hoyde)+'px'+(null0?'':';--stolpe-farge:'+stolpeFyll(o.ratio,o.rekord))+'"></div>';
+function gsLum(c){ var m=/^#/.test(c)?[1,3,5].map(function(i){ return parseInt(c.slice(i,i+2),16); }):(c.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number);
+  return m.map(function(v){ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); }).reduce(function(s,v,i){ return s+v*[0.2126,0.7152,0.0722][i]; },0); }
+// Glødens farge på den aktive stolpen: fargen den har øverst, aldri mørkere enn aksent — for mørk (m) og lys (l) modus.
+function gsGlodFarger(t){ var f=function(c){ return gsLum(c)<gsLum(GS_AKSENT)?GS_AKSENT:c; }; return { m:f(gsFarge(t,GS_STOPP)), l:f(gsFarge(t,GS_STOPP_LYS)) }; }
+// Toppen av gradienten i Oversikt: MEDIANEN av de fem beste dagene i /stats daily[] (90 dager rullende, fullførte timer) —
+// så én unormal dag (f.eks. rett før 17. mai) ikke blir stående som toppen i månedsvis. 0 → toppen = beste dag i visningen.
+var _grafTopp=0;
+function grafTopp(daily){
+  var r=(daily||[]).map(function(d){ return d.revenue||0; }).filter(function(x){ return x>0; }).sort(function(a,b){ return b-a; }).slice(0,5);
+  return r.length ? r[Math.floor((r.length-1)/2)] : 0;
 }
+// ÉN stolpe-renderer for Oversikt og Vekst. o = { hoyde (px, 0 → 3 px strek), klasse (cbar-bar / mbar), aktiv, rekord, glod
+// (gsGlodFarger) }. Markeringen er lik i alle stilene; CSS velger utseendet ut fra data-grafstil.
+function grafStolpe(o){
+  if(!(o.hoyde>0)) return '<div class="stolpe '+o.klasse+' null" style="height:3px"></div>';
+  var inni='';
+  if(o.rekord) inni='<span class="gs-glod gs-glans" style="--h:'+o.hoyde+'px" aria-hidden="true"><i></i></span>';
+  else if(o.aktiv) inni='<span class="gs-glod gs-flyt" style="--h:'+o.hoyde+'px;--glod-m:'+o.glod.m+';--glod-l:'+o.glod.l+'" aria-hidden="true"><i></i></span>'
+    +'<span class="gs-glod gs-straale" aria-hidden="true"><span><i class="ks-b"></i><i class="ks-v"></i><i class="ks-h"></i></span></span>';
+  return '<div class="stolpe '+o.klasse+(o.rekord?' rekord':o.aktiv?' gs-aktiv':' gs-avs')+'" style="height:'+o.hoyde+'px">'+inni+'</div>';
+}
+function grafSpor(h){ return '<div class="gs-spor" style="height:'+h+'px" aria-hidden="true"></div>'; }
+// Sporet og gløden kommer til syne når stolpen har vokst ferdig: stolpeEntre setter scaleY(0) inline og rydder inline-stilen
+// etterpå (reduced motion: ingen inline-stil → med en gang). Venter maks 20 s (skjult fane skjærer aldri → vises ved neste tegning).
+function grafVisNaarFerdig(bar, els, ferdig){
+  els=[].slice.call(els||[]); if(!bar || (!els.length && !ferdig)) return; var t0=performance.now();
+  (function sjekk(){ if(!bar.isConnected) return;
+    if(!bar.style.transform || performance.now()-t0>20000){ els.forEach(function(e){ e.classList.add('vis'); }); if(ferdig) ferdig(); return; }
+    requestAnimationFrame(sjekk); })();
+}
+// Glansen på gullet: tilfeldig opphold 8–16 s mellom hver glans (1,8 s), den første rett etter at stolpen har vokst ferdig.
+// setTimeout-kjede (ikke setInterval) med ÉN timer for hele siden: glansStopp() ved hver ny tegning av Vekst; pause når fanen er
+// skjult (visibilitychange) og nytt tilfeldig opphold når den vises igjen. Selve glansen er en Web Animation på transform.
+// Vises ikke grafen (annen fane), hoppes glansen over og neste planlegges. Reduced motion: ingen glans og ingen timer.
+var GLANS_MS=1815, _glans={ timer:null, el:null, anim:null, planlagt:0, starter:0 };
+function glansStopp(){ if(_glans.timer){ clearTimeout(_glans.timer); _glans.timer=null; _glans.planlagt--; } if(_glans.anim){ _glans.anim.cancel(); _glans.anim=null; } _glans.el=null; }
+function glansPlanlegg(ms){ if(_glans.timer){ clearTimeout(_glans.timer); _glans.planlagt--; } _glans.planlagt++; _glans.timer=setTimeout(function(){ _glans.timer=null; _glans.planlagt--; glansKjor(); },ms); }
+function glansKjor(){
+  var g=_glans.el; if(!g || !g.isConnected || prefersReduced()){ glansStopp(); return; }
+  if(document.hidden) return;   // fortsetter ved visibilitychange
+  var i=g.querySelector('i'), h=g.offsetHeight;
+  if(g.offsetParent!==null && i && h){
+    _glans.anim=i.animate([{transform:'translateY('+(h+30)+'px) rotate(-30deg)'},{transform:'translateY(-30px) rotate(-30deg)'}],{duration:GLANS_MS,easing:'ease-in-out'});
+    _glans.anim.id='gsGlans'; _glans.starter++;
+  }
+  glansPlanlegg(GLANS_MS+8000+Math.random()*8000);
+}
+function glansStart(g){ glansStopp(); if(!g || prefersReduced()) return; _glans.el=g; glansKjor(); }
+document.addEventListener('visibilitychange',function(){ if(!_glans.el) return;
+  if(document.hidden){ if(_glans.timer){ clearTimeout(_glans.timer); _glans.timer=null; _glans.planlagt--; } }
+  else if(!_glans.timer) glansPlanlegg(8000+Math.random()*8000); });
 // opts.bareVedEndring (appen i forgrunnen og tilbake til Oversikt-fanen, Henrik 30.11): er tallene og perioden de samme som
 // sist, røres ikke diagrammet — ingen ny tegning, ingen entré. Første lasting og periodebytte tegner (og animerer) som før.
 function renderBarChart(data,period,opts){
   var cb=$("#chartBars");
-  var sig=period+'|'+data.map(function(d){return d.l+'/'+(d.l2||'')+':'+d.kr+':'+d.count;}).join(',');
+  var sig=period+'|'+(_grafTopp||0)+'|'+data.map(function(d){return d.l+'/'+(d.l2||'')+':'+d.kr+':'+d.count;}).join(',');
   if(opts&&opts.bareVedEndring&&cb._sig===sig) return;
   cb._sig=sig;
   var total,sub;
@@ -4251,7 +4400,10 @@ function renderBarChart(data,period,opts){
      :historisk?MONTHS[+period.slice(5,7)-1]+" "+period.slice(0,4)
      :"denne måneden"; // "maaned"-pill
   var max=Math.max.apply(null,data.map(function(d){return d.kr;}))||1;
-  var MAXH=110, MINH=6;   // 110px stolpeområde (Henrik 17.11, var 72); 0-dager = 3px strek (stolpeHtml/.stolpe.null)
+  var MAXH=110, MINH=6;   // 110px stolpeområde (Henrik 17.11, var 72); 0-dager = 3px strek (grafStolpe/.stolpe.null)
+  // Toppen av gradienten: medianen av de fem beste dagene siste 90 dager (grafTopp), i samme skala som høydene — kan være lavere
+  // enn den høyeste stolpen (da får dager over toppen hele gradienten). Uten 90-dagers tall: beste dag i visningen.
+  var topp=_grafTopp||0;
   // Ingen tittel over diagrammet lenger — perioden og totalen leses av skjermleser via aria-label.
   cb.setAttribute('aria-label','Estimert omsetning per dag, '+sub+': '+total.toLocaleString("no-NO")+' kr');
   // Månedsvisning ("maaned"-pill eller historisk ym): dagnr-etikettene tynnes på smal skjerm
@@ -4269,6 +4421,7 @@ function renderBarChart(data,period,opts){
   // Gap krymper med antall stolper (8px ved 7 → 4px ved 14 → 2px ved måned), ellers får ikke 31 plass på 320.
   cb.classList.toggle('n14', !isMonth && data.length>7);
   cb.classList.toggle('nmnd', isMonth);
+  cb.style.setProperty('--graf-h', (topp>0 ? MAXH*topp/max : MAXH)+'px');
   cb.innerHTML=data.map(function(d,i){
     var h=d.kr>0?Math.max(MINH,Math.round(d.kr/max*MAXH)):0;
     var lbl=d.l2?'<span>'+d.l+'</span><span class="cbar-lbl-sub">'+d.l2+'</span>':d.l;
@@ -4281,10 +4434,14 @@ function renderBarChart(data,period,opts){
     // Ingen tall over stolpen — beløpet står i HUD-kortet ved trykk (og overlappet hverandre på fullt månedsdiagram).
     // Tom dag (.tom: 0 kr OG 0 klipp — ingenting skjedde): kan ikke velges — ingen boks, ingen løft/dimming, ingen peker
     // (29.11.2026). En dag med fullførte klipp uten pris (0 kr) kan åpnes: boksen viser «0 kr · N klipp».
-    return '<div class="cbar-col'+(idag?' idag':'')+(d.kr>0||d.count>0?'':' tom')+'"><div class="cbar-spor">'+stolpeHtml({ ratio:d.kr/max, hoyde:h, klasse:'cbar-bar' })+'</div><div class="'+lblCls+'">'+lbl+'</div></div>';
+    // Dagens stolpe (aktiv): ingen toppkant, glød og spor bak opp til toppen av visningen.
+    var glod=idag&&h>0 ? gsGlodFarger(topp>0 ? d.kr/topp : d.kr/max) : null;
+    return '<div class="cbar-col'+(idag?' idag':'')+(d.kr>0||d.count>0?'':' tom')+'"><div class="cbar-spor">'+grafStolpe({ hoyde:h, klasse:'cbar-bar', aktiv:idag, glod:glod })+(idag?grafSpor(MAXH):'')+'</div><div class="'+lblCls+'">'+lbl+'</div></div>';
   }).join("");
   chartDays=data; clearSel(); // lag 2: HUD leser herfra; nullstill til default ved (re)render
   stolpeEntre(cb);      // felles entré: hver (re)tegning — første lasting, periodebytte, endrede tall — når diagrammet synes
+  var iDag=cb.querySelector('.cbar-col.idag');
+  if(iDag) grafVisNaarFerdig(iDag.querySelector('.stolpe'), iDag.querySelectorAll('.gs-spor,.gs-glod'));   // sporet og gløden etter entréen
   chartEntered=true;    // KPI-tell-opp (loadOversikt) bare første gang
 }
 // ----- Diagram-HUD + magnetisk touch (lag 2, additivt overlay — rører ikke lag 1) -----
@@ -4341,7 +4498,7 @@ function clearSel(){
   for(var k=0;k<a.length;k++) a[k].classList.remove('active');
 }
 function initChartTouch(){
-  _chartBars=$("#chartBars"); _chartWrap=document.querySelector('.chart-wrap');
+  _chartBars=$("#chartBars"); _chartWrap=_chartBars.closest('.chart-wrap');   // Vekst har sin egen .chart-wrap (#trendWrap)
   var scanning=false, downX=0, moved=false, tapClearIdx=-1;
   // Tomme dager (.tom: 0 kr og 0 klipp) kan ikke velges: trykk på en tom stolpe gjør ingenting (valget står som det var),
   // og under dra hoppes de over (forrige valgte stolpe står). Er alle tomme, kan ingen åpnes.
@@ -5721,67 +5878,134 @@ document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.
   var apen=b.getAttribute('aria-expanded')!=='true'; b.setAttribute('aria-expanded',String(apen)); f.hidden=!apen;
 });
 
-// Måneds-diagram: SAMME glidende fargeskala som Oversikt — colorForRatio(customers/max),
-// relativt til beste måned i visningen. Funksjonen er DELT, ikke kopiert; endrer du ankerne
-// der, endrer du begge flater samtidig.
-// Gull er eneste diskrete tilstand igjen: EKTE all-time rekord (record_customers_month må
-// matche på BÅDE ym og customers) overstyrer skalaen, med glød beholdt.
-// Den gamle 'green'-tilstanden («høyest i vinduet, men ikke rekord») er fjernet — skalaen
-// sier det av seg selv ved at den høyeste stolpen alltid treffer toppen av rampen.
 // YYYY-MM for et Date-objekt (barberens visning; completed-data er alltid fortid, se under).
 function ymKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
 
+// «Kunder per måned» (Vekst): siste 6 kalendermåneder, null-fylt. Stolpene tegnes av grafStolpe (samme som Oversikt). Toppen av
+// gradienten = beste måned i visningen. Inneværende måned er aktiv (gradient/stråle, ingen toppkant, spor opp til beste måned,
+// ingen tekst under); rekorden er gull (vekstRekord). Tallet står over hver stolpe. Trykk på en stolpe → trykk-kortet (vekstVelg).
+var _vekstKol=[], _vekstSel=-1;
 function renderMonthChart(stats){
   var el=$("#trend"); if(!el)return;
   var data=(stats&&stats.months)||[];         // months[] er ASC, KUN måneder med data (backend-filter)
   var sub=$("#trendSub"), h1=$("#vekstTrendH");
+  glansStopp(); vekstVelg(-1);   // ny tegning → aldri to glans-timere, intet hengende trykk-kort
   // TOM KONTO (0 måneder med data): diagrammet, overskriften og undertittelen er borte helt — ingen forklaringstekst
   // (Henrik 27.11.2026). Fanen starter da med «Lag story» (DEL), så Automatikk og Personlig.
   if(!data.length){
     if(h1)h1.hidden=true;
     if(sub)sub.hidden=true;
-    el.innerHTML=''; el.hidden=true;
+    el.innerHTML=''; el.hidden=true; _vekstKol=[];
     return;
   }
   if(h1)h1.hidden=false;
   el.hidden=false;
-  // 1+ måneder: vis ALLTID siste 6 KALENDERmåneder (t.o.m. inneværende), null-fyll tomme.
-  // Ankeret er inneværende måned: completed_all_time teller kun fortid (ends_at < now), så ingen
-  // datamåned kan ligge i framtiden → all data mapper naturlig inn i vinduet.
-  var anchor=new Date();
-  var slots=[];
-  for(var i=5;i>=0;i--){ slots.push(ymKey(new Date(anchor.getFullYear(), anchor.getMonth()-i, 1))); }
-  var byYm={}; data.forEach(function(m){ byYm[m.ym]=m.customers||0; });
-  var months=slots.map(function(ym){ return { ym:ym, customers: byYm[ym]||0 }; });
   if(sub){ sub.hidden=false; sub.textContent="Siste 6 måneder."; }
-  var rec=stats&&stats.record_customers_month;
-  // Gull-rekord dempes til det finnes MINST 2 måneder med data: med bare én måned er den
-  // trivielt «rekord» (backend rapporterer den som record_customers_month), og en gløende gull-
-  // stolpe overdriver en fersk konto. Med 1 måned → vanlig farge (colorForRatio). data[] er
-  // KUN måneder med data (før 6-mnd-padding), så data.length er det ekte antallet.
-  var allowRecord = data.length >= 2;
-  // Y-akse-minimum (5): uten gulv fyller én kunde hele høyden (max=1) og ser ut som en rekordmåned.
-  var max=Math.max(Math.max.apply(null,months.map(function(m){return m.customers;})), 5);
-  // Diagramhøyde dobles på brede viewports (≥900px): 120px-taket var for lavt på desktop, så
-  // stolpene ble brede og flate og høydeforskjellen forsvant. Skalaen er NULLBASERT
-  // (h = c/max * MAXH), så doblingen forstørrer den absolutte forskjellen proporsjonalt uten
-  // å overdrive den. Mobil beholder 120 + samme avrunding → pixel-uendret.
+  // Ankeret er inneværende måned: completed_all_time teller kun fortid (ends_at < now), så ingen datamåned ligger i framtiden.
+  var anchor=new Date(), slots=[];
+  for(var i=5;i>=0;i--){ slots.push(ymKey(new Date(anchor.getFullYear(), anchor.getMonth()-i, 1))); }
+  var byYm={}; data.forEach(function(m){ byYm[m.ym]=m; });
+  var naaYm=slots[5], rec=vekstRekord(data,naaYm), forste=data[0].ym;
+  // Y-akse-minimum (5): uten gulv fyller én kunde hele høyden og ser ut som en rekordmåned.
+  var max=5; slots.forEach(function(ym){ max=Math.max(max,vekstVerdi(byYm[ym])); });
+  // Diagramhøyde dobles på brede viewports (≥900px); skalaen er nullbasert, så forskjellen forstørres proporsjonalt.
   var MAXH=(window.innerWidth>=900)?240:120;
-  // Stolpen tegnes av den FELLES stolpeHtml (samme som Oversikt): colorForRatio-farge, gull (STOLPE_GULL) for ekte rekord.
-  el.innerHTML=months.map(function(m){
-    var c=m.customers||0;
-    // Tom måned: 3px flat strek i --ov-null (felles 0-verdi, Henrik 17.11) og ingen tall — skiller seg tydelig fra en
-    // ekte stolpe, så aksen hevder ikke aktivitet som ikke finnes.
-    if(c<=0){ return '<div class="mcol">'+stolpeHtml({ ratio:0, klasse:'mbar' })+'<div class="mlbl">'+monthLbl(m.ym).slice(0,3)+'</div></div>'; }
-    var isRecord = allowRecord && !!rec && m.ym===rec.ym && c===rec.customers; // EKTE rekord (ym+antall), kun ved ≥2 mnd data
-    var hgt=Math.max(Math.round(c/max*MAXH),5);
-    var gullCls=isRecord?' gull':'';
-    return '<div class="mcol'+gullCls+'"><div class="mval'+(isRecord?' rekord-gull':'')+'">'+c+'</div>'
-      +stolpeHtml({ ratio:c/max, hoyde:hgt, rekord:isRecord, klasse:'mbar' })   // FELLES med Oversikt
-      +'<div class="mlbl">'+monthLbl(m.ym).slice(0,3)+'</div></div>';
+  el.style.setProperty('--graf-h', MAXH+'px');          // toppen av gradienten = beste måned i visningen
+  el.style.setProperty('--graf-full', (MAXH+20)+'px');  // skillelinjene = hele grafen
+  _vekstKol=slots.map(function(ym,idx){
+    var r=byYm[ym]||null, c=vekstVerdi(r);
+    var forrigeYm=idx>0?slots[idx-1]:ymKey(new Date(anchor.getFullYear(), anchor.getMonth()-6, 1));
+    var forrige=(forrigeYm>=forste)?vekstVerdi(byYm[forrigeYm]):null;   // bare når forrige måned er innenfor dataene
+    return { ym:ym, r:r, c:c, forrige:forrige, forrigeYm:forrigeYm, naa:ym===naaYm, rekord:!!rec && c>0 && ym===rec.ym && c===rec.v };
+  });
+  el.innerHTML=_vekstKol.map(function(k,idx){
+    var lbl='<div class="mlbl">'+monthLbl(k.ym).slice(0,3)+'</div>';
+    // Tom måned: 3px flat strek i --ov-null og ingen tall — aksen hevder ikke aktivitet som ikke finnes.
+    if(k.c<=0) return '<div class="mcol tom" data-i="'+idx+'"><div class="mspor" style="height:23px">'+grafStolpe({ hoyde:0, klasse:'mbar' })+'</div>'+lbl+'</div>';
+    var h=Math.max(Math.round(k.c/max*MAXH),5), spor=Math.max(h, k.naa?MAXH:0)+20;
+    return '<div class="mcol'+(k.rekord?' gull':'')+(k.naa?' gs-na':'')+'" data-i="'+idx+'"><div class="mspor" style="height:'+spor+'px">'
+      +(k.naa?grafSpor(MAXH):'')
+      +'<div class="mval'+(k.rekord?' rekord-gull':'')+'" style="bottom:'+(h+6)+'px">'+k.c+'</div>'
+      +grafStolpe({ hoyde:h, klasse:'mbar', aktiv:k.naa, rekord:k.rekord, glod:k.naa?gsGlodFarger(h/MAXH):null })
+      +'</div>'+lbl+'</div>';
   }).join("");
   stolpeEntre(el);   // felles entré (samme som Oversikt) — starter når diagrammet kommer til syne
+  var akt=el.querySelector('.gs-na .stolpe');
+  if(akt) grafVisNaarFerdig(akt, el.querySelectorAll('.gs-na .gs-spor,.gs-na .gs-glod'));
+  var gs=el.querySelector('.gull .stolpe'), gg=gs&&gs.querySelector('.gs-glans');
+  if(gs) grafVisNaarFerdig(gs, gg?[gg]:[], function(){ glansStart(gg); });   // første glans når gullet har vokst ferdig
+  hentVekstTider();   // åpningstidene til «Holder tempoet» i trykk-kortet (én gang)
 }
+// «Holder tempoet» for inneværende måned: per ÅPNINGSDAG når /hours har åpningstider (enkeltdager fra /date-overrides overstyrer):
+// kunder så langt ÷ åpningsdager så langt (dagens dag med andelen av åpningstiden som har gått) × åpningsdager i måneden. Ellers
+// per kalenderdag. Dag 1–7: for tidlig — trykk-kortet sier «på D dager».
+var _vekstTider=null, _vekstTiderHenter=false;
+function hentVekstTider(){
+  if(_vekstTider||_vekstTiderHenter) return; _vekstTiderHenter=true;
+  (async function(){
+    var h=[]; try{ var r=await apiFetch('/api/dashboard/hours'); if(r&&r.ok) h=await r.json(); }catch(e){}
+    try{ await hentAvvik(); }catch(e){}
+    _vekstTider=Array.isArray(h)?h:[]; _vekstTiderHenter=false;
+  })();
+}
+function vekstMin(s){ if(s==null) return null; var p=String(s).split(':'); var v=(+p[0])*60+(+p[1]); return isNaN(v)?null:v; }
+function vekstDagTider(d){   // → null (stengt) | {open,close}
+  var av=AVVIK && AVVIK.map && AVVIK.map[edYmd(d)];
+  if(av){ if(av.closed) return null; var ao=vekstMin(av.open_time), ac=vekstMin(av.close_time); return (ao!=null&&ac>ao)?{open:ao,close:ac}:null; }
+  var r=(_vekstTider||[]).find(function(x){ return Number(x.weekday)===d.getDay(); });
+  if(!r||r.is_closed) return null; var o=vekstMin(r.open_time), c=vekstMin(r.close_time);
+  return (o!=null&&c>o)?{open:o,close:c}:null;
+}
+function vekstTempo(kunder){
+  var p=osloParts(new Date()), dag=p.d, dim=new Date(p.y,p.mo,0).getDate(), naaMin=p.h*60+p.mi;
+  var ut={dag:dag, tempo:null};
+  if(dag<=7) return ut;
+  var harTider=(_vekstTider||[]).some(function(r){ return !r.is_closed && vekstMin(r.open_time)!=null && vekstMin(r.close_time)!=null; });
+  if(harTider){
+    var gatt=0, totalt=0;
+    for(var d=1; d<=dim; d++){ var t=vekstDagTider(new Date(p.y,p.mo-1,d)); if(!t) continue; totalt++;
+      if(d<dag) gatt++; else if(d===dag) gatt+=Math.max(0,Math.min(1,(naaMin-t.open)/(t.close-t.open))); }
+    if(gatt>0) ut.tempo=Math.max(kunder, Math.round(kunder/gatt*totalt));
+  } else {
+    var gattK=(dag-1)+naaMin/1440;
+    if(gattK>0) ut.tempo=Math.max(kunder, Math.round(kunder/gattK*dim));
+  }
+  return ut;
+}
+// Trykk-kortet (Vekst): måned, «N kunder», nye og gjengangere (besøk av kunder som har vært her før), endring fra forrige måned
+// — for inneværende måned «Holder tempoet: ca. X» (eller «på D dager» de første 7 dagene). Samme komponent og plassering som Oversikt.
+function vekstVelg(i){
+  var el=$("#trend"), wrap=$("#trendWrap"); if(!el||!wrap) return;
+  _vekstSel=i;
+  var cols=el.querySelectorAll('.mcol'); for(var j=0;j<cols.length;j++) cols[j].classList.toggle('valgt', j===i);
+  if(i<0 || !_vekstKol[i]){ _vekstSel=-1; wrap.classList.remove('sel'); el.classList.remove('valgt'); return; }
+  var k=_vekstKol[i], r=k.r||{}, mn=MONTHS[+k.ym.slice(5,7)-1];
+  $("#trendHudDag").textContent=mn+' '+k.ym.slice(0,4);
+  $("#trendHudN").textContent=k.c;
+  var nye=r.nye||0, gj=Math.max(0,k.c-nye), np=$("#trendHudNye"), gp=$("#trendHudGj");
+  np.textContent=nye+' nye'; gp.textContent=gj+(gj===1?' gjenganger':' gjengangere');
+  var en=$("#trendHudEndring"), fm=MONTHS[+k.forrigeYm.slice(5,7)-1].slice(0,3);
+  if(k.naa){ var tp=vekstTempo(k.c); en.textContent=tp.dag<=7 ? 'på '+tp.dag+(tp.dag===1?' dag':' dager') : (tp.tempo?'Holder tempoet: ca. '+tp.tempo:''); }
+  else if(k.forrige==null) en.textContent='';
+  else { var d=k.c-k.forrige; en.textContent=d===0 ? 'Like mange som '+fm : (d>0?'+':'−')+Math.abs(d)+' kunder fra '+fm; }
+  el.classList.add('valgt'); wrap.classList.add('sel');
+  // Plassering som Oversikt (positionPointer): kortet over stolpeområdet, caret på stolpens senter, peker ned til stolpetoppen
+  var bar=cols[i].querySelector('.stolpe'), w=wrap.getBoundingClientRect(), b=bar.getBoundingClientRect();
+  var hud=$("#trendHud"), caret=$("#trendCaret"), p=$("#trendPointer");
+  var cx=b.left+b.width/2-w.left, cw=hud.offsetWidth, top=-((hud.offsetHeight||96)+10);
+  hud.style.left=Math.max(0,Math.min(cx-cw/2,w.width-cw))+'px'; hud.style.top=top+'px';
+  var bunn=top+hud.offsetHeight;
+  caret.style.left=(cx-4.5)+'px'; caret.style.top=(bunn-4.5)+'px';
+  p.style.left=(cx-1)+'px'; p.style.top=bunn+'px'; p.style.height=Math.max(0,(b.top-6-w.top)-bunn)+'px';
+}
+(function(){
+  var el=$("#trend"); if(!el) return;
+  el.addEventListener('click',function(e){
+    var col=e.target.closest('.mcol'); if(!col || col.classList.contains('tom') || col.dataset.i==null) return;
+    var i=+col.dataset.i; vekstVelg(i===_vekstSel?-1:i);
+  });
+  document.addEventListener('click',function(e){ if(_vekstSel>=0 && !e.target.closest('#trend')) vekstVelg(-1); });
+})();
 
 
 async function loadVekst(){
@@ -7078,10 +7302,14 @@ var INNLOGGING_KODE_KEY='bhq-innlogging-kode';   // samme nøkkel som KODE_KEY i
 function glemInnloggingKode(){ try{ localStorage.removeItem(INNLOGGING_KODE_KEY); }catch(e){} }
 async function loadProfil(){
   let r;
-  try{ r=await apiFetch('/api/dashboard/profile'); }catch(e){ settHeaderNavn(''); return; }   // nettverksfeil: ikke la skjelettet stå
-  if(!r)return;
-  if(!r.ok){ settHeaderNavn(''); return; }
+  try{ r=await apiFetch('/api/dashboard/profile'); }catch(e){ settHeaderNavn(''); _grafstilKlarFn(); return; }   // nettverksfeil: ikke la skjelettet stå
+  if(!r){ _grafstilKlarFn(); return; }
+  if(!r.ok){ settHeaderNavn(''); _grafstilKlarFn(); return; }
   const p=await r.json();
+  // Grafstil (barbers.grafstil). Mangler feltet (eldre backend): Gradient, og Konto-raden står skjult — ingen lokal reserve.
+  if(typeof p.grafstil==='string'){ _grafstilLagret=GRAFSTILER.indexOf(p.grafstil)>=0?p.grafstil:'gradient'; settGrafstil(_grafstilLagret); }
+  var gsRad=$("#grafstilRad"); if(gsRad) gsRad.hidden=_grafstilLagret==null;
+  _grafstilKlarFn();
   glemInnloggingKode();   // sesjonen er gyldig → ingen innlogging venter
   // Redirect FJERNET (alt a): hasPassword:false blir værende på dashbordet og setter passord
   // inline i Konto → Innlogging (settInnloggingTilstand under). opprett-passord.html er
