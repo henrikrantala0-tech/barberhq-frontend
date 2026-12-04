@@ -141,9 +141,10 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
   på Oversikt og er UKE-relative (måned har for få datapunkter for meningsfull persentil;
   uke-jakt gir hyppigere motivasjon). «Beste måned» (+ gullstolpe-på-rekord-måned) hører til
   Vekst — ÉN rekord-akse per flate, ikke doble.
-- **Diagram-fargekoding er RELATIV** til beste stolpe i visningen (`colorForRatio(d.kr/max)`),
-  ikke absolutt. Bevisst «deg-mot-deg-selv». Ingen tynt-data-demping (svakest i
-  onboarding-vinduet — akseptert).
+- **Stolpene = grafstil (LÅST 04.12.2026, erstatter «colorForRatio relativt til beste stolpe» og «myk 3D G»).** Barberen velger
+  Gradient (standard), Kontur eller Enkel i Konto → Utseende → Grafstil (`barbers.grafstil`); gjelder Oversikt og Vekst.
+  Toppen av gradienten: Oversikt = MEDIANEN av de fem beste dagene siste 90 dager (/stats daily[]; høyden skaleres til visningen),
+  Vekst = beste måned i visningen. Fortsatt «deg-mot-deg-selv»: ingen absolutt skala. Detaljer: «Oversikt-diagram» under.
 - **Attribusjon = definisjon A (utfallsbasert), ikke B (handlingsbasert).** Manuell
   vinn-tilbake-DM utenfor systemet kan ikke trackes; A observerer kun UTFALL (kom tilbake),
   lover ikke at verktøyet gjorde det. Framing MÅ matche: vekk fra «Drevet av / slik ble stolen
@@ -601,7 +602,7 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
   scrollboksen ble droppet fordi `innerHTML` byttet ut scroll-elementet midt i scrollen på iOS (feed + minutt-tikk). «Senere i dag»
   (`.kom-boks`) har fortsatt egen scroll. Vakt: `tools/render/siste-bookinger.mjs`.
 - **Tokens `--ov-*`** (hårlinje, segment, knappramme, 0-stolpe): mørk = designets hex nøyaktig,
-  lys = egne motstykker. Ingen gradienter på Oversikt.
+  lys = egne motstykker. Stolpene: grafstil (`--gs-*`-tokenene, se «Oversikt-diagram»).
 - **Vekt-regel på Oversikt (Henrik 17.11 — gjelder header, Oversikt-panelet og bunnmenyen):**
   - **800:** bare de store tallene (neste time, nøkkeltallene)
   - **700:** butikknavnet
@@ -673,8 +674,33 @@ Ett stolpediagram + KPI, én motor. `sliceDaily(daily[], period)` / `sliceMonth(
   helt — både CSS-regelen og `renderBarChart`-markupen. På fullt månedsdiagram (28–31 stolper)
   overlappet tallene hverandre til uleselig grøt. Beløpet bor i HUD-kortet ved trykk (lag 2), som
   allerede viser det større og med kontekst. Ikke legg dem tilbake uten å løse tettheten.
-- **Volum-farge (lag 1):** `colorForRatio(d.kr/max)` — glidende lineær RGB dempet blågrå → brand-blå → brand-grønn, relativt til beste stolpe i visningen. **FELLES STOLPE (17.11) for Oversikt (`#chartBars`) OG Vekst-fanens månedsdiagram (`#trend`):** begge tegner stolpen med `stolpeHtml` og klassen `.stolpe` — ett fyll (`stolpeFarge` = grunnfargen, hentet tilbake fra `colorForRatio(...).bot ÷ 0,8`; `colorForRatio` er URØRT og eneste fargekilde), radius 4 i toppen / 0 i bunnen. **Dybde «myk 3D» (27.11.2026, Henrik valgte G blant A–G):** vannrett gradient i stolpens EGEN farge via color-mix (kant 75 % + svart, midte 75 % + hvitt), indre skygger (lys venstre / mørk høyre) og en myk skygge mot bunnlinja — også på gullstolpen, som beholder gløden; skyggene er statiske. 0-verdi uten gradient/skygge, 0-verdi = 3px strek i `--ov-null` (også tomme måneder på Vekst). Gull (`STOLPE_GULL` #F0C24B) + DEMPET glød bare på Vekst-rekordmåneden (ekte `record_customers_month`, ≥2 mnd data) — gull kommer IKKE fra `colorForRatio`, og Oversikt har ingen rekordstolpe. Høyde og etiketter per fane: Oversikt 110px stolpeområde (`.cbar-spor`), gap 8/4/2px ved 7/14/måned, i dag-etiketten hvit, ingen tittel (perioden i `aria-label`), ingen kort/ramme/bakgrunn; Vekst beholder sin høyde og tall over stolpene. «kr» etter de store tallene arver tallets farge (grønn/gull — gull-klassen står på hele `.ovs-kpi-v`). Vakter: `tools/render/stolper-felles.mjs` (samme renderer, samme farge for samme ratio, ingen boks) og `tools/render/stolper-dybde.mjs` (låser G, animasjonen, hakking via Chrome-sporing).
-- **HUD + touch (lag 2, variant A):** magnetisk `pointerdown`/`pointermove` på `#chartBars`, snap via `getBoundingClientRect`. Valgt stolpe → **kort forankret til stolpen** (`#chartHud`, absolutt i `.chart-wrap`; siden 17.11 flyter kortet OVER stolpeområdet, bunnen 10px over taket, fordi diagrammet ikke har overskrift lenger): dato liten/dempet, beløp stort + «· N klipp», pills nye (blå) / gjengangere (grønn). Løsrevet caret (`#chartCaret`) på stolpe-senter + peker-linje til stolpetopp; horisontal clamping innenfor kort-padding ved kant-stolper; skann-glid `transition:left .09s`. `pointer-events:none` på kort/caret → tap/skann/undo treffer stolpene under. Undo: tap valgt stolpe → `clearSel()`, tap-vs-dra <8px.
+- **Stolpene — GRAFSTIL (Henrik 04.12.2026, godkjent prototype; erstatter colorForRatio-fargen og «myk 3D G»).** ÉN renderer for
+  Oversikt (`#chartBars`) og Vekst (`#trend`): `grafStolpe` → `.stolpe` + `.gs-avs` (avsluttet) / `.gs-aktiv` (i dag / inneværende
+  måned) / `.rekord`. Markeringen er lik i alle stilene; `<html data-grafstil="gradient|kontur|enkel">` + CSS velger utseendet, så
+  bytte av stil eller tema trenger ingen ny tegning. Tokener `--gs-*` (lys i `:root`, mørk i `html[data-theme="dark"]`).
+  · **Gradient:** Oversikt — alle stolpene i ÉN gradient festet til grafen (`--graf-h`): mørk blå → lyseblå → grønn → lys grønn
+    (#c6f7da), i lys modus slutter den på #2fb36c. Vekst — avsluttede måneder i aksent med mørk fade mot bunnen + toppkant (begge
+    modusene; marine er fjernet), inneværende måned i gradienten. · **Kontur:** bare blå gradient (mørk blå → lyseblå) i kant og
+    fyll; fyllet er en gjennomsiktig flate 2 px inn (mørk; lys modus: lys med svak blå tone). Avsluttede måneder i Vekst: kontur i
+    aksent med svakt fyll. · **Enkel:** alle stolpene i aksent med mørk fade + toppkant.
+  · **Toppen** (`--graf-h`): Oversikt = medianen av de fem beste dagene i /stats `daily[]` (`grafTopp`, `_grafTopp`; en unormal dag,
+    f.eks. før 17. mai, flytter den ikke) — kan ligge under den høyeste stolpen, da får dagene over hele gradienten. Vekst = beste måned.
+  · **Aktiv stolpe** (i dag / inneværende måned): ingen toppkant, ingen tekst under («så langt» er borte), spor bak opp til beste
+    periode (`.gs-spor`, mørk #17191c / lys #ececef). Gløden (bare transform/opacity, reduced motion: ingen): **flyt** i Gradient/Enkel
+    (bånd 24 px hver 96 px, 24 px/s — fast i px, ett bånd om gangen på korte stolper; fargen stolpen har øverst, aldri mørkere enn
+    aksent), **stråle** i Kontur (frem og tilbake langs bunnkanten, 2,5 s hver vei, refleks ~30 px opp sidekanten i hjørnene — refleksen
+    er bare sidekanten, starter på null og legger seg på med lighten, så det blir ingen strek i hjørnet; ringmasken er teknikken fra
+    Border Beam/Magic UI, MIT). Sporet og gløden toner inn når stolpen har vokst ferdig (`grafVisNaarFerdig`).
+  · **Gull (bare Vekst):** rekorden = beste AVSLUTTEDE måned (`vekstRekord`, ≥ 2 måneder med data) i 9c-gull (#d4a03f, satin + tynn lys
+    toppkant, ingen glød; tallet over i samme gull). Går inneværende måned forbi, beholder den gradienten ut måneden. **Glans** på
+    gullet: setTimeout-kjede med ÉN timer (`_glans`), tilfeldig opphold 8–16 s, første rett etter at stolpen har vokst ferdig, pause
+    når fanen er skjult, `glansStopp()` ved hver ny tegning. Oversikt har ingen gull.
+  · Svake skillelinjer midt mellom kolonnene (`--gs-skille`). Ingen fargeforklaring. 0-verdi = 3px strek i `--ov-null`. Oversikt
+    110px stolpeområde, stolpene 58 % (maks 28px), gap 8/4/2px ved 7/14/måned; Vekst 120px (240 ≥ 900px), stolpene 56 % (maks 30px).
+  · Første tegning av Oversikt venter på /profile (der `grafstil` står), maks 1,5 s — ingen Gradient-blink, ingen lokal lagring.
+  Vakter: `tools/render/grafstil.mjs` (stilene × lys/mørk × 320/375, toppen, rekordregelen, Konto-valget, gløden, glans-kjeden)
+  og `tools/render/stolper-dybde.mjs` (standardstilen, entréen, hakking via Chrome-sporing).
+- **HUD + touch (lag 2, variant A):** magnetisk `pointerdown`/`pointermove` på `#chartBars`, snap via `getBoundingClientRect`. Valgt stolpe → **kort forankret til stolpen** (`#chartHud`, absolutt i `.chart-wrap`; siden 17.11 flyter kortet OVER stolpeområdet, bunnen 10px over taket, fordi diagrammet ikke har overskrift lenger): dato liten/dempet, beløp stort + «· N kunder» (aldri «klipp»; under Kunder står «fullførte timer», Henrik 04.12.2026), pills nye (blå) / gjengangere (grønn). Løsrevet caret (`#chartCaret`) på stolpe-senter + peker-linje til stolpetopp; horisontal clamping innenfor kort-padding ved kant-stolper; skann-glid `transition:left .09s`. `pointer-events:none` på kort/caret → tap/skann/undo treffer stolpene under. Undo: tap valgt stolpe → `clearSel()`, tap-vs-dra <8px.
 - **Entré (27.11.2026, FELLES for Oversikt og Vekst — `stolpeEntre`):** stolpene vokser fra bunnlinja én etter én — `scaleY` 0→1, origin bottom, 700 ms, `cubic-bezier(.2,.8,.2,1)`, 60 ms mellom; tallene over Vekst-stolpene (`.mval`) toner inn når stolpen er oppe (`will-change:opacity` til ryddingen, ellers gir hver ferdig inntoning en layout). Starter når diagrammet kommer til syne (IntersectionObserver, terskel 0,3 — ikke ved lasting), og kjører igjen ved første lasting og periodebytte (Vekst: også tilbake til fanen). **Oversikt — tilbake til fanen og appen i
 forgrunnen** (30.11.2026, Henrik): `loadOversikt({bareVedEndring:true})` — stolpene vokser bare opp igjen når tallene er endret;
 like tall → diagrammet røres ikke (`renderBarChart` sammenligner med sist tegnede). Forgrunn (`visibilitychange` →
@@ -931,7 +957,8 @@ Innstillinger → Konto (06.08), og Profil → Din side. Begge fordi innholdet i
 1. **Oversikt** = I DAG → KOMMENDE → NØKKELTALL (KPI + graf) (redesign 17.11.2026, «Hentet inn» ut 27.11.2026 —
    se «Oversikt-fanen (redesign 17.11.2026)» under Systemtilstand). Vinn tilbake-lista bor i Vekst (`#accWinback`).
 2. **Vekst** — LISTE-stil siden 17.11.2026 (Henrik; `vekst-liste-aktiv/-gratis.dc.html`, vakt `tools/render/vekst-liste.mjs`):
-   KPI-boksene (`#vekstStats`, de ENESTE boksene) → månedsdiagram (felles `.stolpe`) → **DEL** («Ledige timer» + «Lag story»,
+   KPI-boksene (`#vekstStats`: «Kunder i snitt per måned», «Kommer tilbake», «Kunder totalt») → «Kunder per måned» (felles `.stolpe`,
+   trykk-kort `#trendHud`; teller BESØK — months[].klipp — og kaller dem «kunder», som Oversikt; skillet vises ingen steder) → **DEL** («Ledige timer» + «Lag story»,
    `#accStory`/`#storyOpen` — rett under diagrammet siden 27.11.2026) → momentum (uten boks) → **AUTOMATIKK** (SMS-påminnelse,
    Rebooking — bryter 46×28) / **PERSONLIG** (Vinn tilbake med antall = lista, Verving, Lojalitetsprogram — chevron).
    Uten data (ingen fullførte klipp): KPI-boksene, diagrammet og overskriftene er borte, ingen tom-tekst — fanen starter
@@ -954,7 +981,8 @@ Innstillinger → Konto (06.08), og Profil → Din side. Begge fordi innholdet i
    = Avbryt; E-post uten pil — ingen rute) → `#kontoAbonnement` (plan-linja + det svevende Vekst-kortet med tabellen
    synlig, ELLER statuskortet — kontoTilstand/renderKonto) → `#kontoSms` (for ALLE planer: Gratis-delen `#smsGratis` er det
    gamle SMS-kortet — saldo, boble, pakkene, kjøpsknappen — åpent, ingen «Kjøp SMS»-knapp foran; nederst raden «Sendt denne
-   måneden» med nedoverpil som folder ut leveranseloggen) → `#kontoUtseende` (Lys/Mørk = `.ovs-seg`, Oversikts periodevelger)
+   måneden» med nedoverpil som folder ut leveranseloggen) → `#kontoUtseende` (Lys/Mørk = `.ovs-seg`, Oversikts periodevelger; under den **Grafstil** `#grafstilRad`: tre SMS-fliser med
+   forhåndsvisning, `PUT /settings {grafstil}`, feil → tilbake + melding; skjult når /profile ikke sender `grafstil`)
    → `#kontoHjelp` (Support/Vilkår/Personvern + «Meld fra» som åpner arket `#meldArk`: «Noe virker ikke» = support /
    «En idé» = idea, samme felt og `bindFeedbackBoks` som før) → `#loggUt` (rolig rød rad uten kort) → logo.
    **Ingen nye knappestiler:** Lagre/Send/«Oppdater betaling» = `.btn`, «Administrer abonnement» = `.kl-story` (rammen flukter
