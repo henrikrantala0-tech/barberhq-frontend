@@ -1,0 +1,24 @@
+/* telefon.css — ÉN mobilramme for produktskjermene på forsiden (utkast 05.12.2026).
+   Bruk: <figure class="ph" data-skjerm="booking|oversikt|kalender|vekst"></figure> + telefon.js.
+   Størrelsen styres av --pw (bredden på telefonen) på elementet eller en forelder; alt annet skalerer med den.
+   Skjermbildene i skjermer/ er 390×844 @2x av det ekte produktet (TESTDATA, mocket API).
+   En skjerm kan ha flere TILSTANDER (data-historie): bildene ligger stablet, og .vis er den som synes.
+   .lag ligger nøyaktig over skjermbildet (390:844), så posisjoner i % av skjermbildet treffer. */
+.ph{--pw:280px;position:relative;width:var(--pw);margin:0;padding:calc(var(--pw) * .032);border-radius:calc(var(--pw) * .165);
+  background:linear-gradient(160deg,#2a2a2f,#121214 40%,#0d0d0f);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 40px 70px -30px rgba(0,0,0,.9),0 0 0 1px #000}
+.ph .skjerm{position:relative;border-radius:calc(var(--pw) * .135);overflow:hidden;background:var(--sb,#0a0a0a);display:flex;flex-direction:column;aspect-ratio:390/870}
+.ph .status{flex:0 0 auto;height:calc(var(--pw) * .1);display:flex;align-items:center;padding:0 calc(var(--pw) * .085);color:var(--sf,#fff);
+  font:600 calc(var(--pw) * .042)/1 'Inter',-apple-system,system-ui,sans-serif;letter-spacing:-.01em}
+.ph .oy{position:absolute;top:calc(var(--pw) * .028);left:50%;width:30%;height:calc(var(--pw) * .082);margin-left:-15%;border-radius:99px;background:#000}
+.ph .ikoner{margin-left:auto;display:flex;gap:calc(var(--pw) * .016);align-items:center}
+.ph .ikoner i{display:block;background:currentColor;border-radius:2px}
+.ph .ikoner .sig{width:calc(var(--pw) * .05);height:calc(var(--pw) * .03);clip-path:polygon(0 100%,100% 0,100% 100%)}
+.ph .ikoner .bat{width:calc(var(--pw) * .068);height:calc(var(--pw) * .032);border-radius:3px;opacity:.9}
+.ph .bilder{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+.ph .bilder>img{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:390/844;display:block;opacity:0;transition:opacity .25s ease}
+.ph .bilder>img.vis{opacity:1}
+.ph .lag{position:absolute;left:0;top:0;width:100%;aspect-ratio:390/844;pointer-events:none}
+/* Lys skjerm (bookingsiden er lys som standard): lys statuslinje med mørk tekst. */
+.ph.lys{--sb:#fafafa;--sf:#171717}
+@media(prefers-reduced-motion:reduce){.ph .bilder>img{transition:none}}
