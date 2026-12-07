@@ -285,13 +285,15 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
      boblene spretter inn, lappene faller på plass, nå-streken glir ned og prisen strykes. Bare transform, opacity og strek.
    Ved prefers-reduced-motion settes ikke .klar: da er alle tre i full styrke og alt står ferdig — bobler, lapper, nå-strek,
    overstreking og hele tråden i full farge. */
-.problem{background:#0a0a0a;padding:30px 20px 0}
+/* Mobil: 64 px fra strekene (heroens bunn) til tittelen. Tråden starter i det rommet (scriptet). */
+.problem{background:#0a0a0a;padding:64px 20px 0}
 .problem-i{max-width:860px;margin:0 auto}
 /* Tittelen: to linjer på mobil («skaper styr.» holdes samlet, så ingen ord blir stående alene) og én linje fra 700 px.
    Hele tittelen er 15,07 em bred; mellom 700 og 743 px krympes skriften akkurat nok til at den får plass. */
 .problem h2{font-weight:800;font-size:clamp(26px,7.2vw,44px);line-height:1.1;letter-spacing:-.03em;margin:0 auto;text-align:center;text-wrap:balance}
 .problem h2 .nb{white-space:nowrap}
-.sikk{position:relative;display:flex;flex-direction:column;gap:26px;margin-top:26px;padding-bottom:58px}
+/* margin-top 34 px på mobil: tråden svinger fra midten under tittelen og ut til høyre i dette rommet, 8 px over «2»-merket. */
+.sikk{position:relative;display:flex;flex-direction:column;gap:26px;margin-top:34px;padding-bottom:58px}
 .del{position:relative;z-index:1;width:60%}
 .del-2{align-self:flex-end}
 .del-bilde{position:relative;height:10em;font-size:10px;line-height:1.3}
@@ -346,7 +348,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 .trad-svg{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;overflow:visible;pointer-events:none}
 .trad-spor,.trad{fill:none;stroke:url(#tradFarge);stroke-width:1.75;stroke-linejoin:round}
 .trad-spor{stroke-opacity:.22}                                   /* hele banen, dempet */
-.trad-inn{fill:none;stroke:url(#tradInn);stroke-width:1.75}      /* fra 1000 px: stubben over tittelen, toner inn fra gjennomsiktig */
+.trad-inn{fill:none;stroke:url(#tradInn);stroke-width:1.75}      /* stubben over tittelen (mobil og PC), toner inn fra gjennomsiktig */
 .trad{stroke-opacity:.9;stroke-dasharray:1;stroke-dashoffset:0}   /* det som er passert, i full farge */
 .knute{fill:var(--kf,#6b6b72);stroke:var(--kf,#6b6b72);stroke-width:1.5;transform-box:fill-box;transform-origin:center}
 
@@ -741,15 +743,20 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
     var rR=Math.max(10,Math.min(90,xR-b[0].r-12)), rL=Math.max(10,Math.min(90,b[1].l-xL-12));
     var yA=Math.min(rR*1.5,(g1-b[0].t)/2), yB=Math.min(rL*1.5,(g2-g1)/2-2), yE=b[2].b-24, yD=Math.min(rR*1.5,(yE-g2)/2);
     var q=function(x1,y1,x2,y2,x3,y3){return 'C'+[x1,y1,x2,y2,x3,y3].map(function(v){return Math.round(v*10)/10;}).join(' ');};
-    // Starten. Under 1000 px: rett ned ved siden av del 1. Fra 1000 px kommer tråden ut av heroen: en stubb midt over tittelen
-    // (fra 44 px inne i heroens bunn til 16 px over tittelen, tonet inn), og selve banen fortsetter midt under tittelen og
-    // svinger ut til det høyre feltet. Midten ligger alltid til høyre for del 1, så svingen krysser den ikke.
-    var start='M'+xR+' '+b[0].t, gi=svg.querySelector('#tradInn'), sr, tr, yTopp;
-    if(window.matchMedia('(min-width:1000px)').matches){
-      sr=sikk.getBoundingClientRect(); tr=sek.querySelector('h2').getBoundingClientRect(); yTopp=Math.round(sek.getBoundingClientRect().top-sr.top-44);
-      var tT=Math.round(tr.top-sr.top), tB=Math.round(tr.bottom-sr.top), yS=Math.min(b[0].t+70,g1-yA);
-      inn.setAttribute('d','M'+xM+' '+yTopp+'V'+(tT-16)); gi.setAttribute('y1',yTopp); gi.setAttribute('y2',tT-16);
-      start='M'+xM+' '+(tB+14)+q(xM,tB+66, xR,b[0].t+4, xR,yS);
+    // Starten. Nettbrett (700–999 px): rett ned ved siden av del 1. På mobil og PC kommer tråden ut av heroen: en stubb midt
+    // over tittelen som toner inn fra gjennomsiktig, og selve banen fortsetter midt under tittelen og svinger ut til høyre felt.
+    //  • PC (fra 1000 px): stubben går fra 44 px inne i heroens bunn til 16 px over tittelen. Midten ligger til høyre for del 1,
+    //    så banen kan svinge rett ut og ned.
+    //  • Mobil (under 700 px): stubben går fra 8 px under heroen til 12 px over tittelen (strekene står helt nederst i heroen).
+    //    Midten ligger OVER del 1, så banen tar først en liten sving mot høyre i rommet over delen, og går ned når den er forbi.
+    var start='M'+xR+' '+b[0].t, gi=svg.querySelector('#tradInn'), pc=window.matchMedia('(min-width:1000px)').matches, mob=window.matchMedia('(max-width:699px)').matches;
+    if(pc||mob){
+      var sr=sikk.getBoundingClientRect(), tr=sek.querySelector('h2').getBoundingClientRect(), tT=Math.round(tr.top-sr.top), tB=Math.round(tr.bottom-sr.top),
+          yTopp=Math.round(sek.getBoundingClientRect().top-sr.top+(pc?-44:8)), yBunn=tT-(pc?16:12);
+      inn.setAttribute('d','M'+xM+' '+yTopp+'V'+yBunn); gi.setAttribute('y1',yTopp); gi.setAttribute('y2',yBunn);
+      if(pc) start='M'+xM+' '+(tB+14)+q(xM,tB+66, xR,b[0].t+4, xR,Math.min(b[0].t+70,g1-yA));
+      else { var r1=12, yH=tB+8+r1, ry=Math.max(rR*.6,Math.min(rR*1.2,g1-yA-yH));
+        start='M'+xM+' '+(tB+8)+q(xM,tB+8+r1*K, xM+r1*(1-K),yH, xM+r1,yH)+'H'+(xR-rR)+q(xR-rR*(1-K),yH, xR,yH+ry*(1-K), xR,yH+ry); }
     } else inn.setAttribute('d','');
     var d=start+'V'+(g1-yA)+q(xR,g1-yA*(1-K), xR-rR*(1-K),g1, xR-rR,g1)+'H'+(xL+rL)+q(xL+rL*(1-K),g1, xL,g1+yB*(1-K), xL,g1+yB)+
       'V'+(g2-yB)+q(xL,g2-yB*(1-K), xL+rL*(1-K),g2, xL+rL,g2)+'H'+(xR-rR)+q(xR-rR*(1-K),g2, xR,g2+yD*(1-K), xR,g2+yD)+
