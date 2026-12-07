@@ -14,6 +14,16 @@ hero-skjermer.mjs og hero-historie-skjermer.mjs tar en mappe for råbilder som f
   kjør de to skjermbildeskriptene på nytt; bare de tre bookingskjermene med avataren endres.
 hero-halv-sjekk.mjs og hero-layout-sjekk.mjs er skrevet for den gamle rammen og de gamle skjermmålene (før 07.12.2026).
 
+HJØRNE-BAKGRUNNEN I HEROEN (fra 1000 px, 07.12.2026) — uttoningen er én ellipsemaske i CSS, og panelet som hører til skjermen i
+mobilen lyser opp («aktivt panel»; variantene Bølge og Fargebytte ble forkastet og er ikke committet). Begge krever vis-lokalt.
+  hjorne-streker.mjs <for|etter> – forstørret bilde av panelområdet (1280 og 1440) + hvilke streker som finnes og hva de kommer av
+                                 (slår av ett lag om gangen). Detektoren er følsom: «hard kant» med styrke rundt 1 er kornet.
+  hjorne-sjekk.mjs             – FØR COMMIT som rører bakgrunnen: ingen kant nederst i heroen, panel-4 mot panel-3 øverst, kontrasten
+                                 bak menylenkene (≥ 4,5 med hvert panel aktivt, 1000–2276 px), aktivt panel (riktig panel lyser, de
+                                 andre dempet, bare opacity i 0,6 s, pause ute av syne, redusert bevegelse, ingenting under 1000 px),
+                                 bildetider, og tre bilder av heroen (ett per tilstand).
+  hjorne-sjekk.mjs meny 0.4 0.5 – bare menykontrasten, for hver slørstyrke: finner den laveste styrken på sløret bak menyen som holder.
+
 SEKSJON 3 «PRODUKTET» (07.12.2026) — stil og oppførsel i seksjon3/ (seksjon3.css, seksjon3.js). TESTDATA: Grand Barber, Marcus,
 Skinfade mandag 28. september 2026 kl. 11:00. Alle skriptene kjøres uten argumenter med node og filsti; de mocker alt.
   seksjon3-booking.mjs         – lysbilde 1: åtte skjermbilder av den ekte v2-bookingsiden i mørk modus med aksent gull (backendens

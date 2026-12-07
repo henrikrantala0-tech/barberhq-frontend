@@ -130,6 +130,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
    blir det sidens #0a0a0a). Hele gruppen (bunnfarge + paneler + korn) har én videre ellipsemaske og er borte før heroen
    slutter. Masken ligger på GRUPPEN, ikke på lagene hver for seg: da tones bunnfargen og kornet sammen, og kornet bryter opp
    de tre trinnene fra 7 til 10 (med hvert sitt lag syntes de som svake buer nederst).
+   NÅR MOBILEN BYTTER SKJERM, lyser panelet som hører til skjermen opp, og de andre dempes (scriptet): bare opacity.
    Under 1000 px (stablet: teksten over mobilen/vifta) er feltene for tunge bak teksten: mobil (under 768 px) bruker «Paneler»
    i motivlaget (de to --motiv-fil-reglene over og i 700-blokka), nettbrett (768–999 px) har ingen bakgrunn. */
 .hjorne{display:none;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
@@ -141,6 +142,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 .hjorne::before,.hjorne::after{content:"";position:absolute;inset:0}
 .hjorne::before{background:#070707}
 .hjorne::after{background:var(--korn,none) 0 0/var(--korn-px,128px) var(--korn-px,128px);opacity:.028}
+/* Skjermbyttet: panelene, lyset og lysringene toner like lenge som byttet tar (--bytte settes av scriptet).
+   .straks = tilstanden settes uten overgang (første tegning, heroen ute av syne). */
+.hjorne .panel,.hjorne .lys,.hjorne .kant{transition:opacity var(--bytte,600ms) cubic-bezier(.45,0,.2,1)}
+.hjorne.straks .panel,.hjorne.straks .lys,.hjorne.straks .kant{transition:none}
 /* Fra 768 px tegnes ikke motivlaget med «Hjørne» (display:none, ikke bare usynlig): nettbrett er ren svart, PC har F4-laget. */
 @media(min-width:768px){.bg-hjorne .motiv{display:none}}
 
@@ -244,9 +249,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
   .hero{padding-bottom:72px}
   .bg-hjorne .hjorne{display:block}
   /* SLØRET BAK MENYEN. Menyen er gjennomsiktig øverst på siden og ligger over panelene; menylenkene (#c8c8c8) skal ha minst
-     4,5 : 1 mot det som ligger bak (uten sløret: 3,8 over panel-3 på 1000–1280 px). Sløret er det eneste laget ved siden av
-     masken: jevn styrke bare i høyden der menyteksten står (de øverste 41 % = 47 px), så cosinus-tonet til 0 ved
-     1,7 × menyhøyden (116 px) — uten trinn. */
+     4,5 : 1 mot det som ligger bak, også når panelet under dem er det aktive (full farge + lyset). Sløret er det eneste laget ved
+     siden av masken, og så lite som kravet tillater: jevn styrke bare i høyden der menyteksten står (de øverste 41 %
+     = 47 px), så cosinus-tonet til 0 ved 1,7 × menyhøyden (116 px) — uten trinn. Styrken 0,48 er funnet ved måling
+     (sjekk/hjorne-sjekk.mjs meny …): bare panel-3 havner under en menylenke (på 1000–1280 px), og der gir 0,35 kontrast 3,7,
+     0,45 gir 4,54 og 0,48 en liten margin. Fra 1366 px ligger ingen lenke over et panel som kan lyse (kontrast ≥ 10). */
   .bg-hjorne::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--nav-h) * 1.7);z-index:1;pointer-events:none;opacity:.48;
     background:linear-gradient(to bottom,#0a0a0a,#0a0a0a 41%,rgba(10,10,10,.962) 48.4%,rgba(10,10,10,.854) 55.8%,rgba(10,10,10,.691) 63.1%,rgba(10,10,10,.5) 70.5%,rgba(10,10,10,.309) 77.9%,rgba(10,10,10,.146) 85.3%,rgba(10,10,10,.038) 92.6%,rgba(10,10,10,0))}
   .hero-wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:48px;align-items:center;padding:0 40px}
@@ -264,7 +271,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 
 /* ===== Bevegelse av: ingen inngang, ingen rotasjon ===== */
 @media(prefers-reduced-motion:reduce){
-  .scene .ph,.scene .ph::after,.kort-i,.vifter .scene .ph,.nav .nav-cta,.nav.cta-skjult .nav-cta{transition:none!important}
+  .scene .ph,.scene .ph::after,.kort-i,.vifter .scene .ph,.nav .nav-cta,.nav.cta-skjult .nav-cta,.hjorne .panel,.hjorne .lys,.hjorne .kant{transition:none!important}
   .strek[aria-current="true"] .strek-fyll{animation:none;transform:scaleX(1)}
 }
 
@@ -441,7 +448,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 </nav>
 
 <header class="hero bg-hjorne" id="top">
-  <!-- Bakgrunnen «Hjørne» (F4): inline SVG, så panelene (panel-1 … panel-4) kan animeres senere. Nå bare hvilestillingen.
+  <!-- Bakgrunnen «Hjørne» (F4): inline SVG, så panelene (panel-1 … panel-4) kan animeres når mobilen bytter skjerm (scriptet).
        Vises bare fra 1000 px (CSS). SVG-en er kopiert inn UENDRET fra bakgrunn/ av sjekk/legg-inn-bakgrunn.mjs.
        Ikke rediger mellom markørene. Uttoningslagene, bunnflaten og kornet i SVG-en tegnes ikke (CSS): masken og kornet ligger i CSS. -->
   <div class="hjorne" id="hjorne" aria-hidden="true"><!-- HJORNE-DESKTOP-START -->
@@ -760,15 +767,40 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
   [].forEach.call(document.querySelectorAll('.velger button'),function(b){b.addEventListener('click',function(){
     if(b.dataset.mobil)v.mobil=b.dataset.mobil; if(b.dataset.bg)v.bg=b.dataset.bg; if(b.dataset.kort)v.kort=v.kort==='1'?'0':'1';
     if(b.dataset.inn){v.inn=b.dataset.inn; oppsett(); skriv(); if(v.inn==='1') inngang(); return;}
-    oppsett(); skriv();});});
+    oppsett(); skriv(); if(b.dataset.bg)hjorne.forfra();});});
 
-  // Kornet over Hjørne-bakgrunnen (fra 1000 px): samme bilde som SVG-ens kornmønster, lagt over masken i CSS (.hjorne::after),
-  // i samme målestokk som SVG-en tegnes i (xMaxYMin slice).
-  (function(){
-    var el=document.getElementById('hjorne'), svg=el&&el.querySelector('svg'); if(!svg)return;
+  // ── Hjørne-bakgrunnen reagerer på skjermbyttet (bare fra 1000 px, bare med bevegelse): «AKTIVT PANEL» (valgt 07.12.2026;
+  //    variantene Bølge og Fargebytte ble forkastet og er ikke committet). Bookingsiden lyser opp panel-1, kalenderen panel-2 og Oversikt
+  //    panel-3. Det aktive panelet står i full farge med et lyst slør (.lys) og full lysring (.kant); de som ikke er aktive,
+  //    dempes til halvparten av hvilestyrken. Panel-4 er aldri aktivt og står dempet hele tiden.
+  //    Kalles fra plasser() — samme sted som fremdriftsstrekene, altså både når byttet skjer av seg selv og når brukeren trykker
+  //    eller sveiper — og overgangen varer like lenge som skjermbyttet (BYTTE, 0,6 s). Bare opacity.
+  //    Ved prefers-reduced-motion, under 1000 px og med en annen bakgrunn står panelene i hvilestillingen (SVG-ens egne verdier).
+  var hjorne=(function(){
+    var el=document.getElementById('hjorne'), svg=el&&el.querySelector('svg'); if(!svg)return {vis:function(){},forfra:function(){},tilstand:function(){return null;}};
+    var paneler=[].slice.call(svg.querySelectorAll('.panel')), hvile=paneler.map(function(p){return +p.getAttribute('opacity');});
+    var AKTIV=1, DEMPET=.5, LYS=.07, KANT_HVILE=.6, sist=-1;   // aktivt panel: full styrke + lyset; de andre: hvilestyrken × 0,5
+    el.style.setProperty('--bytte',BYTTE+'ms');
+    // Kornet over masken: samme bilde som SVG-ens kornmønster, i samme målestokk som SVG-en tegnes i (xMaxYMin slice).
     var korn=svg.querySelector('#r9d-korn image'); if(korn)el.style.setProperty('--korn','url('+(korn.getAttribute('href')||korn.getAttribute('xlink:href'))+')');
     function kornStr(){var r=el.getBoundingClientRect(); if(r.width)el.style.setProperty('--korn-px',(128*Math.max(r.width/2560,r.height/1440)).toFixed(1)+'px');}
     window.addEventListener('resize',kornStr); kornStr();
+    function hvil(){   // hvilestillingen: SVG-ens egne verdier
+      paneler.forEach(function(p){p.style.opacity=''; p.querySelector('.lys').style.opacity=''; p.querySelector('.kant').style.opacity='';});
+      sist=-1;
+    }
+    // s = skjermen som vises (0 bookingside, 1 kalender, 2 Oversikt) = panelet som lyser. animer: med overgang (ellers settes
+    // tilstanden med en gang: første tegning, og når heroen er ute av syne).
+    function vis(s,animer){
+      if(!pc.matches||rm.matches||v.bg!=='hjorne'){if(sist!==-1){el.classList.add('straks'); hvil(); void el.offsetWidth; el.classList.remove('straks');} return;}
+      if(s===sist)return; animer=!!animer&&sist!==-1; sist=s;
+      if(!animer)el.classList.add('straks');
+      paneler.forEach(function(p,i){var a=i===s; p.style.opacity=a?AKTIV:hvile[i]*DEMPET; p.querySelector('.lys').style.opacity=a?LYS:0; p.querySelector('.kant').style.opacity=a?1:KANT_HVILE;});
+      if(!animer){void el.offsetWidth; el.classList.remove('straks');}
+    }
+    return {vis:vis, forfra:function(){el.classList.add('straks'); hvil(); void el.offsetWidth; el.classList.remove('straks'); vis(((k%3)+3)%3,false);},
+      tilstand:function(){return {skjerm:sist, aktiv:AKTIV, dempet:DEMPET, lysstyrke:LYS, hvile:hvile, styrke:paneler.map(function(p){return +(+getComputedStyle(p).opacity).toFixed(2);}),
+        lys:paneler.map(function(p){return +(+getComputedStyle(p.querySelector('.lys')).opacity).toFixed(2);})};}};
   })();
 
   function plasser(holdt,retning){
@@ -778,6 +810,7 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
     [].forEach.call(scene.querySelectorAll('.kort-i'),function(c){c.classList.toggle('vis',c.getAttribute('data-for')===aktiv);});
     streker.forEach(function(s,i){var var_=s.getAttribute('aria-current')==='true';s.classList.toggle('ferdig',i<a);s.classList.toggle('holdt',i===a&&!!holdt);
       if(i===a){if(var_){s.removeAttribute('aria-current');void s.offsetWidth;} s.setAttribute('aria-current','true');} else s.removeAttribute('aria-current');});
+    hjorne.vis(a,synlig&&!document.hidden);   // bakgrunnen reagerer på det samme byttet (står stille når heroen er ute av syne)
   }
   function styr(){
     var skal=!rm.matches&&synlig&&!document.hidden&&Date.now()>=pauseTil&&Date.now()>=inngangTil;
@@ -816,9 +849,11 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
   document.addEventListener('visibilitychange',styr);
   if(rm.addEventListener)rm.addEventListener('change',styr);
   if(mob.addEventListener)mob.addEventListener('change',oppsett);
+  if(pc.addEventListener)pc.addEventListener('change',function(){hjorne.forfra();});   // bakgrunnen reagerer bare fra 1000 px
+  if(rm.addEventListener)rm.addEventListener('change',function(){hjorne.forfra();});
   oppsett(); plasser(); inngang(); styr();
   // Bare for utkastet (skjermbilder og tester).
-  window.bhqHero={spor:function(){return {idx:sporIdx,tf:spor.style.transform};},vis:function(i){k=i;if(timer){clearInterval(timer);timer=null;}pauseTil=Date.now()+1e9;plasser(true);},
+  window.bhqHero={hjorne:hjorne.tilstand,spor:function(){return {idx:sporIdx,tf:spor.style.transform};},vis:function(i){k=i;if(timer){clearInterval(timer);timer=null;}pauseTil=Date.now()+1e9;plasser(true);},
     tilstand:function(){return {aktiv:REKKE[((k%3)+3)%3],gaar:!!timer,samlet:hero.classList.contains('samlet'),en:hero.classList.contains('en')};}};
 })();
 
