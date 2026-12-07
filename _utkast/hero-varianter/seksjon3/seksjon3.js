@@ -1,15 +1,21 @@
 // seksjon3.js — SEKSJON 3 «PRODUKTET» (utkast 07.12.2026). Hører til seksjon3.css og markupen i index.html. Lastes etter telefon.js.
 //  1. KARUSELLEN (under 1000 px): CSS scroll-snap gjør sveipet; scriptet finner bare hvilket lysbilde som står i midten og
 //     oppdaterer fanene og teksten. Fanene kan trykkes og styres med piltaster. Ingen automatisk rotasjon. Fra 1000 px står
-//     alle tre side om side og dette gjør ingenting.
-//  2. AVSPILLEREN: hvert lysbilde har en liste med steg ([ventetid i ms, funksjon]). Den spiller når mobilen synes (minst 60 %
-//     av den i vinduet — på mobil er det bare den i midten), står på pause ellers, og går i løkke med 1,5 s pause på slutten.
-//     Stegene setter bare klasser/transform/opacity. Ved prefers-reduced-motion spilles ingenting: sluttilstanden vises.
+//     alle tre side om side og karusellen gjør ingenting.
+//  2. AVSPILLEREN: hvert lysbilde har en liste med steg ([ventetid i ms, funksjon]) som bare setter klasser/transform/opacity.
+//     Den spiller når mobilen synes (minst 60 % av den i vinduet), står på pause ellers, og går i løkke: etter siste steg
+//     1,5 s pause, så tilbake til første tilstand (tilbake()).
+//     · Under 1000 px spiller bare lysbildet i midten (de andre synes ikke nok). Fra 1000 px spiller alle tre samtidig.
+//     · Ved prefers-reduced-motion spilles ingenting: alle tre viser sluttilstanden.
+//     MOBILEN ER ALDRI TOM: en avspiller starter ikke før innholdet er lastet (klar), og første tilstand står i mobilen fra
+//     start. Tilbake til start skjer ved at første tilstand legges OVER det som står (toner eller glir inn) — innholdet tones
+//     aldri ut til en tom skjerm. tilbake() har sin egen klokke og fullføres selv om avspilleren settes på pause underveis.
 (function () {
   var sek = document.getElementById('produkt'); if (!sek) return;
   var kar = document.getElementById('pKar'), lys = [].slice.call(kar.querySelectorAll('.p-lys')),
     faner = [].slice.call(sek.querySelectorAll('.p-faner [role="tab"]')), tekster = [].slice.call(sek.querySelectorAll('.p-tekst'));
   var pc = window.matchMedia('(min-width:1000px)'), rm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var spillere = [];
 
   // ── 1. Karusellen ──
   var aktiv = -1, laastTil = 0, venter = false;
@@ -24,9 +30,9 @@
     lys.forEach(function (l, n) { var a = Math.abs(l.offsetLeft + l.offsetWidth / 2 - m); if (a < minst) { minst = a; best = n; } });
     return best;
   }
-  function gaaTil(i, straks) {
+  function gaaTil(i, straksNaa) {
     var l = lys[i]; settAktiv(i); laastTil = Date.now() + 700;   // mens den glir dit, skal ikke fanene blinke innom lysbildet imellom
-    kar.scrollTo({ left: l.offsetLeft - (kar.clientWidth - l.offsetWidth) / 2, behavior: straks || rm.matches ? 'auto' : 'smooth' });
+    kar.scrollTo({ left: l.offsetLeft - (kar.clientWidth - l.offsetWidth) / 2, behavior: straksNaa || rm.matches ? 'auto' : 'smooth' });
   }
   kar.addEventListener('scroll', function () {
     if (venter) return; venter = true;
@@ -39,46 +45,66 @@
       if (til < 0) return; e.preventDefault(); gaaTil(til); faner[til].focus();
     });
   });
-  function oppsett() {   // PC: ingen karusell — karusellen skal ikke kunne fokuseres, og alle tre er «aktive»
-    if (pc.matches) { kar.removeAttribute('tabindex'); lys.forEach(function (l) { l.classList.add('aktiv'); }); aktiv = -1; }
-    else { kar.tabIndex = 0; var i = midten(); aktiv = -1; settAktiv(i); }
-  }
-  if (pc.addEventListener) pc.addEventListener('change', oppsett);
-  oppsett();
 
   // ── 2. Avspilleren ──
-  // o = { fig (figuren), flate (.s3-flate), steg: [[ms, fn], …], nullstill(), ferdig() }
-  var spillere = [];
+  function styrAlle() { spillere.forEach(function (s) { s.styr(); }); }
+  // Sett en tilstand UTEN overganger (.s3-straks slår dem av mens tilstanden settes), så ingenting glir på plass.
+  function straks(flate, fn) { flate.classList.add('s3-straks'); fn(); void flate.offsetWidth; flate.classList.remove('s3-straks'); }
+  // o = { fig, flate, steg: [[ms, fn], …], nullstill() (første tilstand), ferdig() (sluttilstanden),
+  //       tilbake(vent, ferdig) (overgangen fra sluttilstanden til første tilstand; vent(ms, fn) er avspillerens klokke),
+  //       klar (valgfritt: et løfte — avspilleren starter ikke før det er oppfylt) }
   function lagSpiller(o) {
-    var i = 0, t = null, gaar = false, synlig = false;
-    // Sett en tilstand UTEN overganger (.s3-straks slår dem av mens tilstanden settes), så ingenting glir tilbake på plass.
-    function straks(fn) { o.flate.classList.add('s3-straks'); fn(); void o.flate.offsetWidth; o.flate.classList.remove('s3-straks'); }
-    // Slutten av løkka: 1,5 s pause, flaten tones ut, alt settes tilbake til start, flaten tones inn.
-    var steg = o.steg.concat([[1500, function () { o.flate.classList.add('s3-ut'); }], [330, function () { straks(o.nullstill); o.flate.classList.remove('s3-ut'); }]]);
-    function neste() { if (!gaar) return; if (i >= steg.length) i = 0; var s = steg[i]; t = setTimeout(function () { t = null; i++; s[1](); neste(); }, s[0]); }
-    function styr() {
-      var skal = synlig && !document.hidden && !rm.matches;
-      if (skal && !gaar) { gaar = true; neste(); }
-      else if (!skal && gaar) { gaar = false; if (t) { clearTimeout(t); t = null; } }
+    var i = 0, t = null, tb = null, gaar = false, synlig = false, bytter = false, klar = !o.klar, s;
+    function neste() {
+      if (!gaar) return;
+      if (i >= o.steg.length) {   // ferdig: 1,5 s pause, så tilbake til første tilstand og forfra
+        t = setTimeout(function () { t = null; gaar = false; bytter = true;
+          o.tilbake(function (ms, fn) { tb = setTimeout(function () { tb = null; fn(); }, ms); }, function () { bytter = false; i = 0; styr(); }); }, 1500);
+        return;
+      }
+      var st = o.steg[i]; t = setTimeout(function () { t = null; i++; st[1](); neste(); }, st[0]);
     }
-    var s = { styr: styr, gaar: function () { return gaar; }, steg: function () { return i; }, lysbilde: lys.indexOf(o.fig.closest('.p-lys')),
-      ferdig: function () { gaar = false; if (t) { clearTimeout(t); t = null; } straks(o.ferdig); o.flate.classList.remove('s3-ut'); },
-      start: function () { straks(o.nullstill); o.flate.classList.remove('s3-ut'); i = 0; } };
-    if (rm.matches || !('IntersectionObserver' in window)) straks(o.ferdig);
-    else { straks(o.nullstill); new IntersectionObserver(function (es) { synlig = es[0].intersectionRatio >= .6; styr(); }, { threshold: [0, .6, 1] }).observe(o.fig); }
+    function stopp() { gaar = false; if (t) { clearTimeout(t); t = null; } }
+    function avbryt() { stopp(); if (tb) { clearTimeout(tb); tb = null; } bytter = false; }
+    function styr() {
+      var skal = klar && !bytter && synlig && !document.hidden && !rm.matches;
+      if (skal && !gaar) { gaar = true; neste(); } else if (!skal && gaar) stopp();
+    }
+    s = { styr: styr, gaar: function () { return gaar; }, steg: function () { return i; }, lysbilde: lys.indexOf(o.fig.closest('.p-lys')),
+      ferdig: function () { avbryt(); straks(o.flate, o.ferdig); },
+      start: function () { avbryt(); i = 0; straks(o.flate, o.nullstill); } };
+    if (rm.matches || !('IntersectionObserver' in window)) straks(o.flate, o.ferdig);
+    else { straks(o.flate, o.nullstill); new IntersectionObserver(function (es) { synlig = es[0].intersectionRatio >= .6; styr(); }, { threshold: [0, .6, 1] }).observe(o.fig); }
+    if (o.klar) o.klar.then(function () { klar = true; styr(); });
     spillere.push(s); return s;
   }
-  document.addEventListener('visibilitychange', function () { spillere.forEach(function (s) { s.styr(); }); });
-  if (rm.addEventListener) rm.addEventListener('change', function () { spillere.forEach(function (s) { if (rm.matches) s.ferdig(); else { s.start(); s.styr(); } }); });
+  // Start forfra: alle på første tilstand (eller sluttilstanden ved redusert bevegelse).
+  function forfra() {
+    spillere.forEach(function (s) { if (rm.matches) s.ferdig(); else s.start(); });
+    styrAlle();
+  }
+  function oppsett() {   // PC: ingen karusell — den skal ikke kunne fokuseres. Mobil/nettbrett: lysbildet i midten er aktivt.
+    if (pc.matches) { kar.removeAttribute('tabindex'); lys.forEach(function (l) { l.classList.add('aktiv'); }); aktiv = -1; }
+    else { kar.tabIndex = 0; var i = midten(); aktiv = -1; settAktiv(i); }
+    forfra();
+  }
+  document.addEventListener('visibilitychange', styrAlle);
+  if (rm.addEventListener) rm.addEventListener('change', forfra);
+  if (pc.addEventListener) pc.addEventListener('change', oppsett);
   function klokke(fig, tekst) { var st = fig.querySelector('.status'); if (st && st.firstChild && st.firstChild.nodeType === 3 && st.firstChild.nodeValue !== tekst) st.firstChild.nodeValue = tekst; }
 
-  // Bildene i mobilene lastes ikke før seksjonen nærmer seg vinduet (600 px unna): de står med data-src til da.
-  var lastet = null;
+  // Bildene i mobilene hentes først når seksjonen nærmer seg vinduet (600 px unna): de står med data-src til da.
+  // bilderKlar oppfylles når alle er lastet (eller har feilet) — avspilleren til lysbilde 1 venter på den.
+  var lastet = null, bilderFerdig, bilderKlar = new Promise(function (ok) { bilderFerdig = ok; });
   function lastBilder() {
     if (lastet) return lastet;
-    lastet = Promise.all([].map.call(sek.querySelectorAll('img[data-src]'), function (b) {
-      return new Promise(function (ok) { b.onload = b.onerror = ok; b.src = b.getAttribute('data-src'); b.removeAttribute('data-src'); });
-    }));
+    lastet = Promise.all([].map.call(sek.querySelectorAll('img'), function (b) {
+      return new Promise(function (ok) {
+        var kilde = b.getAttribute('data-src'); if (!kilde && b.complete) return ok();
+        b.addEventListener('load', ok); b.addEventListener('error', ok);
+        if (kilde) { b.src = kilde; b.removeAttribute('data-src'); } else b.loading = 'eager';
+      });
+    })).then(bilderFerdig);
     return lastet;
   }
   // Dashbordklonen (seksjon3/dashklon.js, ca. 44 KB) hentes på samme tidspunkt, som et eget script.
@@ -96,18 +122,23 @@
   // ── Lysbilde 1: bookingsiden. Skjermbilder av den ekte v2-siden i mørk modus med gull (sjekk/seksjon3-booking.mjs → booking/
   //    + booking-data.js), ett per steg, i hele sidens høyde. Fire «sider» glir sideveis som i den ekte flyten (forside, dato og
   //    tid, opplysninger, kvittering); innen en side byttes bildet når noe velges, og siden glir oppover der den må rulles.
-  //    Navn og nummer skrives inn tegn for tegn (tekst lagt over det tomme feltet). ──
+  //    Navn og nummer skrives inn tegn for tegn (tekst lagt over det tomme feltet).
+  //    Forsiden står i mobilen fra start: først en bitte liten forhåndsvisning (data-URI i booking-data.js), så det ekte
+  //    bildet — det eneste som lastes med nettleserens egen lazy-lasting. Resten hentes når seksjonen nærmer seg. ──
   (function () {
     var fig = sek.querySelector('.s3-booking'), D = window.bhqS3Booking; if (!fig || !D) return;
     var flate = fig.querySelector('.s3-flate'), VH = D.vindu;
     flate.style.setProperty('--bk-bg', D.sideBakgrunn); fig.style.setProperty('--sb', D.sideBakgrunn);   // sidens egen bakgrunn, også i statuslinja
     var SIDER = [['1-forside', '2-valgt'], ['3-dato', '4-dag', '5-tid'], ['6-skjema', '7-utfylt'], ['8-kvittering']];
-    var html = SIDER.map(function (navn) {
-      return '<div class="bk-side"><div class="bk-rull">' + navn.map(function (n, i) { var b = D.bilder[n];
-        return '<img' + (i === 0 ? ' class="vis"' : '') + ' data-src="seksjon3/booking/' + b.fil + '" width="' + D.bredde + '" height="' + b.h + '" alt="" decoding="async">'; }).join('') + '</div></div>';
+    var html = SIDER.map(function (navn, s) {
+      return '<div class="bk-side"><div class="bk-rull">' + navn.map(function (n, i) { var b = D.bilder[n], forst = s === 0 && i === 0;
+        return '<img' + (i === 0 ? ' class="vis"' : '') + (forst ? ' src' : ' data-src') + '="seksjon3/booking/' + b.fil + '"' + (forst ? ' loading="lazy"' : '') + ' width="' + D.bredde + '" height="' + b.h + '" alt="" decoding="async">'; }).join('') + '</div></div>';
     }).join('');
     flate.insertAdjacentHTML('afterbegin', html);
-    var sider = [].slice.call(flate.querySelectorAll('.bk-side')), rull = sider.map(function (s) { return s.firstChild; });
+    var sider = [].slice.call(flate.querySelectorAll('.bk-side')), rull = sider.map(function (s) { return s.firstChild; }), forste = rull[0].firstChild;
+    // Forhåndsvisningen ligger bak forsiden til det ekte bildet er lastet (så tas den bort, ellers skinner den gjennom når bildene byttes).
+    function utenForhaand() { sider[0].style.backgroundImage = ''; }
+    if (!(forste.complete && forste.naturalWidth)) { sider[0].style.backgroundImage = 'url(' + D.forhaand + ')'; forste.addEventListener('load', utenForhaand); }
     // Feltene i skjemaet: en flate over innsiden av feltet (dekker plassholderen) med teksten, ett tegn per <i>.
     var skriv = ['navn', 'tlf'].map(function (k) { var f = D.felt[k], e = document.createElement('span'); e.className = 'bk-skriv';
       e.style.cssText = 'left:' + (f.x + f.kant) + 'px;top:' + (f.y + f.kant) + 'px;width:' + (f.w - 2 * f.kant) + 'px;height:' + (f.h - 2 * f.kant) + 'px;padding-left:' + (f.innrykk - f.kant) + 'px;border-radius:' + (f.radius - f.kant) + 'px;background:' + f.bakgrunn + ';color:' + f.farge + ';font-size:' + f.skrift + 'px;font-weight:' + f.vekt;
@@ -117,9 +148,15 @@
     function bilde(s, n) { [].forEach.call(rull[s].querySelectorAll('img'), function (b, i) { b.classList.toggle('vis', i === n); }); }
     function rullTil(s, y) { rull[s].style.transform = y ? 'translateY(' + (-y) + 'px)' : ''; }
     function bunn(navn) { return Math.max(0, D.bilder[navn].h - VH); }
-    function start() { side(0); [0, 1, 2, 3].forEach(function (s) { bilde(s, 0); rullTil(s, 0); }); skriv.forEach(function (e) { e.classList.remove('skriver', 'ferdig'); }); }
-    lagSpiller({ fig: fig, flate: flate, nullstill: start,
+    function start() { sider[0].classList.remove('tilbake', 'inn'); side(0); [0, 1, 2, 3].forEach(function (s) { bilde(s, 0); rullTil(s, 0); }); skriv.forEach(function (e) { e.classList.remove('skriver', 'ferdig'); }); }
+    lagSpiller({ fig: fig, flate: flate, klar: bilderKlar, nullstill: start,
       ferdig: function () { start(); side(3); },
+      // Tilbake: forsiden tones inn OVER kvitteringen, og resten settes tilbake under den.
+      tilbake: function (vent, ferdig) {
+        straks(flate, function () { bilde(0, 0); rullTil(0, 0); sider[0].classList.add('tilbake'); });
+        sider[0].classList.add('inn');
+        vent(480, function () { straks(flate, start); ferdig(); });
+      },
       steg: [
         [1700, function () { bilde(0, 1); }],                                                                  // Skinfade velges
         [1000, function () { rullTil(0, bunn('2-valgt')); }],                                                  // ned til knappen
@@ -141,7 +178,8 @@
   //    klokka hopper til 18:30 (Oversikt teller bare FULLFØRTE timer, så tallene kan ikke stige før timene er over) → Oversikt
   //    ruller ned til nøkkeltallene → dagens stolpe vokser mens Kunder og omsetning teller opp i samme takt (de seks timene).
   //    Stolpen vokser uten å strekke gradienten: en luke (.s3-luke) glir opp mens stolpen inni glir like mye ned, så stolpen
-  //    står stille i grafen og bare mer av den kommer til syne. Bare transform og opacity. ──
+  //    står stille i grafen og bare mer av den kommer til syne. Bare transform og opacity.
+  //    Avspilleren lages først når klonen er hentet; til da er mobilen mørk som dashbordet. ──
   (function () {
     var fig = sek.querySelector('.s3-dash'); if (!fig) return;
     var flate = fig.querySelector('.s3-flate'), vert = flate.querySelector('.dk-vert');
@@ -167,16 +205,22 @@
       }
       function voks(ms) { var t0 = performance.now(); cancelAnimationFrame(raf);
         (function bilde(naa) { var x = Math.min(1, (naa - t0) / ms), p = x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; vokst(p); if (x < 1) raf = requestAnimationFrame(bilde); })(t0); }
-      function sett(nyeInne, lukket, rullet, p) {
-        cancelAnimationFrame(raf);
-        nye.forEach(function (e, i) { e.classList.toggle('s3-skjult', i >= nyeInne); }); ant.textContent = M.antall.fra + nyeInne;
+      function nyeInne(n) { nye.forEach(function (e, i) { e.classList.toggle('s3-skjult', i >= n); }); ant.textContent = M.antall.fra + n; }
+      function sett(n, lukket, rullet, p) {
+        cancelAnimationFrame(raf); nyeInne(n);
         kal.classList.toggle('s3-lukket', lukket); klokke(fig, lukket ? M.klokke.oversikt : M.klokke.kalender);
         rull.forEach(function (e) { e.style.transform = rullet ? 'translateY(' + (-M.rullY) + 'px)' : ''; }); vokst(p);
       }
-      function straksI(fn) { topp.classList.add('s3-straks'); fn(); void topp.offsetWidth; topp.classList.remove('s3-straks'); }
+      function straksI(fn) { straks(topp, fn); }   // .s3-straks må stå INNE i skyggeroten for å virke på klonen
       lagSpiller({ fig: fig, flate: flate,
         nullstill: function () { straksI(function () { sett(0, false, false, 0); }); },
         ferdig: function () { straksI(function () { sett(2, true, true, 1); }); },
+        // Tilbake: kalenderen (med de fire timene fra morgenen) glir opp over Oversikt, som når den åpnes; resten settes tilbake under den.
+        tilbake: function (vent, ferdig) {
+          cancelAnimationFrame(raf); straksI(function () { nyeInne(0); });
+          kal.classList.remove('s3-lukket'); klokke(fig, M.klokke.kalender);
+          vent(680, function () { straksI(function () { sett(0, false, false, 0); }); ferdig(); });
+        },
         steg: [
           [1700, function () { sett(1, false, false, 0); }],          // første nye time popper inn
           [1500, function () { sett(2, false, false, 0); }],          // andre nye time
@@ -185,6 +229,7 @@
           [1500, function () { voks(1700); }],                        // dagens stolpe vokser, tallene teller opp
           [3400, function () {}]
         ] });
+      styrAlle();
     };
   })();
 
@@ -195,20 +240,29 @@
     var flate = fig.querySelector('.s3-flate'), chat = [].slice.call(flate.querySelectorAll('.sms-chat'));
     var del = function (c) { return [].slice.call(c.querySelectorAll('.sms-merke,.sms-boble')); };
     function vis(c, ja) { del(c).forEach(function (e) { e.classList.toggle('skjult', !ja); }); }
-    function plass(n) { chat[0].classList.toggle('forbi', n === 1); chat[1].classList.toggle('venter', n === 0); klokke(fig, chat[n].getAttribute('data-klokke')); }
-    lagSpiller({ fig: fig, flate: flate,
-      nullstill: function () { plass(0); vis(chat[0], false); vis(chat[1], false); },
+    function plass(n) { chat[0].classList.remove('tilbake', 'inn'); chat[0].classList.toggle('forbi', n === 1); chat[1].classList.toggle('venter', n === 0); klokke(fig, chat[n].getAttribute('data-klokke')); }
+    function start() { plass(0); vis(chat[0], false); vis(chat[1], false); }
+    lagSpiller({ fig: fig, flate: flate, nullstill: start,
       ferdig: function () { plass(1); vis(chat[0], true); vis(chat[1], true); },
+      // Tilbake: den første samtalen (uten melding ennå) tones inn OVER den andre.
+      tilbake: function (vent, ferdig) {
+        straks(flate, function () { vis(chat[0], false); chat[0].classList.add('tilbake'); });
+        chat[0].classList.add('inn'); klokke(fig, chat[0].getAttribute('data-klokke'));
+        vent(480, function () { straks(flate, start); ferdig(); });
+      },
       steg: [[900, function () { vis(chat[0], true); }], [3400, function () { plass(1); }], [1000, function () { vis(chat[1], true); }], [2600, function () {}]] });
   })();
+
+  oppsett();
 
   // Bildene og klonen hentes når seksjonen er 600 px fra vinduet.
   function lastAlt() { lastBilder(); lastKlon(); }
   if ('IntersectionObserver' in window) { var lo = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { lo.disconnect(); lastAlt(); } }, { rootMargin: '600px 0px' }); lo.observe(sek); }
   else lastAlt();
 
-  // Bare for utkastet (skjermbilder og tester): sluttilstanden i alle tre, eller start fra begynnelsen.
+  // Bare for utkastet (skjermbilder og tester).
   window.bhqS3 = { gaaTil: gaaTil, aktiv: function () { return aktiv; }, klar: function () { return Promise.all([lastBilder(), lastKlon()]); },
+    forfra: forfra,
     ferdig: function () { spillere.forEach(function (s) { s.ferdig(); }); },
     tilstand: function () { return spillere.map(function (s) { return { lysbilde: s.lysbilde, gaar: s.gaar(), steg: s.steg() }; }); } };
 })();
