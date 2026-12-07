@@ -70,9 +70,12 @@ for (const motor of [chromium, webkit]) {
     if (sti === '/no/') { const interne = [...new Set(lenker.filter(l => new URL(l.abs).origin === new URL(BASE).origin && !l.href.startsWith('#')).map(l => l.abs.split('#')[0]))], dode = [];
       for (const u of interne) { const r = await ctx.request.get(u, { maxRedirects: 5 }); if (r.status() !== 200) dode.push(r.status() + ' ' + u); }
       sjekk(M + `: alle ${interne.length} interne lenkemål svarer 200`, dode.length === 0, dode.join(' | ')); }
-    const finn = t => (lenker.find(l => l.tekst === t) || {}).href;
-    sjekk(M + ': knappene går til riktige sider', lenker.filter(l => l.href === 'kom-i-gang.html' && /Kom i gang/.test(l.tekst)).length >= 3 && finn('Logg inn') === 'logg-inn.html' && finn('Priser') === 'priser.html' && finn('Funksjoner') === 'funksjoner.html' && finn('Vanlige spørsmål') === 'vanlige-sporsmal.html' && finn('Alt på ett sted') === '#produkt' && finn('Se alle funksjoner') === 'funksjoner.html#fa-kunder-tilbake',
-      { komIGang: lenker.filter(l => l.href === 'kom-i-gang.html').length, funksjoner: finn('Se alle funksjoner') });
+    // Netlify skriver om lenkene ved deploy («pretty URLs»: kom-i-gang.html → /no/kom-i-gang), så målet sammenlignes som
+    // side + anker, uten .html og uten mappa: «kom-i-gang», «funksjoner#fa-kunder-tilbake», «#produkt».
+    const maal = l => { const u = new URL(l.abs), side = u.pathname.replace(/\.html$/, '').replace(/^\/no\/?/, '').replace(/\/$/, ''); return (side === '' || side === 'index' ? '' : side) + u.hash; };
+    const finn = t => { const l = lenker.find(l => l.tekst === t); return l ? maal(l) : null; }, komIGang = lenker.filter(l => maal(l) === 'kom-i-gang' && /Kom i gang/.test(l.tekst)).length;
+    sjekk(M + ': knappene går til riktige sider', komIGang >= 3 && finn('Logg inn') === 'logg-inn' && finn('Priser') === 'priser' && finn('Funksjoner') === 'funksjoner' && finn('Vanlige spørsmål') === 'vanlige-sporsmal' && finn('Alt på ett sted') === '#produkt' && finn('Se alle funksjoner') === 'funksjoner#fa-kunder-tilbake',
+      { komIGang, loggInn: finn('Logg inn'), priser: finn('Priser'), funksjoner: finn('Se alle funksjoner'), produkt: finn('Alt på ett sted') });
     // Ankeret: klikk «Se alle funksjoner».
     if (sti === '/no/') { const lenke = page.locator('a.fyll-lenke'); await lenke.scrollIntoViewIfNeeded(); await page.waitForTimeout(900);
       await Promise.all([page.waitForURL(u => u.pathname.includes('funksjoner') && u.hash === '#fa-kunder-tilbake', { timeout: 60000 }), lenke.click()]); await page.waitForLoadState('networkidle'); await page.waitForTimeout(2500);
