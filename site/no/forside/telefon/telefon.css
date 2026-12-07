@@ -1,0 +1,44 @@
+/* telefon.css — innholdet i mobilene på forsiden (utkast 05.12.2026, rammebytte 07.12.2026).
+   Selve RAMMEN er den kanoniske iPhone-rammen i ramme/iphone.css (kopi fra video-mappa — utseendet endres ikke her).
+   Siden må laste ramme/iphone.css FØR denne fila.
+   Bruk: <figure class="ph" data-skjerm="booking|oversikt|kalender|vekst"></figure> + telefon.js, som bygger rammen og innholdet.
+   Størrelsen styres av --pw (bredden på mobilen på siden) på elementet eller en forelder.
+   Rammen er tegnet i sine egne piksler (702 × 1451) og skaleres som én enhet med --scale, som regnes ut av --pw.
+   ⚠ ALT INNE I RAMMEN (statuslinje, øy, skjermbilder) står derfor i rammens piksler — skjermen er 638 px bred — ikke i --pw.
+   Skjermbildene i skjermer/ er 390×806 @2x av det ekte produktet (demobarberen Grand Barber, mocket API): 772 px skjerm + 34 px sikker sone med hjemlinja.
+   Skjermsporet i rammen er låst til 1206:2622 (638 × 1387). Statuslinja tar akkurat det som er igjen over bildet, så bildet fyller
+   sporet nøyaktig — ingen beskjæring, ingen strekking. Målene eies av sjekk/skjerm-maal.mjs.
+   En skjerm kan ha flere TILSTANDER (data-historie): bildene ligger stablet, og .vis er den som synes.
+   .lag ligger nøyaktig over skjermbildet (390:806), så posisjoner i % av skjermbildet treffer. */
+
+/* Figuren er plassen mobilen tar på siden (og den som flyttes/roteres i vifta). Hjørnet er rammens ytre hjørne i samme skala:
+   det brukes av lag som ligger over hele mobilen (demping i vifta) og av fokusringen. */
+.ph{--pw:280px;position:relative;flex:0 0 auto;width:var(--pw);height:calc(var(--pw) * 1451 / 702);margin:0;border-radius:calc(var(--pw) * 128 / 702)}
+/* flex:0 0 auto: rammen inni er position:absolute, så figuren har ingen egen innholdshøyde. Uten dette klemmes den sammen
+   i en flex-kolonne som er lavere enn mobilen (halv mobil under 700 px), og heroens høyde regnes av feil tall. */
+/* Rammen: øverst til venstre i figuren, skalert til figurens bredde. tan(atan2(a,b)) = a/b som rent tall (lengde delt på lengde). */
+.ph>.iphone{left:0;top:0;--scale:tan(atan2(var(--pw),702px))}
+
+/* Innholdet i rammens skjerm (.screen): statuslinja øverst, skjermbildet under. */
+.ph .skjerm{position:relative;width:100%;height:100%;overflow:hidden;background:var(--sb,#0a0a0a);display:flex;flex-direction:column}
+.ph .status{flex:0 0 auto;height:calc(1387px - 638px * 806 / 390);   /* = 68,47 px: sporet minus bildet (390:806 i 638 px bredde) */
+  display:flex;align-items:center;padding:0 58px;color:var(--sf,#fff);
+  font:600 29px/1 'Inter',-apple-system,system-ui,sans-serif;letter-spacing:-.01em}
+/* Rammen har ingen Dynamic Island (den er laget for skjermopptak). Skjermbildene våre har ingen, så øya tegnes her. */
+.ph .oy{position:absolute;top:19px;left:50%;width:30%;height:56px;margin-left:-15%;border-radius:99px;background:#000}
+/* Statusikonene (dekning, wifi, batteri) er inline-SVG fra telefon.js, i currentColor: hvite på mørk skjerm, mørke på lys.
+   Størrelsene står i em, altså i forhold til klokka: høyden er lik klokkas versalhøyde (.72em), avstanden ca. en tredels siffer. */
+.ph .ikoner{margin-left:auto;display:flex;gap:.36em;align-items:center}
+.ph .ikoner svg{display:block;flex:0 0 auto;height:.72em;overflow:visible}
+.ph .ikoner .sig{width:1.08em}
+.ph .ikoner .wifi{width:1.02em}
+.ph .ikoner .bat{width:1.56em}
+.ph .bilder{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+.ph .bilder>img{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:390/806;display:block;opacity:0;transition:opacity .25s ease}
+.ph .bilder>img.vis{opacity:1}
+.ph .lag{position:absolute;left:0;top:0;width:100%;aspect-ratio:390/806;pointer-events:none}
+/* HTML-innhold under statuslinja (data-ramme + data-klokke): samme plass som et skjermbilde, 390 × 806 i bildets målestokk. */
+.ph .innhold{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+/* Lys skjerm (bookingsiden er lys som standard): lys statuslinje med mørk tekst. */
+.ph.lys{--sb:#fafafa;--sf:#171717}
+@media(prefers-reduced-motion:reduce){.ph .bilder>img{transition:none}}

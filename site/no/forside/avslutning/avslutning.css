@@ -1,0 +1,99 @@
+/* ===== SEKSJON 4 «BYGD FOR Å FYLLE STOLEN», SEKSJON 5 (AVSLUTNINGEN) OG FOOTER (07.12.2026) =====
+   Står etter seksjon 3 i index.html. Ingen demoer og ingen animasjon utover en rolig inntoning (avslutning.js).
+   Fargene: #0a0a0a som resten av siden, hårlinjer #1f1f1f (som menyen og footeren), dempet tekst #a3a3aa. */
+
+/* Rolig inntoning når delen kommer i bildet: bare opacity og transform. Klassen .tone-klar settes av scriptet, så uten script,
+   og ved prefers-reduced-motion, står alt ferdig. */
+.tone-klar .tone{opacity:0;transform:translateY(14px);transition:opacity .7s ease var(--vent,0ms),transform .7s cubic-bezier(.2,.7,.2,1) var(--vent,0ms)}
+.tone-klar .tone.inne{opacity:1;transform:none}
+
+/* ── Seksjon 4: fire rader med hårlinjer, ingen bokser ── */
+.fyll{background:#0a0a0a;padding:72px 20px 64px}
+.fyll-i{max-width:560px;margin:0 auto}
+.fyll-topp{text-align:center}
+/* Merket: gullet er dashbordets gull (#d4a03f, rekordstolpen i Vekst-fanen). Tynn kant, pilleform. */
+.fyll-merke{display:inline-flex;align-items:center;height:26px;padding:0 12px;border:1px solid rgba(212,160,63,.5);border-radius:99px;color:#d4a03f;font-size:12px;font-weight:600;letter-spacing:.02em;line-height:1}
+.fyll h2{margin-top:16px;font-weight:800;font-size:clamp(26px,7.2vw,44px);line-height:1.1;letter-spacing:-.03em;text-wrap:balance}
+.fyll-linje{margin:12px auto 0;max-width:30ch;font-size:16px;line-height:1.5;color:#a3a3aa;text-wrap:balance}
+.fyll-rader{list-style:none;margin-top:34px;border-top:1px solid #1f1f1f}
+.fyll-rad{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:16px;align-items:start;padding:18px 2px;border-bottom:1px solid #1f1f1f}
+.fyll-rad svg{display:block;width:24px;height:24px;margin-top:1px;color:var(--f)}
+.fyll-rad h3{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.fyll-rad p{margin-top:3px;font-size:14.5px;line-height:1.45;color:#a3a3aa}
+.fyll-lenke{display:inline-flex;align-items:center;gap:8px;margin-top:14px;min-height:44px;color:#fff;font-size:15px;font-weight:600;text-decoration:none}
+.fyll-lenke svg{width:18px;height:18px;transition:transform .2s ease}
+.fyll-lenke:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:6px}
+@media(hover:hover){.fyll-lenke:hover svg{transform:translateX(3px)}}
+@media(min-width:1000px){
+  /* Tittelblokken til venstre, radene til høyre (valgt framfor 2 × 2: én liste med hårlinjer leses rolig ovenfra og ned). */
+  /* Samme venstrekant som menyen, avslutningen og footeren: 1100 px bred ramme med 32 px innrykk. */
+  .fyll{padding:112px 0 104px}
+  .fyll-i{max-width:1100px;padding:0 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:72px;align-items:center}
+  .fyll-topp{text-align:left}
+  .fyll-linje{margin-left:0;font-size:17px}
+  .fyll-rader{margin-top:0}
+  .fyll-rad{padding:20px 2px}
+  .fyll-rad h3{font-size:17px}
+  .fyll-rad p{font-size:15px}
+}
+
+/* ── Seksjon 5: avslutningen. Bildet bærer seksjonen (ingen Hjørne-paneler). ──
+   Bildet er avslutning/barber-*.webp (kopi av bildet i dagens .final-cta; kunden og den hvite kappa står til venstre i bildet,
+   barberen til høyre). MOBIL (under 1000 px): bildet øverst i flyten, tonet ut nederst mot teksten (og litt øverst, mot seksjon 4),
+   teksten midtstilt under. PC: teksten til venstre og bildet til høyre, tonet inn mot teksten og ut mot alle kanter med to
+   lineære gradienter som settes sammen (mask-composite: intersect) — ingen hard kant noe sted.
+   Stoppene følger en myk kurve (t²(3−2t)), ikke en rett linje, så overgangen ikke får en synlig start eller slutt. */
+.slutt{position:relative;overflow:hidden;background:#0a0a0a}
+.slutt-i{position:relative;max-width:1100px;margin:0 auto}
+.slutt-bilde{display:block;width:100%;height:min(112vw,500px);object-fit:cover;object-position:center 22%;pointer-events:none;user-select:none;
+  --ned:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.216) 3%,rgba(0,0,0,.648) 6%,rgba(0,0,0,.972) 9%,#000 10%,#000 44%,rgba(0,0,0,.972) 49.6%,rgba(0,0,0,.844) 58%,rgba(0,0,0,.648) 66.4%,rgba(0,0,0,.425) 74.8%,rgba(0,0,0,.216) 83.2%,rgba(0,0,0,.061) 91.6%,transparent 100%);
+  -webkit-mask-image:var(--ned);mask-image:var(--ned)}
+.slutt-tekst{position:relative;margin-top:-72px;padding:0 22px 76px;text-align:center}
+.slutt h2{font-weight:800;font-size:clamp(26px,7.2vw,44px);line-height:1.1;letter-spacing:-.03em;text-wrap:balance}
+.slutt-linje{margin-top:12px;font-size:16px;line-height:1.5;color:#a3a3aa;text-wrap:balance}
+.slutt-punkter{list-style:none;display:inline-grid;gap:10px;margin-top:22px;text-align:left}
+.slutt-punkter li{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;line-height:1.3;color:#e8e8ea}
+.slutt-punkter svg{flex:none;width:18px;height:18px;color:var(--blaa)}
+.slutt-knapp{margin-top:28px;display:flex;flex-direction:column;align-items:center}
+.slutt a.btn{background:#fff;color:#0a0a0a;border-radius:13px;height:54px;padding:0 32px}
+.slutt a.btn:hover{background:#e6e6e9}
+.slutt a.btn:active{background:#d4d4d8}
+.slutt a.btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.slutt-note{color:#8c8c8c;font-size:13px;margin-top:14px}
+@media(min-width:1000px){
+  .slutt-i{display:flex;align-items:center;min-height:620px;padding:96px 32px}
+  .slutt-bilde{position:absolute;top:0;right:0;width:54%;height:100%;object-position:center 28%;
+    --inn:linear-gradient(to right,transparent 0,rgba(0,0,0,.061) 8.7%,rgba(0,0,0,.216) 17.4%,rgba(0,0,0,.425) 26.1%,rgba(0,0,0,.648) 34.8%,rgba(0,0,0,.844) 43.5%,rgba(0,0,0,.972) 52.2%,#000 58%,#000 84%,rgba(0,0,0,.972) 85.6%,rgba(0,0,0,.844) 88%,rgba(0,0,0,.648) 90.4%,rgba(0,0,0,.425) 92.8%,rgba(0,0,0,.216) 95.2%,rgba(0,0,0,.061) 97.6%,transparent 100%);
+    --ned:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.061) 2.1%,rgba(0,0,0,.216) 4.2%,rgba(0,0,0,.425) 6.3%,rgba(0,0,0,.648) 8.4%,rgba(0,0,0,.844) 10.5%,rgba(0,0,0,.972) 12.6%,#000 14%,#000 84%,rgba(0,0,0,.972) 85.6%,rgba(0,0,0,.844) 88%,rgba(0,0,0,.648) 90.4%,rgba(0,0,0,.425) 92.8%,rgba(0,0,0,.216) 95.2%,rgba(0,0,0,.061) 97.6%,transparent 100%);
+    -webkit-mask-image:var(--inn),var(--ned);mask-image:var(--inn),var(--ned);
+    -webkit-mask-composite:source-in;mask-composite:intersect}
+  .slutt-tekst{margin-top:0;padding:0;text-align:left;max-width:min(46%,500px)}
+  .slutt-linje{font-size:17px}
+  .slutt-knapp{align-items:flex-start}
+}
+/* Uten maskestøtte (spør etter begge skrivemåtene, som i site/no/index.html): ingen hard kant, og bildet forsvinner ikke. */
+@supports not ((mask-image:linear-gradient(to right,#000,transparent)) or (-webkit-mask-image:linear-gradient(to right,#000,transparent))){
+  .slutt-bilde{opacity:.35}
+}
+
+/* ── FOOTER — reglene er kopiert uendret fra site/no/index.html (.foot…), så utkastet er en hel side ── */
+.foot{border-top:1px solid #1f1f1f;background:#0a0a0a}
+.foot-wrap{max-width:1100px;margin:0 auto;padding:72px 32px 36px}
+.foot-top{display:grid;grid-template-columns:1fr;gap:56px;padding-bottom:52px;border-bottom:1px solid #1a1a1a}
+.foot-brand .logo{font-size:26px}
+.foot-tag{color:#8c8c8c;font-size:14px;line-height:1.6;margin-top:16px;max-width:300px}
+.foot-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;padding:48px 0 6px}
+.foot-col h5{font-size:13px;font-weight:600;letter-spacing:.04em;color:#fff;margin-bottom:16px}
+.foot-col a{display:block;color:#8c8c8c;font-size:14px;text-decoration:none;margin-bottom:11px;transition:color .2s}
+.foot-col a:hover{color:#fff}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding-top:30px;border-top:1px solid #1a1a1a}
+.foot-bottom span,.foot-bottom a{color:#666;font-size:13px;text-decoration:none}
+.foot-bottom a:hover{color:#fff}
+.foot-social{display:flex;gap:9px}
+.foot-social a{width:36px;height:36px;border-radius:50%;border:1px solid #2a2a2a;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;transition:background-color .2s,border-color .2s,color .2s,opacity .2s}
+.foot-social a:hover{background:#fff;color:#000;border-color:#fff}
+@media(max-width:760px){
+  .foot-top{grid-template-columns:1fr;gap:40px;padding-bottom:42px}
+  .foot-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 24px}
+  .foot-wrap{padding:56px 24px 32px}
+}
