@@ -4,6 +4,7 @@ window.bhqHistorieData = {
  "kilde": "TESTDATA — Grand Barber, Marcus, Skinfade, fredag 25. september 2026 kl. 11:00",
  "booking": {
   "rulletForside": 0,
+  "profilbilde": "216×216 vist 72 px",
   "trykkSkinfade": {
    "x": 4.1,
    "y": 47.89,

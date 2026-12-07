@@ -17,7 +17,7 @@ const require = createRequire(REPO + '/package.json');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const { startV2Server, gaaTil, DEMO_DATO, DEMO_TID } = await import(pathToFileURL(REPO + '/tools/render/fixtures/v2-fasit.mjs').href);
-import { W, H, BILDE_H, tilWebp, rullTilBunnlinja } from './skjerm-maal.mjs';
+import { W, H, BILDE_H, tilWebp, rullTilBunnlinja, brukProfilbilde } from './skjerm-maal.mjs';
 
 const UT = REPO + '/_utkast/hero-varianter/telefon/skjermer/historie';
 const RAA = process.argv[2]; fs.mkdirSync(UT, { recursive: true }); fs.mkdirSync(RAA, { recursive: true });
@@ -33,12 +33,14 @@ const browser = await chromium.launch();
   // Fixturen (tools/render/fixtures/v2-fasit.mjs — deles med forsideklonen, røres ikke) tilbyr 17 klokkeslett. For demodagen svarer vi
   // selv på /slots med den ENE ledige luka (11:00), så bookingsiden og kalenderen forteller det samme. Andre datoer går til fixturen.
   const ny = async () => { const p = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 }); p.on('request', q => { if (q.url().includes('trybarberhq.com')) prod++; });
+    await brukProfilbilde(p);   // Grand Barbers profilbilde i stedet for fixturens logo
     await p.route(u => u.href.startsWith(srv.base) && u.pathname.endsWith('/slots') && u.searchParams.get('date') === DEMO_DATO, r => r.fulfill({ status: 200, contentType: 'application/json',
       body: JSON.stringify({ is_closed: false, slots: [{ label: DEMO_TID, starts_at: `${DEMO_DATO}T${DEMO_TID}:00+02:00`, ends_at: null }] }) }));
     return p; };
   let p = await ny();
   await gaaTil(p, srv.base, 'forside'); data.booking.rulletForside = await rullTilBunnlinja(p);   // «Velg dato og tid» og «Betales på stedet» skal være med
   await p.screenshot({ path: `${RAA}/booking-forside.png` });
+  data.booking.profilbilde = await p.evaluate(() => { const i = document.querySelector('img.v2-portrett'); return i ? i.naturalWidth + '×' + i.naturalHeight + ' vist ' + i.getBoundingClientRect().width + ' px' : null; });
   data.booking.trykkSkinfade = rel(await p.locator('#front-services .service[data-id="svc-skinfade"]').boundingBox());
   await p.click('#front-services .service[data-id="svc-skinfade"]'); await p.waitForTimeout(500); data.booking.rulletValgt = await rullTilBunnlinja(p);
   await p.screenshot({ path: `${RAA}/booking-valgt.png` });

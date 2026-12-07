@@ -12,7 +12,7 @@ const require = createRequire(REPO + '/package.json');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const { startV2Server, gaaTil } = await import(pathToFileURL(REPO + '/tools/render/fixtures/v2-fasit.mjs').href);
-import { W, H, tilWebp, rullTilBunnlinja } from './skjerm-maal.mjs';
+import { W, H, tilWebp, rullTilBunnlinja, brukProfilbilde } from './skjerm-maal.mjs';
 
 const UT = process.argv[2]; fs.mkdirSync(UT, { recursive: true });
 const RAA = path.join(UT, 'raa'); fs.mkdirSync(RAA, { recursive: true });
@@ -24,6 +24,7 @@ const browser = await chromium.launch();
   const srv = await startV2Server();
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
   page.on('request', q => { if (q.url().includes('trybarberhq.com')) prod++; });
+  await brukProfilbilde(page);   // Grand Barbers profilbilde i stedet for fixturens logo
   await gaaTil(page, srv.base, 'forside-valgt');
   console.log('bookingsiden rullet', await rullTilBunnlinja(page), 'px');   // «Velg dato og tid» og «Betales på stedet» skal være med
   await page.screenshot({ path: path.join(RAA, 'booking.png') });
