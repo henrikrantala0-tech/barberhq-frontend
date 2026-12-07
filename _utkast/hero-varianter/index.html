@@ -117,7 +117,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 /* «Hjørne» (F4, standard) — bare fra 1000 px, der teksten står ved siden av mobilene. Laget dekker HELE heroen fra toppkanten,
    også bak menylinja (som er gjennomsiktig øverst på siden), så armene går helt opp uten en rett kant. SVG-en (desktopfila) har
    preserveAspectRatio="xMaxYMin slice": hjørnet står øverst til høyre uansett format, og bildet fyller flaten (som cover).
-   Godkjent — ikke endre. Slås på i PC-blokka lenger ned.
+   Geometrien og fargene oppe til høyre er godkjent — ikke endre. Slås på i PC-blokka lenger ned, sammen med uttoningen:
+   laget har en maske i prosent av HEROENS egen boks (ikke SVG-ens koordinater), så panelene er helt borte før heroen slutter
+   på alle skjermhøyder. Nedover: full styrke til 34 %, helt borte ved 66 % — ingen rett kant i nederste tredjedel.
+   Mot venstre: full styrke fra 78 %, helt borte ved 50 %. Begge er myke kurver (flere stopp), så masken selv gir ingen kant.
    Under 1000 px (stablet: teksten over mobilen/vifta) er feltene for tunge bak teksten: mobil (under 768 px) bruker «Paneler»
    i motivlaget (de to --motiv-fil-reglene over og i 700-blokka), nettbrett (768–999 px) har ingen bakgrunn. */
 .hjorne{display:none;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
@@ -221,9 +224,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 }
 /* ===== PC (fra 1000 px): teksten til venstre, tre mobiler i full vifte ===== */
 @media(min-width:1000px){
-  .hero{padding-bottom:72px;min-height:100vh}
-  .bg-hjorne .hjorne{display:block}
-  .hero-wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:48px;align-items:center;min-height:calc(100vh - var(--nav-h) - 112px);padding:0 40px}
+  /* Ingen min-height:100vh: heroen er så høy som innholdet, så det aldri blir dødt rom under strekene på høye skjermer. */
+  .hero{padding-bottom:72px}
+  .bg-hjorne .hjorne{display:block;
+    -webkit-mask-image:linear-gradient(to bottom,#000 34%,rgba(0,0,0,.86) 42%,rgba(0,0,0,.5) 50%,rgba(0,0,0,.16) 59%,transparent 66%),linear-gradient(to left,#000 22%,rgba(0,0,0,.86) 29%,rgba(0,0,0,.5) 36%,rgba(0,0,0,.16) 44%,transparent 50%);
+    -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(to bottom,#000 34%,rgba(0,0,0,.86) 42%,rgba(0,0,0,.5) 50%,rgba(0,0,0,.16) 59%,transparent 66%),linear-gradient(to left,#000 22%,rgba(0,0,0,.86) 29%,rgba(0,0,0,.5) 36%,rgba(0,0,0,.16) 44%,transparent 50%);
+    mask-composite:intersect}
+  .hero-wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:48px;align-items:center;padding:0 40px}
   .hero-tekst{text-align:left;max-width:none}
   .hero-sub{margin-left:0}
   .hero-cta{align-items:flex-start}
@@ -338,6 +346,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 .trad-svg{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;overflow:visible;pointer-events:none}
 .trad-spor,.trad{fill:none;stroke:url(#tradFarge);stroke-width:1.75;stroke-linejoin:round}
 .trad-spor{stroke-opacity:.22}                                   /* hele banen, dempet */
+.trad-inn{fill:none;stroke:url(#tradInn);stroke-width:1.75}      /* fra 1000 px: stubben over tittelen, toner inn fra gjennomsiktig */
 .trad{stroke-opacity:.9;stroke-dasharray:1;stroke-dashoffset:0}   /* det som er passert, i full farge */
 .knute{fill:var(--kf,#6b6b72);stroke:var(--kf,#6b6b72);stroke-width:1.5;transform-box:fill-box;transform-origin:center}
 
@@ -374,6 +383,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
   .del h3{font-size:22px}
   .del-tekst{margin-top:6px;font-size:16px}
 }
+/* PC: 72 px under strekene i heroen + 72 px her = 144 px fra strekene til tittelen. Tråden starter i det rommet (scriptet). */
+@media(min-width:1000px){.problem{padding-top:72px}}
 </style>
 </head>
 <body>
@@ -519,8 +530,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
     <div class="sikk" id="sikk">
       <!-- Tråden: banen, fargeovergangens høyde og knutenes plass settes av scriptet. -->
       <svg class="trad-svg" aria-hidden="true" focusable="false">
-        <defs><linearGradient id="tradFarge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0844a"/><stop offset=".5" stop-color="#b18cf0"/><stop offset="1" stop-color="#4d8bff"/></linearGradient></defs>
-        <path class="trad-spor"/><path class="trad" pathLength="1"/><circle class="knute" r="4"/><circle class="knute" r="4"/><circle class="knute" r="4"/>
+        <defs><linearGradient id="tradFarge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0844a"/><stop offset=".5" stop-color="#b18cf0"/><stop offset="1" stop-color="#4d8bff"/></linearGradient>
+          <linearGradient id="tradInn" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0844a" stop-opacity="0"/><stop offset="1" stop-color="#e0844a" stop-opacity=".9"/></linearGradient></defs>
+        <path class="trad-inn"/><path class="trad-spor"/><path class="trad" pathLength="1"/><circle class="knute" r="4"/><circle class="knute" r="4"/><circle class="knute" r="4"/>
       </svg>
       <div class="del del-1">
         <div class="del-bilde b-inn" aria-hidden="true">
@@ -712,11 +724,11 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
 // Seksjon 2: tråden tegnes i takt med scrollen, én del er i fokus om gangen, og hver del spiller scenen sin én gang
 // første gang den er i fokus. Ingen låsing, ikke noe bibliotek.
 (function(){
-  var sek=document.getElementById('problem'), sikk=document.getElementById('sikk'), svg=sikk.querySelector('.trad-svg'), bane=svg.querySelector('.trad'), spor=svg.querySelector('.trad-spor');
+  var sek=document.getElementById('problem'), sikk=document.getElementById('sikk'), svg=sikk.querySelector('.trad-svg'), bane=svg.querySelector('.trad'), spor=svg.querySelector('.trad-spor'), inn=svg.querySelector('.trad-inn');
   var knuter=[].slice.call(svg.querySelectorAll('.knute')), deler=[].slice.call(sikk.querySelectorAll('.del')), sist=-1, fokus=-1;
   var beveg=!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&('IntersectionObserver' in window);
   // Trådens farger leses fra fargeovergangen i SVG-en (én kilde): oransje øverst, lilla i midten, blå nederst.
-  var FARGER=[].map.call(svg.querySelectorAll('stop'),function(st){var h=st.getAttribute('stop-color');return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16);});});
+  var FARGER=[].map.call(svg.querySelectorAll('#tradFarge stop'),function(st){var h=st.getAttribute('stop-color');return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16);});});
   function fargeVed(a){a=Math.max(0,Math.min(.9999,a))*(FARGER.length-1); var i=Math.floor(a), t=a-i, f=FARGER[i], g=FARGER[i+1];
     return 'rgb('+[0,1,2].map(function(n){return Math.round(f[n]+(g[n]-f[n])*t);}).join(',')+')';}
   // Banen (i sikksakk-flatens piksler). xR/xL er midten av det ledige feltet til høyre/venstre for delene. Svingene er kvarte
@@ -729,11 +741,21 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
     var rR=Math.max(10,Math.min(90,xR-b[0].r-12)), rL=Math.max(10,Math.min(90,b[1].l-xL-12));
     var yA=Math.min(rR*1.5,(g1-b[0].t)/2), yB=Math.min(rL*1.5,(g2-g1)/2-2), yE=b[2].b-24, yD=Math.min(rR*1.5,(yE-g2)/2);
     var q=function(x1,y1,x2,y2,x3,y3){return 'C'+[x1,y1,x2,y2,x3,y3].map(function(v){return Math.round(v*10)/10;}).join(' ');};
-    var d='M'+xR+' '+b[0].t+'V'+(g1-yA)+q(xR,g1-yA*(1-K), xR-rR*(1-K),g1, xR-rR,g1)+'H'+(xL+rL)+q(xL+rL*(1-K),g1, xL,g1+yB*(1-K), xL,g1+yB)+
+    // Starten. Under 1000 px: rett ned ved siden av del 1. Fra 1000 px kommer tråden ut av heroen: en stubb midt over tittelen
+    // (fra 44 px inne i heroens bunn til 16 px over tittelen, tonet inn), og selve banen fortsetter midt under tittelen og
+    // svinger ut til det høyre feltet. Midten ligger alltid til høyre for del 1, så svingen krysser den ikke.
+    var start='M'+xR+' '+b[0].t, gi=svg.querySelector('#tradInn'), sr, tr, yTopp;
+    if(window.matchMedia('(min-width:1000px)').matches){
+      sr=sikk.getBoundingClientRect(); tr=sek.querySelector('h2').getBoundingClientRect(); yTopp=Math.round(sek.getBoundingClientRect().top-sr.top-44);
+      var tT=Math.round(tr.top-sr.top), tB=Math.round(tr.bottom-sr.top), yS=Math.min(b[0].t+70,g1-yA);
+      inn.setAttribute('d','M'+xM+' '+yTopp+'V'+(tT-16)); gi.setAttribute('y1',yTopp); gi.setAttribute('y2',tT-16);
+      start='M'+xM+' '+(tB+14)+q(xM,tB+66, xR,b[0].t+4, xR,yS);
+    } else inn.setAttribute('d','');
+    var d=start+'V'+(g1-yA)+q(xR,g1-yA*(1-K), xR-rR*(1-K),g1, xR-rR,g1)+'H'+(xL+rL)+q(xL+rL*(1-K),g1, xL,g1+yB*(1-K), xL,g1+yB)+
       'V'+(g2-yB)+q(xL,g2-yB*(1-K), xL+rL*(1-K),g2, xL+rL,g2)+'H'+(xR-rR)+q(xR-rR*(1-K),g2, xR,g2+yD*(1-K), xR,g2+yD)+
       'V'+yE+q(xR,yE+(H-yE)*.62, xM,H-(H-yE)*.5, xM,H);
     bane.setAttribute('d',d); spor.setAttribute('d',d);
-    svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.querySelector('linearGradient').setAttribute('y2',H);
+    svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.querySelector('#tradFarge').setAttribute('y2',H);
     var tot=bane.getTotalLength();
     knuter.forEach(function(k,i){
       // Knuten ligger på tråden i høyde med midten av scenen. Banen går aldri oppover, så lengden kan halveres fram på y.
