@@ -2,6 +2,7 @@
    Hører til index.html (markupen), seksjon3.js (karusell, faner, avspilling) og telefon/ (den kanoniske rammen).
    · Under 1000 px: sideveis karusell med CSS scroll-snap (ikke noe bibliotek, ingen automatisk rotasjon). Mobilen er 72 % av
      bredden (maks 300 px), og den neste stikker frem i kanten. Fanene over følger scrollen; teksten under byttes.
+     Brukeren bytter når som helst, også midt i en animasjon.
    · Fra 1000 px: alle tre side om side med teksten under hver. Ingen karusell, ingen faner. De spiller ETTER TUR
      (booking → oversikt → SMS → …): den som spiller har full styrke, de to andre står stille på første tilstand, dempet.
    · Hvert lysbilde spiller en liten animasjon i løkke når det synes (seksjon3.js). Bare transform og opacity.
@@ -11,7 +12,6 @@
 .produkt{padding:30px 0 52px}
 .produkt-i{max-width:1080px;margin:0 auto}
 .produkt h2{font-weight:800;font-size:clamp(26px,7.2vw,44px);line-height:1.1;letter-spacing:-.03em;text-align:center;text-wrap:balance;padding:0 20px}
-.produkt h2 .nb{white-space:nowrap}
 
 /* Fanene: små, den aktive hvit med strek under, de andre dempet. 44 px trykkflate. */
 .p-faner{display:flex;justify-content:center;gap:2px;margin-top:14px;padding:0 20px}
@@ -38,10 +38,8 @@
 .p-tekst{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .p-tekst.vis{opacity:1;visibility:visible;transition:opacity .25s}
 .p-nr{font-size:11.5px;font-weight:600;letter-spacing:.08em;color:var(--blaa);font-variant-numeric:tabular-nums}
-.p-tekst h3{margin-top:4px;font-size:20px;font-weight:700;line-height:1.2;letter-spacing:-.02em}
+.p-tekst h3{margin-top:4px;font-size:20px;font-weight:700;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}
 .p-linje{max-width:31ch;margin:5px auto 0;font-size:15px;line-height:1.45;color:#a3a3aa;text-wrap:balance}
-.p-liten{margin-top:8px;font-size:12.5px;line-height:1.4;color:#6f6f76}
-.p-liten .nb{white-space:nowrap}
 
 @media(min-width:1000px){
   .produkt{padding:44px 40px 128px}
@@ -53,7 +51,6 @@
   .p-tekst{grid-area:auto;opacity:1;visibility:visible;padding:0 16px}
   .p-tekst h3{font-size:22px}
   .p-linje{font-size:16px}
-  .p-liten{font-size:13px}
   /* Etter tur (seksjon3.js setter .tur på seksjonen når det spilles med bevegelse, og .spiller på den som har turen):
      de to som venter er dempet til 55 % og skalert til 0,97; teksten under dem er dempet, og tallet under den aktive er hvitt.
      Ved redusert bevegelse settes ikke .tur: alle tre står i full styrke. */
@@ -62,13 +59,23 @@
   .produkt.tur .p-tekst{opacity:.55;transition:opacity .3s ease}
   .produkt.tur .p-tekst.spiller{opacity:1}
   .produkt.tur .p-nr{color:#fff}
+  /* Brukeren velger selv: et klikk på en mobil som venter (eller teksten under) gir den turen med en gang. Hånd over de som
+     venter, litt sterkere når pekeren er over. Mobilene er knapper (Tab + Enter); fokusringen vises bare ved tastatur. */
+  .produkt.tur .p-lys:not(.spiller),.produkt.tur .p-tekst:not(.spiller){cursor:pointer}
+  .produkt.tur .p-lys{outline:0;border-radius:calc(var(--s3pw) * 128 / 702)}
+  .produkt.tur .p-lys:focus-visible{outline:2px solid #fff;outline-offset:6px}
+}
+@media(min-width:1000px) and (hover:hover){
+  .produkt.tur .p-lys:not(.spiller):hover{opacity:.78}
 }
 
 /* ===== INNE I MOBILENE =====
    Alt i rammen står i rammens piksler (skjermen er 638 px bred). .s3-flate er en flate på 390 × 806 css-px — samme mål som
    skjermbildene (772 px skjerm + 34 px sikker sone) — skalert opp til rammen, så alt inni kan skrives i vanlige mobil-piksler. */
 .ph .s3-flate{position:absolute;left:0;top:0;width:390px;height:806px;overflow:hidden;transform:scale(calc(638 / 390));transform-origin:0 0;
-  font-family:'Inter',-apple-system,system-ui,sans-serif;line-height:1.3;text-align:left}
+  font-family:'Inter',-apple-system,system-ui,sans-serif;line-height:1.3;text-align:left;
+  pointer-events:none;-webkit-user-select:none;user-select:none}   /* pynt: ingenting i mobilen tar imot trykk eller sveip — sveipet går
+                                                                       til karusellen (kalenderens dagstripe i klonen kan ellers rulles), klikket til mobilen */
 .ph .s3-flate.s3-straks,.ph .s3-flate.s3-straks *{transition:none!important}   /* tilstanden settes uten overganger (seksjon3.js) */
 /* Hjemlinja i den sikre sonen (130 × 5 px, 8 px fra bunnen — som i skjermbildene, se sjekk/skjerm-maal.mjs). Alle tre skjermene er mørke. */
 .s3-hjem{position:absolute;left:50%;bottom:8px;z-index:9;width:130px;height:5px;margin-left:-65px;border-radius:3px;background:#f5f5f5}

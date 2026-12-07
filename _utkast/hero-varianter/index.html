@@ -603,13 +603,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 </section>
 
 <!-- ===== SEKSJON 3 «PRODUKTET» — tre mobiler man sveiper gjennom selv (07.12.2026). Stil: seksjon3/seksjon3.css,
-     oppførsel: seksjon3/seksjon3.js. Tittelen er MIDLERTIDIG (Henrik velger endelig tittel). Tråden fra seksjon 2 ender i en blå
-     prikk rett over tittelen. Under 1000 px: karusell med scroll-snap, faner over og teksten under følger lysbildet i midten.
-     Fra 1000 px: alle tre side om side. Det som skjer i mobilene er pynt (aria-hidden); hver mobil har en tekstbeskrivelse.
+     oppførsel: seksjon3/seksjon3.js. Tråden fra seksjon 2 ender i en blå prikk rett over tittelen.
+     Under 1000 px: karusell med scroll-snap, faner over og teksten under følger lysbildet i midten.
+     Fra 1000 px: alle tre side om side. Det som skjer i mobilene er pynt (aria-hidden + inert: ingenting i dem kan fokuseres
+     eller trykkes — dashbordklonen har ekte knapper); hver mobil har en tekstbeskrivelse.
      TESTDATA: Grand Barber, kunden Marcus, Skinfade mandag 28. september 2026 kl. 11:00. ===== -->
 <section class="produkt" id="produkt" aria-labelledby="produktTittel">
   <div class="produkt-i">
-    <h2 id="produktTittel">Så vi samlet alt <span class="nb">på ett sted.</span></h2>
+    <h2 id="produktTittel">Alt du trenger!</h2>
     <div class="p-faner" role="tablist" aria-label="Velg skjerm">
       <button type="button" role="tab" id="pFane0" aria-controls="pLys0" aria-selected="true">Booking</button>
       <button type="button" role="tab" id="pFane1" aria-controls="pLys1" aria-selected="false" tabindex="-1">Oversikt</button>
@@ -619,19 +620,19 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
       <div class="p-lys aktiv" id="pLys0" role="tabpanel" aria-labelledby="pFane0" aria-describedby="pTekst0">
         <!-- Bookingsiden: skjermbilder av den ekte v2-siden i mørk modus med gull, bygget inn av seksjon3.js fra seksjon3/booking-data.js. -->
         <figure class="ph s3-booking" data-ramme data-klokke="08:15" role="img" aria-label="Bookingsiden til Grand Barber: kunden velger Skinfade, mandag 28. september kl. 11:00, skriver navn og mobilnummer og får «Timen er bekreftet».">
-          <div class="s3-flate bk" aria-hidden="true"><i class="s3-hjem"></i></div>
+          <div class="s3-flate bk" aria-hidden="true" inert><i class="s3-hjem"></i></div>
         </figure>
       </div>
       <div class="p-lys" id="pLys1" role="tabpanel" aria-labelledby="pFane1" aria-describedby="pTekst1">
         <!-- Dashbordet: HTML-klon av det ekte dashbordet (seksjon3/dashklon.js, hentes når seksjonen nærmer seg), montert av seksjon3.js. -->
         <figure class="ph s3-dash" data-ramme data-klokke="08:15" role="img" aria-label="Dashbordet: kalenderen mandag 28. september får to nye timer, og Oversikt viser dagens stolpe som vokser mens kunder og omsetning teller opp.">
-          <div class="s3-flate dk" aria-hidden="true"><div class="dk-vert"></div><i class="s3-hjem"></i></div>
+          <div class="s3-flate dk" aria-hidden="true" inert><div class="dk-vert"></div><i class="s3-hjem"></i></div>
         </figure>
       </div>
       <div class="p-lys" id="pLys2" role="tabpanel" aria-labelledby="pFane2" aria-describedby="pTekst2">
         <!-- Kundens meldinger. Avsender og tekster er de ekte fra barberhq-backend (se seksjon3.css). -->
         <figure class="ph s3-sms" data-ramme data-klokke="19:00" role="img" aria-label="SMS til kunden fra BarberHQ: «Hei Marcus! Minner om timen din hos Grand Barber i morgen kl 11:00.» Deretter en SMS til en annen kunde: «Hei Jonas! Klar for ny time hos Grand Barber?» med lenke til bookingsiden.">
-          <div class="s3-flate sms" aria-hidden="true">
+          <div class="s3-flate sms" aria-hidden="true" inert>
             <div class="sms-chat" data-klokke="19:00">
               <div class="sms-topp">
                 <svg class="sms-tilbake" viewBox="0 0 11 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5 1.5 10l8 8.5"/></svg>
@@ -662,9 +663,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
       </div>
     </div>
     <div class="p-tekster">
-      <div class="p-tekst vis" id="pTekst0"><p class="p-nr" aria-hidden="true">01</p><h3>Kundene booker selv</h3><p class="p-linje">Ledige tider på din egen side. Ingen meldinger frem og tilbake.</p></div>
+      <div class="p-tekst vis" id="pTekst0"><p class="p-nr" aria-hidden="true">01</p><h3>Enkel og profesjonell bookingside</h3><p class="p-linje">Ledige timer, priser og bilder på én side.</p></div>
       <div class="p-tekst" id="pTekst1"><p class="p-nr" aria-hidden="true">02</p><h3>Full oversikt</h3><p class="p-linje">Timene, kundene og tallene dine på ett sted.</p></div>
-      <div class="p-tekst" id="pTekst2"><p class="p-nr" aria-hidden="true">03</p><h3>Påminnelser og rebooking</h3><p class="p-linje">En SMS dagen før timen, og en når det er tid for ny klipp.</p><p class="p-liten"><span class="nb">Påminnelser: SMS-pakke eller Vekst.</span> <span class="nb">Rebooking: Vekst.</span></p></div>
+      <div class="p-tekst" id="pTekst2"><p class="p-nr" aria-hidden="true">03</p><h3>Påminnelser og rebooking</h3><p class="p-linje">En SMS dagen før timen, og en når det er tid for ny klipp.</p></div>
     </div>
   </div>
 </section>

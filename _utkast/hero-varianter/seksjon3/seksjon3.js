@@ -5,11 +5,14 @@
 //  2. AVSPILLEREN: hvert lysbilde har en liste med steg ([ventetid i ms, funksjon]) som bare setter klasser/transform/opacity.
 //     Den spiller når mobilen synes (minst 60 % av den i vinduet), står på pause ellers, og går i løkke: etter siste steg
 //     1,5 s pause, så tilbake til første tilstand (tilbake()).
-//     · Under 1000 px spiller bare lysbildet i midten (de andre synes ikke nok), og det går i løkke for seg selv.
+//     · Under 1000 px spiller bare lysbildet i midten av karusellen, og det går i løkke for seg selv.
 //     · Fra 1000 px spiller de ETTER TUR: booking → oversikt → SMS → booking … Bare én om gangen; den neste starter når den
 //       forrige er ferdig og tilbake på første tilstand. De to som venter står stille, dempet (CSS: .tur/.spiller), på første
 //       tilstand — eller på lysbildets ventetilstand (hvile) der første tilstand er tom: SMS-mobilen venter med påminnelsen
 //       inne, og starter fra tom samtale når det blir dens tur.
+//     BRUKEREN BYTTER SELV, når som helst: i karusellen med sveip eller fanene (lysbildet som forlates settes til start når det
+//     er ute av syne, så det nye alltid starter forfra); på PC med klikk på en mobil eller teksten under, eller Tab + Enter
+//     (den får turen med en gang, og turen fortsetter derfra). Karusellen bytter aldri av seg selv.
 //     · Ved prefers-reduced-motion spilles ingenting: alle tre viser sluttilstanden i full styrke.
 //     MOBILEN ER ALDRI TOM: en avspiller starter ikke før innholdet er lastet (klar), og første tilstand står i mobilen fra
 //     start. Tilbake til start skjer ved at første tilstand legges OVER det som står (toner eller glir inn) — innholdet tones
@@ -24,10 +27,13 @@
   // ── 1. Karusellen ──
   var aktiv = -1, laastTil = 0, venter = false;
   function settAktiv(i) {
-    if (i === aktiv) return; aktiv = i;
+    if (i === aktiv) return; var forrige = aktiv; aktiv = i;
     faner.forEach(function (f, n) { f.setAttribute('aria-selected', n === i ? 'true' : 'false'); f.tabIndex = n === i ? 0 : -1; });
     tekster.forEach(function (t, n) { t.classList.toggle('vis', n === i); });
     lys.forEach(function (l, n) { l.classList.toggle('aktiv', n === i); });
+    // Brukeren bytter når som helst, også midt i en animasjon: lysbildet som forlates settes tilbake til start når det er
+    // ute av syne (ikke mens det glir ut), så det starter forfra neste gang det kommer i midten.
+    if (!pc.matches) { spillere.forEach(function (s) { if (s.lysbilde === i) s.inn(); else if (s.lysbilde === forrige) s.ut(); }); styrAlle(); }
   }
   function midten() {   // lysbildet med midten nærmest midten av karusellen
     var m = kar.scrollLeft + kar.clientWidth / 2, best = 0, minst = 1e9;
@@ -55,9 +61,20 @@
   // Merk hvem som har turen (bare PC med bevegelse): .tur på seksjonen, .spiller på lysbildet og teksten under.
   function merk() {
     var paa = etterTur(); sek.classList.toggle('tur', paa);
-    lys.forEach(function (l, n) { l.classList.toggle('spiller', paa && n === tur); });
+    lys.forEach(function (l, n) { l.classList.toggle('spiller', paa && n === tur);
+      // Når de spiller etter tur, er hver mobil en knapp (klikk, eller Tab + Enter): den får turen med en gang.
+      if (paa) { l.setAttribute('role', 'button'); l.tabIndex = 0; l.setAttribute('aria-pressed', n === tur ? 'true' : 'false'); }
+      else { l.setAttribute('role', 'tabpanel'); l.removeAttribute('tabindex'); l.removeAttribute('aria-pressed'); } });
     tekster.forEach(function (t, n) { t.classList.toggle('spiller', paa && n === tur); });
   }
+  // PC: brukeren velger selv. Et klikk på en mobil eller teksten under (eller Enter/mellomrom på mobilen) gir den turen med en
+  // gang, fra start; de andre går til ventetilstanden, og turen fortsetter derfra. Den som alt spiller, røres ikke.
+  function velg(n) { if (!etterTur() || n === tur || !spillere.some(function (s) { return s.lysbilde === n; })) return; forfra(n); }
+  lys.forEach(function (l, n) {
+    l.addEventListener('click', function () { velg(n); });
+    l.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === l && etterTur()) { e.preventDefault(); velg(n); } });
+  });
+  tekster.forEach(function (t, n) { t.addEventListener('click', function () { velg(n); }); });
   function nesteTur(fra) {   // neste lysbilde som har en avspiller (klonen i lysbilde 2 kan mangle hvis den ikke er hentet)
     var finnes = spillere.map(function (s) { return s.lysbilde; }).sort(), etter = finnes.filter(function (n) { return n > fra; });
     return etter.length ? etter[0] : finnes[0];
@@ -72,6 +89,7 @@
   //       klar (valgfritt: et løfte — avspilleren starter ikke før det er oppfylt) }
   function lagSpiller(o) {
     var i = 0, t = null, tb = null, gaar = false, synlig = false, bytter = false, hviler = false, klar = !o.klar, s;
+    var forhold = 0, tilStartUte = false;   // hvor mye av mobilen som synes (0–1), og om den skal settes til start når den er ute av syne
     // Vente på tur: ventetilstanden hvis lysbildet har en og det spilles etter tur (PC), ellers første tilstand.
     function tilVent() { var h = etterTur() && o.hvile; straks(o.flate, h || o.nullstill); hviler = !!h; }
     function neste() {
@@ -89,15 +107,22 @@
     function stopp() { gaar = false; if (t) { clearTimeout(t); t = null; } }
     function avbryt() { stopp(); if (tb) { clearTimeout(tb); tb = null; } bytter = false; }
     function styr() {
-      var skal = klar && !bytter && synlig && !document.hidden && !rm.matches && (!etterTur() || tur === s.lysbilde);
+      // Bare én spiller om gangen: den som har turen (PC), eller lysbildet i midten av karusellen (mobil og nettbrett).
+      var skal = klar && !bytter && synlig && !document.hidden && !rm.matches && (etterTur() ? tur : aktiv) === s.lysbilde;
       if (skal && !gaar) { if (hviler) { hviler = false; o.nullstill(); }   // fra ventetilstanden til første tilstand, med overgang
         gaar = true; neste(); } else if (!skal && gaar) stopp();
     }
     s = { styr: styr, gaar: function () { return gaar; }, steg: function () { return i; }, lysbilde: lys.indexOf(o.fig.closest('.p-lys')),
-      ferdig: function () { avbryt(); hviler = false; straks(o.flate, o.ferdig); },
-      start: function () { avbryt(); i = 0; tilVent(); } };
+      ferdig: function () { avbryt(); hviler = false; tilStartUte = false; straks(o.flate, o.ferdig); },
+      start: function () { avbryt(); i = 0; tilStartUte = false; tilVent(); },
+      // Karusellen: ut() når lysbildet forlates — tilbake til start med en gang hvis det alt er ute av syne (under 25 %
+      // synlig), ellers når det kommer dit. inn() når det blir aktivt: rakk det ikke å gå ut (nettbrett, der naboen synes
+      // godt, eller et sveip som ble angret), settes det til start nå — det nye lysbildet starter alltid forfra.
+      ut: function () { if (rm.matches) return; if (forhold < .25) s.start(); else tilStartUte = true; },
+      inn: function () { if (tilStartUte) s.start(); } };
     if (rm.matches || !('IntersectionObserver' in window)) straks(o.flate, o.ferdig);
-    else { tilVent(); new IntersectionObserver(function (es) { synlig = es[0].intersectionRatio >= .6; styr(); }, { threshold: [0, .6, 1] }).observe(o.fig); }
+    else { tilVent(); new IntersectionObserver(function (es) { forhold = es[0].intersectionRatio; synlig = forhold >= .6;
+      if (tilStartUte && forhold < .25) s.start(); styr(); }, { threshold: [0, .25, .6, 1] }).observe(o.fig); }
     if (o.klar) o.klar.then(function () { klar = true; styr(); });
     spillere.push(s); return s;
   }
@@ -288,7 +313,7 @@
 
   // Bare for utkastet (skjermbilder og tester).
   window.bhqS3 = { gaaTil: gaaTil, aktiv: function () { return aktiv; }, klar: function () { return Promise.all([lastBilder(), lastKlon()]); },
-    tur: function () { return etterTur() ? tur : -1; }, forfra: forfra,
+    tur: function () { return etterTur() ? tur : -1; },
     ferdig: function () { spillere.forEach(function (s) { s.ferdig(); }); },
     tilstand: function () { return spillere.map(function (s) { return { lysbilde: s.lysbilde, gaar: s.gaar(), steg: s.steg() }; }); } };
 })();

@@ -30,6 +30,9 @@ async function ny(b, w, h, opt = {}, tregeBilder = 0) {   // tregeBilder: forsin
   await page.evaluate(() => window.bhqHero.vis(0)); await page.waitForTimeout(500);
   return { ctx, page };
 }
+// Karusellen: hvilket lysbilde som er i midten, hvem som spiller (riktig = bare det i midten), og hvilket steg bookinganimasjonen står på.
+const KARNAA = () => { const t = window.bhqS3.tilstand(), a = window.bhqS3.aktiv(); return { aktiv: a, spiller: t.filter(s => s.gaar).map(s => s.lysbilde), harAvspiller: t.map(s => s.lysbilde),
+  riktig: t.every(s => s.gaar === (s.lysbilde === a)), stegBooking: (t.find(s => s.lysbilde === 0) || {}).steg }; };
 const midtstill = page => page.evaluate(() => { const f = document.querySelector('#pKar .ph').getBoundingClientRect(); scrollBy(0, Math.round(f.top + f.height / 2 - innerHeight / 2)); });
 // PC: hvem har turen, hvem spiller, og hvor dempet hver mobil og tekst er.
 const PCNAA = () => { const t = window.bhqS3.tilstand(), lys = [...document.querySelectorAll('#pKar .p-lys')], tk = [...document.querySelectorAll('.p-tekst')], bk = [...document.querySelectorAll('.s3-booking .bk-side')], sms = [...document.querySelectorAll('.s3-sms .sms-chat')];
@@ -61,6 +64,7 @@ const MAAL = () => { const sek = document.getElementById('produkt'), r = sek.get
     mobil: { b: Math.round(fig.width), h: Math.round(fig.height), andelAvBredden: +(fig.width / innerWidth).toFixed(3) }, lys, karusell: getComputedStyle(kar).overflowX, karScroll: kar.scrollWidth - kar.clientWidth,
     faner: [...document.querySelectorAll('.p-faner [role=tab]')].map(f => f.textContent + (f.getAttribute('aria-selected') === 'true' ? '*' : '') + (f.checkVisibility() ? '' : ' (skjult)')).join(' | '),
     tekster: [...document.querySelectorAll('.p-tekst')].map(t => (getComputedStyle(t).visibility === 'visible' ? '' : '(skjult) ') + t.innerText.replace(/\s*\n\s*/g, ' · ')), aktiv: window.bhqS3.aktiv(),
+    tittel: document.getElementById('produktTittel').textContent, litenTekst: sek.querySelectorAll('.p-liten').length,
     etterTur: sek.classList.contains('tur'), styrke: [...kar.querySelectorAll('.p-lys')].map(l => +(+getComputedStyle(l).opacity).toFixed(2)).join('/'),
     statuslinje: [...kar.querySelectorAll('.ph .status')].map(s => getComputedStyle(s).color.replace(/\s/g, '') + ' på ' + getComputedStyle(s.parentElement).backgroundColor.replace(/\s/g, '')).join(' | ') }; };
 
@@ -71,6 +75,7 @@ for (const motor of [chromium, webkit]) {
   for (const [w, h] of [[320, 568], [375, 812], [1280, 800]]) {
     const { ctx, page } = await ny(b, w, h); await tilSeksjon(page); const m = await page.evaluate(MAAL); ut[navn][w] = m;
     krav(m.over === 0, `${navn} ${w}: sideveis scroll ${m.over} px`);
+    krav(m.tittel === 'Alt du trenger!' && m.tekster[0].includes('01 · Enkel og profesjonell bookingside · Ledige timer, priser og bilder på én side.') && m.litenTekst === 0 && !m.tekster.join(' ').includes('SMS-pakke'), `${navn} ${w}: teksten stemmer ikke (${m.tittel} | ${m.tekster.join(' | ')})`);
     krav(Math.abs(m.prikk.midt) <= 2 && m.prikk.overTittel >= 8 && m.prikk.overTittel <= 30, `${navn} ${w}: prikken står ikke rett over tittelen (${JSON.stringify(m.prikk)})`);
     if (w < 1000) { krav(m.karusell === 'auto' && m.karScroll > 0, `${navn} ${w}: karusellen ruller ikke`); krav(m.lys[1].synligPx >= 12, `${navn} ${w}: neste mobil stikker ikke frem (${m.lys[1].synligPx} px)`);
       krav(m.tekster.filter(t => !t.startsWith('(skjult)')).length === 1, `${navn} ${w}: ikke nøyaktig én tekst synlig`); }
@@ -88,14 +93,41 @@ for (const motor of [chromium, webkit]) {
   }
   // Karusellen og avspillingen med vanlig bevegelse (375).
   // «spiller» = lysbildene som har en avspiller i gang. Riktig er: bare lysbildet i midten (hvis det har en avspiller), ingen andre.
-  { const { ctx, page } = await ny(b, 375, 812, { reducedMotion: 'no-preference' }); const k = ut[navn].bevegelse = {};
-    const NAA = () => { const t = window.bhqS3.tilstand(), a = window.bhqS3.aktiv(); return { aktiv: a, spiller: t.filter(s => s.gaar).map(s => s.lysbilde), harAvspiller: t.map(s => s.lysbilde),
-      riktig: t.every(s => s.gaar === (s.lysbilde === a)) }; };
+  // Brukeren bytter selv, også midt i en animasjon: sveip (ekte berøringshendelser i Chromium) og faner. Ingenting i mobilen
+  // skal fange sveipet, karusellen skal følge fingeren, lysbildet som forlates skal stå på start når det kommer tilbake, og
+  // karusellen skal aldri bytte av seg selv.
+  { const { ctx, page } = await ny(b, 375, 812, { reducedMotion: 'no-preference' }); const k = ut[navn].bevegelse = {}, NAA = KARNAA;
     k.forScroll = await page.evaluate(NAA);   // seksjonen er ikke i bildet ennå
     await tilSeksjon(page); await page.evaluate(() => { const f = document.querySelector('#pKar .ph').getBoundingClientRect(); scrollBy(0, Math.round(f.top + f.height / 2 - innerHeight / 2)); }); await page.waitForTimeout(900);
     k.lysbilde1 = await page.evaluate(NAA);
+    await page.waitForTimeout(1600);   // nå er bookinganimasjonen i gang (Skinfade er valgt, steg 1)
+    // Det som treffes midt på bookingmobilens skjerm, er ikke noe inne i innholdet (.s3-flate tar ikke imot trykk).
+    k.treffIMobilen = await page.evaluate(() => { const r = document.querySelector('.s3-booking').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e ? (e.closest('.s3-flate') ? 'innholdet' : e.closest('.p-lys') ? 'mobilen' : e.tagName) : 'ingenting'; });
+    krav(k.treffIMobilen === 'mobilen', `${navn}: et trykk midt i bookingmobilen skal treffe mobilen, ikke innholdet (${k.treffIMobilen})`);
+    if (navn === 'chromium') {
+      const cdp = await ctx.newCDPSession(page), kar = () => page.evaluate(() => Math.round(document.getElementById('pKar').scrollLeft));
+      // Dra fingeren dx px sideveis fra punktet `fra`; returnerer hvor langt karusellen har rullet når fingeren har flyttet seg `maal` px.
+      const sveip = async (fra, dx, maal) => { const pt = x => [{ x: Math.round(x), y: Math.round(fra.y), id: 1 }], start = await kar(); let midt = null;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(fra.x) });
+        for (let d = 10; d <= Math.abs(dx); d += 10) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(fra.x + Math.sign(dx) * d) }); await page.waitForTimeout(16); if (d === maal) midt = (await kar()) - start; }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(1300); return midt; };
+      const p1 = await page.evaluate(() => { const f = document.querySelector('.s3-booking').getBoundingClientRect(); return { x: f.left + f.width * .75, y: f.top + f.height * .5 }; });
+      k.stegFoerSveip = (await page.evaluate(NAA)).stegBooking;
+      k.karusellFulgte = await sveip(p1, -220, 120);   // px karusellen hadde rullet da fingeren hadde flyttet seg 120 px
+      k.etterSveip = await page.evaluate(NAA);
+      krav(k.stegFoerSveip >= 1, `${navn}: sveipet skulle prøves midt i bookinganimasjonen (steg ${k.stegFoerSveip})`);
+      krav(k.karusellFulgte >= 85 && k.karusellFulgte <= 125, `${navn}: karusellen skal følge fingeren (rullet ${k.karusellFulgte} px på 120 px sveip)`);
+      krav(k.etterSveip.aktiv === 1 && k.etterSveip.riktig && k.etterSveip.stegBooking === 0, `${navn}: sveip midt i bookinganimasjonen skal gi lysbilde 2, og booking skal stå på start (${JSON.stringify(k.etterSveip)})`);
+      // Sveip som starter på kalenderens dagstripe i dashbordklonen (i det ekte dashbordet kan den rulles sideveis).
+      const stripe = () => page.evaluate(() => { const d = document.querySelector('.s3-dash .dk-vert').shadowRoot.getElementById('calDays'), r = d.getBoundingClientRect(); return { x: r.left + r.width * .7, y: r.top + r.height / 2, rullet: d.scrollLeft, kanRulles: d.scrollWidth - d.clientWidth }; });
+      const p2 = await stripe(); await sveip(p2, -220, 0);
+      k.etterSveipPaaDagstripa = { ...(await page.evaluate(NAA)), dagstripaRullet: (await stripe()).rullet, dagstripaKanRulles: p2.kanRulles };
+      krav(k.etterSveipPaaDagstripa.aktiv === 2 && k.etterSveipPaaDagstripa.riktig && k.etterSveipPaaDagstripa.dagstripaRullet === 0, `${navn}: sveip på dagstripa skal flytte karusellen, ikke rulle dagstripa (${JSON.stringify(k.etterSveipPaaDagstripa)})`);
+    }
     await page.click('#pFane2'); await page.waitForTimeout(1200);
     k.etterFane3 = { ...(await page.evaluate(NAA)), ...(await page.evaluate(() => ({ valgt: document.querySelector('.p-faner [aria-selected=true]').textContent, tekst: document.querySelector('.p-tekst.vis h3').textContent }))) };
+    if (navn === 'chromium') { await page.waitForTimeout(11000); k.etterEnHelSmsRunde = await page.evaluate(NAA);   // SMS-løkka tar ca. 10 s: karusellen skal stå på lysbilde 3
+      krav(k.etterEnHelSmsRunde.aktiv === 2 && k.etterEnHelSmsRunde.riktig, `${navn}: karusellen skal ikke bytte av seg selv (${JSON.stringify(k.etterEnHelSmsRunde)})`); }
     await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(1200);
     k.etterPilVenstre = { ...(await page.evaluate(NAA)), fokus: await page.evaluate(() => document.activeElement.id) };
     await page.evaluate(() => { const kar = document.getElementById('pKar'); kar.scrollTo({ left: 0, behavior: 'instant' }); }); await page.waitForTimeout(900);
@@ -104,9 +136,19 @@ for (const motor of [chromium, webkit]) {
     k.utenforBildet = await page.evaluate(NAA);
     krav(k.forScroll.spiller.length === 0 && k.utenforBildet.spiller.length === 0, `${navn}: noe spiller utenfor bildet`);
     krav(k.lysbilde1.aktiv === 0 && k.lysbilde1.riktig, `${navn}: bare lysbilde 1 skal spille (${JSON.stringify(k.lysbilde1)})`);
-    krav(k.etterFane3.aktiv === 2 && k.etterFane3.valgt === 'Påminnelse' && k.etterFane3.riktig, `${navn}: fanen «Påminnelse» (${JSON.stringify(k.etterFane3)})`);
+    krav(k.etterFane3.aktiv === 2 && k.etterFane3.valgt === 'Påminnelse' && k.etterFane3.riktig && k.etterFane3.stegBooking === 0, `${navn}: fanen «Påminnelse» midt i en animasjon (${JSON.stringify(k.etterFane3)})`);
     krav(k.etterPilVenstre.aktiv === 1 && k.etterPilVenstre.fokus === 'pFane1' && k.etterPilVenstre.riktig, `${navn}: pil venstre på fanene (${JSON.stringify(k.etterPilVenstre)})`);
-    krav(k.etterSveipTilbake.aktiv === 0 && k.etterSveipTilbake.riktig, `${navn}: sveip tilbake til lysbilde 1 (${JSON.stringify(k.etterSveipTilbake)})`);
+    krav(k.etterSveipTilbake.aktiv === 0 && k.etterSveipTilbake.riktig && k.etterSveipTilbake.stegBooking === 0, `${navn}: tilbake til lysbilde 1 skal starte bookinganimasjonen forfra (${JSON.stringify(k.etterSveipTilbake)})`);
+    await ctx.close(); }
+  // Nettbrett (768): naboene synes godt, men bare lysbildet i midten spiller, og et lysbilde man går tilbake til, starter forfra.
+  { const { ctx, page } = await ny(b, 768, 1024, { reducedMotion: 'no-preference' }); const k = ut[navn].nettbrett = {};
+    await tilSeksjon(page); await midtstill(page); await page.waitForTimeout(2600);
+    k.lysbilde1 = await page.evaluate(KARNAA);
+    await page.click('#pFane1'); await page.waitForTimeout(1500); k.lysbilde2 = await page.evaluate(KARNAA);
+    await page.click('#pFane0'); await page.waitForTimeout(900); k.tilbake = await page.evaluate(KARNAA);
+    krav(k.lysbilde1.aktiv === 0 && k.lysbilde1.riktig && k.lysbilde1.stegBooking >= 1, `${navn} 768: bare lysbilde 1 skal spille (${JSON.stringify(k.lysbilde1)})`);
+    krav(k.lysbilde2.aktiv === 1 && k.lysbilde2.riktig, `${navn} 768: bare lysbilde 2 skal spille (${JSON.stringify(k.lysbilde2)})`);
+    krav(k.tilbake.aktiv === 0 && k.tilbake.riktig && k.tilbake.stegBooking === 0, `${navn} 768: tilbake til lysbilde 1 skal starte forfra (${JSON.stringify(k.tilbake)})`);
     await ctx.close(); }
   // PC med vanlig bevegelse: de spiller etter tur (booking → oversikt → SMS → booking). Den som har turen har full styrke;
   // de to andre står på første tilstand, dempet til 55 % og skalert til 0,97. Bookingmobilen prøvetas gjennom hele sin runde.
@@ -119,14 +161,19 @@ for (const motor of [chromium, webkit]) {
     krav(k.start.tur === 0 && k.start.spiller === '0' && k.start.styrke === '1/0.55/0.55' && k.start.skala === '1/0.97/0.97' && k.start.tekst === '1/0.55/0.55' && k.start.tall.startsWith('rgb(255,255,255)'), `${navn} 1280: booking skal ha turen, de andre dempet (${JSON.stringify(k.start)})`);
     krav(k.start.smsSamtale === 0 && k.start.smsMeldinger === 1, `${navn} 1280: SMS-mobilen skal vente med påminnelsen inne, ikke som tom samtale (${JSON.stringify(k.start)})`);
     if (bilder) await bildeAvSeksjonen('TESTDATA-s3-1280-booking-aktiv.png');
+    // Mobilene er knapper når de spiller etter tur: hånd over de som venter (og teksten under dem), ikke over den aktive.
+    k.knapper = await page.evaluate(() => [...document.querySelectorAll('#pKar .p-lys')].map(l => [l.getAttribute('role'), l.getAttribute('aria-pressed'), l.tabIndex, getComputedStyle(l).cursor].join(':')).join(' | ') + ' || tekst: ' + [...document.querySelectorAll('.p-tekst')].map(t => getComputedStyle(t).cursor).join('/'));
+    krav(k.knapper === 'button:true:0:auto | button:false:0:pointer | button:false:0:pointer || tekst: auto/pointer/pointer', `${navn} 1280: mobilene skal være knapper med hånd over de som venter (${k.knapper})`);
     await page.waitForFunction(() => window.bhqS3.tur() === 1, null, { timeout: 45000 });
     k.dekningBooking = await page.evaluate(() => { window.__stopp = true; return window.__dekk; }); await page.waitForTimeout(700);
     k.etterBooking = await page.evaluate(PCNAA);
     krav(k.dekningBooking.tomme === 0, `${navn} 1280: bookingmobilen var tom i ${k.dekningBooking.tomme} av ${k.dekningBooking.bilder} bilder (minste dekning ${k.dekningBooking.min})`);
     krav(k.etterBooking.tur === 1 && k.etterBooking.spiller === '1' && k.etterBooking.styrke === '0.55/1/0.55' && k.etterBooking.bookingSide === 0 && k.etterBooking.bookingBilde === 0, `${navn} 1280: etter booking skal oversikt spille og booking stå på forsiden (${JSON.stringify(k.etterBooking)})`);
-    await page.evaluate(() => window.bhqS3.forfra(2)); await page.waitForTimeout(550);
-    k.smsStart = await page.evaluate(PCNAA);   // turen starter fra tom samtale: meldingen fra ventetilstanden er tonet ut
-    krav(k.smsStart.tur === 2 && k.smsStart.smsMeldinger === 0, `${navn} 1280: SMS skal starte fra tom samtale når den får turen (${JSON.stringify(k.smsStart)})`);
+    // Brukeren velger selv: et klikk på SMS-mobilen mens oversikten spiller gir den turen med en gang, fra start.
+    await page.click('#pLys2'); await page.waitForTimeout(550);
+    k.smsStart = { ...(await page.evaluate(PCNAA)), fokusring: await page.evaluate(() => getComputedStyle(document.getElementById('pLys2')).outlineStyle) };   // turen starter fra tom samtale: meldingen fra ventetilstanden er tonet ut
+    krav(k.smsStart.tur === 2 && k.smsStart.spiller === '2' && k.smsStart.smsMeldinger === 0, `${navn} 1280: et klikk på SMS-mobilen skal gi den turen med en gang, fra tom samtale (${JSON.stringify(k.smsStart)})`);
+    krav(k.smsStart.fokusring === 'none', `${navn} 1280: fokusringen skal ikke vises ved museklikk (${k.smsStart.fokusring})`);
     await page.waitForTimeout(1750);
     k.sms = await page.evaluate(PCNAA);
     krav(k.sms.tur === 2 && k.sms.spiller === '2' && k.sms.styrke === '0.55/0.55/1' && k.sms.smsMeldinger === 1, `${navn} 1280: SMS skal ha turen (${JSON.stringify(k.sms)})`);
@@ -134,6 +181,16 @@ for (const motor of [chromium, webkit]) {
     await page.waitForFunction(() => window.bhqS3.tur() === 0, null, { timeout: 25000 }); await page.waitForTimeout(700);
     k.etterSms = await page.evaluate(PCNAA);
     krav(k.etterSms.tur === 0 && k.etterSms.spiller === '0' && k.etterSms.smsSamtale === 0 && k.etterSms.smsMeldinger === 1, `${navn} 1280: etter SMS skal booking spille og SMS vente med påminnelsen inne (${JSON.stringify(k.etterSms)})`);
+    // Klikk på teksten under en mobil som venter, og så tastatur: Tab til neste mobil og Enter. Fokusringen vises ved tastatur.
+    await page.waitForTimeout(2000); await page.click('#pTekst1 h3'); await page.waitForTimeout(500);
+    k.etterTekstklikk = await page.evaluate(PCNAA);
+    krav(k.etterTekstklikk.tur === 1 && k.etterTekstklikk.spiller === '1' && k.etterTekstklikk.bookingSide === 0 && k.etterTekstklikk.bookingBilde === 0, `${navn} 1280: et klikk på teksten under oversikten skal gi den turen, og booking skal stå på forsiden (${JSON.stringify(k.etterTekstklikk)})`);
+    await page.locator('#pLys1').focus(); await page.keyboard.press('Tab');
+    k.tastatur = await page.evaluate(() => ({ fokus: document.activeElement.id, fokusring: getComputedStyle(document.activeElement).outlineStyle }));
+    await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    k.etterEnter = await page.evaluate(PCNAA);
+    krav(k.tastatur.fokus === 'pLys2' && k.tastatur.fokusring === 'solid', `${navn} 1280: Tab skal gå til neste mobil med synlig fokusring (${JSON.stringify(k.tastatur)})`);
+    krav(k.etterEnter.tur === 2 && k.etterEnter.spiller === '2', `${navn} 1280: Enter på en mobil skal gi den turen (${JSON.stringify(k.etterEnter)})`);
     await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(700);
     k.utenforBildet = (await page.evaluate(PCNAA)).spiller; krav(k.utenforBildet === '', `${navn} 1280: noe spiller utenfor bildet (${k.utenforBildet})`);
     await ctx.close(); }
@@ -154,7 +211,9 @@ krav(feil.length === 0, 'JS-feil eller 4xx/5xx: ' + feil.join(' | ')); krav(prod
 fs.writeFileSync(path.join(UT, 'seksjon3-sjekk.json'), JSON.stringify(ut, null, 1));
 for (const navn of ['chromium', 'webkit']) for (const w of [320, 375, 1280]) { const m = ut[navn][w]; if (m) console.log(navn.padEnd(8), String(w).padEnd(5), 'seksjon', m.seksjonH, 'px (vindu ' + m.vinduH + ') · over', m.over, '· mobil', m.mobil.b + '×' + m.mobil.h, '(' + Math.round(m.mobil.andelAvBredden * 100) + ' %)', '· neste synlig', m.lys[1].synligPx, 'px · tittel', m.tittelLinjer, 'linje(r) · prikk', m.prikk.overTittel, 'px over'); }
 for (const navn of ['chromium', 'webkit']) { const u = ut[navn]; if (!u.bevegelse) continue;
-  console.log(navn, 'mobil 375, bevegelse:', Object.entries(u.bevegelse).map(([k, v]) => `${k}: aktiv ${v.aktiv} spiller [${v.spiller}]`).join(' · '));
+  const kar = o => Object.entries(o).map(([k, v]) => v && typeof v === 'object' && 'aktiv' in v ? `${k}: aktiv ${v.aktiv} spiller [${v.spiller}] booking steg ${v.stegBooking}` : `${k}: ${JSON.stringify(v)}`).join(' · ');
+  console.log(navn, 'mobil 375, bevegelse:', kar(u.bevegelse));
+  console.log(navn, 'nettbrett 768:', kar(u.nettbrett));
   console.log(navn, 'PC 1280, etter tur:', Object.entries(u.pc).map(([k, v]) => typeof v === 'object' && 'tur' in v ? `${k}: tur ${v.tur} spiller [${v.spiller}] styrke ${v.styrke}` : `${k}: ${JSON.stringify(v)}`).join(' · '));
   console.log(navn, 'PC 1280, trege bilder:', JSON.stringify(u.tregeBilder));
   console.log(navn, 'statuslinjer (375):', u[375] && u[375].statuslinje); }
