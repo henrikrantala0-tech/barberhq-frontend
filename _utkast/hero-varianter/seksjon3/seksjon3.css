@@ -2,9 +2,10 @@
    Hører til index.html (markupen), seksjon3.js (karusell, faner, avspilling) og telefon/ (den kanoniske rammen).
    · Under 1000 px: sideveis karusell med CSS scroll-snap (ikke noe bibliotek, ingen automatisk rotasjon). Mobilen er 72 % av
      bredden (maks 300 px), og den neste stikker frem i kanten. Fanene over følger scrollen; teksten under byttes.
-   · Fra 1000 px: alle tre side om side med teksten under hver. Ingen karusell, ingen faner.
+   · Fra 1000 px: alle tre side om side med teksten under hver. Ingen karusell, ingen faner. De spiller ETTER TUR
+     (booking → oversikt → SMS → …): den som spiller har full styrke, de to andre står stille på første tilstand, dempet.
    · Hvert lysbilde spiller en liten animasjon i løkke når det synes (seksjon3.js). Bare transform og opacity.
-     Ved prefers-reduced-motion vises sluttilstanden stille.
+     Ved prefers-reduced-motion vises sluttilstanden stille, alle tre i full styrke.
    Seksjonen har ingen egen bakgrunn og er ikke posisjonert: tråden fra seksjon 2 ender i en blå prikk rett over tittelen,
    og den tegnes av seksjon 2 sin SVG (som ellers ville havnet bak). */
 .produkt{padding:30px 0 52px}
@@ -53,6 +54,14 @@
   .p-tekst h3{font-size:22px}
   .p-linje{font-size:16px}
   .p-liten{font-size:13px}
+  /* Etter tur (seksjon3.js setter .tur på seksjonen når det spilles med bevegelse, og .spiller på den som har turen):
+     de to som venter er dempet til 55 % og skalert til 0,97; teksten under dem er dempet, og tallet under den aktive er hvitt.
+     Ved redusert bevegelse settes ikke .tur: alle tre står i full styrke. */
+  .produkt.tur .p-lys{opacity:.55;transform:scale(.97);transition:opacity .3s ease,transform .3s ease}
+  .produkt.tur .p-lys.spiller{opacity:1;transform:none}
+  .produkt.tur .p-tekst{opacity:.55;transition:opacity .3s ease}
+  .produkt.tur .p-tekst.spiller{opacity:1}
+  .produkt.tur .p-nr{color:#fff}
 }
 
 /* ===== INNE I MOBILENE =====

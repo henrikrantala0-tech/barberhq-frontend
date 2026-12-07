@@ -5,8 +5,10 @@
 //  2. AVSPILLEREN: hvert lysbilde har en liste med steg ([ventetid i ms, funksjon]) som bare setter klasser/transform/opacity.
 //     Den spiller når mobilen synes (minst 60 % av den i vinduet), står på pause ellers, og går i løkke: etter siste steg
 //     1,5 s pause, så tilbake til første tilstand (tilbake()).
-//     · Under 1000 px spiller bare lysbildet i midten (de andre synes ikke nok). Fra 1000 px spiller alle tre samtidig.
-//     · Ved prefers-reduced-motion spilles ingenting: alle tre viser sluttilstanden.
+//     · Under 1000 px spiller bare lysbildet i midten (de andre synes ikke nok), og det går i løkke for seg selv.
+//     · Fra 1000 px spiller de ETTER TUR: booking → oversikt → SMS → booking … Bare én om gangen; den neste starter når den
+//       forrige er ferdig og tilbake på første tilstand. De to som venter står stille på første tilstand, dempet (CSS: .tur/.spiller).
+//     · Ved prefers-reduced-motion spilles ingenting: alle tre viser sluttilstanden i full styrke.
 //     MOBILEN ER ALDRI TOM: en avspiller starter ikke før innholdet er lastet (klar), og første tilstand står i mobilen fra
 //     start. Tilbake til start skjer ved at første tilstand legges OVER det som står (toner eller glir inn) — innholdet tones
 //     aldri ut til en tom skjerm. tilbake() har sin egen klokke og fullføres selv om avspilleren settes på pause underveis.
@@ -15,7 +17,7 @@
   var kar = document.getElementById('pKar'), lys = [].slice.call(kar.querySelectorAll('.p-lys')),
     faner = [].slice.call(sek.querySelectorAll('.p-faner [role="tab"]')), tekster = [].slice.call(sek.querySelectorAll('.p-tekst'));
   var pc = window.matchMedia('(min-width:1000px)'), rm = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var spillere = [];
+  var spillere = [], tur = 0;   // tur: lysbildet som spiller på PC
 
   // ── 1. Karusellen ──
   var aktiv = -1, laastTil = 0, venter = false;
@@ -47,6 +49,17 @@
   });
 
   // ── 2. Avspilleren ──
+  function etterTur() { return pc.matches && !rm.matches; }
+  // Merk hvem som har turen (bare PC med bevegelse): .tur på seksjonen, .spiller på lysbildet og teksten under.
+  function merk() {
+    var paa = etterTur(); sek.classList.toggle('tur', paa);
+    lys.forEach(function (l, n) { l.classList.toggle('spiller', paa && n === tur); });
+    tekster.forEach(function (t, n) { t.classList.toggle('spiller', paa && n === tur); });
+  }
+  function nesteTur(fra) {   // neste lysbilde som har en avspiller (klonen i lysbilde 2 kan mangle hvis den ikke er hentet)
+    var finnes = spillere.map(function (s) { return s.lysbilde; }).sort(), etter = finnes.filter(function (n) { return n > fra; });
+    return etter.length ? etter[0] : finnes[0];
+  }
   function styrAlle() { spillere.forEach(function (s) { s.styr(); }); }
   // Sett en tilstand UTEN overganger (.s3-straks slår dem av mens tilstanden settes), så ingenting glir på plass.
   function straks(flate, fn) { flate.classList.add('s3-straks'); fn(); void flate.offsetWidth; flate.classList.remove('s3-straks'); }
@@ -57,9 +70,12 @@
     var i = 0, t = null, tb = null, gaar = false, synlig = false, bytter = false, klar = !o.klar, s;
     function neste() {
       if (!gaar) return;
-      if (i >= o.steg.length) {   // ferdig: 1,5 s pause, så tilbake til første tilstand og forfra
+      if (i >= o.steg.length) {   // ferdig: 1,5 s pause, så tilbake til første tilstand — og på PC går turen videre
         t = setTimeout(function () { t = null; gaar = false; bytter = true;
-          o.tilbake(function (ms, fn) { tb = setTimeout(function () { tb = null; fn(); }, ms); }, function () { bytter = false; i = 0; styr(); }); }, 1500);
+          o.tilbake(function (ms, fn) { tb = setTimeout(function () { tb = null; fn(); }, ms); }, function () {
+            bytter = false; i = 0;
+            if (etterTur()) { tur = nesteTur(s.lysbilde); merk(); styrAlle(); } else styr();
+          }); }, 1500);
         return;
       }
       var st = o.steg[i]; t = setTimeout(function () { t = null; i++; st[1](); neste(); }, st[0]);
@@ -67,7 +83,7 @@
     function stopp() { gaar = false; if (t) { clearTimeout(t); t = null; } }
     function avbryt() { stopp(); if (tb) { clearTimeout(tb); tb = null; } bytter = false; }
     function styr() {
-      var skal = klar && !bytter && synlig && !document.hidden && !rm.matches;
+      var skal = klar && !bytter && synlig && !document.hidden && !rm.matches && (!etterTur() || tur === s.lysbilde);
       if (skal && !gaar) { gaar = true; neste(); } else if (!skal && gaar) stopp();
     }
     s = { styr: styr, gaar: function () { return gaar; }, steg: function () { return i; }, lysbilde: lys.indexOf(o.fig.closest('.p-lys')),
@@ -78,18 +94,18 @@
     if (o.klar) o.klar.then(function () { klar = true; styr(); });
     spillere.push(s); return s;
   }
-  // Start forfra: alle på første tilstand (eller sluttilstanden ved redusert bevegelse).
-  function forfra() {
+  // Start forfra: alle på første tilstand (eller sluttilstanden ved redusert bevegelse), turen til lysbilde n.
+  function forfra(n) {
     spillere.forEach(function (s) { if (rm.matches) s.ferdig(); else s.start(); });
-    styrAlle();
+    tur = n || 0; merk(); styrAlle();
   }
   function oppsett() {   // PC: ingen karusell — den skal ikke kunne fokuseres. Mobil/nettbrett: lysbildet i midten er aktivt.
     if (pc.matches) { kar.removeAttribute('tabindex'); lys.forEach(function (l) { l.classList.add('aktiv'); }); aktiv = -1; }
     else { kar.tabIndex = 0; var i = midten(); aktiv = -1; settAktiv(i); }
-    forfra();
+    forfra(0);
   }
   document.addEventListener('visibilitychange', styrAlle);
-  if (rm.addEventListener) rm.addEventListener('change', forfra);
+  if (rm.addEventListener) rm.addEventListener('change', function () { forfra(0); });
   if (pc.addEventListener) pc.addEventListener('change', oppsett);
   function klokke(fig, tekst) { var st = fig.querySelector('.status'); if (st && st.firstChild && st.firstChild.nodeType === 3 && st.firstChild.nodeValue !== tekst) st.firstChild.nodeValue = tekst; }
 
@@ -229,7 +245,7 @@
           [1500, function () { voks(1700); }],                        // dagens stolpe vokser, tallene teller opp
           [3400, function () {}]
         ] });
-      styrAlle();
+      merk(); styrAlle();
     };
   })();
 
@@ -262,7 +278,7 @@
 
   // Bare for utkastet (skjermbilder og tester).
   window.bhqS3 = { gaaTil: gaaTil, aktiv: function () { return aktiv; }, klar: function () { return Promise.all([lastBilder(), lastKlon()]); },
-    forfra: forfra,
+    tur: function () { return etterTur() ? tur : -1; }, forfra: forfra,
     ferdig: function () { spillere.forEach(function (s) { s.ferdig(); }); },
     tilstand: function () { return spillere.map(function (s) { return { lysbilde: s.lysbilde, gaar: s.gaar(), steg: s.steg() }; }); } };
 })();

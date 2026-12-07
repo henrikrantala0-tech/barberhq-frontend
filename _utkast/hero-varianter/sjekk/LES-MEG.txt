@@ -16,8 +16,9 @@ hero-halv-sjekk.mjs og hero-layout-sjekk.mjs er skrevet for den gamle rammen og 
 
 SEKSJON 3 «PRODUKTET» (07.12.2026) — stil og oppførsel i seksjon3/ (seksjon3.css, seksjon3.js). TESTDATA: Grand Barber, Marcus,
 Skinfade mandag 28. september 2026 kl. 11:00. Alle skriptene kjøres uten argumenter med node og filsti; de mocker alt.
-  seksjon3-booking.mjs         – lysbilde 1: åtte skjermbilder av den ekte v2-bookingsiden i aksent gull (backendens fyll-funksjoner,
-                                 bare lest) → seksjon3/booking/ + seksjon3/booking-data.js. Fixturen v2-fasit.mjs er ikke endret.
+  seksjon3-booking.mjs         – lysbilde 1: åtte skjermbilder av den ekte v2-bookingsiden i mørk modus med aksent gull (backendens
+                                 fyll-funksjoner, bare lest) → seksjon3/booking/ + seksjon3/booking-data.js (med en bitte liten
+                                 forhåndsvisning av forsiden). Fixturen v2-fasit.mjs er ikke endret.
   seksjon3-dashklon.mjs        – lysbilde 2: bygger HTML-klonen av dashbordet (kalenderen kl. 08:15 + Oversikt kl. 18:30) fra
                                  site/no/dashboard.html (bare lest) → seksjon3/dashklon.js + to fasitbilder i .render-ut/seksjon3/.
                                  Kjør på nytt når dashbordet endres; klonen oppdaterer seg ikke selv.
@@ -25,6 +26,11 @@ Skinfade mandag 28. september 2026 kl. 11:00. Alle skriptene kjøres uten argume
   seksjon3-sjekk.mjs           – FØR HVER COMMIT som rører seksjonen: 320/375/1280 i Chromium og WebKit — JS-feil, sideveis scroll,
                                  kall mot prod, karusell, faner, piltaster, avspilling og pause. Krever vis-lokalt. Kode 1 = rødt.
   seksjon3-film.mjs <1|2|3>    – bilderemse av animasjonen i ett lysbilde (ett bilde per sekund). Krever vis-lokalt.
+  seksjon3-pc-film.mjs         – bilderemse av alle tre mobilene på PC mens de spiller etter tur (scroller som en bruker, venter ikke
+                                 på lasting; kan forsinke bookingbildene). Krever vis-lokalt.
+⚠ Skjermbilder med bevegelse: et Playwright-elementbilde av en seksjon som er høyere enn vinduet endrer vindusbredden et øyeblikk.
+  Da slår (min-width:1000px) om, og seksjon3.js starter avspillerne forfra (med vilje, ved bytte mellom karusell og PC) — bildet
+  viser første tilstand. Ta slike bilder i et vindu der hele seksjonen får plass (seksjon3-sjekk.mjs bruker 1280 × 1060).
   seksjon3-kontaktark.mjs      – .render-ut/seksjon3/index.html (sluttilstandene, bilderemsene, klonen mot ekte) + vekten på seksjonen.
 SMS-tekstene og avsenderen i lysbilde 3 er skrevet av etter barberhq-backend (sms.js SENDER, smsMaler.js buildPaaminnelseBody,
 smsRunner.js buildRebookingBody). Endres malene der, må markupen i index.html følge etter — ingenting henter dem automatisk.
