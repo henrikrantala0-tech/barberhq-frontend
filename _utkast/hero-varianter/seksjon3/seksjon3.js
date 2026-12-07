@@ -81,8 +81,17 @@
     }));
     return lastet;
   }
-  if ('IntersectionObserver' in window) { var lo = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { lo.disconnect(); lastBilder(); } }, { rootMargin: '600px 0px' }); lo.observe(sek); }
-  else lastBilder();
+  // Dashbordklonen (seksjon3/dashklon.js, ca. 44 KB) hentes på samme tidspunkt, som et eget script.
+  var klonLastet = null, vedKlon = null;
+  function lastKlon() {
+    if (klonLastet) return klonLastet;
+    klonLastet = new Promise(function (ok) {
+      if (!vedKlon) return ok();
+      var s = document.createElement('script'); s.src = 'seksjon3/dashklon.js';
+      s.onload = function () { try { vedKlon(window.bhqS3Klon); } finally { ok(); } }; s.onerror = ok; document.head.appendChild(s);
+    });
+    return klonLastet;
+  }
 
   // ── Lysbilde 1: bookingsiden. Skjermbilder av den ekte v2-siden (sjekk/seksjon3-booking.mjs → booking/ + booking-data.js),
   //    ett per steg, i hele sidens høyde. Fire «sider» glir sideveis som i den ekte flyten (forside, dato og tid, opplysninger,
@@ -131,6 +140,58 @@
       ] });
   })();
 
+  // ── Lysbilde 2: dashbordet. En HTML-klon av det ekte dashbordet (sjekk/seksjon3-dashklon.mjs → dashklon.js) i en skyggerot.
+  //    Kalenderen mandag 28. sep kl. 08:15 med fire timer → to nye timer popper inn i de ledige lukene → kalenderen lukkes og
+  //    klokka hopper til 18:30 (Oversikt teller bare FULLFØRTE timer, så tallene kan ikke stige før timene er over) → Oversikt
+  //    ruller ned til nøkkeltallene → dagens stolpe vokser mens Kunder og omsetning teller opp i samme takt (de seks timene).
+  //    Stolpen vokser uten å strekke gradienten: en luke (.s3-luke) glir opp mens stolpen inni glir like mye ned, så stolpen
+  //    står stille i grafen og bare mer av den kommer til syne. Bare transform og opacity. ──
+  (function () {
+    var fig = sek.querySelector('.s3-dash'); if (!fig) return;
+    var flate = fig.querySelector('.s3-flate'), vert = flate.querySelector('.dk-vert');
+    var EKSTRA = '[data-s3-rull]{transition:transform 1.2s cubic-bezier(.4,0,.2,1)}' +
+      '#calOverlay{transition:transform .6s cubic-bezier(.4,0,.2,1),opacity .5s}#calOverlay.s3-lukket{transform:translateY(100%);opacity:0}' +
+      '[data-s3^="ny"]{transition:transform .5s cubic-bezier(.2,1.3,.4,1),opacity .25s}[data-s3^="ny"].s3-skjult{opacity:0;transform:scale(.72)}' +
+      '.s3-klipp{position:relative;overflow:hidden}.s3-luke{position:absolute;inset:0;overflow:hidden;border-radius:3px 3px 0 0}.s3-luke>.stolpe{width:100%;max-width:none;height:100%!important}' +
+      '.s3-straks,.s3-straks *{transition:none!important}';
+    vedKlon = function (K) {
+      if (!K) return;
+      var M = K.meta, rot = K.monter(vert, EKSTRA), topp = rot.querySelector('.kl-html');
+      flate.style.background = M.navBakgrunn || '#0a0a0a'; fig.style.setProperty('--sb', M.sideBakgrunn || '#0a0a0a');   // sonen under bunnmenyen og statuslinja
+      var kal = rot.getElementById('calOverlay'), nye = [rot.querySelector('[data-s3="ny1"]'), rot.querySelector('[data-s3="ny2"]')], ant = rot.querySelector('[data-s3="ant"]'),
+        rull = [].slice.call(rot.querySelectorAll('[data-s3-rull]')), kunder = rot.getElementById('kpiCount'), oms = rot.getElementById('estRevValue'),
+        stolpe = rot.querySelector('#chartBars .cbar-col.idag .stolpe'), hoyde = stolpe.offsetHeight, klipp = document.createElement('div'), luke = document.createElement('div'), raf = 0;
+      klipp.className = 'cbar-bar s3-klipp'; klipp.style.height = hoyde + 'px'; luke.className = 's3-luke';
+      stolpe.parentNode.insertBefore(klipp, stolpe); klipp.appendChild(luke); luke.appendChild(stolpe);
+      function vokst(p) {   // p 0–1: hvor mye av dagens stolpe som synes, og tallene i samme takt
+        var d = Math.round((1 - p) * hoyde * 10) / 10;
+        luke.style.transform = d ? 'translateY(' + d + 'px)' : ''; stolpe.style.transform = d ? 'translateY(' + (-d) + 'px)' : '';
+        kunder.textContent = M.tall.kunderFra + Math.round(p * M.tall.mandagKunder);
+        oms.textContent = (M.tall.omsFra + Math.round(p * M.tall.mandagKr)).toLocaleString('no-NO');
+      }
+      function voks(ms) { var t0 = performance.now(); cancelAnimationFrame(raf);
+        (function bilde(naa) { var x = Math.min(1, (naa - t0) / ms), p = x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; vokst(p); if (x < 1) raf = requestAnimationFrame(bilde); })(t0); }
+      function sett(nyeInne, lukket, rullet, p) {
+        cancelAnimationFrame(raf);
+        nye.forEach(function (e, i) { e.classList.toggle('s3-skjult', i >= nyeInne); }); ant.textContent = M.antall.fra + nyeInne;
+        kal.classList.toggle('s3-lukket', lukket); klokke(fig, lukket ? M.klokke.oversikt : M.klokke.kalender);
+        rull.forEach(function (e) { e.style.transform = rullet ? 'translateY(' + (-M.rullY) + 'px)' : ''; }); vokst(p);
+      }
+      function straksI(fn) { topp.classList.add('s3-straks'); fn(); void topp.offsetWidth; topp.classList.remove('s3-straks'); }
+      lagSpiller({ fig: fig, flate: flate,
+        nullstill: function () { straksI(function () { sett(0, false, false, 0); }); },
+        ferdig: function () { straksI(function () { sett(2, true, true, 1); }); },
+        steg: [
+          [1700, function () { sett(1, false, false, 0); }],          // første nye time popper inn
+          [1500, function () { sett(2, false, false, 0); }],          // andre nye time
+          [2000, function () { sett(2, true, false, 0); }],           // kalenderen lukkes, klokka hopper til 18:30
+          [1100, function () { sett(2, true, true, 0); }],            // ned til nøkkeltallene
+          [1500, function () { voks(1700); }],                        // dagens stolpe vokser, tallene teller opp
+          [3400, function () {}]
+        ] });
+    };
+  })();
+
   // ── Lysbilde 3: SMS. Påminnelsen til Marcus kommer inn (søndag 19:00), så glir det over til Jonas sin telefon, der
   //    rebooking-meldingen kommer inn. ──
   (function () {
@@ -145,8 +206,13 @@
       steg: [[900, function () { vis(chat[0], true); }], [3400, function () { plass(1); }], [1000, function () { vis(chat[1], true); }], [2600, function () {}]] });
   })();
 
+  // Bildene og klonen hentes når seksjonen er 600 px fra vinduet.
+  function lastAlt() { lastBilder(); lastKlon(); }
+  if ('IntersectionObserver' in window) { var lo = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { lo.disconnect(); lastAlt(); } }, { rootMargin: '600px 0px' }); lo.observe(sek); }
+  else lastAlt();
+
   // Bare for utkastet (skjermbilder og tester): sluttilstanden i alle tre, eller start fra begynnelsen.
-  window.bhqS3 = { gaaTil: gaaTil, aktiv: function () { return aktiv; }, klar: lastBilder,
+  window.bhqS3 = { gaaTil: gaaTil, aktiv: function () { return aktiv; }, klar: function () { return Promise.all([lastBilder(), lastKlon()]); },
     ferdig: function () { spillere.forEach(function (s) { s.ferdig(); }); },
     tilstand: function () { return spillere.map(function (s) { return { lysbilde: s.lysbilde, gaar: s.gaar(), steg: s.steg() }; }); } };
 })();

@@ -16,7 +16,7 @@
      de tidligere variantene av seksjon 2 (før/etter) i seksjon2-foer-etter.html. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="telefon/ramme/iphone.css">
 <link rel="stylesheet" href="telefon/telefon.css">
 <link rel="stylesheet" href="seksjon3/seksjon3.css">
@@ -599,7 +599,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
         </figure>
       </div>
       <div class="p-lys" id="pLys1" role="tabpanel" aria-labelledby="pFane1" aria-describedby="pTekst1">
-        <figure class="ph" data-skjerm="oversikt" data-klokke="08:15"></figure>
+        <!-- Dashbordet: HTML-klon av det ekte dashbordet (seksjon3/dashklon.js, hentes når seksjonen nærmer seg), montert av seksjon3.js. -->
+        <figure class="ph s3-dash" data-ramme data-klokke="08:15" role="img" aria-label="Dashbordet: kalenderen mandag 28. september får to nye timer, og Oversikt viser dagens stolpe som vokser mens kunder og omsetning teller opp.">
+          <div class="s3-flate dk" aria-hidden="true"><div class="dk-vert"></div><i class="s3-hjem"></i></div>
+        </figure>
       </div>
       <div class="p-lys" id="pLys2" role="tabpanel" aria-labelledby="pFane2" aria-describedby="pTekst2">
         <!-- Kundens meldinger. Avsender og tekster er de ekte fra barberhq-backend (se seksjon3.css). -->
@@ -637,7 +640,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
     <div class="p-tekster">
       <div class="p-tekst vis" id="pTekst0"><p class="p-nr" aria-hidden="true">01</p><h3>Kundene booker selv</h3><p class="p-linje">Ledige tider på din egen side. Ingen meldinger frem og tilbake.</p></div>
       <div class="p-tekst" id="pTekst1"><p class="p-nr" aria-hidden="true">02</p><h3>Full oversikt</h3><p class="p-linje">Timene, kundene og tallene dine på ett sted.</p></div>
-      <div class="p-tekst" id="pTekst2"><p class="p-nr" aria-hidden="true">03</p><h3>Påminnelser og rebooking</h3><p class="p-linje">En SMS dagen før timen, og en når det er tid for ny klipp.</p><p class="p-liten">Påminnelser: SMS-pakke eller Vekst. Rebooking: Vekst.</p></div>
+      <div class="p-tekst" id="pTekst2"><p class="p-nr" aria-hidden="true">03</p><h3>Påminnelser og rebooking</h3><p class="p-linje">En SMS dagen før timen, og en når det er tid for ny klipp.</p><p class="p-liten"><span class="nb">Påminnelser: SMS-pakke eller Vekst.</span> <span class="nb">Rebooking: Vekst.</span></p></div>
     </div>
   </div>
 </section>

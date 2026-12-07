@@ -39,7 +39,8 @@
 .p-nr{font-size:11.5px;font-weight:600;letter-spacing:.08em;color:var(--blaa);font-variant-numeric:tabular-nums}
 .p-tekst h3{margin-top:4px;font-size:20px;font-weight:700;line-height:1.2;letter-spacing:-.02em}
 .p-linje{max-width:31ch;margin:5px auto 0;font-size:15px;line-height:1.45;color:#a3a3aa;text-wrap:balance}
-.p-liten{margin-top:8px;font-size:12.5px;line-height:1.4;color:#6f6f76;text-wrap:balance}
+.p-liten{margin-top:8px;font-size:12.5px;line-height:1.4;color:#6f6f76}
+.p-liten .nb{white-space:nowrap}
 
 @media(min-width:1000px){
   .produkt{padding:44px 40px 128px}
@@ -81,6 +82,12 @@
 .bk-skriv.ferdig{opacity:0;transition:opacity .01s .3s}
 .bk-skriv i{font-style:normal;opacity:0}
 .bk-skriv.skriver i{opacity:1;transition:opacity .01s calc(var(--n) * 95ms)}
+
+/* ----- Lysbilde 2: dashbordet. En HTML-klon av det ekte dashbordet (sjekk/seksjon3-dashklon.mjs → dashklon.js) i en skyggerot
+   på .dk-vert, 390 × 772. Stilen til klonen ligger i den genererte fila; bevegelsen i seksjon3.js. De nederste 34 px er den
+   sikre sonen under bunnmenyen (fargen settes av scriptet til bunnmenyens egen). ----- */
+.dk{background:#0a0a0a}
+.dk-vert{position:absolute;left:0;top:0;width:390px;height:772px}
 
 /* ----- Lysbilde 3: kundens meldinger (SMS). Mørk meldingsvisning bygget i HTML — ingen logoer, ingen etterligning av merker.
    Avsenderen og tekstene er de ekte (barberhq-backend: sms.js SENDER, smsMaler.js buildPaaminnelseBody, smsRunner.js
