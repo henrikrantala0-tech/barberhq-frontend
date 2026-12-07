@@ -2,7 +2,8 @@
 //   node _utkast/hero-varianter/sjekk/seksjon3-sjekk.mjs            (krever vis-lokalt.mjs på port 4810)
 // Sjekker i Chromium og WebKit, på 320, 375 og 1280: ingen JS-feil, ingen sideveis scroll på siden, ingen kall mot prod
 // (trybarberhq.com og /api/ blokkeres og telles), høyden på seksjonen, karusellen (sveip, faner, piltaster), avspillingen
-// (mobil: bare lysbildet i midten spiller; PC: de spiller etter tur, de to som venter er dempet og står på første tilstand;
+// (mobil: bare lysbildet i midten spiller; PC: de spiller etter tur, de to som venter er dempet og står på første tilstand —
+// SMS-mobilen med påminnelsen inne, aldri som tom samtale;
 // pause utenfor bildet), redusert bevegelse (sluttilstanden står stille, ingen demping), enden på tråden, og at bookingmobilen
 // aldri er tom — verken gjennom en hel runde eller mens bildene lastes (prøves med 1,5 s forsinkelse på bildene).
 // Skjermbilder (TESTDATA) og seksjon3-sjekk.json skrives til .render-ut/seksjon3/. Avslutter med kode 1 hvis noe er rødt.
@@ -116,19 +117,23 @@ for (const motor of [chromium, webkit]) {
     await tilSeksjon(page); await page.addStyleTag({ content: '.nav{visibility:hidden!important}' }); await page.evaluate(PROVETAKER); await page.waitForTimeout(3200);
     k.start = await page.evaluate(PCNAA);
     krav(k.start.tur === 0 && k.start.spiller === '0' && k.start.styrke === '1/0.55/0.55' && k.start.skala === '1/0.97/0.97' && k.start.tekst === '1/0.55/0.55' && k.start.tall.startsWith('rgb(255,255,255)'), `${navn} 1280: booking skal ha turen, de andre dempet (${JSON.stringify(k.start)})`);
+    krav(k.start.smsSamtale === 0 && k.start.smsMeldinger === 1, `${navn} 1280: SMS-mobilen skal vente med påminnelsen inne, ikke som tom samtale (${JSON.stringify(k.start)})`);
     if (bilder) await bildeAvSeksjonen('TESTDATA-s3-1280-booking-aktiv.png');
     await page.waitForFunction(() => window.bhqS3.tur() === 1, null, { timeout: 45000 });
     k.dekningBooking = await page.evaluate(() => { window.__stopp = true; return window.__dekk; }); await page.waitForTimeout(700);
     k.etterBooking = await page.evaluate(PCNAA);
     krav(k.dekningBooking.tomme === 0, `${navn} 1280: bookingmobilen var tom i ${k.dekningBooking.tomme} av ${k.dekningBooking.bilder} bilder (minste dekning ${k.dekningBooking.min})`);
     krav(k.etterBooking.tur === 1 && k.etterBooking.spiller === '1' && k.etterBooking.styrke === '0.55/1/0.55' && k.etterBooking.bookingSide === 0 && k.etterBooking.bookingBilde === 0, `${navn} 1280: etter booking skal oversikt spille og booking stå på forsiden (${JSON.stringify(k.etterBooking)})`);
-    await page.evaluate(() => window.bhqS3.forfra(2)); await page.waitForTimeout(2300);
+    await page.evaluate(() => window.bhqS3.forfra(2)); await page.waitForTimeout(550);
+    k.smsStart = await page.evaluate(PCNAA);   // turen starter fra tom samtale: meldingen fra ventetilstanden er tonet ut
+    krav(k.smsStart.tur === 2 && k.smsStart.smsMeldinger === 0, `${navn} 1280: SMS skal starte fra tom samtale når den får turen (${JSON.stringify(k.smsStart)})`);
+    await page.waitForTimeout(1750);
     k.sms = await page.evaluate(PCNAA);
     krav(k.sms.tur === 2 && k.sms.spiller === '2' && k.sms.styrke === '0.55/0.55/1' && k.sms.smsMeldinger === 1, `${navn} 1280: SMS skal ha turen (${JSON.stringify(k.sms)})`);
     if (bilder) await bildeAvSeksjonen('TESTDATA-s3-1280-sms-aktiv.png');
     await page.waitForFunction(() => window.bhqS3.tur() === 0, null, { timeout: 25000 }); await page.waitForTimeout(700);
     k.etterSms = await page.evaluate(PCNAA);
-    krav(k.etterSms.tur === 0 && k.etterSms.spiller === '0' && k.etterSms.smsSamtale === 0 && k.etterSms.smsMeldinger === 0, `${navn} 1280: etter SMS skal booking spille og SMS stå på første tilstand (${JSON.stringify(k.etterSms)})`);
+    krav(k.etterSms.tur === 0 && k.etterSms.spiller === '0' && k.etterSms.smsSamtale === 0 && k.etterSms.smsMeldinger === 1, `${navn} 1280: etter SMS skal booking spille og SMS vente med påminnelsen inne (${JSON.stringify(k.etterSms)})`);
     await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(700);
     k.utenforBildet = (await page.evaluate(PCNAA)).spiller; krav(k.utenforBildet === '', `${navn} 1280: noe spiller utenfor bildet (${k.utenforBildet})`);
     await ctx.close(); }

@@ -7,7 +7,9 @@
 //     1,5 s pause, så tilbake til første tilstand (tilbake()).
 //     · Under 1000 px spiller bare lysbildet i midten (de andre synes ikke nok), og det går i løkke for seg selv.
 //     · Fra 1000 px spiller de ETTER TUR: booking → oversikt → SMS → booking … Bare én om gangen; den neste starter når den
-//       forrige er ferdig og tilbake på første tilstand. De to som venter står stille på første tilstand, dempet (CSS: .tur/.spiller).
+//       forrige er ferdig og tilbake på første tilstand. De to som venter står stille, dempet (CSS: .tur/.spiller), på første
+//       tilstand — eller på lysbildets ventetilstand (hvile) der første tilstand er tom: SMS-mobilen venter med påminnelsen
+//       inne, og starter fra tom samtale når det blir dens tur.
 //     · Ved prefers-reduced-motion spilles ingenting: alle tre viser sluttilstanden i full styrke.
 //     MOBILEN ER ALDRI TOM: en avspiller starter ikke før innholdet er lastet (klar), og første tilstand står i mobilen fra
 //     start. Tilbake til start skjer ved at første tilstand legges OVER det som står (toner eller glir inn) — innholdet tones
@@ -64,18 +66,22 @@
   // Sett en tilstand UTEN overganger (.s3-straks slår dem av mens tilstanden settes), så ingenting glir på plass.
   function straks(flate, fn) { flate.classList.add('s3-straks'); fn(); void flate.offsetWidth; flate.classList.remove('s3-straks'); }
   // o = { fig, flate, steg: [[ms, fn], …], nullstill() (første tilstand), ferdig() (sluttilstanden),
-  //       tilbake(vent, ferdig) (overgangen fra sluttilstanden til første tilstand; vent(ms, fn) er avspillerens klokke),
+  //       tilbake(vent, ferdig, tilHvile) (overgangen fra sluttilstanden til første tilstand — eller til ventetilstanden når
+  //       tilHvile er sann; vent(ms, fn) er avspillerens klokke),
+  //       hvile() (valgfritt: ventetilstanden på PC mens lysbildet venter på tur; uten den brukes første tilstand),
   //       klar (valgfritt: et løfte — avspilleren starter ikke før det er oppfylt) }
   function lagSpiller(o) {
-    var i = 0, t = null, tb = null, gaar = false, synlig = false, bytter = false, klar = !o.klar, s;
+    var i = 0, t = null, tb = null, gaar = false, synlig = false, bytter = false, hviler = false, klar = !o.klar, s;
+    // Vente på tur: ventetilstanden hvis lysbildet har en og det spilles etter tur (PC), ellers første tilstand.
+    function tilVent() { var h = etterTur() && o.hvile; straks(o.flate, h || o.nullstill); hviler = !!h; }
     function neste() {
       if (!gaar) return;
       if (i >= o.steg.length) {   // ferdig: 1,5 s pause, så tilbake til første tilstand — og på PC går turen videre
-        t = setTimeout(function () { t = null; gaar = false; bytter = true;
+        t = setTimeout(function () { t = null; gaar = false; bytter = true; var tilHvile = etterTur() && !!o.hvile;
           o.tilbake(function (ms, fn) { tb = setTimeout(function () { tb = null; fn(); }, ms); }, function () {
-            bytter = false; i = 0;
+            bytter = false; i = 0; hviler = tilHvile;
             if (etterTur()) { tur = nesteTur(s.lysbilde); merk(); styrAlle(); } else styr();
-          }); }, 1500);
+          }, tilHvile); }, 1500);
         return;
       }
       var st = o.steg[i]; t = setTimeout(function () { t = null; i++; st[1](); neste(); }, st[0]);
@@ -84,13 +90,14 @@
     function avbryt() { stopp(); if (tb) { clearTimeout(tb); tb = null; } bytter = false; }
     function styr() {
       var skal = klar && !bytter && synlig && !document.hidden && !rm.matches && (!etterTur() || tur === s.lysbilde);
-      if (skal && !gaar) { gaar = true; neste(); } else if (!skal && gaar) stopp();
+      if (skal && !gaar) { if (hviler) { hviler = false; o.nullstill(); }   // fra ventetilstanden til første tilstand, med overgang
+        gaar = true; neste(); } else if (!skal && gaar) stopp();
     }
     s = { styr: styr, gaar: function () { return gaar; }, steg: function () { return i; }, lysbilde: lys.indexOf(o.fig.closest('.p-lys')),
-      ferdig: function () { avbryt(); straks(o.flate, o.ferdig); },
-      start: function () { avbryt(); i = 0; straks(o.flate, o.nullstill); } };
+      ferdig: function () { avbryt(); hviler = false; straks(o.flate, o.ferdig); },
+      start: function () { avbryt(); i = 0; tilVent(); } };
     if (rm.matches || !('IntersectionObserver' in window)) straks(o.flate, o.ferdig);
-    else { straks(o.flate, o.nullstill); new IntersectionObserver(function (es) { synlig = es[0].intersectionRatio >= .6; styr(); }, { threshold: [0, .6, 1] }).observe(o.fig); }
+    else { tilVent(); new IntersectionObserver(function (es) { synlig = es[0].intersectionRatio >= .6; styr(); }, { threshold: [0, .6, 1] }).observe(o.fig); }
     if (o.klar) o.klar.then(function () { klar = true; styr(); });
     spillere.push(s); return s;
   }
@@ -250,7 +257,8 @@
   })();
 
   // ── Lysbilde 3: SMS. Påminnelsen til Marcus kommer inn (søndag 19:00), så glir det over til Jonas sin telefon, der
-  //    rebooking-meldingen kommer inn. ──
+  //    rebooking-meldingen kommer inn. Første tilstand er en tom samtale, så mens mobilen venter på tur (PC) står den med
+  //    påminnelsen inne (hvile) — aldri en tom skjerm. Når det blir dens tur, tones meldingen ut og kommer inn på nytt. ──
   (function () {
     var fig = sek.querySelector('.s3-sms'); if (!fig) return;
     var flate = fig.querySelector('.s3-flate'), chat = [].slice.call(flate.querySelectorAll('.sms-chat'));
@@ -258,13 +266,15 @@
     function vis(c, ja) { del(c).forEach(function (e) { e.classList.toggle('skjult', !ja); }); }
     function plass(n) { chat[0].classList.remove('tilbake', 'inn'); chat[0].classList.toggle('forbi', n === 1); chat[1].classList.toggle('venter', n === 0); klokke(fig, chat[n].getAttribute('data-klokke')); }
     function start() { plass(0); vis(chat[0], false); vis(chat[1], false); }
-    lagSpiller({ fig: fig, flate: flate, nullstill: start,
+    function hvile() { plass(0); vis(chat[0], true); vis(chat[1], false); }   // ventetilstanden: påminnelsen til Marcus står inne
+    lagSpiller({ fig: fig, flate: flate, nullstill: start, hvile: hvile,
       ferdig: function () { plass(1); vis(chat[0], true); vis(chat[1], true); },
-      // Tilbake: den første samtalen (uten melding ennå) tones inn OVER den andre.
-      tilbake: function (vent, ferdig) {
-        straks(flate, function () { vis(chat[0], false); chat[0].classList.add('tilbake'); });
+      // Tilbake: den første samtalen tones inn OVER den andre — uten melding når løkka fortsetter (mobil), med påminnelsen
+      // inne når mobilen skal vente på tur (PC).
+      tilbake: function (vent, ferdig, tilHvile) {
+        straks(flate, function () { vis(chat[0], !!tilHvile); chat[0].classList.add('tilbake'); });
         chat[0].classList.add('inn'); klokke(fig, chat[0].getAttribute('data-klokke'));
-        vent(480, function () { straks(flate, start); ferdig(); });
+        vent(480, function () { straks(flate, tilHvile ? hvile : start); ferdig(); });
       },
       steg: [[900, function () { vis(chat[0], true); }], [3400, function () { plass(1); }], [1000, function () { vis(chat[1], true); }], [2600, function () {}]] });
   })();
