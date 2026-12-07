@@ -14,11 +14,14 @@ export const SITE = path.join(REPO, 'site');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.webp': 'image/webp', '.mp4': 'video/mp4', '.json': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
 
-export async function startServer() {
-  const server = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html';
+// port 0 = en ledig port (vaktene). Roten (/) svarer 301 → /no/, som netlify.toml gjør i prod.
+export async function startServer(port = 0) {
+  const server = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]);
+    if (u === '/') { r.writeHead(301, { Location: '/no/' }); r.end(); return; }
+    if (u.endsWith('/')) u += 'index.html';
     const f = path.join(SITE, u);
     fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end('404'); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(b); }); });
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(port, r));
   const base = `http://localhost:${server.address().port}`;
   return { server, base, forside: base + '/no/index.html' };
 }
