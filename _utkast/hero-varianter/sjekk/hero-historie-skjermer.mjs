@@ -1,4 +1,5 @@
-// Engangsskript: skjermbildene til hero-historien (390×844 @2x) — SAMME testdata i alle tre mobilene:
+// Engangsskript: skjermbildene til hero-historien — SAMME testdata i alle tre mobilene. Tas i 390 × 772 og får en sikker sone på
+// 34 px nederst (hjemlinja), så det ferdige bildet er 390 × 806 @2x og fyller rammens skjermspor nøyaktig (mål: skjerm-maal.mjs).
 // demobarberen Grand Barber, kunden Marcus booker Skinfade fredag 25. september 2026 kl. 11:00 (klokka står 08:15).
 // Dagen: åpent 09:00–13:00, timer rett etter hverandre, og ÉN ledig luke kl. 11:00 — den Marcus tar. Bookingsiden tilbyr derfor bare 11:00.
 //   booking:  forside → forside-valgt (Skinfade) → dag (fredag valgt, klokkeslettene) → tid (11:00 valgt) → kvittering («Timen er bekreftet»)
@@ -16,11 +17,12 @@ const require = createRequire(REPO + '/package.json');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const { startV2Server, gaaTil, DEMO_DATO, DEMO_TID } = await import(pathToFileURL(REPO + '/tools/render/fixtures/v2-fasit.mjs').href);
+import { W, H, BILDE_H, tilWebp, rullTilBunnlinja } from './skjerm-maal.mjs';
 
 const UT = REPO + '/_utkast/hero-varianter/telefon/skjermer/historie';
 const RAA = process.argv[2]; fs.mkdirSync(UT, { recursive: true }); fs.mkdirSync(RAA, { recursive: true });
-const W = 390, H = 844;
-const rel = r => ({ x: +(r.x / W * 100).toFixed(2), y: +(r.y / H * 100).toFixed(2), w: +(r.width / W * 100).toFixed(2), h: +(r.height / H * 100).toFixed(2) });
+// Posisjonene er i % av det FERDIGE bildet (390 × 806: skjermbildet + den sikre sonen), som er det .lag i telefon.css dekker.
+const rel = r => ({ x: +(r.x / W * 100).toFixed(2), y: +(r.y / BILDE_H * 100).toFixed(2), w: +(r.width / W * 100).toFixed(2), h: +(r.height / BILDE_H * 100).toFixed(2) });
 const data = { kilde: 'TESTDATA — Grand Barber, Marcus, Skinfade, fredag 25. september 2026 kl. 11:00', booking: {}, kalender: {}, oversikt: {} };
 let prod = 0;
 const browser = await chromium.launch();
@@ -35,10 +37,10 @@ const browser = await chromium.launch();
       body: JSON.stringify({ is_closed: false, slots: [{ label: DEMO_TID, starts_at: `${DEMO_DATO}T${DEMO_TID}:00+02:00`, ends_at: null }] }) }));
     return p; };
   let p = await ny();
-  await gaaTil(p, srv.base, 'forside'); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
+  await gaaTil(p, srv.base, 'forside'); data.booking.rulletForside = await rullTilBunnlinja(p);   // «Velg dato og tid» og «Betales på stedet» skal være med
   await p.screenshot({ path: `${RAA}/booking-forside.png` });
   data.booking.trykkSkinfade = rel(await p.locator('#front-services .service[data-id="svc-skinfade"]').boundingBox());
-  await p.click('#front-services .service[data-id="svc-skinfade"]'); await p.waitForTimeout(500); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(200);
+  await p.click('#front-services .service[data-id="svc-skinfade"]'); await p.waitForTimeout(500); data.booking.rulletValgt = await rullTilBunnlinja(p);
   await p.screenshot({ path: `${RAA}/booking-valgt.png` });
   await p.close();
   p = await ny();
@@ -155,11 +157,11 @@ await browser.close(); server.close();
 
 for (const f of fs.readdirSync(RAA).filter(f => f.endsWith('.png'))) {
   const ut = path.join(UT, 'TESTDATA-' + f.replace('.png', '.webp'));
-  await sharp(path.join(RAA, f)).webp({ quality: 82 }).toFile(ut);
-  console.log(f, fs.statSync(ut).size, fs.readFileSync(ut).subarray(8, 12).toString());
+  const sone = await tilWebp(sharp, path.join(RAA, f), ut);
+  console.log(f, fs.statSync(ut).size, fs.readFileSync(ut).subarray(8, 12).toString(), JSON.stringify(sone));
 }
 fs.writeFileSync(REPO + '/_utkast/hero-varianter/telefon/historie-data.js',
-  '// GENERERT av engangsskriptet hero-historie-skjermer.mjs (scratchpad) — posisjoner i % av skjermbildet (390×844).\n' +
+  '// GENERERT av engangsskriptet sjekk/hero-historie-skjermer.mjs — posisjoner i % av det ferdige bildet (390×806: skjermbildet 390×772 + sikker sone 34).\n' +
   '// ' + data.kilde + '\nwindow.bhqHistorieData = ' + JSON.stringify(data, null, 1) + ';\n');
 console.log(JSON.stringify(data, null, 1));
 console.log('KPI før/etter:', of.kpi, '||', oe.kpi);

@@ -586,7 +586,7 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
   // Statuslinja kommer fra telefon.js (samme ikoner som i vifta), og klokka leses fra figurens data-klokke — én kilde.
   spor.innerHTML=[REKKE[2]].concat(REKKE,[REKKE[0]]).map(function(n,j){var lys=n==='booking', fig=ph[REKKE.indexOf(n)];
     return '<div class="skjerm'+(lys?' lys':'')+'"'+(j===0||j===4?' aria-hidden="true"':'')+'>'+T.statuslinje(fig.getAttribute('data-klokke'),false)+
-      '<div class="bilder"><img src="'+T.bildeUrl(n,TILST[n])+'" width="780" height="1688" draggable="false" alt="'+(j===0||j===4?'':T.navn[n])+'"'+(j===1?' fetchpriority="high"':' decoding="async"')+'></div></div>';}).join('');
+      '<div class="bilder"><img src="'+T.bildeUrl(n,TILST[n])+'" width="780" height="1612" draggable="false" alt="'+(j===0||j===4?'':T.navn[n])+'"'+(j===1?' fetchpriority="high"':' decoding="async"')+'></div></div>';}).join('');
   function sporSett(i,anim){spor.classList.toggle('hopp',!anim);spor.style.transform='translateX('+(-i*100)+'%)';sporIdx=i;if(!anim)void spor.offsetWidth;spor.classList.remove('hopp');}
   // Gå til skjerm a (0–2) i retning (+1 = neste fra høyre, -1 = forrige fra venstre); rundt kanten via kopiene, så hopp tilbake.
   function sporTil(a,retning){var maal=a+1; clearTimeout(sporTimer);

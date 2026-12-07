@@ -1,6 +1,6 @@
 // telefon.js — fyller hver <figure class="ph" data-skjerm="…"> med statuslinje + skjermbilde(r) (utkast 05.12.2026).
 // Skjermene er gjenbrukbare biter: flytt en skjerm mellom heroen og resten av siden ved å endre data-skjerm.
-// Alle skjermbildene er 390×844 @2x av det ekte produktet (TESTDATA, mocket API, demobarberen Grand Barber).
+// Alle skjermbildene er 390×806 @2x av det ekte produktet (TESTDATA, mocket API, demobarberen Grand Barber): 772 px skjerm + 34 px sikker sone.
 //   data-historie      → bruk historie-tilstandene (samme testdata i alle tre: Marcus, Skinfade, fre 25. sep kl. 11:00)
 //   data-klokke="08:15" → klokka i statuslinja (standard 9:41)
 //   data-prio          → første bilde lastes med høy prioritet
@@ -46,7 +46,7 @@
     var tilst = el.hasAttribute('data-historie') && s.historie ? s.historie : { standard: s.fil };
     var navn = Object.keys(tilst), prio = el.hasAttribute('data-prio');
     var bilder = navn.map(function (n, i) {
-      return '<img data-t="' + n + '" src="' + BASE + 'skjermer/' + tilst[n] + '" width="780" height="1688" alt="' + (i === 0 ? s.alt : '') + '"' +
+      return '<img data-t="' + n + '" src="' + BASE + 'skjermer/' + tilst[n] + '" width="780" height="1612" alt="' + (i === 0 ? s.alt : '') + '"' +
         (i === 0 ? ' class="vis"' : ' aria-hidden="true"') + (i === 0 && prio ? ' fetchpriority="high"' : ' decoding="async"') + '>';
     }).join('');
     el.innerHTML = RAMME_FOR + '<div class="skjerm">' + statuslinje(el.getAttribute('data-klokke'), true) +

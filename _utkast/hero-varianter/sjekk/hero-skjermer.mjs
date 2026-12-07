@@ -1,4 +1,5 @@
-// Engangsskript: ferske skjermbilder (390×844 @2x) av det EKTE produktet til hero-utkastet.
+// Engangsskript: ferske skjermbilder av det EKTE produktet til hero-utkastet. Tas i 390 × 772 og får en sikker sone på 34 px nederst
+// (hjemlinja), så det ferdige bildet er 390 × 806 @2x og fyller rammens skjermspor nøyaktig — målene står i skjerm-maal.mjs.
 //   1) bookingsiden (backendens fillV2, demobarberen Grand Barber)  2) Oversikt (grafstil Gradient)  3) Vekst.
 // TESTDATA: alt er mocket. Ingen forespørsel når api.trybarberhq.com (telles og avbrytes).
 import http from 'node:http';
@@ -11,10 +12,10 @@ const require = createRequire(REPO + '/package.json');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const { startV2Server, gaaTil } = await import(pathToFileURL(REPO + '/tools/render/fixtures/v2-fasit.mjs').href);
+import { W, H, tilWebp, rullTilBunnlinja } from './skjerm-maal.mjs';
 
 const UT = process.argv[2]; fs.mkdirSync(UT, { recursive: true });
 const RAA = path.join(UT, 'raa'); fs.mkdirSync(RAA, { recursive: true });
-const W = 390, H = 844;
 let prod = 0;
 const browser = await chromium.launch();
 
@@ -24,7 +25,7 @@ const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
   page.on('request', q => { if (q.url().includes('trybarberhq.com')) prod++; });
   await gaaTil(page, srv.base, 'forside-valgt');
-  await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(300);
+  console.log('bookingsiden rullet', await rullTilBunnlinja(page), 'px');   // «Velg dato og tid» og «Betales på stedet» skal være med
   await page.screenshot({ path: path.join(RAA, 'booking.png') });
   await page.close(); srv.close();
 }
@@ -122,8 +123,8 @@ await browser.close(); server.close();
 
 for (const n of ['booking', 'oversikt', 'kalender', 'vekst']) {
   const ut = path.join(UT, `TESTDATA-${n}.webp`);
-  await sharp(path.join(RAA, n + '.png')).webp({ quality: 82 }).toFile(ut);
+  const sone = await tilWebp(sharp, path.join(RAA, n + '.png'), ut);
   const sig = fs.readFileSync(ut).subarray(8, 12).toString();
-  console.log(n, fs.statSync(ut).size, 'byte', sig);
+  console.log(n, fs.statSync(ut).size, 'byte', sig, JSON.stringify(sone));
 }
 console.log('kall mot prod (blokkert):', prod);
