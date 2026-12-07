@@ -35,12 +35,12 @@ body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;c
    Knappen er hvit (én knappestil på siden). ===== */
 .nav{position:sticky;top:0;z-index:50;background:transparent;transition:box-shadow .25s,background-color .25s}
 /* Kantlinja er en skygge (tar ingen plass), så heroen kan legges nøyaktig under menylinja. */
-.nav.scrolled,.nav.open{background:rgba(10,10,10,.9);box-shadow:0 1px 0 #1f1f1f;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.nav.scrolled,.nav.open{background:rgba(10,10,10,.97);box-shadow:0 1px 0 #1f1f1f;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .nav-wrap{max-width:1100px;margin:0 auto;padding:0 32px;height:68px;display:flex;align-items:center;justify-content:space-between}
 .logo{font-size:21px;font-weight:800;letter-spacing:-.03em;color:#fff;text-decoration:none}
 .nav .logo img{height:22px;width:auto;display:block}
 .nav-links{display:flex;align-items:center;gap:28px}
-.nav-links a{color:#c8c8c8;font-size:14px;font-weight:500;text-decoration:none;transition:color .2s}
+.nav-links a{color:#c8c8c8;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;transition:color .2s}
 .nav-links a:hover{color:#fff}
 .nav-right{display:flex;align-items:center;gap:14px}
 .nav-cta{background:#fff;color:#0a0a0a;font-size:14px;font-weight:600;padding:9px 18px;border-radius:99px;text-decoration:none;white-space:nowrap}
@@ -49,9 +49,11 @@ body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;c
 .nav-cta{display:inline-grid;justify-items:center}
 .nav-cta>span,.nav-cta::after{grid-area:1/1}
 .nav-cta::after{content:attr(data-annen);visibility:hidden}
-/* Bare én «Kom i gang gratis» synlig om gangen: menyknappen er skjult mens hero-knappen synes og glir inn når den er
-   scrollet forbi (under menylinja). Plassen beholdes (visibility), så menylinja hopper ikke. Mobil og desktop. */
-.nav .nav-cta{transition:opacity .25s ease,transform .25s ease,visibility 0s linear 0s,background-color .2s}
+/* Bare én «Kom i gang»-knapp synlig om gangen: menyknappen er skjult mens hero-knappen synes, og tones inn (200 ms) når hero-knappen
+   er scrollet ut under menylinja. Scroller man opp igjen, tones den ut. Plassen beholdes (visibility), så menylinja hopper ikke.
+   Skjult = kan ikke trykkes eller få fokus: visibility:hidden + pointer-events:none her, tabindex="-1" + aria-hidden settes av scriptet.
+   Teksten: «Kom i gang gratis» på PC, «Kom i gang» når menyen er hamburger (til og med 859 px) — se .nav-cta-lang. */
+.nav .nav-cta{transition:opacity .2s ease,transform .2s ease,visibility 0s linear 0s,background-color .2s}
 .nav.cta-skjult .nav-cta{opacity:0;transform:translateY(-6px);visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}
 .nav-burger{display:none;flex-direction:column;justify-content:center;gap:4px;width:32px;height:32px;background:none;border:none;cursor:pointer;padding:6px 4px}
 .nav-burger span{display:block;width:20px;height:2px;background:#fff;border-radius:2px;transition:transform .2s,opacity .2s}
@@ -64,7 +66,10 @@ body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;c
 .nav-panel a:last-child{border-bottom:none}
 .nav-panel a:hover{color:#fff}
 a:focus-visible,button:focus-visible,.scene .ph:focus-visible{outline:2px solid #fff;outline-offset:3px}
-@media(max-width:760px){
+/* Hamburger til og med 859 px. Målt 07.12.2026: logo + de fem lenkene + knappen trenger 831 px innholdsbredde for å stå på én
+   linje med minst 28 px luft på hver side av lenkene (samme som avstanden mellom dem). 860 gir plass også med rullefelt (17 px).
+   Under det brøt «Vanlige spørsmål» og «Logg inn» til to linjer og lenkene gikk inn i logoen (sett på 768 px). */
+@media(max-width:859px){
   :root{--nav-h:58px}
   .nav-wrap{padding:0 16px;height:58px}
   .logo{font-size:18px}
@@ -72,6 +77,8 @@ a:focus-visible,button:focus-visible,.scene .ph:focus-visible{outline:2px solid 
   .nav-links{display:none}
   .nav-burger{display:flex}
   .nav-cta{padding:8px 14px;font-size:13px}
+  .nav-cta-lang{display:none}        /* mobil: «Kom i gang» */
+  .nav-cta::after{display:none}      /* ingen plass holdt av til «Mitt dashbord»: pillen skal være kompakt mellom logo og hamburger */
 }
 
 /* ===== HERO =====
@@ -336,7 +343,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
       <a href="../../site/no/logg-inn.html">Logg inn</a>
     </div>
     <div class="nav-right">
-      <a href="../../site/no/kom-i-gang.html" class="nav-cta" id="navCta" data-annen="Mitt dashbord"><span>Kom i gang gratis</span></a>
+      <!-- Skjult til hero-knappen er scrollet ut (cta-skjult på <nav> + tabindex/aria-hidden, satt av scriptet). Samme href som hero-knappen.
+           ÉN ytre <span>, som på de publiserte sidene: #navCta-scriptet der bytter hele teksten til «Mitt dashbord» ved innlogging. -->
+      <a href="../../site/no/kom-i-gang.html" class="nav-cta" id="navCta" data-annen="Mitt dashbord" tabindex="-1" aria-hidden="true"><span>Kom i gang<span class="nav-cta-lang"> gratis</span></span></a>
       <button class="nav-burger" id="nav-burger" aria-label="Meny"><span></span><span></span><span></span></button>
     </div>
   </div>
@@ -539,14 +548,18 @@ function navFlate(){nav.classList.toggle('scrolled',window.scrollY>10);}
 window.addEventListener('scroll',navFlate,{passive:true}); navFlate();
 document.getElementById('nav-burger').addEventListener('click',function(){nav.classList.toggle('open');});
 
-// Én «Kom i gang gratis» om gangen: menyknappen vises først når hero-knappen er scrollet ut av syne (bak menylinja).
+// Én «Kom i gang»-knapp om gangen: menyknappen vises først når hero-knappen er scrollet ut av syne (bak menylinja).
+// Skjult knapp kan ikke få fokus (tabindex="-1") og leses ikke opp (aria-hidden). Har den fokus idet den skjules, slippes fokuset.
 (function(){
-  var hc=document.getElementById('heroCta');
-  if(!hc||!('IntersectionObserver' in window)){nav.classList.remove('cta-skjult');return;}
+  var hc=document.getElementById('heroCta'), nc=document.getElementById('navCta');
+  function skjul(ja){nav.classList.toggle('cta-skjult',ja);
+    if(ja){nc.setAttribute('tabindex','-1');nc.setAttribute('aria-hidden','true');if(document.activeElement===nc)nc.blur();}
+    else{nc.removeAttribute('tabindex');nc.removeAttribute('aria-hidden');}}
+  if(!hc||!('IntersectionObserver' in window)){skjul(false);return;}
   var io=null;
   function start(){
     if(io)io.disconnect();
-    io=new IntersectionObserver(function(es){nav.classList.toggle('cta-skjult',es[0].isIntersecting);},{rootMargin:'-'+nav.offsetHeight+'px 0px 0px 0px'});
+    io=new IntersectionObserver(function(es){skjul(es[0].isIntersecting);},{rootMargin:'-'+nav.offsetHeight+'px 0px 0px 0px'});
     io.observe(hc);
   }
   start(); window.addEventListener('resize',function(){clearTimeout(start.t);start.t=setTimeout(start,150);});
