@@ -1,8 +1,8 @@
 // Gratis-lansering (no/): CTA-tekster («Kom i gang gratis»), linja under CTA («Ingen kort · Ingen
-// prøveperiode»), FAQ-svarene på priser.html, «Ingen overraskelser»-tabellen (tre rader) og
+// prøveperiode» på priser.html, «Ingen kort · Gratis uten tidsgrense» på forsiden), FAQ-svarene på priser.html og
 // index-avslutningen. Måler at nav-CTA-en holder én linje uten overflow på 320, at note-linjene
-// holder én linje, at tabellens siste rad/høyre kolonne går helt ned til kanten, og at ingen
-// overskrift ender med et enkeltord alene. Skjermbilder til .render-ut/gratis-cta/.
+// holder én linje, og at ingen overskrift ender med et enkeltord alene. Skjermbilder til .render-ut/gratis-cta/.
+// («Ingen overraskelser»-tabellen sto på den gamle forsiden og er borte med den, 08.12.2026; tabell() står igjen ubrukt.)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -71,12 +71,15 @@ async function tabell(page,b){
   await elSkudd(page,'#din-side',`${b}-index-ingen-overraskelser.png`);
 }
 
+// Forsiden (ny 08.12.2026): avslutningen er section.slutt, og linja under knappen er «Ingen kort · Gratis uten tidsgrense»
+// (Henrik 07.12.2026 — forsiden sier ikke «Ingen prøveperiode» lenger; priser.html gjør det fortsatt).
+const FORSIDE_NOTE='Ingen kort · Gratis uten tidsgrense';
 async function indexAvslutning(page,b){
-  const cn=await enLinje(page,'.final-cta .cta-note');
-  sjekk(cn.tekst==='Ingen kort · Ingen prøveperiode' && cn.en,`${b} index-avslutning note «${cn.tekst}» én linje (h=${cn.h.toFixed(1)})`);
-  const l=await linjer(page,'.final-cta h2');
+  const cn=await enLinje(page,'#slutt .slutt-note');
+  sjekk(cn.tekst===FORSIDE_NOTE && cn.en,`${b} index-avslutning note «${cn.tekst}» én linje (h=${cn.h.toFixed(1)})`);
+  const l=await linjer(page,'#slutt h2');
   sjekk(l.length>0 && l.at(-1).includes(' '),`${b} index-avslutning h2: ${l.map(x=>`«${x}»`).join(' / ')}`);
-  await elSkudd(page,'section.final-cta',`${b}-index-avslutning.png`);
+  await elSkudd(page,'section.slutt',`${b}-index-avslutning.png`);
 }
 
 // Prisseksjonen (priser.html): Gratis først på mobil, like høye kort på desktop, Vekst-kortets
@@ -162,9 +165,9 @@ for(const b of [320,375]){
       await navSkudd(page,`${b}-index-nav-meny-aapen.png`);
       await page.click('#nav-burger'); await page.waitForTimeout(300);
       const hn=await enLinje(page,'.hero-note');
-      sjekk(hn.tekst==='Ingen kort · Ingen prøveperiode' && hn.en,`${b} hero-note «${hn.tekst}» én linje (h=${hn.h.toFixed(1)})`);
+      sjekk(hn.tekst===FORSIDE_NOTE && hn.en,`${b} hero-note «${hn.tekst}» én linje (h=${hn.h.toFixed(1)})`);
       await elSkudd(page,'header.hero',`${b}-index-hero.png`);
-      await tabell(page,b);
+      // «Ingen overraskelser»-tabellen (#din-side) sto på den gamle forsiden og er borte med den — tabell() brukes ikke lenger.
       await indexAvslutning(page,b);
     }
     if(side==='priser'){
@@ -181,7 +184,7 @@ for(const b of [320,375]){
 for(const side of ['index','priser']){
   const {page}=await aapne(side,1280);
   await navSkudd(page,`1280-${side}-nav.png`);
-  if(side==='index'){ await tabell(page,1280); await indexAvslutning(page,1280); }
+  if(side==='index'){ await indexAvslutning(page,1280); }
   else { await elSkudd(page,'section.final-cta',`1280-priser-avslutning.png`); await prisseksjon(page,1280); }
   await page.close();
 }

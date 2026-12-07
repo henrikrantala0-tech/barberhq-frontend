@@ -62,11 +62,16 @@ for (const navn of SIDER) for (const bredde of [320, 375]) {
     if (!foer) { sjekk(false, `${id}: fant ikke #navCta`); await ctx.close(); continue; }
     sjekk(foer.tekst === 'Kom i gang gratis' && foer.href === 'kom-i-gang.html', `${id}: før sjekken «${foer.tekst}» → ${foer.href}`);
     const vent = innlogget ? ['Mitt dashbord', 'dashboard.html'] : ['Kom i gang gratis', 'kom-i-gang.html'];
-    sjekk(etter.tekst === vent[0] && etter.href === vent[1] && etter.synlig && etter.linjer === 1, `${id}: etter sjekken «${etter.tekst}» → ${etter.href} (én linje)`);
-    // Farge følger tilstanden: innlogget = hvit knapp med mørk tekst, utlogget = blå med hvit tekst.
-    const fargeVent = innlogget ? ['rgb(255, 255, 255)', 'rgb(0, 0, 0)'] : ['rgb(37, 99, 235)', 'rgb(255, 255, 255)'];
-    sjekk(foer.bg === 'rgb(37, 99, 235)' && etter.bg === fargeVent[0] && etter.farge === fargeVent[1], `${id}: farge før ${foer.bg}, etter ${etter.bg} / tekst ${etter.farge}`);
-    sjekk(etter.x === foer.x && etter.y === foer.y && etter.w === foer.w && etter.h === foer.h,
+    // FORSIDEN (ny 08.12.2026) er annerledes enn de andre sidene: alle knapper er hvite, og menyknappen er SKJULT øverst når
+    // man er utlogget (hero-knappen er den ene «Kom i gang»-knappen; menyknappen kommer når den er rullet ut). Innlogget er
+    // menyknappen «Mitt dashbord» — en annen knapp enn hero-knappen — og vises derfor også øverst. Siden knappen ikke synes
+    // før sjekken, er det ingenting som kan hoppe; «står stille» måles bare på de andre sidene.
+    const forside = navn === 'index';
+    sjekk(etter.tekst === vent[0] && etter.href === vent[1] && etter.synlig === (forside ? innlogget : true) && etter.linjer === 1, `${id}: etter sjekken «${etter.tekst}» → ${etter.href} (én linje${forside ? (innlogget ? ', synlig øverst' : ', skjult øverst') : ''})`);
+    // Farge følger tilstanden: innlogget = hvit knapp med mørk tekst, utlogget = blå med hvit tekst. Forsiden: hvit i begge.
+    const fargeVent = forside ? ['rgb(255, 255, 255)', 'rgb(10, 10, 10)'] : innlogget ? ['rgb(255, 255, 255)', 'rgb(0, 0, 0)'] : ['rgb(37, 99, 235)', 'rgb(255, 255, 255)'];
+    sjekk(foer.bg === (forside ? 'rgb(255, 255, 255)' : 'rgb(37, 99, 235)') && etter.bg === fargeVent[0] && etter.farge === fargeVent[1], `${id}: farge før ${foer.bg}, etter ${etter.bg} / tekst ${etter.farge}`);
+    if (!forside) sjekk(etter.x === foer.x && etter.y === foer.y && etter.w === foer.w && etter.h === foer.h,
       `${id}: knappen står stille (${foer.w}×${foer.h} @ ${foer.x},${foer.y} → ${etter.w}×${etter.h} @ ${etter.x},${etter.y})`);
     if (navn === 'vilkar') await navBilde(page, `vilkar-${innlogget ? 'innlogget' : 'utlogget'}-${bredde}`);
     sjekk(errs.length === 0, `${id}: JS-feil ${errs.join(' | ')}`);

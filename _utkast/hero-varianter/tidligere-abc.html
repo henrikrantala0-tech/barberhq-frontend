@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hero-varianter (A/B/C, før historien)</title>
+<!-- UTKAST (05.12.2026): tre hero-varianter for forsiden, til sammenligning. Variantene skiller seg på overskrift og oppsett; bakteppet er ÉN plass til et ferdig bilde (Henrik lager det), kullsort til da. Ikke publisert (ligger utenfor site/).
+     Valgt: C (05.12.2026). ?v=c = blå knapp, ?v=ch = hvit knapp (tastene 1/2); ?v=a|b finnes fortsatt. ?ren=1 skjuler velgeren.
+     Mobilskjermene er ferske skjermbilder av det ekte produktet med TESTDATA (mocket API):
+     bookingsiden (backendens fillV2), Oversikt (grafstil Gradient) og Vekst. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="telefon/ramme/iphone.css">
+<link rel="stylesheet" href="telefon/telefon.css">
+<style>
+:root{--blaa:#4d8bff;--gronn:#3ecf7e;--bg:#0a0a0a;--nav-h:68px}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:#0a0a0a}
+body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#fff;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* ===== NAV — ordrett fra site/no/index.html (uten «Se dashbordet», som fjernes av JS i dag) ===== */
+.nav{position:sticky;top:0;z-index:50;background:rgba(10,10,10,.97);backdrop-filter:blur(20px);border-bottom:1px solid transparent;transition:border-color .25s,background .25s}
+.nav.scrolled{border-bottom-color:#1f1f1f;background:rgba(10,10,10,.97)}
+.nav-wrap{max-width:1100px;margin:0 auto;padding:0 32px;height:68px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:21px;font-weight:800;letter-spacing:-.03em;color:#fff;text-decoration:none}
+.nav .logo img{height:22px;width:auto;display:block}
+.nav-links{display:flex;align-items:center;gap:28px}
+.nav-links a{color:#c8c8c8;font-size:14px;font-weight:500;text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:#fff}
+.nav-right{display:flex;align-items:center;gap:14px}
+.nav-cta{background:#2563eb;color:#fff;font-size:14px;font-weight:600;padding:9px 18px;border-radius:99px;text-decoration:none;white-space:nowrap;transition:opacity .2s}
+.nav-cta:hover{background:#1d4ed8!important}
+.nav-cta{display:inline-grid;justify-items:center}
+.nav-cta>span,.nav-cta::after{grid-area:1/1}
+.nav-cta::after{content:attr(data-annen);visibility:hidden}
+.nav-cta:active{background:#1e40af!important}
+/* Bare én «Kom i gang gratis» synlig om gangen: menyknappen er skjult mens hero-knappen synes og glir inn når den er
+   scrollet forbi (under menylinja). Plassen beholdes (visibility), så menylinja hopper ikke. Mobil og desktop. */
+.nav .nav-cta{transition:opacity .25s ease,transform .25s ease,visibility 0s linear 0s}
+.nav.cta-skjult .nav-cta{opacity:0;transform:translateY(-6px);visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}
+@media(prefers-reduced-motion:reduce){.nav .nav-cta,.nav.cta-skjult .nav-cta{transition:none}}
+.nav-burger{display:none;flex-direction:column;justify-content:center;gap:4px;width:32px;height:32px;background:none;border:none;cursor:pointer;padding:6px 4px}
+.nav-burger span{display:block;width:20px;height:2px;background:#fff;border-radius:2px;transition:transform .2s,opacity .2s}
+.nav.open .nav-burger span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.nav.open .nav-burger span:nth-child(2){opacity:0}
+.nav.open .nav-burger span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+.nav-panel{max-height:0;overflow:hidden;visibility:hidden;background:rgba(10,10,10,.96);transition:max-height .25s ease,visibility 0s linear .25s}
+.nav.open .nav-panel{max-height:280px;visibility:visible;transition:max-height .25s ease,visibility 0s}
+.nav-panel a{display:block;padding:16px 24px;font-size:15px;color:#e0e0e0;text-decoration:none;border-bottom:1px solid #141414;transition:color .2s}
+.nav-panel a:last-child{border-bottom:none}
+.nav-panel a:hover{color:#fff}
+@media(max-width:760px){
+  :root{--nav-h:59px}
+  .nav-wrap{padding:0 16px;height:58px}
+  .logo{font-size:18px}
+  .nav .logo img{height:19px}
+  .nav-links{display:none}
+  .nav-burger{display:flex}
+  .nav-cta{padding:8px 14px;font-size:13px}
+}
+
+/* ===== KNAPP + SMÅTEKST — samme stil som dagens hero ===== */
+/* a.btn, ikke .btn: rammens sideknapper heter også .btn (<i class="btn …"> i ramme/iphone.css) og skal ikke få knappestilen. */
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:600;padding:15px 30px;border-radius:99px;text-decoration:none;transition:background-color .2s,border-color .2s,color .2s,opacity .2s;cursor:pointer;border:0}
+.btn-fill{background:#2563eb;color:#fff}
+.btn-fill:hover{background:#1d4ed8}
+.btn-fill:active{background:#1e40af}
+.hero .btn-fill{border-radius:13px;height:54px;padding:0 32px}
+/* C med hvit knapp (til sammenligning med den blå): hvit med svart tekst. */
+.hero.knapp-hvit .btn-fill{background:#fff;color:#0a0a0a}
+.hero.knapp-hvit .btn-fill:hover{background:#e6e6e9}
+.hero.knapp-hvit .btn-fill:active{background:#d4d4d8}
+.hero .btn-fill:focus-visible{outline:2px solid var(--blaa);outline-offset:3px}
+.hero-note{color:#8c8c8c;font-size:13px;margin-top:14px}
+
+/* ===== HERO (felles) ===== */
+.hero{position:relative;overflow:hidden;isolation:isolate;background:#0a0a0a;padding:44px 0 72px}
+.hero-wrap{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:40px}
+.hero-tekst{position:relative;z-index:1;text-align:center;max-width:640px;width:100%}
+.hero h1{font-weight:800;font-size:clamp(42px,11.4vw,84px);line-height:1.02;letter-spacing:-.04em}
+.hero h1 .l{display:block;white-space:nowrap}
+.hero-sub{margin:20px auto 0;max-width:30ch;color:#a3a3a8;font-size:clamp(16px,4.3vw,19px);line-height:1.5}
+.hero-cta{margin-top:30px;display:flex;flex-direction:column;align-items:center}
+
+/* Linje 2 per variant */
+.v-a .l2{color:#76767c}
+.v-b .l2{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em;font-size:1.14em;line-height:.92;margin-top:.04em}
+.v-c .l2{color:var(--blaa)}
+
+/* ===== MOBILENE ===== */
+/* --pw = bredden på telefonen foran. --ut = hvor langt de to bak står ut til siden (andel av --pw).
+   Mobil: den fremste er 60 % av skjermbredden, så de to bak får plass til å vise en god del av skjermen sin (ca. 38 % hver).
+   Plassen som kan vises av en mobil bak er (skjermbredde − --pw) / 2; større fremste mobil = mindre synlig bak. */
+.scene-wrap{--pw-bak:min(232px,60vw);position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
+.scene{--pw:min(232px,60vw);--ut:.42;position:relative;z-index:2;width:var(--pw);height:calc(var(--pw) * 1451 / 702)}
+/* Selve mobilrammen kommer fra telefon/telefon.css (gjenbrukbar). Her står bare det som er heroens: plassering og bytte.
+   Byttet: 0,6 s, myk easing. */
+.scene .ph{--pw:inherit;position:absolute;inset:0 auto auto 0;cursor:pointer;transition:transform .6s cubic-bezier(.45,0,.2,1);will-change:transform;-webkit-tap-highlight-color:transparent}
+.scene .ph::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#0a0a0a;opacity:0;transition:opacity .6s cubic-bezier(.45,0,.2,1);pointer-events:none}
+.scene .ph:focus-visible{outline:2px solid var(--blaa);outline-offset:4px}
+
+/* Plassene: m = foran i midten, v = bak til venstre, h = bak til høyre. Samme funksjonsliste i alle tre → glatt overgang.
+   De bak: 90 %, svakt dempet (18 %), lett på skrå, ingen blur — de skal kunne leses. */
+.ph[data-plass="m"]{transform:translate3d(0,0,0) perspective(1400px) rotateY(0deg) rotate(0deg) scale(1);z-index:3}
+.ph[data-plass="v"]{transform:translate3d(calc(var(--pw) * var(--ut) * -1),3%,0) perspective(1400px) rotateY(8deg) rotate(-3deg) scale(.9);z-index:1}
+.ph[data-plass="h"]{transform:translate3d(calc(var(--pw) * var(--ut)),3%,0) perspective(1400px) rotateY(-8deg) rotate(3deg) scale(.9);z-index:1}
+.ph[data-plass="v"]::after,.ph[data-plass="h"]::after{opacity:.18}
+
+/* Etiketten under den fremste mobilen («Bookingsiden» / «Kalenderen» / «Oversikt»), skifter i takt med byttet. */
+.ph-etikett{position:relative;z-index:2;margin-top:18px;font-size:13px;font-weight:600;letter-spacing:.01em;color:#a3a3a8;transition:opacity .3s ease}
+.ph-etikett.bytter{opacity:0}
+
+/* ===== PLASS TIL BAKGRUNNSBILDET (bak mobilene) =====
+   Henrik lager bildet selv. Til det er klart: kullsort #0a0a0a. Bytt inn ved å sette --bak-bilde i :root,
+   f.eks. --bak-bilde:url('bakgrunn.webp'). Flaten er 3,2 × 2,6 telefonbredder (≈ 5:4), sentrert bak mobilene;
+   bildet fyller den med cover. Anbefalt bilde: ca. 2000 × 1600 px, motivet midt i (kantene klippes på mobil). */
+:root{--bak-bilde:none}
+.bak-bilde{position:absolute;z-index:0;left:50%;top:50%;width:calc(var(--pw-bak,296px) * 3.2);height:calc(var(--pw-bak,296px) * 2.6);transform:translate(-50%,-50%);
+  background:#0a0a0a var(--bak-bilde) center/cover no-repeat;pointer-events:none}
+
+/* Bunnen toner over i sidens svart, så neste seksjon begynner rent. */
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;z-index:1;pointer-events:none;background:linear-gradient(rgba(10,10,10,0),#0a0a0a)}
+
+/* ===== DESKTOP ===== */
+@media(min-width:1024px){
+  .hero{padding:56px 0 80px;min-height:calc(100vh - var(--nav-h))}
+  .scene{--pw:296px}
+  .scene-wrap{--pw-bak:296px}
+  /* A og C: teksten til venstre, mobilene til høyre */
+  .v-a .hero-wrap,.v-c .hero-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;min-height:calc(100vh - var(--nav-h) - 136px);padding:0 40px}
+  .v-a .hero-tekst,.v-c .hero-tekst{text-align:left;max-width:none}
+  .v-a .hero-sub,.v-c .hero-sub{margin-left:0}
+  .v-a .hero-cta,.v-c .hero-cta{align-items:flex-start}
+  .v-a h1,.v-c h1{font-size:clamp(48px,4.9vw,72px)}
+  /* A og C: bildeplassen holder seg i mobilkolonnen (ikke bak teksten). */
+  .v-a .bak-bilde,.v-c .bak-bilde{width:calc(var(--pw-bak) * 2.1)}
+  .v-a .scene,.v-c .scene{--ut:.6}
+  /* B: teksten over mobilene, midtstilt */
+  .v-b .hero-wrap{gap:56px}
+  .v-b .scene{--pw:300px;--ut:.86}
+  .v-b .scene-wrap{--pw-bak:300px}
+  .v-b .hero-tekst{max-width:760px}
+}
+
+/* ===== Bevegelse av ===== */
+@media(prefers-reduced-motion:reduce){
+  .scene .ph,.scene .ph::after,.ph-etikett{transition:none}
+}
+
+/* ===== Utkastets velger (ikke en del av designet) ===== */
+.velger{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:80;display:flex;gap:4px;padding:4px;border-radius:99px;background:rgba(24,24,27,.92);border:1px solid #2c2c30;backdrop-filter:blur(12px);font-size:13px}
+.velger button{all:unset;cursor:pointer;padding:8px 14px;border-radius:99px;color:#a3a3a8;font-weight:600;white-space:nowrap}
+.velger button[aria-pressed="true"]{background:#fff;color:#0a0a0a}
+.velger button:focus-visible{outline:2px solid var(--blaa);outline-offset:2px}
+.ren .velger{display:none}
+.etter{max-width:1100px;margin:0 auto;padding:72px 20px 160px;color:#5d5d63;text-align:center}
+.etter h2{font-size:clamp(24px,6vw,40px);font-weight:800;letter-spacing:-.03em;color:#e8e8ea}
+.etter p{margin-top:10px;font-size:14px}
+.vekst-plass{border-top:1px dashed #26262a;display:flex;flex-direction:column;align-items:center;gap:8px}
+.vekst-plass .ph{--pw:min(280px,72vw)}
+.vekst-plass code{color:#8a8a90}
+</style>
+</head>
+<body>
+
+<nav class="nav cta-skjult" id="nav">
+  <div class="nav-wrap">
+    <a href="#top" class="logo" aria-label="BarberHQ"><img src="../../site/no/logo/barberhq-ordmerke-mork-transparent.svg" alt="BarberHQ" width="107" height="22"></a>
+    <div class="nav-links">
+      <a href="../../site/no/funksjoner.html">Funksjoner</a>
+      <a href="../../site/no/priser.html">Priser</a>
+      <a href="../../site/no/vanlige-sporsmal.html">Vanlige spørsmål</a>
+      <a href="../../site/no/support.html">Support</a>
+      <a href="../../site/no/logg-inn.html">Logg inn</a>
+    </div>
+    <div class="nav-right">
+      <a href="../../site/no/kom-i-gang.html" class="nav-cta" id="navCta" data-annen="Mitt dashbord"><span>Kom i gang gratis</span></a>
+      <button class="nav-burger" id="nav-burger" aria-label="Meny"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="nav-panel" id="nav-panel">
+    <a href="../../site/no/funksjoner.html">Funksjoner</a>
+    <a href="../../site/no/priser.html">Priser</a>
+    <a href="../../site/no/vanlige-sporsmal.html">Vanlige spørsmål</a>
+    <a href="../../site/no/support.html">Support</a>
+    <a href="../../site/no/logg-inn.html">Logg inn</a>
+  </div>
+</nav>
+
+<header class="hero v-c" id="top">
+
+  <div class="hero-wrap">
+    <div class="hero-tekst">
+      <h1><span class="l l1">Flere kunder.</span><span class="l l2">Mindre styr.</span></h1>
+      <p class="hero-sub">Alt du trenger for å drive bookinger og få kundene tilbake.</p>
+      <div class="hero-cta">
+        <a href="../../site/no/kom-i-gang.html" class="btn btn-fill" id="heroCta">Kom i gang gratis</a>
+        <div class="hero-note">Ingen kort · Gratis uten tidsgrense</div>
+      </div>
+    </div>
+
+    <div class="scene-wrap">
+      <!-- PLASS TIL BAKGRUNNSBILDET (Henrik lager det). Kullsort til bildet er klart. Bytt inn slik:
+           sett --bak-bilde i :root, f.eks. --bak-bilde:url('bakgrunn.webp'). Se .bak-bilde i stilen. -->
+      <div class="bak-bilde" aria-hidden="true"></div>
+
+      <div class="scene" id="scene" role="group" aria-roledescription="karusell" aria-label="BarberHQ på mobil">
+        <!-- Tre av de fire gjenbrukbare skjermene (telefon/). Vekst står i en seksjon lenger ned. -->
+        <figure class="ph" data-skjerm="booking" data-prio data-plass="m"></figure>
+        <figure class="ph" data-skjerm="kalender" data-plass="h"></figure>
+        <figure class="ph" data-skjerm="oversikt" data-plass="v"></figure>
+      </div>
+      <div class="ph-etikett" id="phEtikett"></div>
+    </div>
+  </div>
+</header>
+
+<section class="etter">
+  <h2>Det er alt rundt bookingen som skaper styr.</h2>
+  <p>(neste seksjon på forsiden: Problemet. Den gamle produktseksjonen er tatt ut — produktvisningen står i heroen.)</p>
+</section>
+
+<!-- Plassholder: Vekst-skjermen ligger klar til en seksjon lenger ned, i samme ramme (telefon/). -->
+<section class="etter vekst-plass">
+  <figure class="ph" data-skjerm="vekst"></figure>
+  <p>Vekst-skjermen, klar til en seksjon lenger ned (samme gjenbrukbare ramme: <code>&lt;figure class="ph" data-skjerm="vekst"&gt;</code>).</p>
+</section>
+
+<div class="velger" role="group" aria-label="Velg variant">
+  <button type="button" data-v="c" aria-pressed="true">C · blå knapp</button>
+  <button type="button" data-v="ch" aria-pressed="false">C · hvit knapp</button>
+</div>
+
+<script src="telefon/telefon.js"></script>
+<script>
+// Meny (som i dag): kant ved scroll + hamburger.
+var nav=document.getElementById('nav');
+window.addEventListener('scroll',function(){nav.classList.toggle('scrolled',window.scrollY>10);},{passive:true});
+document.getElementById('nav-burger').addEventListener('click',function(){nav.classList.toggle('open');});
+
+// Én «Kom i gang gratis» om gangen: menyknappen vises først når hero-knappen er scrollet ut av syne (bak menylinja).
+(function(){
+  var hc=document.getElementById('heroCta');
+  if(!hc||!('IntersectionObserver' in window)){nav.classList.remove('cta-skjult');return;}
+  var io=null;
+  function start(){
+    if(io)io.disconnect();
+    io=new IntersectionObserver(function(es){nav.classList.toggle('cta-skjult',es[0].isIntersecting);},{rootMargin:'-'+nav.offsetHeight+'px 0px 0px 0px'});
+    io.observe(hc);
+  }
+  start(); window.addEventListener('resize',function(){clearTimeout(start.t);start.t=setTimeout(start,150);});
+})();
+
+// Variantvelger (bare for utkastet).
+(function(){
+  var q=new URLSearchParams(location.search), hero=document.getElementById('top');
+  if(q.get('ren')==='1') document.documentElement.classList.add('ren');
+  var knapper=[].slice.call(document.querySelectorAll('.velger button'));
+  function sett(v,skriv){
+    v=/^(a|b|c|ch)$/.test(v)?v:'c';
+    hero.className='hero '+(v==='ch'?'v-c knapp-hvit':'v-'+v);
+    knapper.forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false');});
+    if(skriv){q.set('v',v);history.replaceState(null,'','?'+q.toString());}
+  }
+  knapper.forEach(function(b){b.addEventListener('click',function(){sett(b.dataset.v,true);});});
+  document.addEventListener('keydown',function(e){var v={'1':'c','2':'ch'}[e.key];if(v)sett(v,true);});
+  sett(q.get('v')||'c',false);
+})();
+
+// Rotasjonen: den fremste står i 3 s, byttet tar 0,6 s (CSS). Rekkefølge: bookingside → kalender → Oversikt.
+// Trykk/klikk (eller Enter/mellomrom) på en mobil henter den frem og pauser rotasjonen i 8 s.
+// Står stille når heroen er ute av syne, når fanen er skjult og ved prefers-reduced-motion.
+(function(){
+  var STAA=3000, BYTTE=600, PAUSE=8000;
+  var scene=document.getElementById('scene'), ph=[].slice.call(scene.querySelectorAll('.ph'));
+  var etikett=document.getElementById('phEtikett');
+  var PLASS=['m','h','v'], k=0, timer=null, pauseTil=0, pauseTimer=null, synlig=true;
+  var rm=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function navn(p){var s=window.bhqTelefon&&bhqTelefon.navn[p.getAttribute('data-skjerm')];return s||'';}
+  function settEtikett(t){
+    if(etikett.textContent===t) return;
+    if(rm.matches){etikett.textContent=t;return;}
+    etikett.classList.add('bytter');
+    setTimeout(function(){etikett.textContent=t;etikett.classList.remove('bytter');},BYTTE/2);
+  }
+  function plasser(){
+    ph.forEach(function(p,i){
+      var pl=PLASS[((i-k)%3+3)%3]; p.dataset.plass=pl;
+      p.setAttribute('aria-current',pl==='m'?'true':'false');
+      if(pl==='m') settEtikett(navn(p));
+    });
+  }
+  function styr(){
+    var skal=!rm.matches&&synlig&&!document.hidden&&Date.now()>=pauseTil;
+    if(skal&&!timer){timer=setInterval(function(){k++;plasser();},STAA+BYTTE);}
+    else if(!skal&&timer){clearInterval(timer);timer=null;}
+    scene.dataset.gaar=timer?'1':'0';
+  }
+  function hentFrem(i){
+    k=i; plasser();
+    pauseTil=Date.now()+PAUSE; if(timer){clearInterval(timer);timer=null;}
+    clearTimeout(pauseTimer); pauseTimer=setTimeout(styr,PAUSE+20); styr();
+  }
+  ph.forEach(function(p,i){
+    p.setAttribute('role','button'); p.tabIndex=0;
+    p.setAttribute('aria-label','Vis '+navn(p).toLowerCase());
+    p.addEventListener('click',function(){hentFrem(i);});
+    p.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();hentFrem(i);}});
+  });
+  if('IntersectionObserver' in window){new IntersectionObserver(function(es){synlig=es[0].isIntersecting;styr();}).observe(document.getElementById('top'));}
+  document.addEventListener('visibilitychange',styr);
+  if(rm.addEventListener)rm.addEventListener('change',styr);
+  etikett.textContent=navn(ph[0]);
+  plasser();styr();
+})();
+</script>
+</body>
+</html>

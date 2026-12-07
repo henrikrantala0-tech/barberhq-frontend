@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Klonprøve — dashbordklonen alene</title>
+<!-- Prøveside for sjekk/seksjon3-klon-sammenlign.mjs: dashbordklonen (seksjon3/dashklon.js) alene på 390 × 772, uten mobilramme,
+     så den kan sammenlignes piksel for piksel med skjermbilder av det ekte dashbordet. Samme Inter-vekter som dashboard.html.
+     ?t=kalender (standard) viser kalenderen, ?t=oversikt viser Oversikt rullet til nøkkeltallene. TESTDATA. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#000}#vert{position:absolute;left:0;top:0}</style>
+</head>
+<body>
+<div id="vert"></div>
+<script src="../seksjon3/dashklon.js"></script>
+<script>
+(function () {
+  var K = window.bhqS3Klon, rot = K.monter(document.getElementById('vert'), ''), t = new URLSearchParams(location.search).get('t') || 'kalender';
+  if (t === 'oversikt') {
+    rot.getElementById('calOverlay').style.display = 'none';
+    [].forEach.call(rot.querySelectorAll('[data-s3-rull]'), function (e) { e.style.transform = 'translateY(' + (-K.meta.rullY) + 'px)'; });
+  }
+  window.klonRot = rot;
+})();
+</script>
+</body>
+</html>

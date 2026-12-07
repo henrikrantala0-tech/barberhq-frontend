@@ -1,0 +1,49 @@
+// tools/render/fixtures/forside-felles.mjs — felles for vaktene som tester forsiden (site/no/index.html): egen server på ledig
+// port (vaktene kan gå samtidig) og én rutetabell for alt siden laster.
+//   · localhost: slippes gjennom. Svar med status ≥ 400 samles i teller.mangler (en fil siden peker på, finnes ikke).
+//   · fonter og CDN (Google Fonts, jsdelivr): slippes gjennom.
+//   · menyens innloggingssjekk, GET api.trybarberhq.com/api/dashboard/session: besvares HER (401, eller {loggedIn:true} med
+//     innlogget:true) og telles i teller.sesjon. Ingenting når prod.
+//   · alt annet: avbrytes og samles i teller.ute — vakta skal feile på det.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export const REPO = path.resolve(import.meta.dirname, '../../..');
+export const SITE = path.join(REPO, 'site');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.webp': 'image/webp', '.mp4': 'video/mp4', '.json': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
+
+// port 0 = en ledig port (vaktene). Roten (/) svarer 301 → /no/, som netlify.toml gjør i prod.
+export async function startServer(port = 0) {
+  const server = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]);
+    if (u === '/') { r.writeHead(301, { Location: '/no/' }); r.end(); return; }
+    if (u.endsWith('/')) u += 'index.html';
+    const f = path.join(SITE, u);
+    fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end('404'); return; } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(b); }); });
+  await new Promise(r => server.listen(port, r));
+  const base = `http://localhost:${server.address().port}`;
+  return { server, base, forside: base + '/no/index.html' };
+}
+
+export const nyTeller = () => ({ sesjon: 0, ute: [], mangler: [], feil: [] });
+
+// Kobler rutetabellen og feillyttere på en side. merke = tekst som settes foran JS-feil (f.eks. «chromium 375»).
+export async function kobleTil(page, teller, { innlogget = false, merke = '' } = {}) {
+  page.on('pageerror', e => teller.feil.push((merke ? merke + ': ' : '') + e.message));
+  page.on('response', r => { const u = new URL(r.url()); if (u.hostname === 'localhost' && r.status() >= 400) teller.mangler.push(r.status() + ' ' + u.pathname); });
+  await page.route('**/*', r => { const q = r.request(), u = new URL(q.url());
+    if (u.hostname === 'localhost') return r.continue();
+    if (/(^|\.)fonts\.(googleapis|gstatic)\.com$|(^|\.)cdn\.jsdelivr\.net$/.test(u.hostname)) return r.continue();
+    if (u.hostname === 'api.trybarberhq.com' && u.pathname === '/api/dashboard/session' && q.method() === 'GET') { teller.sesjon++;
+      // Kallet går med credentials: svaret må navngi sidens origin, ellers leser ikke siden det.
+      const cors = { 'access-control-allow-origin': q.headers()['origin'] || '*', 'access-control-allow-credentials': 'true' };
+      return innlogget ? r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ loggedIn: true, isDemo: false }) })
+        : r.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: '{}' }); }
+    teller.ute.push(q.method() + ' ' + u.href); return r.abort(); });
+}
+
+// Kontrast (WCAG) mellom to farger [r,g,b].
+const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+export const kontrast = (a, c) => { const x = lum(a), y = lum(c); return +((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(2); };
+export { lum };

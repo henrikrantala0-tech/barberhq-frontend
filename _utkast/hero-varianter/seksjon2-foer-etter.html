@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Seksjon 2 — før og etter (lagt bort)</title>
+<!-- LAGT BORT 07.12.2026: de tre tidligere variantene av seksjon 2 «Problemet» fra index.html (før/etter, ?s2=a|b|c; B var valgt).
+     CSS, markup og script er flyttet hit UENDRET. Erstattet i index.html av tre deler i sikksakk med en tråd.
+     Bryterne nederst velger variant og spiller animasjonen på nytt. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:#0a0a0a}
+body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#fff;line-height:1.6;-webkit-font-smoothing:antialiased;padding:40px 0 120px}
+.velger{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:80;display:flex;gap:2px;padding:4px;border-radius:99px;background:rgba(24,24,27,.94);border:1px solid #2c2c30;font-size:12px;max-width:calc(100vw - 12px);overflow-x:auto}
+.velger button{all:unset;cursor:pointer;padding:7px 9px;border-radius:99px;color:#a3a3a8;font-weight:600;white-space:nowrap}
+.velger button[aria-pressed="true"]{background:#fff;color:#0a0a0a}
+.velger button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.velger .skille{flex:0 0 1px;margin:4px 3px;background:#3a3a40}
+.ren .velger{display:none}
+
+/* ===== SEKSJON 2 «PROBLEMET» (utkast, tre varianter med bryter: ?s2=a|b|c) =====
+   Samme designsystem som heroen. Kort: maks ca. en halv skjermhøyde på mobil. Tekst ordrett fra docs/landingsside-inventar.md
+   (forkortet, ingen ny tekst). Boblene «Når har du ledig?» / «Når kan du?» er flyttet hit fra dagens hero.
+   Bookinglenka har produktets format: trybarberhq.com/{slug} (dashbordets kopierbare lenke og SMS-ene, smsRunner.js PUBLIC_HOST/slug).
+   Boblene kommer inn én gang når seksjonen scrolles inn; ved prefers-reduced-motion står alt stille (og synes). */
+.problem{background:#0a0a0a;padding:30px 20px 34px}
+.problem-i{max-width:960px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center}
+.problem h2{font-weight:800;font-size:clamp(26px,7.2vw,44px);line-height:1.1;letter-spacing:-.03em;max-width:18ch}
+.problem .p-sub{margin-top:10px;color:#a3a3a8;font-size:clamp(15px,4vw,18px);line-height:1.5;max-width:34ch}
+.s2{display:none;width:100%}
+.s2-a .s2a,.s2-b .s2b,.s2-c .s2c{display:flex}
+/* Boblene (DM): kunden grå til venstre, barberen blå til høyre — blått som aksent, ellers dashbordets mørke flater. */
+.trad{display:flex;flex-direction:column;gap:8px;width:100%;max-width:340px}
+.boble{max-width:78%;padding:10px 14px;border-radius:20px;font-size:15px;line-height:1.35;text-align:left;width:fit-content}
+.boble.inn{align-self:flex-start;background:#26262a;color:#f2f2f4;border-bottom-left-radius:6px}
+.boble.ut{align-self:flex-end;background:#2563eb;color:#fff;border-bottom-right-radius:6px}
+.boble.skriver{display:flex;gap:4px;padding:13px 14px}
+.boble.skriver i{width:6px;height:6px;border-radius:50%;background:#8a8a90;display:block}
+.boble.lenke a{color:#fff;text-decoration:underline;text-underline-offset:2px;font-weight:600}
+.lenkekort{display:inline-flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:#141414;border:1px solid #242424;color:#fff;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
+.lenkekort svg{flex:0 0 auto;color:#4d8bff}
+.haker{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}
+.bekreftet{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:#141414;border:1px solid #242424;color:#e8e8ea;font-size:13px;font-weight:600}
+.bekreftet svg{color:#3ecf7e}
+.etikett-s2{font-size:13px;color:#8c8c92;margin-top:10px}
+.etikett-s2 b{color:#e8e8ea;font-weight:600}
+/* A «Før og etter»: tråd → pil → lenke (over hverandre på mobil, side om side fra 700 px). */
+.s2a{flex-direction:column;align-items:center;gap:14px;margin-top:24px}
+.s2a .foer{display:flex;flex-direction:column;align-items:center;width:100%;max-width:300px}
+.s2a .pil{color:#5d5d63;transform:rotate(90deg)}
+/* Mobil: tråden viser «frem og tilbake» selv — etiketten droppes for å holde seksjonen på en halv skjermhøyde (står fra 700 px). */
+@media(max-width:699px){.s2a .etikett-s2{display:none}.s2a{gap:10px;margin-top:20px}}
+/* B «Før og etter» (valgt). Mobil: før-tråden øverst, etter under (ingen pil). Fra 700 px: før | pil | etter. */
+.s2b{flex-direction:column;align-items:center;margin-top:16px;gap:12px}
+.s2b .trad{gap:6px}
+.s2b .fe-pil{display:none;color:#5d5d63;flex:0 0 auto}
+.s2b .etter-trad{align-items:center}
+.s2b .etter-trad .boble.lenke{align-self:center;max-width:none;white-space:nowrap}   /* lenka alltid på én linje */
+/* Dempet (sluttbildet): før-boblene grå og nedtonet; på mobil også mindre. */
+.problem.dempet .foer-trad .boble{background:#1b1b1e;color:#7a7a80}
+.problem.dempet .foer-trad{opacity:.75}
+@media(max-width:699px){
+  /* Linja under overskriften er tatt ut på mobil for å holde sluttbildet under ca. 420 px (Henrik 05.12.2026). Står fra 700 px. */
+  .s2-b .s2-sub{display:none}
+  .problem.dempet .foer-trad{gap:3px}
+  .problem.dempet .foer-trad .boble{font-size:12.5px;padding:5px 10px;border-radius:14px}
+  .problem.dempet .foer-trad .boble.inn{border-bottom-left-radius:5px}
+  .problem.dempet .foer-trad .boble.ut{border-bottom-right-radius:5px}
+}
+/* Animasjonen (bare når bevegelse er tillatt): før-boblene raskt etter hverandre → dempes/krymper → etter kommer inn. */
+.problem.klar .f-anim,.problem.klar .e-anim,.problem.klar .fe-pil{opacity:0;transform:translateY(8px)}
+.problem.klar.spill .f-anim{opacity:1;transform:none;transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--n,0) * 440ms)}
+.problem.klar.spill.dempet .foer-trad .boble{transition:opacity .28s ease,transform .32s ease,background-color .5s ease,color .5s ease,font-size .5s ease,padding .5s ease,border-radius .5s ease;transition-delay:0s}
+.problem.klar.spill.dempet .foer-trad{transition:opacity .5s ease,gap .5s ease}
+.problem.klar.etter-inn .e-anim,.problem.klar.etter-inn .fe-pil{opacity:1;transform:none;transition:opacity .35s ease,transform .4s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--n,0) * 320ms)}
+/* C «Minimal»: de to boblene på rad. */
+.s2c{justify-content:center;gap:10px;margin-top:22px;flex-wrap:wrap}
+.s2c .boble{max-width:none}
+@media(min-width:700px){
+  .problem{padding:96px 40px}
+  .s2a{flex-direction:row;justify-content:center;gap:36px;margin-top:40px}
+  .s2a .pil{transform:none}
+  .s2b{margin-top:40px;flex-direction:row;justify-content:center;align-items:center;gap:36px}
+  .s2b .trad{width:auto;max-width:300px;min-width:240px}
+  .s2b .fe-pil{display:block}
+  .s2c{margin-top:32px}
+  .problem .p-sub{margin-top:16px}
+}
+/* Inngang: én gang når seksjonen kommer inn i synsfeltet (klassen .klar settes bare når bevegelse er tillatt). */
+.problem.klar .anim{opacity:0;transform:translateY(10px)}
+.problem.klar.inne .anim{opacity:1;transform:none;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--n,0) * 260ms)}
+</style>
+</head>
+<body>
+
+<!-- ===== SEKSJON 2 «PROBLEMET» — valgt variant B (05.12.2026). A og C ligger her fortsatt, nås med ?s2=a|c. Ikke publisert. ===== -->
+<section class="problem s2-b" id="problem" aria-labelledby="problemTittel">
+  <div class="problem-i">
+    <h2 id="problemTittel">Det er alt rundt bookingen som skaper styr.</h2>
+    <p class="p-sub s2-sub">Meldinger, oppfølging, oversikt og glemte timer tar mer tid enn de burde.</p>
+
+    <!-- A «Før og etter»: DM-tråden med frem og tilbake → én bookinglenke. -->
+    <div class="s2 s2a">
+      <div class="foer">
+        <div class="trad" aria-label="Meldinger">
+          <div class="boble inn anim" style="--n:0">Når har du ledig?</div>
+          <div class="boble ut anim" style="--n:1">Når kan du?</div>
+          <div class="boble inn skriver anim" style="--n:2" aria-label="skriver"><i></i><i></i><i></i></div>
+        </div>
+        <div class="etikett-s2 anim" style="--n:2"><b>Frem og tilbake</b> · Mye meldinger for én enkel booking.</div>
+      </div>
+      <span class="anim" style="--n:3"><svg class="pil" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      <a class="lenkekort anim" style="--n:4" href="#" onclick="return false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>trybarberhq.com/grand-barber</a>
+    </div>
+
+    <!-- B «Før og etter» (valgt): problemet først, så løsningen.
+         FØR: DM-tråden med frem og tilbake (spilles raskt, ca. 2 s), så krymper den og blir grå.
+         ETTER: lenkeboblen og de to hakene. Begge hakene er sjekket mot koden (05.12.2026), gjelder alle barbere også på Gratis:
+         ny booking får status «bekreftet» med en gang (sql/schema.sql DEFAULT, ingen godkjenning/plan-sperre) og bookingsiden viser
+         «Timen er bekreftet» (booking-flow.cjs); timen står i dashbordets kalender med en gang (kalenderen er ikke Vekst-låst).
+         Bookinglenka har produktets format trybarberhq.com/{slug}. -->
+    <div class="s2 s2b">
+      <div class="trad foer-trad" aria-label="Før: meldinger frem og tilbake">
+        <div class="boble inn f-anim" style="--n:0">Når har du ledig?</div>
+        <div class="boble ut f-anim" style="--n:1">Når kan du?</div>
+        <div class="boble inn f-anim" style="--n:2">Fredag?</div>
+        <div class="boble ut f-anim" style="--n:3">Fullt. Lørdag?</div>
+      </div>
+      <svg class="pil fe-pil" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <div class="trad etter-trad" aria-label="Etter: bookinglenka">
+        <div class="boble ut lenke e-anim" style="--n:0"><a href="#" onclick="return false">trybarberhq.com/grand-barber</a></div>
+        <div class="haker">
+          <div class="bekreftet e-anim" style="--n:1"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Timen er bekreftet</div>
+          <div class="bekreftet e-anim" style="--n:2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Lagt i kalenderen</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- C «Minimal»: overskriften, de to boblene på rad og én linje tekst. -->
+    <div class="s2 s2c">
+      <div class="boble inn anim" style="--n:0">Når har du ledig?</div>
+      <div class="boble ut anim" style="--n:1">Når kan du?</div>
+    </div>
+  </div>
+</section>
+
+<div class="velger" role="group" aria-label="Brytere">
+  <button type="button" data-s2="a" aria-pressed="false">A</button>
+  <button type="button" data-s2="b" aria-pressed="true">B · valgt</button>
+  <button type="button" data-s2="c" aria-pressed="false">C</button>
+  <span class="skille" aria-hidden="true"></span>
+  <button type="button" data-spill="s2">Spill på nytt</button>
+</div>
+
+<script>
+if(new URLSearchParams(location.search).get('ren')==='1')document.documentElement.classList.add('ren');
+// Seksjon 2: variantbryter (?s2=a|b|c) og inngang én gang når seksjonen kommer inn i synsfeltet.
+(function(){
+  var sek=document.getElementById('problem'), q=new URLSearchParams(location.search), kn=[].slice.call(document.querySelectorAll('.velger [data-s2]'));
+  var sub=sek.querySelector('.s2-sub');
+  function sett(v,skriv){v=/^[abc]$/.test(v)?v:'b';['a','b','c'].forEach(function(x){sek.classList.toggle('s2-'+x,x===v);});
+    // A: tråden og etiketten forteller det samme som underteksten — den droppes for å holde seksjonen kort. B og C: med.
+    sub.hidden=v==='a';
+    kn.forEach(function(k){k.setAttribute('aria-pressed',k.dataset.s2===v?'true':'false');});
+    if(skriv){var p=new URLSearchParams(location.search);p.set('s2',v);history.replaceState(null,'','?'+p.toString());}}
+  kn.forEach(function(k){k.addEventListener('click',function(){sett(k.dataset.s2,true);});});
+  sett(q.get('s2')||'b',false);   // valgt: B (05.12.2026). A og C ligger i fila, nås med ?s2=a|c
+  var rm=window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(rm.matches||!('IntersectionObserver' in window)){sek.classList.add('dempet');return;}   // sluttbildet, uten animasjon
+  sek.classList.add('klar');
+  // B: før-tråden (4 bobler, 440 ms mellom) → 2 s → dempes og krymper → «etter» kommer inn (320 ms mellom).
+  var tider=[];
+  function spill(){tider.forEach(clearTimeout);tider=[];sek.classList.remove('spill','dempet','etter-inn','inne');void sek.offsetWidth;
+    sek.classList.add('inne','spill');
+    tider.push(setTimeout(function(){sek.classList.add('dempet');},2000));
+    tider.push(setTimeout(function(){sek.classList.add('etter-inn');},2450));}
+  var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){spill();io.disconnect();}},{threshold:.35});
+  io.observe(sek);
+  // Bare i utkastet: spill animasjonen på nytt.
+  var sp=document.querySelector('.velger [data-spill]');
+  if(sp)sp.addEventListener('click',function(){var r=sek.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)scrollTo({top:r.top+scrollY-70});spill();});
+  window.bhqS2={spill:spill};
+})();
+</script>
+</body>
+</html>
