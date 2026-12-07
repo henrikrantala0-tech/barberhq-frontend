@@ -2,12 +2,13 @@
 // v2-bookingsiden, rendret lokalt med backendens egne fyll-funksjoner (fillV2 + fillBookV2 i barberhq-backend/fyll.cjs — bare
 // lest, ingenting skrives der) og mocket /api. Samme metode som hero-historie-skjermer.mjs og tools/render/fixtures/v2-fasit.mjs.
 // Fixturen er delt med forsideklonen og røres ikke; den er låst til blå aksent og fredag 25. sep, så siden bygges her med:
-//   · aksent GULL — malens eget aksentvalg (aksent:'gull' → v2Tokens), ikke en egen farge
+//   · MØRK modus med aksent GULL — malens egne valg (color_mode:'mork' + aksent:'gull' → v2Tokens i v2-css.cjs), ingen egne farger
 //   · kunden Marcus booker Skinfade MANDAG 28. september 2026 kl. 11:00 (klokka er fredag 25. sep 08:15)
 //   · mandagens ledige tider: 09:45, 11:00, 12:00, 12:30 — de samme lukene som er ledige i kalenderen i lysbilde 2
 // Flyten kjøres som en kunde gjør den, i ÉN side: forside → Skinfade → «Velg dato og tid» → 28. sep → 11:00 → «Opplysninger»
 // → navn og nummer → send → «Timen er bekreftet». Hvert steg lagres som et HELT skjermbilde (hele sidens høyde, 390 px bredt
-// @2x), så lysbildet kan la siden gli oppover der den må rulles. Stedene som trykkes (og feltene det skrives i) lagres i css-px.
+// @2x), så lysbildet kan la siden gli oppover der den må rulles. Feltene det skrives i lagres i css-px. I tillegg lagres en
+// bitte liten forhåndsvisning av forsiden (48 px bred, som data-URI) — den vises i mobilen til det ekte bildet er lastet.
 //   node _utkast/hero-varianter/sjekk/seksjon3-booking.mjs
 // Skriver seksjon3/booking/TESTDATA-*.webp og seksjon3/booking-data.js. TESTDATA. Ingenting når trybarberhq.com (telles).
 import http from 'node:http';
@@ -38,13 +39,13 @@ const SERVICES = [
 ].map(s => ({ ...s, price: s.price_nok, min: s.minutes, description: null }));
 const HOURS = [1, 2, 3, 4, 5, 6, 0].map(w => ({ weekday: w, is_closed: w === LUKKET, open_time: w === LUKKET ? null : '10:00:00', close_time: w === LUKKET ? null : '18:00:00' }));
 const BARBER = { slug: SLUG, shop_name: 'Grand Barber', display_name: 'Grand Barber', address: 'Storgata 33, 0184 Oslo', language: 'no', font: 'jakarta',
-  aksent: 'gull', custom_accent: null, color_mode: 'lys', contact_phone: '91 23 45 23', instagram: 'grandbarber', tiktok: 'grandbarber', snapchat: 'grandbarber' };
+  aksent: 'gull', custom_accent: null, color_mode: 'mork', contact_phone: '91 23 45 23', instagram: 'grandbarber', tiktok: 'grandbarber', snapchat: 'grandbarber' };
 const PAYMENT = ['vipps', 'cash'];
 function forsideHtml() {
   const tpl = fs.readFileSync(path.join(BACKEND, 'forside.v2.template.html'), 'utf8');
   const order = { navn: BARBER.display_name, shop: BARBER.shop_name, adresse: BARBER.address, lang: 'no', market: 'NO', bio: 'Fades og skjeggtrim',
     pitch: 'Sitter i sentrum og har klippet siden 2019.', instagram: BARBER.instagram, tiktok: BARBER.tiktok, snapchat: BARBER.snapchat, contactPhone: BARBER.contact_phone,
-    mode: 'lys', aksent: 'gull', customAccent: null, om: '', hours: HOURS, layout: 'v2', font: 'jakarta',
+    mode: 'mork', aksent: 'gull', customAccent: null, om: '', hours: HOURS, layout: 'v2', font: 'jakarta',
     services: SERVICES.filter(s => !s.is_addon), images: BILDER.galleri.map(url => ({ url })), heroImage: BILDER.portrett };
   const opts = { bookHref: '/book/' + SLUG, tz: 'Europe/Oslo', paymentMethods: PAYMENT, closedWeekdays: [LUKKET], horizonDays: 28, preview: false, forhandsvist: false,
     referral: null, reminderEnabled: true, inter: '/fonts/Inter.woff2', fontBase: '/fonts/' };
@@ -94,7 +95,7 @@ await brukProfilbilde(page);   // Grand Barbers profilbilde (samme som i heroen)
 await page.route(u => !u.href.startsWith(base), r => { utenfor++; return r.abort(); });
 await page.clock.install({ time: NAA });
 
-const data = { kilde: 'TESTDATA — Grand Barber (aksent gull), Marcus, Skinfade, mandag 28. september 2026 kl. 11:00', bredde: W, vindu: H, bilder: {}, trykk: {}, felt: {} };
+const data = { kilde: 'TESTDATA — Grand Barber (mørk modus, aksent gull), Marcus, Skinfade, mandag 28. september 2026 kl. 11:00', bredde: W, vindu: H, bilder: {}, felt: {} };
 const vent = ms => page.waitForTimeout(ms);
 const rekt = async sel => { const l = typeof sel === 'string' ? page.locator(sel).first() : sel; return l.evaluate(e => { const r = e.getBoundingClientRect(); return { x: +(r.left + scrollX).toFixed(1), y: +(r.top + scrollY).toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }; }); };
 async function bilde(navn) {
@@ -108,28 +109,27 @@ async function bilde(navn) {
 
 // 1. Forsiden
 await page.goto(`${base}/${SLUG}`, { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); await vent(300);
-data.aksent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+Object.assign(data, await page.evaluate(() => { const c = getComputedStyle(document.documentElement), b = getComputedStyle(document.body);
+  return { aksent: c.getPropertyValue('--accent').trim(), fargeskjema: c.colorScheme, sideBakgrunn: b.backgroundColor !== 'rgba(0, 0, 0, 0)' ? b.backgroundColor : c.backgroundColor, tekstfarge: b.color }; }));
 await bilde('1-forside');
-data.trykk.skinfade = await rekt('#front-services .service[data-id="svc-skinfade"]');
+// Forhåndsvisningen: det øverste skjermbildet av forsiden, 48 px bredt, som data-URI (vises til det ekte bildet er lastet).
+{ const png = await page.screenshot(), liten = await sharp(png).resize(48).webp({ quality: 45 }).toBuffer(); data.forhaand = 'data:image/webp;base64,' + liten.toString('base64'); }
 // 2. Skinfade valgt
 await page.click('#front-services .service[data-id="svc-skinfade"]'); await vent(600);
 await bilde('2-valgt');
 const videre = page.locator('a,button').filter({ hasText: 'Velg dato og tid' }).first();
-data.trykk.velgDato = await rekt(videre);
 // 3. Dato og tid (ny side)
 await videre.click(); await page.waitForURL('**/book/**'); await page.waitForLoadState('networkidle'); await page.evaluate(() => document.fonts.ready); await vent(500);
 data.bookUrl = page.url().replace(base, '');
+data.bookBakgrunn = await page.evaluate(() => { const b = getComputedStyle(document.body).backgroundColor; return b !== 'rgba(0, 0, 0, 0)' ? b : getComputedStyle(document.documentElement).backgroundColor; });
 await bilde('3-dato');
-data.trykk.dag = await rekt(`.bhq-dv-dag[data-date="${DATO}"]`);
 // 4. Mandag 28. valgt → klokkeslettene
 await page.click(`.bhq-dv-dag[data-date="${DATO}"]`); await vent(600);
 data.ledigeTider = await page.evaluate(() => [...document.querySelectorAll('.time[data-label]')].filter(e => e.checkVisibility()).map(e => e.getAttribute('data-label')));
 await bilde('4-dag');
-data.trykk.tid = await rekt(`.time[data-label="${TID}"]`);
 // 5. 11:00 valgt
 await page.click(`.time[data-label="${TID}"]`); await vent(400);
 await bilde('5-tid');
-data.trykk.opplysninger = await rekt('#flow-to-details');
 // 6. Opplysninger (tomt skjema)
 await page.click('#flow-to-details'); await vent(700);
 await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); }); await vent(200);
@@ -140,7 +140,6 @@ for (const [navn, sel, verdi] of [['navn', '#flow-cname', NAVN], ['tlf', '#flow-
 await page.fill('#flow-cname', NAVN); await page.fill('#flow-cphone', TLF); await page.locator('#flow-cphone').blur(); await vent(600);
 data.felt.tlf.visesSom = await page.inputValue('#flow-cphone');
 await bilde('7-utfylt');
-data.trykk.send = await rekt('#flow-sub');
 data.sendTekst = (await page.locator('#flow-sub').innerText()).trim();
 // 8. Kvittering (POST går til den lokale mocken)
 await page.click('#flow-sub'); await vent(900);
