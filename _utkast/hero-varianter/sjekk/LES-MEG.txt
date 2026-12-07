@@ -13,3 +13,18 @@ hero-skjermer.mjs og hero-historie-skjermer.mjs tar en mappe for råbilder som f
   (photo-1635273051368-de31ef6a8cc4). Det MÅ byttes til et eget bilde før heroen flyttes til site/. Bytt fila (216×216 WebP) og
   kjør de to skjermbildeskriptene på nytt; bare de tre bookingskjermene med avataren endres.
 hero-halv-sjekk.mjs og hero-layout-sjekk.mjs er skrevet for den gamle rammen og de gamle skjermmålene (før 07.12.2026).
+
+SEKSJON 3 «PRODUKTET» (07.12.2026) — stil og oppførsel i seksjon3/ (seksjon3.css, seksjon3.js). TESTDATA: Grand Barber, Marcus,
+Skinfade mandag 28. september 2026 kl. 11:00. Alle skriptene kjøres uten argumenter med node og filsti; de mocker alt.
+  seksjon3-booking.mjs         – lysbilde 1: åtte skjermbilder av den ekte v2-bookingsiden i aksent gull (backendens fyll-funksjoner,
+                                 bare lest) → seksjon3/booking/ + seksjon3/booking-data.js. Fixturen v2-fasit.mjs er ikke endret.
+  seksjon3-dashklon.mjs        – lysbilde 2: bygger HTML-klonen av dashbordet (kalenderen kl. 08:15 + Oversikt kl. 18:30) fra
+                                 site/no/dashboard.html (bare lest) → seksjon3/dashklon.js + to fasitbilder i .render-ut/seksjon3/.
+                                 Kjør på nytt når dashbordet endres; klonen oppdaterer seg ikke selv.
+  seksjon3-klon-sammenlign.mjs – klonen mot fasitbildene, piksel for piksel (bruker seksjon3-klon-prove.html). Krever vis-lokalt.
+  seksjon3-sjekk.mjs           – FØR HVER COMMIT som rører seksjonen: 320/375/1280 i Chromium og WebKit — JS-feil, sideveis scroll,
+                                 kall mot prod, karusell, faner, piltaster, avspilling og pause. Krever vis-lokalt. Kode 1 = rødt.
+  seksjon3-film.mjs <1|2|3>    – bilderemse av animasjonen i ett lysbilde (ett bilde per sekund). Krever vis-lokalt.
+  seksjon3-kontaktark.mjs      – .render-ut/seksjon3/index.html (sluttilstandene, bilderemsene, klonen mot ekte) + vekten på seksjonen.
+SMS-tekstene og avsenderen i lysbilde 3 er skrevet av etter barberhq-backend (sms.js SENDER, smsMaler.js buildPaaminnelseBody,
+smsRunner.js buildRebookingBody). Endres malene der, må markupen i index.html følge etter — ingenting henter dem automatisk.
