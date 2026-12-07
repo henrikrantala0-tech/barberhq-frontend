@@ -15,7 +15,7 @@
 //
 // Valg av vakter:
 //   ALLTID      css-syntaks, bunn-nav, lukk-x, nav-prikk, mobil-gjennomgang (+ check-nav når en markedsside er endret)
-//   FILER       site/no/dinside-v2.* → Din side-vaktene · funksjoner.html / index.html → sine · en endret vakt kjører seg selv ·
+//   FILER       site/no/dinside-v2.* → Din side-vaktene · funksjoner.html / index.html + forside/ → sine · en endret vakt kjører seg selv ·
 //               en endret fixture → alle vaktene som importerer den
 //   DASHBORD    endrede linjer i site/no/dashboard.html leses: ord som story/hqDel, plakat, apiFetch, Konto/abonnement/sms,
 //               Oversikt, kalender, Vekst, Tjenester/arbeidstid, Din side → vaktene for den fanen
@@ -36,10 +36,13 @@ const KJENT_ROD = [];
 const DIN_SIDE = ['dinside-v2', 'dinside-v2-autolagring', 'dinside-topp', 'dinside-storrelse', 'bildeopplasting'];
 const FILREGLER = [
   [/^site\/no\/dinside-v2\.(js|css)$/, DIN_SIDE],
-  [/^site\/no\/funksjoner\.html$/, ['funksjoner-v2', 'funksjoner-ks']],
-  [/^site\/no\/index\.html$/, ['forside-klon', 'produktvisning', 'booking-tilstander']],
-  [/^tools\/klon\//, ['booking-tilstander', 'produktvisning', 'funksjoner-ks']],   // felles klonemotor (04.12.2026): begge klonene
-  [/^tools\/render\/fixtures\/v2-fasit\.mjs$/, ['booking-tilstander']],
+  [/^site\/no\/funksjoner\.html$/, ['funksjoner-v2', 'funksjoner-ks', 'funksjoner-anker']],
+  // Forsiden (ny 08.12.2026): siden selv og filene i site/no/forside/. forside-klon holder dashbordklonen og bookingbildene i
+  // seksjon 3 like produktet, så den går også når dashbordet, generatorene eller bookingfixturen endres.
+  [/^site\/no\/(index\.html|forside\/)/, ['forside', 'forside-seksjon3', 'forside-hjorne', 'forside-avslutning', 'forside-klon', 'funksjoner-anker']],
+  [/^(site\/no\/dashboard\.html|tools\/forside\/)/, ['forside-klon']],
+  [/^tools\/klon\//, ['funksjoner-ks']],   // klonemotoren: bare funksjoner.html bruker den nå (forsidens klon er borte)
+  [/^tools\/render\/fixtures\/v2-fasit\.mjs$/, ['forside-klon']],
   [/^site\/no\/ikoner\.svg$/, ['ikon-piler']],
   [/^site\/no\/bildesjekk\.js$/, ['bildeopplasting', 'plakat-editor', 'onboarding-grenser', ...DIN_SIDE]],   // felles bildesjekk (03.12.2026)
   [/^site\/no\/kom-i-gang\.html$/, ['onboarding-grenser', 'overflow-kom-i-gang', 'bildeopplasting']],
@@ -112,7 +115,7 @@ const kjor = v => new Promise(res => {
 // Parallelt: PARALLELL vakter om gangen (de lengste først, så køen pakkes tett). Vaktene starter hver sin server på port 0 og
 // skriver til hver sin .render-ut/<navn> (kartlagt 03.12.2026), så de kan gå samtidig. ALENE går én og én til slutt:
 // vakter som MÅLER TID (CPU fra de andre ville gitt feil tall) og vakter med fast port.
-const ALENE = ['kalender-ytelse', 'produktvisning', 'siste-bookinger', 'stolper-dybde', 'dinside-v2-oppsett'];
+const ALENE = ['kalender-ytelse', 'forside-hjorne', 'siste-bookinger', 'stolper-dybde', 'dinside-v2-oppsett'];   // forside-hjorne måler bildetider
 const ANSLAG = { 'dinside-v2': 220, 'plakat-editor': 190, 'ikon-piler': 105, 'story-stress': 90, 'mobil-gjennomgang': 75, 'dinside-v2-autolagring': 65, 'bunn-nav': 47,
   'dinside-topp': 41, 'lag-story': 41, 'bildeopplasting': 40, 'lukk-x': 34, 'tjenester-liste': 35, 'story-fullt': 33 };   // sekunder, én og én (03.12.2026)
 const PARALLELL = Math.max(1, +((arg.find((a, i) => arg[i - 1] === '--parallell')) || 4));

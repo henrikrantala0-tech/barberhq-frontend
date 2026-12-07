@@ -316,7 +316,28 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
 - Vakt: `node tools/render/funksjoner-ks.mjs` (tilstandene, klonen mot den ekte siden — beregnede stiler, 37 elementer —, kalenderen,
   landing, pin, tomrom, diagram-overlapp).
 
-## site/no/index.html — seksjonsrekkefølge (låst 26.06)
+## site/no/index.html — NY FORSIDE (08.12.2026)
+Bygget i `_utkast/hero-varianter/` og flyttet til `site/`. Full oversikt over filer, generatorer og vakter: `docs/forside.md`.
+- **Fem seksjoner:** hero `#top` («Flere kunder. Mindre styr.», tre mobiler) → `#problem` → `#produkt` («Alt du trenger!», tre
+  animerte mobiler) → `#vekst` («Bygd for å fylle stolen.») → `#slutt` («Lag bookingsiden din i dag.») → footer.
+- **Låst:** halv mobil under 700 px, inngang på PC, Hjørne-bakgrunnen med «aktivt panel» fra 1000 px, alle knapper hvite (blått
+  bare på «Mindre styr.», hakene og fokusringen #4d8bff). Småteksten under knappene er «Ingen kort · Gratis uten tidsgrense».
+- **Filene** ligger i `site/no/forside/`. Dashbordklonen og bookingbildene i seksjon 3 er GENERERT av produktet
+  (`tools/forside/dashklon.mjs`, `tools/forside/booking-bilder.mjs`); `tools/render/forside-klon.mjs` blir rød når produktet
+  endres uten at forsiden følger etter. Heroens tre skjermbilder er ikke dekket av en vakt.
+- **Menyknappen:** utlogget er den skjult øverst (hero-knappen er den ene «Kom i gang»-knappen). Innlogget står «Mitt dashbord»
+  synlig hele tiden. Eneste API-kall fra siden er `GET /api/dashboard/session`.
+- **Ankeret `funksjoner.html#fa-kunder-tilbake`** (fra «Se alle funksjoner»): med scenen bygget hopper PinInit til posisjonen
+  scenen regner ut av ScrollTrigger-en (t 118 av 207), og scenen tar id-en av anker-elementet — ellers gjør WebKit sitt eget hopp
+  etterpå og vinner. Uten scenen lander man på `#fkFallback`. Vakt: `tools/render/funksjoner-anker.mjs`.
+- **⚠ Helsidebilder (`fullPage`) i Playwright** gjør vinduet like høyt som siden et øyeblikk. Heroen følger vindushøyden, så alt
+  under flytter seg og et utsnitt lenger ned treffer feil sted. Gjør vinduet høyt nok og fotografer i vinduet.
+- **Uavklart:** profilbildet til Grand Barber i skjermbildene er en Unsplash-plassholder, og opphavet til avslutningsbildet
+  (barberen med «GC»-logo) er ikke dokumentert. Begge står i PLAN.md under Utsatt.
+- Vaktene for den gamle forsiden ligger i `tools/render/utgatt/`. **Avsnittene under om index.html (seksjonsrekkefølge,
+  klonene, produktvisningen, «kjente fikser») gjelder den GAMLE forsiden og er historikk.** `tools/klon/forside*.mjs` er ikke i bruk.
+
+## site/no/index.html — seksjonsrekkefølge (låst 26.06) — HISTORIKK, gjelder den gamle forsiden
 1. Hero (`#top`)
 2. Produktvisning (`.pv-section` — fra `_utkast/produktvisning-seksjon.html`)
 3. Selvbooking (`#selvbooking`)

@@ -19,7 +19,7 @@
 .p-faner button::after{content:"";position:absolute;left:13px;right:13px;bottom:7px;height:2px;border-radius:2px;background:#fff;transform:scaleX(0);transition:transform .25s}
 .p-faner button[aria-selected="true"]{color:#fff}
 .p-faner button[aria-selected="true"]::after{transform:scaleX(1)}
-.p-faner button:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:8px}
+.p-faner button:focus-visible{outline:2px solid #4d8bff;outline-offset:-4px;border-radius:8px}
 
 /* Karusellen. --s3pw er bredden på mobilen; .ph får den som --pw (telefon.css setter ellers 280 px på figuren selv).
    Tomrommet før og etter (::before/::after) gjør at første og siste lysbilde kan stå midt i. position:relative: scriptet leser
@@ -29,7 +29,7 @@
 .p-kar .ph{--pw:var(--s3pw)}
 .p-kar::-webkit-scrollbar{display:none}
 .p-kar::before,.p-kar::after{content:"";flex:0 0 calc(50% - var(--s3pw) / 2 - var(--luft))}
-.p-kar:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:12px}
+.p-kar:focus-visible{outline:2px solid #4d8bff;outline-offset:-2px;border-radius:12px}
 .p-lys{flex:0 0 auto;scroll-snap-align:center;scroll-snap-stop:always;opacity:.42;transition:opacity .3s}
 .p-lys.aktiv{opacity:1}
 
@@ -63,7 +63,7 @@
      venter, litt sterkere når pekeren er over. Mobilene er knapper (Tab + Enter); fokusringen vises bare ved tastatur. */
   .produkt.tur .p-lys:not(.spiller),.produkt.tur .p-tekst:not(.spiller){cursor:pointer}
   .produkt.tur .p-lys{outline:0;border-radius:calc(var(--s3pw) * 128 / 702)}
-  .produkt.tur .p-lys:focus-visible{outline:2px solid #fff;outline-offset:6px}
+  .produkt.tur .p-lys:focus-visible{outline:2px solid #4d8bff;outline-offset:6px}
 }
 @media(min-width:1000px) and (hover:hover){
   .produkt.tur .p-lys:not(.spiller):hover{opacity:.78}
