@@ -123,6 +123,9 @@ body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;c
 /* ============================ SEKSJONER + FUNKSJONSLISTE ============================ */
 /* Funksjonsliste (ren liste). */
 .fx-section{max-width:920px;margin:0 auto;padding:56px 32px 4px}
+/* Ankeret #fa-kunder-tilbake (lenket fra forsiden) står rett foran den statiske lista #fkFallback og tar ingen plass. Elementet
+   brukes bare uten scenen (redusert bevegelse / uten JS). Med scenen hopper PinInit til posisjonen i den låste scenen i stedet. */
+.fk-anker{display:block;height:0;scroll-margin-top:var(--nav-h,68px)}
 .fx-h2{font-family:'Inter',-apple-system,system-ui,sans-serif;font-weight:800;font-size:clamp(21px,5vw,34px);line-height:1.05;letter-spacing:-.03em;color:#fff;margin-bottom:24px}
 
 /* Felles funksjons-atom: ikon + tittel + én linje (+ pil hvis lenket). */
@@ -938,6 +941,7 @@ html{overflow-x:clip}
 <!-- ===================== FÅ KUNDER TILBAKE =====================
      Statisk fallback for reduced-motion / no-JS. Skjules når scroll-scenen bygges
      (bygg() setter display:none) — da tar diagram-overlayet på #ksPin over. -->
+<span class="fk-anker" id="fa-kunder-tilbake"></span>
 <section class="fx-section" id="fkFallback">
   <h2 class="fx-h2 reveal">Få kunder tilbake</h2>
   <div class="fn-list">
@@ -1145,9 +1149,20 @@ window.PinInit=(function(){
         // nettleserens eget hopp ved lasting treffer derfor feil. Vi hopper selv etter hver refresh (også den ScrollTrigger tar
         // ved «load», når bilder/fonter har endret pin-avstandene) — helt til brukeren selv har begynt å scrolle.
         var hash=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        if(hash){ var brukt=false, stopp=function(){brukt=true;};
+        // #fa-kunder-tilbake (lenket fra forsiden): «Få kunder tilbake» er andre del av den låste Kjernefunksjoner-scenen, ikke en
+        // egen seksjon. Med scenen bygget hopper vi til posisjonen scenen selv regner ut av ScrollTrigger-en sin
+        // (bhqFaKunderTilbakeY) — rett dit, uten animasjon, med ScrollToPlugin. Uten scenen (redusert bevegelse) finnes ikke
+        // funksjonen: da gjelder elementet med id-en, som står rett foran #fkFallback. Uten JS hopper nettleseren dit selv.
+        // (Med scenen har elementet ikke id-en lenger — scenen tar den av — så «hash» under er tom og bare «fkt» gjelder.)
+        var fkt=location.hash==='#fa-kunder-tilbake'&&typeof window.bhqFaKunderTilbakeY==='function';
+        if(hash||fkt){ var brukt=false, stopp=function(){brukt=true;};
           ['wheel','touchstart','keydown','pointerdown'].forEach(function(ev){window.addEventListener(ev,stopp,{passive:true,once:true});});
-          var hashHopp=function(){ if(brukt)return; var nav=document.querySelector('.nav'), y=Math.max(0,hash.getBoundingClientRect().top+window.scrollY-((nav&&nav.offsetHeight)||0));
+          var hashHopp=function(){ if(brukt)return;
+            if(fkt){ var maal=window.bhqFaKunderTilbakeY(); if(maal==null)return;
+              if(window.ScrollToPlugin){ window.gsap.registerPlugin(window.ScrollToPlugin); window.gsap.set(window,{scrollTo:{y:maal,autoKill:false}}); } else window.scrollTo(0,maal);
+              if(window.bhqLenis&&window.bhqLenis.resize)window.bhqLenis.resize();
+              window.ScrollTrigger.update(); window.PinInit.snapp(); return; }
+            var nav=document.querySelector('.nav'), y=Math.max(0,hash.getBoundingClientRect().top+window.scrollY-((nav&&nav.offsetHeight)||0));
             // Nativt hopp (bruker gjeldende dokumenthøyde) — Lenis' egen scrollTo klemmer mot en grense den måler asynkront og
             // som ennå ikke har med pin-spacerne. Lenis måles på nytt og følger den native scrollen.
             window.scrollTo(0,y); if(window.bhqLenis&&window.bhqLenis.resize)window.bhqLenis.resize();
@@ -1254,6 +1269,10 @@ window.PinInit=(function(){
   gsap.registerPlugin(ScrollTrigger); if(window.ScrollToPlugin)gsap.registerPlugin(ScrollToPlugin);
   ScrollTrigger.config({ignoreMobileResize:true});   // iOS-adresselinje (visualViewport-resize) skal IKKE trigge refresh
   var sec=$('kjernefunksjoner');sec.classList.add('ks-anim');
+  // Ankeret #fa-kunder-tilbake: med scenen er målet en posisjon i den låste scenen (bhqFaKunderTilbakeY, nederst), ikke
+  // elementet foran den statiske lista. Id-en tas av elementet her, ellers gjør nettleseren sitt eget hopp til det ETTER at
+  // PinInit har hoppet til scenen (målt i WebKit: siden endte nedenfor hele scenen).
+  (function(){var a=$('fa-kunder-tilbake'); if(a)a.removeAttribute('id');})();
   var phone=$('ksPhone'),navBtns=[].slice.call(document.querySelectorAll('#ksNav1 .ks-step-btn')),navBtns2=[].slice.call(document.querySelectorAll('#ksNav2 .ks-step-btn'));
   var ACC='#0071e3', DIM='#5c5c5c', WHITE='#ffffff';
   var stRef=null;
@@ -1631,6 +1650,10 @@ window.PinInit=(function(){
   // Refresh KUN ved orienteringsendring (ikke visualViewport/adresselinje-resize).
   window.addEventListener('orientationchange',function(){setTimeout(function(){ScrollTrigger.refresh();},250);});
   function hoppTil(frac){if(!stRef)return;window.bhqRullTil(stRef.start+(stRef.end-stRef.start)*frac);}
+  // Ankeret #fa-kunder-tilbake (lenket fra forsiden): scrollposisjonen der scenen har byttet til «Få kunder tilbake» og første
+  // steg «Automatisk rebooking» står — t = 118 av 207 (tittelen er inne ved t113, stegteksten ved t117, diagrammet har startet).
+  // Regnes av ScrollTrigger-en (start/slutt etter siste refresh), aldri en fast pikselverdi. PinInit hopper dit ved lasting.
+  window.bhqFaKunderTilbakeY=function(){return stRef?Math.round(stRef.start+(stRef.end-stRef.start)*118/207):null;};
   // Kjernefunksjoner-nav: gamle fraksjoner /2,5 (rekkevidden er 2,5× lengre nå).
   navBtns.forEach(function(b){b.addEventListener('click',function(){hoppTil([0.08,0.212,0.332][+b.dataset.step]);});});
   // Få kunder tilbake-nav: fraksjoner av tidslinje-tid (t/250) midt i hvert steg.
