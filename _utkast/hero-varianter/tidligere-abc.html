@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="telefon/ramme/iphone.css">
 <link rel="stylesheet" href="telefon/telefon.css">
 <style>
 :root{--blaa:#4d8bff;--gronn:#3ecf7e;--bg:#0a0a0a;--nav-h:68px}
@@ -61,7 +62,8 @@ body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;c
 }
 
 /* ===== KNAPP + SMÅTEKST — samme stil som dagens hero ===== */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:600;padding:15px 30px;border-radius:99px;text-decoration:none;transition:background-color .2s,border-color .2s,color .2s,opacity .2s;cursor:pointer;border:0}
+/* a.btn, ikke .btn: rammens sideknapper heter også .btn (<i class="btn …"> i ramme/iphone.css) og skal ikke få knappestilen. */
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:600;padding:15px 30px;border-radius:99px;text-decoration:none;transition:background-color .2s,border-color .2s,color .2s,opacity .2s;cursor:pointer;border:0}
 .btn-fill{background:#2563eb;color:#fff}
 .btn-fill:hover{background:#1d4ed8}
 .btn-fill:active{background:#1e40af}
@@ -92,7 +94,7 @@ body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;c
    Mobil: den fremste er 60 % av skjermbredden, så de to bak får plass til å vise en god del av skjermen sin (ca. 38 % hver).
    Plassen som kan vises av en mobil bak er (skjermbredde − --pw) / 2; større fremste mobil = mindre synlig bak. */
 .scene-wrap{--pw-bak:min(232px,60vw);position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
-.scene{--pw:min(232px,60vw);--ut:.42;position:relative;z-index:2;width:var(--pw);height:calc(var(--pw) * 2.16)}
+.scene{--pw:min(232px,60vw);--ut:.42;position:relative;z-index:2;width:var(--pw);height:calc(var(--pw) * 1451 / 702)}
 /* Selve mobilrammen kommer fra telefon/telefon.css (gjenbrukbar). Her står bare det som er heroens: plassering og bytte.
    Byttet: 0,6 s, myk easing. */
 .scene .ph{--pw:inherit;position:absolute;inset:0 auto auto 0;cursor:pointer;transition:transform .6s cubic-bezier(.45,0,.2,1);will-change:transform;-webkit-tap-highlight-color:transparent}

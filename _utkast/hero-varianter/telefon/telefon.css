@@ -1,16 +1,29 @@
-/* telefon.css — ÉN mobilramme for produktskjermene på forsiden (utkast 05.12.2026).
-   Bruk: <figure class="ph" data-skjerm="booking|oversikt|kalender|vekst"></figure> + telefon.js.
-   Størrelsen styres av --pw (bredden på telefonen) på elementet eller en forelder; alt annet skalerer med den.
+/* telefon.css — innholdet i mobilene på forsiden (utkast 05.12.2026, rammebytte 07.12.2026).
+   Selve RAMMEN er den kanoniske iPhone-rammen i ramme/iphone.css (kopi fra video-mappa — utseendet endres ikke her).
+   Siden må laste ramme/iphone.css FØR denne fila.
+   Bruk: <figure class="ph" data-skjerm="booking|oversikt|kalender|vekst"></figure> + telefon.js, som bygger rammen og innholdet.
+   Størrelsen styres av --pw (bredden på mobilen på siden) på elementet eller en forelder.
+   Rammen er tegnet i sine egne piksler (702 × 1451) og skaleres som én enhet med --scale, som regnes ut av --pw.
+   ⚠ ALT INNE I RAMMEN (statuslinje, øy, skjermbilder) står derfor i rammens piksler — skjermen er 638 px bred — ikke i --pw.
    Skjermbildene i skjermer/ er 390×844 @2x av det ekte produktet (TESTDATA, mocket API).
+   Skjermsporet i rammen er låst til 1206:2622: skjermbildet fyller bredden under statuslinja og beskjæres nederst (aldri strukket).
    En skjerm kan ha flere TILSTANDER (data-historie): bildene ligger stablet, og .vis er den som synes.
    .lag ligger nøyaktig over skjermbildet (390:844), så posisjoner i % av skjermbildet treffer. */
-.ph{--pw:280px;position:relative;width:var(--pw);margin:0;padding:calc(var(--pw) * .032);border-radius:calc(var(--pw) * .165);
-  background:linear-gradient(160deg,#2a2a2f,#121214 40%,#0d0d0f);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 40px 70px -30px rgba(0,0,0,.9),0 0 0 1px #000}
-.ph .skjerm{position:relative;border-radius:calc(var(--pw) * .135);overflow:hidden;background:var(--sb,#0a0a0a);display:flex;flex-direction:column;aspect-ratio:390/870}
-.ph .status{flex:0 0 auto;height:calc(var(--pw) * .1);display:flex;align-items:center;padding:0 calc(var(--pw) * .085);color:var(--sf,#fff);
-  font:600 calc(var(--pw) * .042)/1 'Inter',-apple-system,system-ui,sans-serif;letter-spacing:-.01em}
-.ph .oy{position:absolute;top:calc(var(--pw) * .028);left:50%;width:30%;height:calc(var(--pw) * .082);margin-left:-15%;border-radius:99px;background:#000}
+
+/* Figuren er plassen mobilen tar på siden (og den som flyttes/roteres i vifta). Hjørnet er rammens ytre hjørne i samme skala:
+   det brukes av lag som ligger over hele mobilen (demping i vifta) og av fokusringen. */
+.ph{--pw:280px;position:relative;flex:0 0 auto;width:var(--pw);height:calc(var(--pw) * 1451 / 702);margin:0;border-radius:calc(var(--pw) * 128 / 702)}
+/* flex:0 0 auto: rammen inni er position:absolute, så figuren har ingen egen innholdshøyde. Uten dette klemmes den sammen
+   i en flex-kolonne som er lavere enn mobilen (halv mobil under 700 px), og heroens høyde regnes av feil tall. */
+/* Rammen: øverst til venstre i figuren, skalert til figurens bredde. tan(atan2(a,b)) = a/b som rent tall (lengde delt på lengde). */
+.ph>.iphone{left:0;top:0;--scale:tan(atan2(var(--pw),702px))}
+
+/* Innholdet i rammens skjerm (.screen): statuslinja øverst, skjermbildet under. */
+.ph .skjerm{position:relative;width:100%;height:100%;overflow:hidden;background:var(--sb,#0a0a0a);display:flex;flex-direction:column}
+.ph .status{flex:0 0 auto;height:68px;display:flex;align-items:center;padding:0 58px;color:var(--sf,#fff);
+  font:600 29px/1 'Inter',-apple-system,system-ui,sans-serif;letter-spacing:-.01em}
+/* Rammen har ingen Dynamic Island (den er laget for skjermopptak). Skjermbildene våre har ingen, så øya tegnes her. */
+.ph .oy{position:absolute;top:19px;left:50%;width:30%;height:56px;margin-left:-15%;border-radius:99px;background:#000}
 /* Statusikonene (dekning, wifi, batteri) er inline-SVG fra telefon.js, i currentColor: hvite på mørk skjerm, mørke på lys.
    Størrelsene står i em, altså i forhold til klokka: høyden er lik klokkas versalhøyde (.72em), avstanden ca. en tredels siffer. */
 .ph .ikoner{margin-left:auto;display:flex;gap:.36em;align-items:center}

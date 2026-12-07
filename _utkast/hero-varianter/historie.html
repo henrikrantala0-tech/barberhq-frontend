@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="telefon/ramme/iphone.css">
 <link rel="stylesheet" href="telefon/telefon.css">
 <style>
 /* Blått brukes bare på «Mindre styr.» og inne i produktskjermene. Alle knapper er hvite med svart tekst. */
@@ -72,17 +73,18 @@ a:focus-visible,button:focus-visible,.scene .ph:focus-visible{outline:2px solid 
 .hero h1 .l2{color:var(--blaa)}
 .hero-sub{margin:20px auto 0;max-width:30ch;color:#a3a3a8;font-size:clamp(16px,4.3vw,19px);line-height:1.5}
 .hero-cta{margin-top:30px;display:flex;flex-direction:column;align-items:center}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;border:0;transition:background-color .2s}
-.hero .btn{background:#fff;color:#0a0a0a;border-radius:13px;height:54px;padding:0 32px}
-.hero .btn:hover{background:#e6e6e9}
-.hero .btn:active{background:#d4d4d8}
+/* a.btn, ikke .btn: rammens sideknapper heter også .btn (<i class="btn …"> i ramme/iphone.css) og skal ikke få knappestilen. */
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;border:0;transition:background-color .2s}
+.hero a.btn{background:#fff;color:#0a0a0a;border-radius:13px;height:54px;padding:0 32px}
+.hero a.btn:hover{background:#e6e6e9}
+.hero a.btn:active{background:#d4d4d8}
 .hero-note{color:#8c8c8c;font-size:13px;margin-top:14px}
 
 /* ===== MOBILENE =====
    --pw = bredden på den fremste mobilen. Mobil: 60 % av skjermbredden, så de to bak viser en god del av skjermen sin.
    Desktop (tekst til venstre): --pw regnes av kolonnebredden (container-enheter), så alle tre alltid får plass. */
 .scene-wrap{--pw:min(232px,60vw);position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
-.scene{--ut:.42;--sv:.78;--dra:0px;position:relative;z-index:2;width:var(--pw);height:calc(var(--pw) * 2.16);touch-action:pan-y}
+.scene{--ut:.42;--sv:.78;--dra:0px;position:relative;z-index:2;width:var(--pw);height:calc(var(--pw) * 1451 / 702);touch-action:pan-y}
 .scene .ph{--pw:inherit;position:absolute;inset:0 auto auto 0;cursor:pointer;will-change:transform;-webkit-tap-highlight-color:transparent;
   transition:transform var(--dur,.7s) var(--ease,ease),opacity .35s ease}
 .scene .ph::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#0a0a0a;opacity:0;transition:opacity .5s ease;pointer-events:none}

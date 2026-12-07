@@ -4,6 +4,9 @@
 //   data-historie      → bruk historie-tilstandene (samme testdata i alle tre: Marcus, Skinfade, fre 25. sep kl. 11:00)
 //   data-klokke="08:15" → klokka i statuslinja (standard 9:41)
 //   data-prio          → første bilde lastes med høy prioritet
+// Rammen er den kanoniske iPhone-rammen (ramme/iphone.css). Markupen bygges HER, ett sted:
+//   <figure class="ph" data-skjerm="…">  → ramme + statuslinje + skjermbilde(r)
+//   <figure class="ph" data-ramme>…</figure> → det som alt står i figuren, flyttes inn i rammens skjerm (mobilsporet i index.html)
 // API: bhqTelefon.vis(figur, tilstand) bytter synlig tilstand; bhqTelefon.lag(figur) gir laget over skjermbildet;
 //      bhqTelefon.statuslinje(klokke, medOy) gir statuslinja (klokke + ikoner) — den ENE kilden, også for mobilsporet i index.html.
 (function () {
@@ -28,6 +31,15 @@
     '<svg class="bat" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="2" y="2" width="17.5" height="8" rx="1.9" fill="currentColor"/><rect x="24" y="4" width="1.6" height="4" rx=".8" fill="currentColor" fill-opacity=".45"/></svg>' +
     '</span>';
   function statuslinje(klokke, medOy) { return '<div class="status">' + (klokke || '9:41') + (medOy ? '<span class="oy"></span>' : '') + IKONER + '</div>'; }
+  // Den kanoniske rammen, nøyaktig som i README-en til ramme/iphone.css: body > bezel > screen + fire sideknapper.
+  var RAMME_FOR = '<div class="iphone"><div class="body"><div class="bezel"><div class="screen">';
+  var RAMME_ETTER = '</div></div></div><i class="btn left action"></i><i class="btn left volup"></i><i class="btn left voldn"></i><i class="btn right power"></i></div>';
+  function rammInn(el) {   // flytter figurens eget innhold inn i rammens skjerm (nodene beholdes, så id-er og lyttere overlever)
+    var barn = [].slice.call(el.childNodes);
+    el.insertAdjacentHTML('afterbegin', RAMME_FOR + RAMME_ETTER);
+    var skjerm = el.querySelector('.iphone .screen');
+    barn.forEach(function (n) { skjerm.appendChild(n); });
+  }
   function fyll(el) {
     var s = SKJERMER[el.getAttribute('data-skjerm')]; if (!s) return;
     el.classList.toggle('lys', s.lys);
@@ -37,8 +49,8 @@
       return '<img data-t="' + n + '" src="' + BASE + 'skjermer/' + tilst[n] + '" width="780" height="1688" alt="' + (i === 0 ? s.alt : '') + '"' +
         (i === 0 ? ' class="vis"' : ' aria-hidden="true"') + (i === 0 && prio ? ' fetchpriority="high"' : ' decoding="async"') + '>';
     }).join('');
-    el.innerHTML = '<div class="skjerm">' + statuslinje(el.getAttribute('data-klokke'), true) +
-      '<div class="bilder">' + bilder + '<div class="lag"></div></div></div>';
+    el.innerHTML = RAMME_FOR + '<div class="skjerm">' + statuslinje(el.getAttribute('data-klokke'), true) +
+      '<div class="bilder">' + bilder + '<div class="lag"></div></div></div>' + RAMME_ETTER;
   }
   function vis(el, t) {
     var bs = el.querySelectorAll('.bilder > img'); var fant = false;
@@ -49,4 +61,5 @@
   function bildeUrl(skjerm, t) { var s = SKJERMER[skjerm]; return s && s.historie && s.historie[t] ? BASE + 'skjermer/' + s.historie[t] : null; }
   window.bhqTelefon = { fyll: fyll, vis: vis, statuslinje: statuslinje, lag: function (el) { return el.querySelector('.lag'); }, bildeUrl: bildeUrl, skjermer: Object.keys(SKJERMER), navn: NAVN };
   [].forEach.call(document.querySelectorAll('figure.ph[data-skjerm]'), fyll);
+  [].forEach.call(document.querySelectorAll('figure.ph[data-ramme]'), rammInn);
 })();
