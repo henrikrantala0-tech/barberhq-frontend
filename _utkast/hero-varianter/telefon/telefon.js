@@ -4,6 +4,7 @@
 //   data-historie      → bruk historie-tilstandene (samme testdata i alle tre: Marcus, Skinfade, fre 25. sep kl. 11:00)
 //   data-klokke="08:15" → klokka i statuslinja (standard 9:41)
 //   data-prio          → første bilde lastes med høy prioritet
+//   data-ramme + data-klokke → figurens eget innhold legges i rammens skjerm UNDER statuslinja, i .innhold (seksjon 3)
 // Rammen er den kanoniske iPhone-rammen (ramme/iphone.css). Markupen bygges HER, ett sted:
 //   <figure class="ph" data-skjerm="…">  → ramme + statuslinje + skjermbilde(r)
 //   <figure class="ph" data-ramme>…</figure> → det som alt står i figuren, flyttes inn i rammens skjerm (mobilsporet i index.html)
@@ -38,6 +39,10 @@
     var barn = [].slice.call(el.childNodes);
     el.insertAdjacentHTML('afterbegin', RAMME_FOR + RAMME_ETTER);
     var skjerm = el.querySelector('.iphone .screen');
+    if (el.hasAttribute('data-klokke')) {   // med statuslinje: innholdet havner under den, i .innhold
+      skjerm.insertAdjacentHTML('beforeend', '<div class="skjerm">' + statuslinje(el.getAttribute('data-klokke'), true) + '<div class="innhold"></div></div>');
+      skjerm = skjerm.querySelector('.innhold');
+    }
     barn.forEach(function (n) { skjerm.appendChild(n); });
   }
   function fyll(el) {

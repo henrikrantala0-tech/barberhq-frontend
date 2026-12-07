@@ -19,6 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="telefon/ramme/iphone.css">
 <link rel="stylesheet" href="telefon/telefon.css">
+<link rel="stylesheet" href="seksjon3/seksjon3.css">
 <script>
 // Inngang på PC: mobilene skal stå samlet allerede i første tegning (ellers vises viften et øyeblikk før den samles).
 (function(){try{var q=new URLSearchParams(location.search);if(q.get('inn')!=='0'&&matchMedia('(min-width:1000px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('samle-start');}catch(e){}})();
@@ -351,6 +352,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 .trad-inn{fill:none;stroke:url(#tradInn);stroke-width:1.75}      /* stubben over tittelen (mobil og PC), toner inn fra gjennomsiktig */
 .trad{stroke-opacity:.9;stroke-dasharray:1;stroke-dashoffset:0}   /* det som er passert, i full farge */
 .knute{fill:var(--kf,#6b6b72);stroke:var(--kf,#6b6b72);stroke-width:1.5;transform-box:fill-box;transform-origin:center}
+/* Enden: tråden fortsetter ned forbi sikksakket og slutter i en liten blå prikk rett over tittelen i seksjon 3 (scriptet setter
+   plassen). Med bevegelse kommer prikken først når tråden er tegnet helt fram (.fremme). */
+.trad-prikk{fill:var(--blaa);transform-box:fill-box;transform-origin:center}
+.problem.klar .trad-prikk{opacity:0;transform:scale(.3);transition:opacity .3s ease,transform .3s ease}
+.problem.klar .trad-svg.fremme .trad-prikk{opacity:1;transform:none}
 
 /* Fokus (.klar settes av scriptet bare når bevegelse er tillatt). Ute av fokus: bildet dempes til 40 % og krymper til 0,97;
    teksten dempes til 55 % — lavere enn det, og brødteksten faller under 3:1 mot bakgrunnen. 0,3 s, bare opacity og transform. */
@@ -534,7 +540,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
       <svg class="trad-svg" aria-hidden="true" focusable="false">
         <defs><linearGradient id="tradFarge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0844a"/><stop offset=".5" stop-color="#b18cf0"/><stop offset="1" stop-color="#4d8bff"/></linearGradient>
           <linearGradient id="tradInn" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0844a" stop-opacity="0"/><stop offset="1" stop-color="#e0844a" stop-opacity=".9"/></linearGradient></defs>
-        <path class="trad-inn"/><path class="trad-spor"/><path class="trad" pathLength="1"/><circle class="knute" r="4"/><circle class="knute" r="4"/><circle class="knute" r="4"/>
+        <path class="trad-inn"/><path class="trad-spor"/><path class="trad" pathLength="1"/><circle class="knute" r="4"/><circle class="knute" r="4"/><circle class="knute" r="4"/><circle class="trad-prikk" r="4.5"/>
       </svg>
       <div class="del del-1">
         <div class="del-bilde b-inn" aria-hidden="true">
@@ -568,6 +574,67 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
         <h3>No-show</h3>
         <p class="del-tekst">Glemte timer koster deg tid og penger.</p>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SEKSJON 3 «PRODUKTET» — tre mobiler man sveiper gjennom selv (07.12.2026). Stil: seksjon3/seksjon3.css,
+     oppførsel: seksjon3/seksjon3.js. Tittelen er MIDLERTIDIG (Henrik velger endelig tittel). Tråden fra seksjon 2 ender i en blå
+     prikk rett over tittelen. Under 1000 px: karusell med scroll-snap, faner over og teksten under følger lysbildet i midten.
+     Fra 1000 px: alle tre side om side. Det som skjer i mobilene er pynt (aria-hidden); hver mobil har en tekstbeskrivelse.
+     TESTDATA: Grand Barber, kunden Marcus, Skinfade mandag 28. september 2026 kl. 11:00. ===== -->
+<section class="produkt" id="produkt" aria-labelledby="produktTittel">
+  <div class="produkt-i">
+    <h2 id="produktTittel">Så vi samlet alt <span class="nb">på ett sted.</span></h2>
+    <div class="p-faner" role="tablist" aria-label="Velg skjerm">
+      <button type="button" role="tab" id="pFane0" aria-controls="pLys0" aria-selected="true">Booking</button>
+      <button type="button" role="tab" id="pFane1" aria-controls="pLys1" aria-selected="false" tabindex="-1">Oversikt</button>
+      <button type="button" role="tab" id="pFane2" aria-controls="pLys2" aria-selected="false" tabindex="-1">Påminnelse</button>
+    </div>
+    <div class="p-kar" id="pKar" role="region" aria-roledescription="karusell" aria-label="Produktet i tre skjermer. Sveip sideveis eller bruk fanene." tabindex="0">
+      <div class="p-lys aktiv" id="pLys0" role="tabpanel" aria-labelledby="pFane0" aria-describedby="pTekst0">
+        <figure class="ph" data-skjerm="booking" data-klokke="08:15"></figure>
+      </div>
+      <div class="p-lys" id="pLys1" role="tabpanel" aria-labelledby="pFane1" aria-describedby="pTekst1">
+        <figure class="ph" data-skjerm="oversikt" data-klokke="08:15"></figure>
+      </div>
+      <div class="p-lys" id="pLys2" role="tabpanel" aria-labelledby="pFane2" aria-describedby="pTekst2">
+        <!-- Kundens meldinger. Avsender og tekster er de ekte fra barberhq-backend (se seksjon3.css). -->
+        <figure class="ph s3-sms" data-ramme data-klokke="19:00" role="img" aria-label="SMS til kunden fra BarberHQ: «Hei Marcus! Minner om timen din hos Grand Barber i morgen kl 11:00.» Deretter en SMS til en annen kunde: «Hei Jonas! Klar for ny time hos Grand Barber?» med lenke til bookingsiden.">
+          <div class="s3-flate sms" aria-hidden="true">
+            <div class="sms-chat" data-klokke="19:00">
+              <div class="sms-topp">
+                <svg class="sms-tilbake" viewBox="0 0 11 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5 1.5 10l8 8.5"/></svg>
+                <span class="sms-avatar"><svg viewBox="0 0 46 46" fill="#fff" fill-opacity=".92"><circle cx="23" cy="18" r="8"/><ellipse cx="23" cy="43" rx="15.5" ry="12.5"/></svg></span>
+                <span class="sms-navn">BarberHQ</span>
+              </div>
+              <div class="sms-liste">
+                <p class="sms-merke"><b>Tekstmelding</b><br>søndag 19:00</p>
+                <p class="sms-boble">Hei Marcus! Minner om timen din hos Grand Barber i morgen kl 11:00.</p>
+              </div>
+              <div class="sms-felt">Tekstmelding</div>
+            </div>
+            <div class="sms-chat venter" data-klokke="10:00">
+              <div class="sms-topp">
+                <svg class="sms-tilbake" viewBox="0 0 11 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5 1.5 10l8 8.5"/></svg>
+                <span class="sms-avatar"><svg viewBox="0 0 46 46" fill="#fff" fill-opacity=".92"><circle cx="23" cy="18" r="8"/><ellipse cx="23" cy="43" rx="15.5" ry="12.5"/></svg></span>
+                <span class="sms-navn">BarberHQ</span>
+              </div>
+              <div class="sms-liste">
+                <p class="sms-merke"><b>Tekstmelding</b><br>i dag 10:00</p>
+                <p class="sms-boble">Hei Jonas! Klar for ny time hos Grand Barber? <u>trybarberhq.com/grand-barber</u>&#10;&#10;Avmeld: <u>trybarberhq.com/a/7c1e4b2a-9d3f-4e6a-b5c8-2f0a1d9e3b74</u></p>
+              </div>
+              <div class="sms-felt">Tekstmelding</div>
+            </div>
+            <i class="s3-hjem"></i>
+          </div>
+        </figure>
+      </div>
+    </div>
+    <div class="p-tekster">
+      <div class="p-tekst vis" id="pTekst0"><p class="p-nr" aria-hidden="true">01</p><h3>Kundene booker selv</h3><p class="p-linje">Ledige tider på din egen side. Ingen meldinger frem og tilbake.</p></div>
+      <div class="p-tekst" id="pTekst1"><p class="p-nr" aria-hidden="true">02</p><h3>Full oversikt</h3><p class="p-linje">Timene, kundene og tallene dine på ett sted.</p></div>
+      <div class="p-tekst" id="pTekst2"><p class="p-nr" aria-hidden="true">03</p><h3>Påminnelser og rebooking</h3><p class="p-linje">En SMS dagen før timen, og en når det er tid for ny klipp.</p><p class="p-liten">Påminnelser: SMS-pakke eller Vekst. Rebooking: Vekst.</p></div>
     </div>
   </div>
 </section>
@@ -761,14 +828,19 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
     var d=start+'V'+(g1-yA)+q(xR,g1-yA*(1-K), xR-rR*(1-K),g1, xR-rR,g1)+'H'+(xL+rL)+q(xL+rL*(1-K),g1, xL,g1+yB*(1-K), xL,g1+yB)+
       'V'+(g2-yB)+q(xL,g2-yB*(1-K), xL+rL*(1-K),g2, xL+rL,g2)+'H'+(xR-rR)+q(xR-rR*(1-K),g2, xR,g2+yD*(1-K), xR,g2+yD)+
       'V'+yE+q(xR,yE+(H-yE)*.62, xM,H-(H-yE)*.5, xM,H);
+    // Enden: rett ned fra midten nederst til 18 px over tittelen i seksjon 3, der den slutter i en blå prikk. yS er trådens
+    // nederste punkt (fargeovergangen og knutenes farger regnes av den). Uten seksjon 3 slutter tråden nederst i sikksakket.
+    var pt=document.getElementById('produktTittel'), yS=H, prikk=svg.querySelector('.trad-prikk');
+    if(pt){ yS=Math.max(H,Math.round(pt.getBoundingClientRect().top-sikk.getBoundingClientRect().top)-18); if(yS>H) d+='V'+yS; }
+    prikk.setAttribute('cx',xM); prikk.setAttribute('cy',yS); prikk.style.display=pt?'':'none';
     bane.setAttribute('d',d); spor.setAttribute('d',d);
-    svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.querySelector('#tradFarge').setAttribute('y2',H);
+    svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.querySelector('#tradFarge').setAttribute('y2',yS);
     var tot=bane.getTotalLength();
     knuter.forEach(function(k,i){
       // Knuten ligger på tråden i høyde med midten av scenen. Banen går aldri oppover, så lengden kan halveres fram på y.
       var lo=0, hi=tot, n, mid, p; for(n=0;n<18;n++){mid=(lo+hi)/2; if(bane.getPointAtLength(mid).y<b[i].m)lo=mid; else hi=mid;}
       p=bane.getPointAtLength(hi); k.setAttribute('cx',Math.round(p.x*10)/10); k.setAttribute('cy',Math.round(p.y*10)/10);
-      var f=fargeVed(p.y/H); k.style.setProperty('--kf',f); deler[i].querySelector('.del-nr').style.color=f;});
+      var f=fargeVed(p.y/yS); k.style.setProperty('--kf',f); deler[i].querySelector('.del-nr').style.color=f;});
     sist=-1; oppdater();
   }
   // Kjøres én gang per bilde mens seksjonen er i nærheten av vinduet:
@@ -784,7 +856,7 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
       r=deler[best].getBoundingClientRect();
       if(!deler[best].classList.contains('inne')&&r.top<vh*.85&&r.bottom>0){deler[best].classList.add('inne'); knuter[best].classList.add('fylt');}
     }
-    if(Math.abs(p-sist)>=.001){sist=p; bane.style.strokeDashoffset=1-p;}
+    if(Math.abs(p-sist)>=.001){sist=p; bane.style.strokeDashoffset=1-p; svg.classList.toggle('fremme',p>=.999);}
   }
   if(beveg){
     sek.classList.add('klar');
@@ -799,5 +871,6 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
   window.bhqS2={tegn:tegn};   // bare for utkastet (skjermbilder og tester)
 })();
 </script>
+<script src="seksjon3/seksjon3.js"></script>
 </body>
 </html>

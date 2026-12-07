@@ -37,6 +37,8 @@
 .ph .bilder>img{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:390/806;display:block;opacity:0;transition:opacity .25s ease}
 .ph .bilder>img.vis{opacity:1}
 .ph .lag{position:absolute;left:0;top:0;width:100%;aspect-ratio:390/806;pointer-events:none}
+/* HTML-innhold under statuslinja (data-ramme + data-klokke): samme plass som et skjermbilde, 390 × 806 i bildets målestokk. */
+.ph .innhold{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
 /* Lys skjerm (bookingsiden er lys som standard): lys statuslinje med mørk tekst. */
 .ph.lys{--sb:#fafafa;--sf:#171717}
 @media(prefers-reduced-motion:reduce){.ph .bilder>img{transition:none}}
