@@ -1,4 +1,4 @@
-/* ===== SEKSJON 4 «BYGD FOR Å FYLLE STOLEN» OG SEKSJON 5 (AVSLUTNINGEN) (07.12.2026) =====
+/* ===== SEKSJON 4 «BYGD FOR Å FYLLE STOLEN», SEKSJON 5 (AVSLUTNINGEN) OG FOOTER (07.12.2026) =====
    Står etter seksjon 3 i index.html. Ingen demoer og ingen animasjon utover en rolig inntoning (avslutning.js).
    Fargene: #0a0a0a som resten av siden, hårlinjer #1f1f1f (som menyen og footeren), dempet tekst #a3a3aa. */
 
@@ -75,3 +75,27 @@
 @supports not ((mask-image:linear-gradient(to right,#000,transparent)) or (-webkit-mask-image:linear-gradient(to right,#000,transparent))){
   .slutt-bilde{opacity:.35}
 }
+
+/* ── FOOTER — reglene er kopiert uendret fra site/no/index.html (.foot…), så utkastet er en hel side ── */
+.foot{border-top:1px solid #1f1f1f;background:#0a0a0a}
+.foot-wrap{max-width:1100px;margin:0 auto;padding:72px 32px 36px}
+.foot-top{display:grid;grid-template-columns:1fr;gap:56px;padding-bottom:52px;border-bottom:1px solid #1a1a1a}
+.foot-brand .logo{font-size:26px}
+.foot-tag{color:#8c8c8c;font-size:14px;line-height:1.6;margin-top:16px;max-width:300px}
+.foot-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;padding:48px 0 6px}
+.foot-col h5{font-size:13px;font-weight:600;letter-spacing:.04em;color:#fff;margin-bottom:16px}
+.foot-col a{display:block;color:#8c8c8c;font-size:14px;text-decoration:none;margin-bottom:11px;transition:color .2s}
+.foot-col a:hover{color:#fff}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding-top:30px;border-top:1px solid #1a1a1a}
+.foot-bottom span,.foot-bottom a{color:#666;font-size:13px;text-decoration:none}
+.foot-bottom a:hover{color:#fff}
+.foot-social{display:flex;gap:9px}
+.foot-social a{width:36px;height:36px;border-radius:50%;border:1px solid #2a2a2a;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;transition:background-color .2s,border-color .2s,color .2s,opacity .2s}
+.foot-social a:hover{background:#fff;color:#000;border-color:#fff}
+@media(max-width:760px){
+  .foot-top{grid-template-columns:1fr;gap:40px;padding-bottom:42px}
+  .foot-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 24px}
+  .foot-wrap{padding:56px 24px 32px}
+}
+/* Bare i utkastet: plass til bryterne nederst (de ligger fast over siden), så de ikke dekker footeren. */
+html:not(.ren) .foot{padding-bottom:64px}

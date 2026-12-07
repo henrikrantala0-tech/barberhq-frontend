@@ -42,5 +42,18 @@ Skinfade mandag 28. september 2026 kl. 11:00. Alle skriptene kjøres uten argume
   Da slår (min-width:1000px) om, og seksjon3.js starter avspillerne forfra (med vilje, ved bytte mellom karusell og PC) — bildet
   viser første tilstand. Ta slike bilder i et vindu der hele seksjonen får plass (seksjon3-sjekk.mjs bruker 1280 × 1060).
   seksjon3-kontaktark.mjs      – .render-ut/seksjon3/index.html (sluttilstandene, bilderemsene, klonen mot ekte) + vekten på seksjonen.
+SEKSJON 4 «BYGD FOR Å FYLLE STOLEN», SEKSJON 5 (AVSLUTNINGEN) OG FOOTER (07.12.2026) — stil og inntoning i avslutning/
+(avslutning.css, avslutning.js), bildet i avslutning/barber-*.webp.
+  seksjon5-bilde.mjs           – henter bildet i dagens .final-cta (inline base64 i site/no/index.html, bare lest) til
+                                 avslutning/barber-original.jpg (uendrede byte) + to WebP-størrelser, og skriver ut metadataene.
+  avslutning-sjekk.mjs         – FØR COMMIT som rører seksjon 4, 5 eller footeren: 320/375/1280 i Chromium og WebKit — JS-feil,
+                                 sideveis scroll, kall mot prod, tekster, lenker, oppsett, maske uten hard kant, kontrast mot
+                                 bildet, inntoning, og at footeren har de samme lenkene som site/no/index.html. Krever vis-lokalt.
+  «Se alle funksjoner» peker til funksjoner.html#fa-kunder-tilbake. Selve hoppet (inn i den låste scenen) testes av
+  tools/render/funksjoner-anker.mjs — med --fra "/_utkast/hero-varianter/index.html?ren=1&inn=0" ".fyll-lenke" klikker den fra utkastet.
+⚠ Helsidebilder (fullPage) i Playwright gjør vinduet like høyt som siden et øyeblikk. Heroen følger vindushøyden, så alt under
+  flytter seg og et utsnitt lenger ned treffer feil sted. avslutning-sjekk.mjs gjør vinduet høyt nok og fotograferer i vinduet.
+⚠ Bildet i seksjon 5 har ingen metadata (bare JFIF), og opphavet er ikke dokumentert i repoet. Barberen har en trøye med en
+  annen salongs logo og et navn. Avklar rettighetene før seksjonen flyttes til site/ (bildet ligger allerede i dagens forside).
 SMS-tekstene og avsenderen i lysbilde 3 er skrevet av etter barberhq-backend (sms.js SENDER, smsMaler.js buildPaaminnelseBody,
 smsRunner.js buildRebookingBody). Endres malene der, må markupen i index.html følge etter — ingenting henter dem automatisk.

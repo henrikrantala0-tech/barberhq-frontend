@@ -20,7 +20,10 @@
 <link rel="stylesheet" href="telefon/ramme/iphone.css">
 <link rel="stylesheet" href="telefon/telefon.css">
 <link rel="stylesheet" href="seksjon3/seksjon3.css">
-<link rel="stylesheet" href="avslutning/avslutning.css"><script>
+<link rel="stylesheet" href="avslutning/avslutning.css">
+<!-- Tabler Icons: bare footerens tre ikoner, som i site/no/index.html. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.1.0/dist/tabler-icons.min.css">
+<script>
 // Inngang på PC: mobilene skal stå samlet allerede i første tegning (ellers vises viften et øyeblikk før den samles).
 (function(){try{var q=new URLSearchParams(location.search);if(q.get('inn')!=='0'&&matchMedia('(min-width:1000px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('samle-start');}catch(e){}})();
 </script>
@@ -720,6 +723,51 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
     </div>
   </div>
 </section>
+
+<!-- ===== FOOTER — kopiert fra site/no/index.html. Eneste forskjell: lenkene og logoen har stien ../../site/no/ foran (utkastet
+     ligger utenfor site/), og «Alt på ett sted» (#produkt) treffer nå seksjon 3 «Alt du trenger!» — den har id="produkt" her.
+     Ikonene er Tabler Icons webfont, som i dag (lenket i <head>). ===== -->
+<footer class="foot">
+  <div class="foot-wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <div class="logo"><img src="../../site/no/logo/barberhq-ordmerke-mork-transparent.svg" alt="BarberHQ" width="127" height="26"></div>
+        <p class="foot-tag">Din egen bookingside med kalender, kundeliste og galleri. Du lager den selv, gratis.</p>
+      </div>
+    </div>
+    <div class="foot-cols">
+      <div class="foot-col">
+        <h5>Slik fungerer det</h5>
+        <a href="../../site/no/funksjoner.html">Funksjoner</a>
+        <a href="../../site/no/priser.html">Priser</a>
+        <a href="../../site/no/vanlige-sporsmal.html">Vanlige spørsmål</a>
+        <a href="#produkt">Alt på ett sted</a>
+        <a href="../../site/no/kom-i-gang.html">Kom i gang</a>
+      </div>
+      <div class="foot-col">
+        <h5>Kontakt</h5>
+        <a href="mailto:info@trybarberhq.com">info@<wbr>trybarberhq.com</a>
+        <a href="https://www.instagram.com/barberhq__/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+      <div class="foot-col">
+        <h5>Juridisk</h5>
+        <a href="../../site/no/vilkar.html">Vilkår</a>
+        <a href="../../site/no/vilkar.html#personvern">Personvern for barbere</a>
+        <a href="../../site/no/personvern.html">Personvern for kunder</a>
+        <a href="../../site/no/databehandleravtale.html">Databehandleravtale</a>
+        <a href="../../site/no/vilkar.html#cookies">Cookies</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 BarberHQ. Alle rettigheter forbeholdt.</span>
+      <div class="foot-social">
+        <a href="https://www.instagram.com/barberhq__/" target="_blank" rel="noopener" aria-label="Instagram"><i class="ti ti-brand-instagram"></i></a>
+        <a href="https://www.tiktok.com/@barber_hq_" target="_blank" rel="noopener" aria-label="TikTok"><i class="ti ti-brand-tiktok"></i></a>
+        <a href="mailto:info@trybarberhq.com" aria-label="E-post"><i class="ti ti-mail"></i></a>
+      </div>
+    </div>
+  </div>
+</footer>
 
 <div class="velger" role="group" aria-label="Brytere">
   <button type="button" data-mobil="halv" aria-pressed="true">Halv mobil</button>
