@@ -12,7 +12,8 @@
        fra 1000 px   → 1: tre mobiler i vifte, teksten til venstre
      Brytere (bare i utkastet): ?mobil=halv|hel (mobil: halv mobil kuttet av heroen / hel mobil), ?inn=1|0 (inngang på PC),
      ?kort=0|1 (kortene, av som standard), ?bg=hjorne|paneler|lineup (bakgrunn; hjorne er standard). ?ren=1 skjuler bryterne.
-     Historien i tre steg ligger i historie.html; variantene A/B/C i tidligere-abc.html. -->
+     Historien i tre steg ligger i historie.html; variantene A/B/C i tidligere-abc.html;
+     de tidligere variantene av seksjon 2 (før/etter) i seksjon2-foer-etter.html. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -257,77 +258,122 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 .vekst-plass .ph{--pw:min(280px,72vw)}
 .vekst-plass code{color:#8a8a90}
 
-/* ===== SEKSJON 2 «PROBLEMET» (utkast, tre varianter med bryter: ?s2=a|b|c) =====
-   Samme designsystem som heroen. Kort: maks ca. en halv skjermhøyde på mobil. Tekst ordrett fra docs/landingsside-inventar.md
-   (forkortet, ingen ny tekst). Boblene «Når har du ledig?» / «Når kan du?» er flyttet hit fra dagens hero.
-   Bookinglenka har produktets format: trybarberhq.com/{slug} (dashbordets kopierbare lenke og SMS-ene, smsRunner.js PUBLIC_HOST/slug).
-   Boblene kommer inn én gang når seksjonen scrolles inn; ved prefers-reduced-motion står alt stille (og synes). */
-.problem{background:#0a0a0a;padding:30px 20px 34px}
-.problem-i{max-width:960px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center}
-.problem h2{font-weight:800;font-size:clamp(26px,7.2vw,44px);line-height:1.1;letter-spacing:-.03em;max-width:18ch}
-.problem .p-sub{margin-top:10px;color:#a3a3a8;font-size:clamp(15px,4vw,18px);line-height:1.5;max-width:34ch}
-.s2{display:none;width:100%}
-.s2-a .s2a,.s2-b .s2b,.s2-c .s2c{display:flex}
-/* Boblene (DM): kunden grå til venstre, barberen blå til høyre — blått som aksent, ellers dashbordets mørke flater. */
-.trad{display:flex;flex-direction:column;gap:8px;width:100%;max-width:340px}
-.boble{max-width:78%;padding:10px 14px;border-radius:20px;font-size:15px;line-height:1.35;text-align:left;width:fit-content}
-.boble.inn{align-self:flex-start;background:#26262a;color:#f2f2f4;border-bottom-left-radius:6px}
-.boble.ut{align-self:flex-end;background:#2563eb;color:#fff;border-bottom-right-radius:6px}
-.boble.skriver{display:flex;gap:4px;padding:13px 14px}
-.boble.skriver i{width:6px;height:6px;border-radius:50%;background:#8a8a90;display:block}
-.boble.lenke a{color:#fff;text-decoration:underline;text-underline-offset:2px;font-weight:600}
-.lenkekort{display:inline-flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:#141414;border:1px solid #242424;color:#fff;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
-.lenkekort svg{flex:0 0 auto;color:#4d8bff}
-.haker{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}
-.bekreftet{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:#141414;border:1px solid #242424;color:#e8e8ea;font-size:13px;font-weight:600}
-.bekreftet svg{color:#3ecf7e}
-.etikett-s2{font-size:13px;color:#8c8c92;margin-top:10px}
-.etikett-s2 b{color:#e8e8ea;font-weight:600}
-/* A «Før og etter»: tråd → pil → lenke (over hverandre på mobil, side om side fra 700 px). */
-.s2a{flex-direction:column;align-items:center;gap:14px;margin-top:24px}
-.s2a .foer{display:flex;flex-direction:column;align-items:center;width:100%;max-width:300px}
-.s2a .pil{color:#5d5d63;transform:rotate(90deg)}
-/* Mobil: tråden viser «frem og tilbake» selv — etiketten droppes for å holde seksjonen på en halv skjermhøyde (står fra 700 px). */
-@media(max-width:699px){.s2a .etikett-s2{display:none}.s2a{gap:10px;margin-top:20px}}
-/* B «Før og etter» (valgt). Mobil: før-tråden øverst, etter under (ingen pil). Fra 700 px: før | pil | etter. */
-.s2b{flex-direction:column;align-items:center;margin-top:16px;gap:12px}
-.s2b .trad{gap:6px}
-.s2b .fe-pil{display:none;color:#5d5d63;flex:0 0 auto}
-.s2b .etter-trad{align-items:center}
-.s2b .etter-trad .boble.lenke{align-self:center;max-width:none;white-space:nowrap}   /* lenka alltid på én linje */
-/* Dempet (sluttbildet): før-boblene grå og nedtonet; på mobil også mindre. */
-.problem.dempet .foer-trad .boble{background:#1b1b1e;color:#7a7a80}
-.problem.dempet .foer-trad{opacity:.75}
-@media(max-width:699px){
-  /* Linja under overskriften er tatt ut på mobil for å holde sluttbildet under ca. 420 px (Henrik 05.12.2026). Står fra 700 px. */
-  .s2-b .s2-sub{display:none}
-  .problem.dempet .foer-trad{gap:3px}
-  .problem.dempet .foer-trad .boble{font-size:12.5px;padding:5px 10px;border-radius:14px}
-  .problem.dempet .foer-trad .boble.inn{border-bottom-left-radius:5px}
-  .problem.dempet .foer-trad .boble.ut{border-bottom-right-radius:5px}
+/* ===== SEKSJON 2 «PROBLEMET» — tre deler i sikksakk med en tråd (07.12.2026) =====
+   Del 1 til venstre, del 2 til høyre, del 3 til venstre. Hver del er 60 % av bredden på mobil og 44 % fra 700 px (samme sikksakk,
+   mer luft — aldri tre på rad). «Tapte meldinger» er tatt ut. De tidligere variantene ligger i seksjon2-foer-etter.html.
+   SCENENE: hver del har en scene med fast høyde (.del-bilde, 10em), uten boks rundt. Alt i scenen står i em, så den skalerer som
+   én enhet (10 px på mobil, 9,5 px under 360 px, 13,5 px fra 700 px). Dybde: myk skygge under bobler og lapper og en tynn lys
+   kant øverst. Ren HTML/CSS/inline SVG — ingen bildefiler.
+   TRÅDEN er én SVG-strek i de ledige feltene: ned ved siden av del 1, i en slynge gjennom luka mellom delene, ned ved siden av
+   del 2, tilbake gjennom neste luke, ned ved siden av del 3 og i en bue ut midt nederst, mot neste seksjon. Fargen følger
+   høyden: oransje øverst, lilla i midten, blå nederst (panelfargene fra heroen, dempet). Scriptet regner banen ut av hvor delene
+   faktisk står (på nytt ved resize), så den aldri krysser en del. En knute markerer hver del: tom ring før delen har vært i
+   fokus, fylt i trådens farge etterpå, litt større mens delen er i fokus. Tallene 01–03 får samme farge som sin knute.
+   BEVEGELSE: vanlig scroll — ingen låsing, ingen scroll-snap, ingen spacere, ikke noe bibliotek. Ett scroll-lytt med
+   requestAnimationFrame gjør to ting:
+   • Tråden tegnes i takt med scrollen (stroke-dashoffset). Det som er passert har full farge; resten ligger dempet under (.trad-spor).
+   • FOKUS: delen som har midten sin nærmest midten av skjermen er i fokus (.fokus) — alltid nøyaktig én. Den har full styrke.
+     De to andre dempes og bildet krymper et hakk. Første gang en del er i fokus og synes (.inne), spilles scenen én gang:
+     boblene spretter inn, lappene faller på plass, nå-streken glir ned og prisen strykes. Bare transform, opacity og strek.
+   Ved prefers-reduced-motion settes ikke .klar: da er alle tre i full styrke og alt står ferdig — bobler, lapper, nå-strek,
+   overstreking og hele tråden i full farge. */
+.problem{background:#0a0a0a;padding:30px 20px 0}
+.problem-i{max-width:860px;margin:0 auto}
+/* Tittelen: to linjer på mobil («skaper styr.» holdes samlet, så ingen ord blir stående alene) og én linje fra 700 px.
+   Hele tittelen er 15,07 em bred; mellom 700 og 743 px krympes skriften akkurat nok til at den får plass. */
+.problem h2{font-weight:800;font-size:clamp(26px,7.2vw,44px);line-height:1.1;letter-spacing:-.03em;margin:0 auto;text-align:center;text-wrap:balance}
+.problem h2 .nb{white-space:nowrap}
+.sikk{position:relative;display:flex;flex-direction:column;gap:26px;margin-top:26px;padding-bottom:58px}
+.del{position:relative;z-index:1;width:60%}
+.del-2{align-self:flex-end}
+.del-bilde{position:relative;height:10em;font-size:10px;line-height:1.3}
+.del-nr{margin-top:8px;font-size:11.5px;font-weight:600;letter-spacing:.08em;color:#6b6b72;opacity:.85;font-variant-numeric:tabular-nums}
+.del h3{margin-top:2px;font-size:17px;font-weight:700;line-height:1.25;letter-spacing:-.01em;color:#fff}
+.del-tekst{margin-top:4px;font-size:14px;line-height:1.45;color:#a3a3a8}
+/* Dybde: lys kant øverst + myk skygge under. */
+.bo,.svar,.lapp,.blokk{box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 .9em 1.3em -.8em rgba(0,0,0,.95)}
+
+/* 1 Frem og tilbake — en bit av en innboks: to kunder spør (grå, til venstre, med avatar og klokkeslett), barberen skriver svar
+   (blå, til høyre). «2» uleste oppe i hjørnet. */
+.b-inn{display:flex;flex-direction:column;justify-content:flex-end;gap:.6em}
+.rad{display:flex;align-items:center;gap:.6em;transform-origin:0 100%}
+.av{flex:0 0 auto;display:grid;place-items:center;width:2em;height:2em;border-radius:50%;font-weight:600;color:#e8e8ea;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.av-j{background:#3d4358}
+.av-e{background:#54463c}
+.bo{flex:0 0 auto;padding:.5em .85em;border-radius:1.15em;border-bottom-left-radius:.35em;background:#26262a;color:#f2f2f4;font-size:1.2em;white-space:nowrap}
+.kl{flex:0 0 auto;color:#6b6b72;font-variant-numeric:tabular-nums}
+.svar{align-self:flex-end;display:flex;gap:.4em;padding:.85em 1em;border-radius:1.3em;border-bottom-right-radius:.4em;background:#2563eb;transform-origin:100% 100%}
+.svar i{display:block;width:.5em;height:.5em;border-radius:50%;background:#fff}
+.ulest{position:absolute;top:-.4em;right:-.2em;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:#e0574f;color:#fff;font-weight:700;box-shadow:0 0 0 .2em #0a0a0a}
+@media(prefers-reduced-motion:no-preference){
+  .svar i{animation:skriver 1.5s ease-in-out infinite}
+  .svar i:nth-child(2){animation-delay:.18s}
+  .svar i:nth-child(3){animation-delay:.36s}
 }
-/* Animasjonen (bare når bevegelse er tillatt): før-boblene raskt etter hverandre → dempes/krymper → etter kommer inn. */
-.problem.klar .f-anim,.problem.klar .e-anim,.problem.klar .fe-pil{opacity:0;transform:translateY(8px)}
-.problem.klar.spill .f-anim{opacity:1;transform:none;transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--n,0) * 440ms)}
-.problem.klar.spill.dempet .foer-trad .boble{transition:opacity .28s ease,transform .32s ease,background-color .5s ease,color .5s ease,font-size .5s ease,padding .5s ease,border-radius .5s ease;transition-delay:0s}
-.problem.klar.spill.dempet .foer-trad{transition:opacity .5s ease,gap .5s ease}
-.problem.klar.etter-inn .e-anim,.problem.klar.etter-inn .fe-pil{opacity:1;transform:none;transition:opacity .35s ease,transform .4s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--n,0) * 320ms)}
-/* C «Minimal»: de to boblene på rad. */
-.s2c{justify-content:center;gap:10px;margin-top:22px;flex-wrap:wrap}
-.s2c .boble{max-width:none}
+@keyframes skriver{0%,55%,100%{opacity:.45;transform:none}28%{opacity:1;transform:translateY(-.14em)}}
+
+/* 2 Dårlig oversikt — tre ulike lapper som ligger skjevt oppå hverandre: et notat (gult papir, brettet hjørne), en melding og et
+   skjermbilde. Ingen logoer. --v er lappens vinkel. */
+.lapp{position:absolute;white-space:nowrap;transform:rotate(var(--v))}
+.lapp-notat{--v:-5deg;z-index:1;left:0;top:1em;padding:.75em 1.1em .75em .9em;border-radius:.15em;background:#d2bf74;color:#2b250f;font-size:1.1em;font-weight:600}
+.lapp-notat::after{content:"";position:absolute;top:0;right:0;width:.95em;height:.95em;background:linear-gradient(225deg,#0a0a0a 50%,#a8975a 50%)}
+.lapp-melding{--v:4deg;z-index:2;right:0;top:3.3em;padding:.5em .85em;border-radius:1.15em;border-bottom-left-radius:.35em;background:#2e2e33;color:#f2f2f4;font-size:1.2em}
+.lapp-bilde{--v:-3deg;z-index:3;left:2.8em;top:5.7em;display:flex;align-items:center;gap:.6em;padding:.55em .9em .55em .6em;border:1px solid #3a3a40;border-radius:.6em;background:#161618;color:#e8e8ea;font-size:1.1em;font-weight:600}
+.lapp-bilde svg{flex:0 0 auto;width:1.9em;height:1.9em;fill:none;stroke:#7a7a82;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 3 No-show — en bit av en dag med hull i: tidsakse med timelinjer, to timer som ble noe av (dempet grått, ikke produktets
+   tjenestefarger), og 11:00 der ingen kom. Nå-streken står på 11:10, og prisen er strøket. */
+.b-dag{display:flex;flex-direction:column;justify-content:space-between}
+.time{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:.6em;height:3.2em;border-top:1px solid rgba(255,255,255,.07)}
+.time .t{padding-top:.25em;color:#6b6b72;font-variant-numeric:tabular-nums}
+.blokk{display:flex;align-items:center;margin-top:.25em;padding:0 .8em;border-radius:.7em;background:#1b1b1e;color:#8a8a90;font-size:1.1em;white-space:nowrap;overflow:hidden}
+.blokk.hull{align-items:flex-end;padding-bottom:.15em;border:1.5px dashed rgba(224,87,79,.6);background:none;box-shadow:none;color:#7a7a82}
+.pris{position:relative;margin-left:.3em}
+.pris::after{content:"";position:absolute;left:-.1em;right:-.1em;top:52%;height:1.5px;background:#e0574f;transform-origin:0 50%}
+.naa{position:absolute;z-index:2;left:3.4em;right:0;top:4.45em;height:1px;background:rgba(255,255,255,.7)}
+.naa::before{content:"";position:absolute;left:-.25em;top:-.25em;width:.5em;height:.5em;border-radius:50%;background:#fff}
+.naa b{position:absolute;right:0;top:50%;transform:translateY(-50%);padding:.05em .5em;border-radius:99px;background:#f2f2f4;color:#0a0a0a;font-size:.85em;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+
+/* Tråden og knutene. pathLength="1" på banen, så dash-verdiene er andeler av hele lengden. --kf er trådens farge ved knuten. */
+.trad-svg{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;overflow:visible;pointer-events:none}
+.trad-spor,.trad{fill:none;stroke:url(#tradFarge);stroke-width:1.75;stroke-linejoin:round}
+.trad-spor{stroke-opacity:.22}                                   /* hele banen, dempet */
+.trad{stroke-opacity:.9;stroke-dasharray:1;stroke-dashoffset:0}   /* det som er passert, i full farge */
+.knute{fill:var(--kf,#6b6b72);stroke:var(--kf,#6b6b72);stroke-width:1.5;transform-box:fill-box;transform-origin:center}
+
+/* Fokus (.klar settes av scriptet bare når bevegelse er tillatt). Ute av fokus: bildet dempes til 40 % og krymper til 0,97;
+   teksten dempes til 55 % — lavere enn det, og brødteksten faller under 3:1 mot bakgrunnen. 0,3 s, bare opacity og transform. */
+.problem.klar .del-bilde,.problem.klar .del-nr,.problem.klar .del h3,.problem.klar .del-tekst{transition:opacity .3s ease,transform .3s ease}
+.problem.klar .del:not(.fokus) .del-bilde{opacity:.4;transform:scale(.97)}
+.problem.klar .del:not(.fokus) .del-nr,.problem.klar .del:not(.fokus) h3,.problem.klar .del:not(.fokus) .del-tekst{opacity:.55}
+.problem.klar .knute{fill:#0a0a0a;transition:fill .3s ease,transform .3s ease}
+.problem.klar .knute.fylt,.problem.klar .knute.fokus{fill:var(--kf,#6b6b72)}
+.problem.klar .knute.fokus{transform:scale(1.4)}
+/* Inngangene: spilles én gang, første gang delen er i fokus og synes (.inne). --n er rekkefølgen. */
+.problem.klar .rad,.problem.klar .svar,.problem.klar .ulest{opacity:0;transform:scale(.55)}
+.problem.klar .inne .rad,.problem.klar .inne .svar,.problem.klar .inne .ulest{opacity:1;transform:none;
+  transition:opacity .2s ease,transform .5s cubic-bezier(.3,1.5,.5,1);transition-delay:calc(var(--n) * 220ms + 200ms)}
+.problem.klar .lapp{opacity:0;transform:translateY(-1.8em) rotate(calc(var(--v) + 11deg))}
+.problem.klar .inne .lapp{opacity:1;transform:rotate(var(--v));transition:opacity .2s ease,transform .55s cubic-bezier(.3,1.3,.5,1);transition-delay:calc(var(--n) * 200ms + 200ms)}
+.problem.klar .naa{opacity:0;transform:translateY(-4.2em)}
+.problem.klar .inne .naa{opacity:1;transform:none;transition:opacity .2s ease .3s,transform .9s cubic-bezier(.3,.7,.3,1) .3s}
+.problem.klar .pris::after{transform:scaleX(0)}
+.problem.klar .inne .pris::after{transform:scaleX(1);transition:transform .35s ease 1.3s}
+
+@media(max-width:359px){.del-bilde{font-size:9.5px}}
 @media(min-width:700px){
-  .problem{padding:96px 40px}
-  .s2a{flex-direction:row;justify-content:center;gap:36px;margin-top:40px}
-  .s2a .pil{transform:none}
-  .s2b{margin-top:40px;flex-direction:row;justify-content:center;align-items:center;gap:36px}
-  .s2b .trad{width:auto;max-width:300px;min-width:240px}
-  .s2b .fe-pil{display:block}
-  .s2c{margin-top:32px}
-  .problem .p-sub{margin-top:16px}
+  .problem{padding:96px 40px 0}
+  .problem h2{white-space:nowrap;font-size:min(44px,calc((100vw - 92px) / 15.1))}
+  .sikk{gap:44px;margin-top:56px;padding-bottom:100px}
+  .del{width:44%}
+  .del-bilde{font-size:13.5px}
+  .b-inn{max-width:24em}
+  .b-lapper{max-width:21em}
+  .b-dag{max-width:24em}
+  .del-nr{margin-top:16px;font-size:12.5px}
+  .del h3{font-size:22px}
+  .del-tekst{margin-top:6px;font-size:16px}
 }
-/* Inngang: én gang når seksjonen kommer inn i synsfeltet (klassen .klar settes bare når bevegelse er tillatt). */
-.problem.klar .anim{opacity:0;transform:translateY(10px)}
-.problem.klar.inne .anim{opacity:1;transform:none;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--n,0) * 260ms)}
 </style>
 </head>
 <body>
@@ -463,53 +509,51 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
   </div>
 </header>
 
-<!-- ===== SEKSJON 2 «PROBLEMET» — valgt variant B (05.12.2026). A og C ligger her fortsatt, nås med ?s2=a|c. Ikke publisert. ===== -->
-<section class="problem s2-b" id="problem" aria-labelledby="problemTittel">
+<!-- ===== SEKSJON 2 «PROBLEMET» — tre deler i sikksakk med en tråd (07.12.2026). Ikke publisert.
+     Deltitlene og tekstene er fra docs/landingsside-inventar.md (del 3 er endret til «… tid og penger»). Overskriften er byttet
+     fra «Det er alt rundt bookingen som skaper styr.» (07.12.2026). Scenene er pynt (aria-hidden).
+     De tidligere variantene ligger i seksjon2-foer-etter.html. ===== -->
+<section class="problem" id="problem" aria-labelledby="problemTittel">
   <div class="problem-i">
-    <h2 id="problemTittel">Det er alt rundt bookingen som skaper styr.</h2>
-    <p class="p-sub s2-sub">Meldinger, oppfølging, oversikt og glemte timer tar mer tid enn de burde.</p>
-
-    <!-- A «Før og etter»: DM-tråden med frem og tilbake → én bookinglenke. -->
-    <div class="s2 s2a">
-      <div class="foer">
-        <div class="trad" aria-label="Meldinger">
-          <div class="boble inn anim" style="--n:0">Når har du ledig?</div>
-          <div class="boble ut anim" style="--n:1">Når kan du?</div>
-          <div class="boble inn skriver anim" style="--n:2" aria-label="skriver"><i></i><i></i><i></i></div>
+    <h2 id="problemTittel">Alt rundt bookingen <span class="nb">skaper styr.</span></h2>
+    <div class="sikk" id="sikk">
+      <!-- Tråden: banen, fargeovergangens høyde og knutenes plass settes av scriptet. -->
+      <svg class="trad-svg" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="tradFarge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0844a"/><stop offset=".5" stop-color="#b18cf0"/><stop offset="1" stop-color="#4d8bff"/></linearGradient></defs>
+        <path class="trad-spor"/><path class="trad" pathLength="1"/><circle class="knute" r="4"/><circle class="knute" r="4"/><circle class="knute" r="4"/>
+      </svg>
+      <div class="del del-1">
+        <div class="del-bilde b-inn" aria-hidden="true">
+          <span class="ulest" style="--n:3">2</span>
+          <div class="rad" style="--n:0"><span class="av av-j">J</span><span class="bo">Når har du ledig?</span><span class="kl">09:12</span></div>
+          <div class="rad" style="--n:1"><span class="av av-e">E</span><span class="bo">Når kan du?</span><span class="kl">09:14</span></div>
+          <span class="svar" style="--n:2"><i></i><i></i><i></i></span>
         </div>
-        <div class="etikett-s2 anim" style="--n:2"><b>Frem og tilbake</b> · Mye meldinger for én enkel booking.</div>
+        <p class="del-nr" aria-hidden="true">01</p>
+        <h3>Frem og tilbake</h3>
+        <p class="del-tekst">Mye meldinger for én enkel booking.</p>
       </div>
-      <span class="anim" style="--n:3"><svg class="pil" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <a class="lenkekort anim" style="--n:4" href="#" onclick="return false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>trybarberhq.com/grand-barber</a>
-    </div>
-
-    <!-- B «Før og etter» (valgt): problemet først, så løsningen.
-         FØR: DM-tråden med frem og tilbake (spilles raskt, ca. 2 s), så krymper den og blir grå.
-         ETTER: lenkeboblen og de to hakene. Begge hakene er sjekket mot koden (05.12.2026), gjelder alle barbere også på Gratis:
-         ny booking får status «bekreftet» med en gang (sql/schema.sql DEFAULT, ingen godkjenning/plan-sperre) og bookingsiden viser
-         «Timen er bekreftet» (booking-flow.cjs); timen står i dashbordets kalender med en gang (kalenderen er ikke Vekst-låst).
-         Bookinglenka har produktets format trybarberhq.com/{slug}. -->
-    <div class="s2 s2b">
-      <div class="trad foer-trad" aria-label="Før: meldinger frem og tilbake">
-        <div class="boble inn f-anim" style="--n:0">Når har du ledig?</div>
-        <div class="boble ut f-anim" style="--n:1">Når kan du?</div>
-        <div class="boble inn f-anim" style="--n:2">Fredag?</div>
-        <div class="boble ut f-anim" style="--n:3">Fullt. Lørdag?</div>
-      </div>
-      <svg class="pil fe-pil" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      <div class="trad etter-trad" aria-label="Etter: bookinglenka">
-        <div class="boble ut lenke e-anim" style="--n:0"><a href="#" onclick="return false">trybarberhq.com/grand-barber</a></div>
-        <div class="haker">
-          <div class="bekreftet e-anim" style="--n:1"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Timen er bekreftet</div>
-          <div class="bekreftet e-anim" style="--n:2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Lagt i kalenderen</div>
+      <div class="del del-2">
+        <div class="del-bilde b-lapper" aria-hidden="true">
+          <span class="lapp lapp-notat" style="--n:0">Tor 14:00 · Jonas?</span>
+          <span class="lapp lapp-melding" style="--n:1">Fre 11 går bra</span>
+          <span class="lapp lapp-bilde" style="--n:2"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><circle cx="5.4" cy="6.4" r="1.2"/><path d="M2 12.2l3.6-3.6 2.4 2.4 2-2 4 4"/></svg>Lør 12:30</span>
         </div>
+        <p class="del-nr" aria-hidden="true">02</p>
+        <h3>Dårlig oversikt</h3>
+        <p class="del-tekst">Tider, kunder og bookinger blir spredt.</p>
       </div>
-    </div>
-
-    <!-- C «Minimal»: overskriften, de to boblene på rad og én linje tekst. -->
-    <div class="s2 s2c">
-      <div class="boble inn anim" style="--n:0">Når har du ledig?</div>
-      <div class="boble ut anim" style="--n:1">Når kan du?</div>
+      <div class="del del-3">
+        <div class="del-bilde b-dag" aria-hidden="true">
+          <div class="time"><span class="t">10:30</span><span class="blokk">Emre · Saksklipp</span></div>
+          <div class="time"><span class="t">11:00</span><span class="blokk hull">Skinfade ·<span class="pris">350 kr</span></span></div>
+          <div class="time"><span class="t">11:30</span><span class="blokk">Theo · Barneklipp</span></div>
+          <span class="naa"><b>11:10</b></span>
+        </div>
+        <p class="del-nr" aria-hidden="true">03</p>
+        <h3>No-show</h3>
+        <p class="del-tekst">Glemte timer koster deg tid og penger.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -531,8 +575,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
   <button type="button" data-bg="hjorne" aria-pressed="true">Hjørne</button>
   <button type="button" data-bg="paneler" aria-pressed="false">Paneler</button>
   <button type="button" data-bg="lineup" aria-pressed="false">Lineup</button>
-  <span class="skille" aria-hidden="true"></span>
-  <button type="button" data-spill="s2">Spill S2 på nytt</button>
 
 </div>
 
@@ -667,32 +709,65 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
     tilstand:function(){return {aktiv:REKKE[((k%3)+3)%3],gaar:!!timer,samlet:hero.classList.contains('samlet'),en:hero.classList.contains('en')};}};
 })();
 
-// Seksjon 2: variantbryter (?s2=a|b|c) og inngang én gang når seksjonen kommer inn i synsfeltet.
+// Seksjon 2: tråden tegnes i takt med scrollen, én del er i fokus om gangen, og hver del spiller scenen sin én gang
+// første gang den er i fokus. Ingen låsing, ikke noe bibliotek.
 (function(){
-  var sek=document.getElementById('problem'), q=new URLSearchParams(location.search), kn=[].slice.call(document.querySelectorAll('.velger [data-s2]'));
-  var sub=sek.querySelector('.s2-sub');
-  function sett(v,skriv){v=/^[abc]$/.test(v)?v:'b';['a','b','c'].forEach(function(x){sek.classList.toggle('s2-'+x,x===v);});
-    // A: tråden og etiketten forteller det samme som underteksten — den droppes for å holde seksjonen kort. B og C: med.
-    sub.hidden=v==='a';
-    kn.forEach(function(k){k.setAttribute('aria-pressed',k.dataset.s2===v?'true':'false');});
-    if(skriv){var p=new URLSearchParams(location.search);p.set('s2',v);history.replaceState(null,'','?'+p.toString());}}
-  kn.forEach(function(k){k.addEventListener('click',function(){sett(k.dataset.s2,true);});});
-  sett(q.get('s2')||'b',false);   // valgt: B (05.12.2026). A og C ligger i fila, nås med ?s2=a|c
-  var rm=window.matchMedia('(prefers-reduced-motion: reduce)');
-  if(rm.matches||!('IntersectionObserver' in window)){sek.classList.add('dempet');return;}   // sluttbildet, uten animasjon
-  sek.classList.add('klar');
-  // B: før-tråden (4 bobler, 440 ms mellom) → 2 s → dempes og krymper → «etter» kommer inn (320 ms mellom).
-  var tider=[];
-  function spill(){tider.forEach(clearTimeout);tider=[];sek.classList.remove('spill','dempet','etter-inn','inne');void sek.offsetWidth;
-    sek.classList.add('inne','spill');
-    tider.push(setTimeout(function(){sek.classList.add('dempet');},2000));
-    tider.push(setTimeout(function(){sek.classList.add('etter-inn');},2450));}
-  var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){spill();io.disconnect();}},{threshold:.35});
-  io.observe(sek);
-  // Bare i utkastet: spill animasjonen på nytt.
-  var sp=document.querySelector('.velger [data-spill]');
-  if(sp)sp.addEventListener('click',function(){var r=sek.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)scrollTo({top:r.top+scrollY-70});spill();});
-  window.bhqS2={spill:spill};
+  var sek=document.getElementById('problem'), sikk=document.getElementById('sikk'), svg=sikk.querySelector('.trad-svg'), bane=svg.querySelector('.trad'), spor=svg.querySelector('.trad-spor');
+  var knuter=[].slice.call(svg.querySelectorAll('.knute')), deler=[].slice.call(sikk.querySelectorAll('.del')), sist=-1, fokus=-1;
+  var beveg=!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&('IntersectionObserver' in window);
+  // Trådens farger leses fra fargeovergangen i SVG-en (én kilde): oransje øverst, lilla i midten, blå nederst.
+  var FARGER=[].map.call(svg.querySelectorAll('stop'),function(st){var h=st.getAttribute('stop-color');return [1,3,5].map(function(i){return parseInt(h.substr(i,2),16);});});
+  function fargeVed(a){a=Math.max(0,Math.min(.9999,a))*(FARGER.length-1); var i=Math.floor(a), t=a-i, f=FARGER[i], g=FARGER[i+1];
+    return 'rgb('+[0,1,2].map(function(n){return Math.round(f[n]+(g[n]-f[n])*t);}).join(',')+')';}
+  // Banen (i sikksakk-flatens piksler). xR/xL er midten av det ledige feltet til høyre/venstre for delene. Svingene er kvarte
+  // ellipser: rx er så bred feltet tillater (12 px luft mot delen), ry opptil 1,5 × rx — derfor en slynge, ikke et rør.
+  // Krysningene går vannrett gjennom luka mellom delene. Slutten er én bue fra siden av del 3 til midten nederst.
+  function tegn(){
+    var W=sikk.clientWidth, H=sikk.clientHeight, K=.55, b=deler.map(function(d){var f=d.firstElementChild;
+      return {t:d.offsetTop, b:d.offsetTop+d.offsetHeight, l:d.offsetLeft, r:d.offsetLeft+d.offsetWidth, m:Math.round(d.offsetTop+f.offsetTop+f.offsetHeight/2)};});
+    var xR=Math.round((b[0].r+W)/2), xL=Math.round(b[1].l/2), xM=Math.round(W/2), g1=Math.round((b[0].b+b[1].t)/2), g2=Math.round((b[1].b+b[2].t)/2);
+    var rR=Math.max(10,Math.min(90,xR-b[0].r-12)), rL=Math.max(10,Math.min(90,b[1].l-xL-12));
+    var yA=Math.min(rR*1.5,(g1-b[0].t)/2), yB=Math.min(rL*1.5,(g2-g1)/2-2), yE=b[2].b-24, yD=Math.min(rR*1.5,(yE-g2)/2);
+    var q=function(x1,y1,x2,y2,x3,y3){return 'C'+[x1,y1,x2,y2,x3,y3].map(function(v){return Math.round(v*10)/10;}).join(' ');};
+    var d='M'+xR+' '+b[0].t+'V'+(g1-yA)+q(xR,g1-yA*(1-K), xR-rR*(1-K),g1, xR-rR,g1)+'H'+(xL+rL)+q(xL+rL*(1-K),g1, xL,g1+yB*(1-K), xL,g1+yB)+
+      'V'+(g2-yB)+q(xL,g2-yB*(1-K), xL+rL*(1-K),g2, xL+rL,g2)+'H'+(xR-rR)+q(xR-rR*(1-K),g2, xR,g2+yD*(1-K), xR,g2+yD)+
+      'V'+yE+q(xR,yE+(H-yE)*.62, xM,H-(H-yE)*.5, xM,H);
+    bane.setAttribute('d',d); spor.setAttribute('d',d);
+    svg.setAttribute('viewBox','0 0 '+W+' '+H); svg.querySelector('linearGradient').setAttribute('y2',H);
+    var tot=bane.getTotalLength();
+    knuter.forEach(function(k,i){
+      // Knuten ligger på tråden i høyde med midten av scenen. Banen går aldri oppover, så lengden kan halveres fram på y.
+      var lo=0, hi=tot, n, mid, p; for(n=0;n<18;n++){mid=(lo+hi)/2; if(bane.getPointAtLength(mid).y<b[i].m)lo=mid; else hi=mid;}
+      p=bane.getPointAtLength(hi); k.setAttribute('cx',Math.round(p.x*10)/10); k.setAttribute('cy',Math.round(p.y*10)/10);
+      var f=fargeVed(p.y/H); k.style.setProperty('--kf',f); deler[i].querySelector('.del-nr').style.color=f;});
+    sist=-1; oppdater();
+  }
+  // Kjøres én gang per bilde mens seksjonen er i nærheten av vinduet:
+  //  • tråden: 0 når toppen av sikksakket står 72 % nede i vinduet, 1 når bunnen gjør det
+  //  • fokus: delen med midten nærmest midten av vinduet (før seksjonen er del 1 nærmest, etter den del 3 — alltid nøyaktig én)
+  //  • scenen spilles første gang delen er i fokus OG synes (ellers ville del 1 spilt før man har scrollet ned til den)
+  function oppdater(){
+    var p=1, r, i, a, best=0, minst=1e9, vh=window.innerHeight;
+    if(beveg){
+      r=sikk.getBoundingClientRect(); p=Math.max(0,Math.min(1,(vh*.72-r.top)/r.height));
+      for(i=0;i<deler.length;i++){r=deler[i].getBoundingClientRect(); a=Math.abs(r.top+r.height/2-vh/2); if(a<minst){minst=a;best=i;}}
+      if(best!==fokus){fokus=best; deler.forEach(function(d,n){d.classList.toggle('fokus',n===best); knuter[n].classList.toggle('fokus',n===best);});}
+      r=deler[best].getBoundingClientRect();
+      if(!deler[best].classList.contains('inne')&&r.top<vh*.85&&r.bottom>0){deler[best].classList.add('inne'); knuter[best].classList.add('fylt');}
+    }
+    if(Math.abs(p-sist)>=.001){sist=p; bane.style.strokeDashoffset=1-p;}
+  }
+  if(beveg){
+    sek.classList.add('klar');
+    var venter=false, synlig=false;
+    var ved=function(){if(venter||!synlig)return; venter=true; requestAnimationFrame(function(){venter=false;oppdater();});};
+    new IntersectionObserver(function(es){synlig=es[0].isIntersecting; ved();},{rootMargin:'200px 0px'}).observe(sek);
+    window.addEventListener('scroll',ved,{passive:true});
+  }
+  var t; window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(tegn,120);});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tegn);
+  tegn();
+  window.bhqS2={tegn:tegn};   // bare for utkastet (skjermbilder og tester)
 })();
 </script>
 </body>
