@@ -11,16 +11,19 @@ window.bhqHistorieData = {
   },
   "trykkTid": {
    "x": 4.1,
-   "y": 47.14,
+   "y": 62.9,
    "w": 29.23,
    "h": 5.69
   },
+  "ledigeTider": [
+   "11:00"
+  ],
   "kvitteringTekst": true
  },
  "kalender": {
   "ny": {
    "x": 12.05,
-   "y": 32.7,
+   "y": 45.5,
    "w": 87.18,
    "h": 6.4
   }
@@ -28,7 +31,7 @@ window.bhqHistorieData = {
  "oversikt": {
   "ny": {
    "x": 6.15,
-   "y": 30.46,
+   "y": 40.95,
    "w": 87.69,
    "h": 5.25
   },

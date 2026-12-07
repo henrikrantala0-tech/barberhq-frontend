@@ -39,29 +39,36 @@ const PORT = server.address().port;
 
 // «Nå»: tirsdag 8.12.2026 kl. 10:10 Oslo.
 const NAA = new Date('2026-12-08T09:10:00Z');
-const bk = (id, name, service, startZ, min, pris) => { const s = new Date(startZ); return { id: String(id), name, service, start: s.toISOString(), end: new Date(s.getTime() + min * 60000).toISOString(), status: 'bekreftet', kilde: 'bookingside', price_nok: pris, price_label: pris + ' kr' }; };
+// Hovedtjenestene i sort-rekkefølge. Kalenderen farger blokkene etter tjenestens posisjon her (svcFarge i dashboard.html):
+// s1 blå, s2 grønn, s3 oransje, s4 gul. «Skinfade + skjegg» er egen hovedtjeneste i testdataene, så den får sin egen farge.
+const SVC = { hoved: [['s1', 'Skinfade', 30, 350], ['s2', 'Saksklipp', 30, 399], ['s3', 'Barneklipp', 30, 300], ['s4', 'Skinfade + skjegg', 45, 500]].map(([id, name, duration, price], i) => ({ id, name, duration, price, sort: i })), tillegg: [] };
+// Hver booking får service_id, varighet og pris fra tjenesten i SVC (uten service_id blir blokka grå).
+const bk = (id, name, service, startZ) => { const t = SVC.hoved.find(x => x.name === service); if (!t) throw new Error('Ukjent tjeneste i BOOKINGER: ' + service);
+  const s = new Date(startZ); return { id: String(id), name, service, service_id: t.id, start: s.toISOString(), end: new Date(s.getTime() + t.duration * 60000).toISOString(), status: 'bekreftet', kilde: 'bookingside', price_nok: t.price, price_label: t.price + ' kr' }; };
 const BOOKINGER = [
-  bk(1, 'Ola Nordmann', 'Saksklipp', '2026-12-08T08:00:00Z', 30, 399),
-  bk(2, 'Jonas Berg', 'Skinfade', '2026-12-08T09:30:00Z', 30, 350),
-  bk(3, 'Emre Yilmaz', 'Skinfade + skjegg', '2026-12-08T10:30:00Z', 45, 500),
-  bk(4, 'Theo Nilsen', 'Barneklipp', '2026-12-08T12:00:00Z', 30, 300),
-  bk(5, 'Karim Haddad', 'Skinfade', '2026-12-08T13:00:00Z', 30, 350),
-  bk(6, 'Sindre Holm', 'Saksklipp', '2026-12-08T14:30:00Z', 30, 399),
-  bk(7, 'Magnus Lie', 'Skinfade', '2026-12-09T09:00:00Z', 30, 350),
-  bk(8, 'Adam Nyborg', 'Saksklipp', '2026-12-09T11:00:00Z', 30, 399),
-  bk(9, 'Elias Rud', 'Skinfade', '2026-12-09T13:30:00Z', 30, 350),
-  bk(10, 'Vetle Aune', 'Saksklipp', '2026-12-10T10:00:00Z', 30, 399),
-  bk(11, 'Iver Strand', 'Skinfade + skjegg', '2026-12-10T12:00:00Z', 45, 500),
-  bk(12, 'Marcus Olsen', 'Skinfade', '2026-12-11T09:30:00Z', 30, 350),
-  bk(13, 'Kasper Lie', 'Barneklipp', '2026-12-11T11:00:00Z', 30, 300),
-  bk(14, 'Noah Bakke', 'Saksklipp', '2026-12-11T14:00:00Z', 30, 399),
-  bk(15, 'Filip Dahl', 'Skinfade', '2026-12-12T09:00:00Z', 30, 350),
-  bk(16, 'Henrik Moe', 'Skinfade', '2026-12-12T10:00:00Z', 30, 350),
-  bk(17, 'Oskar Lund', 'Saksklipp', '2026-12-12T11:00:00Z', 30, 399),
-  bk(18, 'Lars Berge', 'Skinfade', '2026-12-07T10:00:00Z', 30, 350),
-  bk(19, 'Mats Vik', 'Saksklipp', '2026-12-07T13:00:00Z', 30, 399),
+  // Tirsdag 8.12 (dagen som vises): åpent 09:00–14:00, åtte timer rett etter hverandre, én ledig luke 11:45–12:15. Tidene er UTC (Oslo = +1).
+  bk(1, 'Ola Nordmann', 'Saksklipp', '2026-12-08T08:00:00Z'),          // 09:00–09:30
+  bk(2, 'Jonas Berg', 'Skinfade', '2026-12-08T08:30:00Z'),             // 09:30–10:00
+  bk(3, 'Emre Yilmaz', 'Skinfade + skjegg', '2026-12-08T09:00:00Z'),   // 10:00–10:45 (pågår kl. 10:10)
+  bk(4, 'Theo Nilsen', 'Barneklipp', '2026-12-08T09:45:00Z'),          // 10:45–11:15
+  bk(5, 'Karim Haddad', 'Skinfade', '2026-12-08T10:15:00Z'),           // 11:15–11:45
+  bk(6, 'Sindre Holm', 'Saksklipp', '2026-12-08T11:15:00Z'),           // 12:15–12:45
+  bk(7, 'Aksel Hagen', 'Skinfade + skjegg', '2026-12-08T11:45:00Z'),   // 12:45–13:30
+  bk(8, 'Daniel Moen', 'Skinfade', '2026-12-08T12:30:00Z'),            // 13:30–14:00
+  bk(9, 'Magnus Lie', 'Skinfade', '2026-12-09T09:00:00Z'),
+  bk(10, 'Adam Nyborg', 'Saksklipp', '2026-12-09T11:00:00Z'),
+  bk(11, 'Elias Rud', 'Skinfade', '2026-12-09T13:30:00Z'),
+  bk(12, 'Vetle Aune', 'Saksklipp', '2026-12-10T10:00:00Z'),
+  bk(13, 'Iver Strand', 'Skinfade + skjegg', '2026-12-10T12:00:00Z'),
+  bk(14, 'Marcus Olsen', 'Skinfade', '2026-12-11T09:30:00Z'),
+  bk(15, 'Kasper Lie', 'Barneklipp', '2026-12-11T11:00:00Z'),
+  bk(16, 'Noah Bakke', 'Saksklipp', '2026-12-11T14:00:00Z'),
+  bk(17, 'Filip Dahl', 'Skinfade', '2026-12-12T09:00:00Z'),
+  bk(18, 'Henrik Moe', 'Skinfade', '2026-12-12T10:00:00Z'),
+  bk(19, 'Oskar Lund', 'Saksklipp', '2026-12-12T11:00:00Z'),
+  bk(20, 'Lars Berge', 'Skinfade', '2026-12-07T10:00:00Z'),
+  bk(21, 'Mats Vik', 'Saksklipp', '2026-12-07T13:00:00Z'),
 ];
-const SVC = { hoved: [['s1', 'Skinfade', 30, 350], ['s2', 'Saksklipp', 30, 399], ['s3', 'Barneklipp', 30, 300]].map(([id, name, duration, price], i) => ({ id, name, duration, price, sort: i })), tillegg: [] };
 const dagS = (d) => { const x = new Date(Date.UTC(2026, 11, 8)); x.setUTCDate(x.getUTCDate() - d); return x.toISOString().slice(0, 10); };
 const daily = [];
 for (let d = 89; d >= 0; d--) { const wd = new Date(dagS(d) + 'T12:00:00Z').getUTCDay(); if (wd === 0) continue;
@@ -89,7 +96,8 @@ async function dash(panel) {
     if (p === '/api/dashboard/aktivering') return J({ har_bookingside_booking: true, har_booking: true });
     if (p === '/api/dashboard/ledige') return J({ dato: u.searchParams.get('dato'), antall: 0, vis_banner: false });
     if (p === '/api/dashboard/settings') return J({ sms_paaminnelse_enabled: true, sms_rebooking_enabled: true, rebooking_interval_days: 35, grafstil: 'gradient' });
-    if (p === '/api/dashboard/hours') return J([1,2,3,4,5,6].map(wd => ({ weekday: wd, is_closed: false, open_time: '09:00', close_time: '17:00', breaks: [] })).concat([{ weekday: 0, is_closed: true }]));
+    // Tirsdag (dagen som vises) stenger 14:00, så hele dagen får plass i skjermbildet uten scrolling. De andre dagene 09–17.
+    if (p === '/api/dashboard/hours') return J([1,2,3,4,5,6].map(wd => ({ weekday: wd, is_closed: false, open_time: '09:00', close_time: wd === 2 ? '14:00' : '17:00', breaks: [] })).concat([{ weekday: 0, is_closed: true }]));
     if (p === '/api/dashboard/date-overrides') return J({ overrides: [] });
     if (p === '/api/dashboard/winback') return J([]);
     if (p === '/api/dashboard/services') return J(SVC);

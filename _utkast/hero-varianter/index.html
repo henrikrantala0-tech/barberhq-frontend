@@ -345,9 +345,9 @@ a:focus-visible,button:focus-visible,.scene .ph:focus-visible{outline:2px solid 
       <div class="motiv" aria-hidden="true"></div>
       <div class="scene" id="scene" role="group" aria-roledescription="karusell" aria-label="BarberHQ på mobil">
         <!-- Tre av de fire gjenbrukbare skjermene (telefon/), statiske skjermbilder med samme testdata. Vekst står lenger ned. -->
-        <figure class="ph" data-skjerm="booking" data-historie data-klokke="7:31" data-prio data-plass="m"></figure>
-        <figure class="ph" data-skjerm="kalender" data-historie data-klokke="7:31" data-plass="h"></figure>
-        <figure class="ph" data-skjerm="oversikt" data-historie data-klokke="7:31" data-plass="v"></figure>
+        <figure class="ph" data-skjerm="booking" data-historie data-klokke="08:15" data-prio data-plass="m"></figure>
+        <figure class="ph" data-skjerm="kalender" data-historie data-klokke="08:15" data-plass="h"></figure>
+        <figure class="ph" data-skjerm="oversikt" data-historie data-klokke="08:15" data-plass="v"></figure>
         <!-- Kortene: innholdet tas senere (av som standard). Tekstene er sjekket mot koden 05.12.2026. -->
         <div class="kort kort-v">
           <div class="kort-i" data-for="booking"><div class="kort-l"><i class="gronn"></i>Ny time i kalenderen</div><div class="kort-t">Marcus · Skinfade · fre 11:00</div></div>
@@ -486,8 +486,9 @@ document.getElementById('nav-burger').addEventListener('click',function(){nav.cl
   // Sporet i mobilen: [Oversikt] bookingside · kalender · Oversikt [bookingside] — samme statiske skjermer og testdata.
   var T=window.bhqTelefon, spor=document.getElementById('spor'), vindu=spor.parentNode, sporIdx=1, sporTimer=null;
   var TILST={booking:'valgt',kalender:'etter',oversikt:'etter'};
-  spor.innerHTML=[REKKE[2]].concat(REKKE,[REKKE[0]]).map(function(n,j){var lys=n==='booking';
-    return '<div class="skjerm'+(lys?' lys':'')+'"'+(j===0||j===4?' aria-hidden="true"':'')+'><div class="status">7:31<span class="ikoner"><i class="sig"></i><i class="bat"></i></span></div>'+
+  // Statuslinja kommer fra telefon.js (samme ikoner som i vifta), og klokka leses fra figurens data-klokke — én kilde.
+  spor.innerHTML=[REKKE[2]].concat(REKKE,[REKKE[0]]).map(function(n,j){var lys=n==='booking', fig=ph[REKKE.indexOf(n)];
+    return '<div class="skjerm'+(lys?' lys':'')+'"'+(j===0||j===4?' aria-hidden="true"':'')+'>'+T.statuslinje(fig.getAttribute('data-klokke'),false)+
       '<div class="bilder"><img src="'+T.bildeUrl(n,TILST[n])+'" width="780" height="1688" draggable="false" alt="'+(j===0||j===4?'':T.navn[n])+'"'+(j===1?' fetchpriority="high"':' decoding="async"')+'></div></div>';}).join('');
   function sporSett(i,anim){spor.classList.toggle('hopp',!anim);spor.style.transform='translateX('+(-i*100)+'%)';sporIdx=i;if(!anim)void spor.offsetWidth;spor.classList.remove('hopp');}
   // Gå til skjerm a (0–2) i retning (+1 = neste fra høyre, -1 = forrige fra venstre); rundt kanten via kopiene, så hopp tilbake.

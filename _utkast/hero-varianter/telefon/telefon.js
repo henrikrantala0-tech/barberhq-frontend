@@ -2,9 +2,10 @@
 // Skjermene er gjenbrukbare biter: flytt en skjerm mellom heroen og resten av siden ved å endre data-skjerm.
 // Alle skjermbildene er 390×844 @2x av det ekte produktet (TESTDATA, mocket API, demobarberen Grand Barber).
 //   data-historie      → bruk historie-tilstandene (samme testdata i alle tre: Marcus, Skinfade, fre 25. sep kl. 11:00)
-//   data-klokke="7:31" → klokka i statuslinja (standard 9:41)
+//   data-klokke="08:15" → klokka i statuslinja (standard 9:41)
 //   data-prio          → første bilde lastes med høy prioritet
-// API: bhqTelefon.vis(figur, tilstand) bytter synlig tilstand; bhqTelefon.lag(figur) gir laget over skjermbildet.
+// API: bhqTelefon.vis(figur, tilstand) bytter synlig tilstand; bhqTelefon.lag(figur) gir laget over skjermbildet;
+//      bhqTelefon.statuslinje(klokke, medOy) gir statuslinja (klokke + ikoner) — den ENE kilden, også for mobilsporet i index.html.
 (function () {
   var BASE = (document.currentScript && document.currentScript.src.replace(/[^/]*$/, '')) || 'telefon/';
   var H = 'historie/TESTDATA-';
@@ -19,6 +20,14 @@
     vekst: { lys: false, navn: 'Vekst', alt: 'Vekst i dashbordet: kunder per måned med rekordmåneden i gull', fil: 'TESTDATA-vekst.webp' }
   };
   var NAVN = {}; Object.keys(SKJERMER).forEach(function (k) { NAVN[k] = SKJERMER[k].navn; });
+  // Statusikonene, tegnet selv i iPhone-stil (alle 12 enheter høye, i currentColor): dekning (fire stolper), wifi (tre buer + prikk),
+  // batteri (svakt omriss, nesten fullt, knott til høyre).
+  var IKONER = '<span class="ikoner" aria-hidden="true">' +
+    '<svg class="sig" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>' +
+    '<svg class="wifi" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.71 4.41A9.6 9.6 0 0 1 15.29 4.41"/><path d="M3.83 6.53A6.6 6.6 0 0 1 13.17 6.53"/><path d="M5.95 8.65A3.6 3.6 0 0 1 11.05 8.65"/><circle cx="8.5" cy="10.95" r="1.05" fill="currentColor" stroke="none"/></svg>' +
+    '<svg class="bat" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="2" y="2" width="17.5" height="8" rx="1.9" fill="currentColor"/><rect x="24" y="4" width="1.6" height="4" rx=".8" fill="currentColor" fill-opacity=".45"/></svg>' +
+    '</span>';
+  function statuslinje(klokke, medOy) { return '<div class="status">' + (klokke || '9:41') + (medOy ? '<span class="oy"></span>' : '') + IKONER + '</div>'; }
   function fyll(el) {
     var s = SKJERMER[el.getAttribute('data-skjerm')]; if (!s) return;
     el.classList.toggle('lys', s.lys);
@@ -28,8 +37,7 @@
       return '<img data-t="' + n + '" src="' + BASE + 'skjermer/' + tilst[n] + '" width="780" height="1688" alt="' + (i === 0 ? s.alt : '') + '"' +
         (i === 0 ? ' class="vis"' : ' aria-hidden="true"') + (i === 0 && prio ? ' fetchpriority="high"' : ' decoding="async"') + '>';
     }).join('');
-    var klokke = el.getAttribute('data-klokke') || '9:41';
-    el.innerHTML = '<div class="skjerm"><div class="status">' + klokke + '<span class="oy"></span><span class="ikoner"><i class="sig"></i><i class="bat"></i></span></div>' +
+    el.innerHTML = '<div class="skjerm">' + statuslinje(el.getAttribute('data-klokke'), true) +
       '<div class="bilder">' + bilder + '<div class="lag"></div></div></div>';
   }
   function vis(el, t) {
@@ -39,6 +47,6 @@
     for (var j = 0; j < bs.length; j++) { var ja = bs[j].getAttribute('data-t') === t; if (bs[j].classList.contains('vis') !== ja) bs[j].classList.toggle('vis', ja); }
   }
   function bildeUrl(skjerm, t) { var s = SKJERMER[skjerm]; return s && s.historie && s.historie[t] ? BASE + 'skjermer/' + s.historie[t] : null; }
-  window.bhqTelefon = { fyll: fyll, vis: vis, lag: function (el) { return el.querySelector('.lag'); }, bildeUrl: bildeUrl, skjermer: Object.keys(SKJERMER), navn: NAVN };
+  window.bhqTelefon = { fyll: fyll, vis: vis, statuslinje: statuslinje, lag: function (el) { return el.querySelector('.lag'); }, bildeUrl: bildeUrl, skjermer: Object.keys(SKJERMER), navn: NAVN };
   [].forEach.call(document.querySelectorAll('figure.ph[data-skjerm]'), fyll);
 })();

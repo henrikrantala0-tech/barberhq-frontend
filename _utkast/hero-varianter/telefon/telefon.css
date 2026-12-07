@@ -11,10 +11,13 @@
 .ph .status{flex:0 0 auto;height:calc(var(--pw) * .1);display:flex;align-items:center;padding:0 calc(var(--pw) * .085);color:var(--sf,#fff);
   font:600 calc(var(--pw) * .042)/1 'Inter',-apple-system,system-ui,sans-serif;letter-spacing:-.01em}
 .ph .oy{position:absolute;top:calc(var(--pw) * .028);left:50%;width:30%;height:calc(var(--pw) * .082);margin-left:-15%;border-radius:99px;background:#000}
-.ph .ikoner{margin-left:auto;display:flex;gap:calc(var(--pw) * .016);align-items:center}
-.ph .ikoner i{display:block;background:currentColor;border-radius:2px}
-.ph .ikoner .sig{width:calc(var(--pw) * .05);height:calc(var(--pw) * .03);clip-path:polygon(0 100%,100% 0,100% 100%)}
-.ph .ikoner .bat{width:calc(var(--pw) * .068);height:calc(var(--pw) * .032);border-radius:3px;opacity:.9}
+/* Statusikonene (dekning, wifi, batteri) er inline-SVG fra telefon.js, i currentColor: hvite på mørk skjerm, mørke på lys.
+   Størrelsene står i em, altså i forhold til klokka: høyden er lik klokkas versalhøyde (.72em), avstanden ca. en tredels siffer. */
+.ph .ikoner{margin-left:auto;display:flex;gap:.36em;align-items:center}
+.ph .ikoner svg{display:block;flex:0 0 auto;height:.72em;overflow:visible}
+.ph .ikoner .sig{width:1.08em}
+.ph .ikoner .wifi{width:1.02em}
+.ph .ikoner .bat{width:1.56em}
 .ph .bilder{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
 .ph .bilder>img{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:390/844;display:block;opacity:0;transition:opacity .25s ease}
 .ph .bilder>img.vis{opacity:1}

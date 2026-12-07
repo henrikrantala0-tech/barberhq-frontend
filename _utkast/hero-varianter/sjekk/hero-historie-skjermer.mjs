@@ -1,5 +1,6 @@
 // Engangsskript: skjermbildene til hero-historien (390×844 @2x) — SAMME testdata i alle tre mobilene:
-// demobarberen Grand Barber, kunden Marcus booker Skinfade fredag 25. september 2026 kl. 11:00 (klokka står 07:31).
+// demobarberen Grand Barber, kunden Marcus booker Skinfade fredag 25. september 2026 kl. 11:00 (klokka står 08:15).
+// Dagen: åpent 09:00–13:00, timer rett etter hverandre, og ÉN ledig luke kl. 11:00 — den Marcus tar. Bookingsiden tilbyr derfor bare 11:00.
 //   booking:  forside → forside-valgt (Skinfade) → dag (fredag valgt, klokkeslettene) → tid (11:00 valgt) → kvittering («Timen er bekreftet»)
 //   kalender: før / etter (Marcus 11:00 Skinfade lagt inn)
 //   oversikt: før / etter (Marcus i dagens liste)
@@ -27,7 +28,12 @@ const browser = await chromium.launch();
 // ── Bookingsiden ──
 {
   const srv = await startV2Server();
-  const ny = async () => { const p = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 }); p.on('request', q => { if (q.url().includes('trybarberhq.com')) prod++; }); return p; };
+  // Fixturen (tools/render/fixtures/v2-fasit.mjs — deles med forsideklonen, røres ikke) tilbyr 17 klokkeslett. For demodagen svarer vi
+  // selv på /slots med den ENE ledige luka (11:00), så bookingsiden og kalenderen forteller det samme. Andre datoer går til fixturen.
+  const ny = async () => { const p = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 }); p.on('request', q => { if (q.url().includes('trybarberhq.com')) prod++; });
+    await p.route(u => u.href.startsWith(srv.base) && u.pathname.endsWith('/slots') && u.searchParams.get('date') === DEMO_DATO, r => r.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ is_closed: false, slots: [{ label: DEMO_TID, starts_at: `${DEMO_DATO}T${DEMO_TID}:00+02:00`, ends_at: null }] }) }));
+    return p; };
   let p = await ny();
   await gaaTil(p, srv.base, 'forside'); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
   await p.screenshot({ path: `${RAA}/booking-forside.png` });
@@ -43,6 +49,7 @@ const browser = await chromium.launch();
   const y = await p.evaluate(() => scrollY);
   await p.screenshot({ path: `${RAA}/booking-dag.png` });
   data.booking.trykkTid = rel(await tid.boundingBox());
+  data.booking.ledigeTider = await p.evaluate(() => [...document.querySelectorAll('.time[data-label]')].filter(e => e.checkVisibility()).map(e => e.getAttribute('data-label')));
   await tid.click(); await p.waitForTimeout(300); await p.evaluate(y => scrollTo(0, y), y); await p.waitForTimeout(200);
   await p.screenshot({ path: `${RAA}/booking-tid.png` });
   await p.close();
@@ -61,26 +68,30 @@ const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI
 await new Promise(r => server.listen(0, r));
 const PORT = server.address().port;
 
-const NAA = new Date('2026-09-25T05:31:00Z');   // fredag 25.9.2026 07:31 Oslo (CEST), rett etter at Marcus booket
-const bk = (id, name, service, startZ, min, pris, extra = {}) => { const s = new Date(startZ); return { id: String(id), name, service, start: s.toISOString(), end: new Date(s.getTime() + min * 60000).toISOString(), status: 'bekreftet', kilde: 'bookingside', price_nok: pris, price_label: pris + ' kr', ...extra }; };
-// Dagens timer ligger på klokkeslettene bookingsiden IKKE tilbyr (fixturens ledige tider: 11:00, 11:30, 13:30–18:30, 20:00, 20:30, 21:00, 22:30),
-// så bookingsiden og dashbordet forteller det samme. Fredag 25.9 (CEST = UTC+2).
+const NAA = new Date('2026-09-25T06:15:00Z');   // fredag 25.9.2026 08:15 Oslo (CEST), rett etter at Marcus booket — før første time, så nå-streken ikke krysser tekst
+// Hovedtjenestene i sort-rekkefølge. Kalenderen farger blokkene etter posisjonen her (svcFarge i dashboard.html): blå, grønn, oransje, gul.
+// «Skinfade + Skjegg» er egen hovedtjeneste i testdataene, så den får sin egen farge.
+const SVC = { hoved: [['svc-skinfade', 'Skinfade', 30, 350], ['svc-saksklipp', 'Saksklipp', 30, 399], ['svc-barn', 'BarneKlipp', 30, 300], ['svc-skinfade-skjegg', 'Skinfade + Skjegg', 45, 500]].map(([id, name, duration, price], i) => ({ id, name, duration, price, sort: i })), tillegg: [{ id: 'svc-skjegg', name: 'Skjegg', duration: 15, price: 150, sort: 0 }] };
+// Hver booking får service_id, varighet og pris fra tjenesten i SVC (uten service_id blir blokka grå).
+const bk = (id, name, service, startZ, extra = {}) => { const t = SVC.hoved.find(x => x.name === service); if (!t) throw new Error('Ukjent tjeneste: ' + service);
+  const s = new Date(startZ); return { id: String(id), name, service, service_id: t.id, start: s.toISOString(), end: new Date(s.getTime() + t.duration * 60000).toISOString(), status: 'bekreftet', kilde: 'bookingside', price_nok: t.price, price_label: t.price + ' kr', ...extra }; };
+// Fredag 25.9 (CEST = UTC+2): åpent 09:00–13:00, seks timer rett etter hverandre og én ledig luke 11:00–11:30. Marcus fyller den.
 const ANDRE = [
-  bk(1, 'Jonas Berg', 'Skinfade + Skjegg', '2026-09-25T08:00:00Z', 45, 500),   // 10:00–10:45
-  bk(3, 'Emre Yilmaz', 'Saksklipp', '2026-09-25T10:00:00Z', 30, 399),          // 12:00
-  bk(4, 'Theo Nilsen', 'BarneKlipp', '2026-09-25T10:30:00Z', 30, 300),         // 12:30
-  bk(5, 'Karim Haddad', 'Skinfade', '2026-09-25T11:00:00Z', 30, 350),          // 13:00
-  bk(12, 'Sindre Holm', 'Skinfade + Skjegg', '2026-09-25T17:00:00Z', 45, 500), // 19:00–19:45
-  bk(13, 'Oskar Lund', 'Saksklipp', '2026-09-25T19:30:00Z', 30, 399),          // 21:30
-  bk(14, 'Filip Dahl', 'Skinfade', '2026-09-25T20:00:00Z', 30, 350),           // 22:00
-  bk(6, 'Magnus Lie', 'Skinfade', '2026-09-27T09:00:00Z', 30, 350),
-  bk(7, 'Adam Nyborg', 'Saksklipp', '2026-09-28T11:00:00Z', 30, 399),
-  bk(8, 'Elias Rud', 'Skinfade', '2026-09-28T13:30:00Z', 30, 350),
-  bk(9, 'Vetle Aune', 'Saksklipp', '2026-09-29T10:00:00Z', 30, 399),
-  bk(10, 'Iver Strand', 'Skinfade', '2026-09-30T12:00:00Z', 30, 350),
-  bk(11, 'Noah Bakke', 'BarneKlipp', '2026-10-01T09:30:00Z', 30, 300),
+  bk(1, 'Jonas Berg', 'Skinfade + Skjegg', '2026-09-25T07:00:00Z'),    // 09:00–09:45
+  bk(3, 'Emre Yilmaz', 'Saksklipp', '2026-09-25T07:45:00Z'),           // 09:45–10:15
+  bk(4, 'Sindre Holm', 'Skinfade + Skjegg', '2026-09-25T08:15:00Z'),   // 10:15–11:00
+                                                                        // 11:00–11:30 ledig (Marcus)
+  bk(5, 'Theo Nilsen', 'BarneKlipp', '2026-09-25T09:30:00Z'),          // 11:30–12:00
+  bk(12, 'Karim Haddad', 'Skinfade', '2026-09-25T10:00:00Z'),          // 12:00–12:30
+  bk(13, 'Oskar Lund', 'Saksklipp', '2026-09-25T10:30:00Z'),           // 12:30–13:00
+  bk(6, 'Magnus Lie', 'Skinfade', '2026-09-27T09:00:00Z'),
+  bk(7, 'Adam Nyborg', 'Saksklipp', '2026-09-28T11:00:00Z'),
+  bk(8, 'Elias Rud', 'Skinfade', '2026-09-28T13:30:00Z'),
+  bk(9, 'Vetle Aune', 'Saksklipp', '2026-09-29T10:00:00Z'),
+  bk(10, 'Iver Strand', 'Skinfade', '2026-09-30T12:00:00Z'),
+  bk(11, 'Noah Bakke', 'BarneKlipp', '2026-10-01T09:30:00Z'),
 ];
-const MARCUS = bk(2, 'Marcus', 'Skinfade', '2026-09-25T09:00:00Z', 30, 350, { phone: '+4790000000', created_at: '2026-09-25T05:30:40Z' });
+const MARCUS = bk(2, 'Marcus', 'Skinfade', '2026-09-25T09:00:00Z', { phone: '+4790000000', created_at: '2026-09-25T06:14:40Z' });   // 11:00–11:30
 const dagS = d => { const x = new Date(Date.UTC(2026, 8, 25)); x.setUTCDate(x.getUTCDate() - d); return x.toISOString().slice(0, 10); };
 const daily = [];
 for (let d = 89; d >= 1; d--) { const wd = new Date(dagS(d) + 'T12:00:00Z').getUTCDay(); if (wd === 6) continue;   // lørdag stengt, som bookingsiden
@@ -90,8 +101,8 @@ const MONTHS = [ { ym:'2026-04', klipp:70, customers:50, nye:20 }, { ym:'2026-05
   { ym:'2026-07', klipp:118, customers:75, nye:15 }, { ym:'2026-08', klipp:134, customers:84, nye:16 }, { ym:'2026-09', klipp:112, customers:74, nye:12 } ];
 const STATS = { daily, months: MONTHS, months_with_data: MONTHS.map(m => m.ym), completed_all_time: 621, kommer_tilbake: { tilbake: 34, av: 46 },
   record_customers_month: { ym: '2026-08', customers: 84 }, current_week_revenue: 7300, best_week_revenue: 15800, best_week_start: '2026-08-24', weekly_revenue: [] };
-const HOURS = [1,2,3,4,5,0].map(wd => ({ weekday: wd, is_closed: false, open_time: '10:00', close_time: '23:00', breaks: [] })).concat([{ weekday: 6, is_closed: true }]);
-const SVC = { hoved: [['svc-skinfade', 'Skinfade', 30, 350], ['svc-saksklipp', 'Saksklipp', 30, 399], ['svc-barn', 'BarneKlipp', 30, 300]].map(([id, name, duration, price], i) => ({ id, name, duration, price, sort: i })), tillegg: [{ id: 'svc-skjegg', name: 'Skjegg', duration: 15, price: 150, sort: 0 }] };
+// Fredag (dagen som vises) er åpen 09:00–13:00, så hele dagen står i skjermbildet uten scrolling. De andre dagene som før.
+const HOURS = [1,2,3,4,5,0].map(wd => ({ weekday: wd, is_closed: false, open_time: wd === 5 ? '09:00' : '10:00', close_time: wd === 5 ? '13:00' : '23:00', breaks: [] })).concat([{ weekday: 6, is_closed: true }]);
 
 async function dash(flate, medMarcus) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, reducedMotion: 'reduce', isMobile: true, hasTouch: true });
@@ -119,22 +130,21 @@ async function dash(flate, medMarcus) {
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#idagInnhold .idag-neste', { timeout: 15000 }); await page.waitForTimeout(700);
   const kpi = await page.evaluate(() => [...document.querySelectorAll('#ovsTall .ovs-kpi-v, #ovsTall [class*="kpi"] .v, #ovsTall')].slice(0, 1).map(e => e.innerText.replace(/\s+/g, ' ').trim()).join('|'));
-  let rect = null;
+  let rect = null, blokker = null, idag = null;
   if (flate === 'kalender') {
     await page.click('#calOpenUpcoming'); await page.waitForSelector('#calDays .cal-day'); await page.waitForTimeout(700);
-    // Rull tidslinja så 09:30 står øverst (dagens timer synes).
-    await page.evaluate(() => { const sc = document.querySelector('.cal-scroll'), ax = [...document.querySelectorAll('#calAxis *')].find(e => e.textContent.trim() === '09:30');
-      if (sc && ax) sc.scrollTop += ax.getBoundingClientRect().top - sc.getBoundingClientRect().top - 6; });
-    await page.waitForTimeout(300);
+    // Ingen rulling: dagen (09:00–13:00) får plass i skjermbildet. Alle blokkene leses ut, så dagen kan kontrolleres.
+    blokker = await page.evaluate(() => [...document.querySelectorAll('.cal-block')].map(e => { const r = e.getBoundingClientRect(); return { navn: e.querySelector('.blk-name').textContent, tid: e.querySelector('.blk-time').textContent, farge: e.style.getPropertyValue('--blk'), synlig: r.top >= 0 && r.bottom <= innerHeight }; }));
     if (medMarcus) rect = await page.evaluate(() => { const b = [...document.querySelectorAll('.cal-block')].find(e => /Marcus/.test(e.textContent)); const r = b && b.getBoundingClientRect(); return r && { x: r.x, y: r.y, width: r.width, height: r.height }; });
   } else {
     await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300);
+    idag = await page.evaluate(() => document.getElementById('ovsIdag').innerText.replace(/\s*\n\s*/g, ' | '));
     if (medMarcus) rect = await page.evaluate(() => { const rad = [...document.querySelectorAll('.kom-rad, .up-row')].find(e => /Marcus/.test(e.textContent)); const r = rad && rad.getBoundingClientRect(); return r && { x: r.x, y: r.y, width: r.width, height: r.height }; });
   }
   await page.screenshot({ path: `${RAA}/${flate}-${medMarcus ? 'etter' : 'for'}.png` });
   if (feil.length) console.log('pageerror', flate, feil);
   await ctx.close();
-  return { kpi, rect };
+  return { kpi, rect, blokker, idag };
 }
 const kf = await dash('kalender', false), ke = await dash('kalender', true);
 const of = await dash('oversikt', false), oe = await dash('oversikt', true);
@@ -153,4 +163,8 @@ fs.writeFileSync(REPO + '/_utkast/hero-varianter/telefon/historie-data.js',
   '// ' + data.kilde + '\nwindow.bhqHistorieData = ' + JSON.stringify(data, null, 1) + ';\n');
 console.log(JSON.stringify(data, null, 1));
 console.log('KPI før/etter:', of.kpi, '||', oe.kpi);
+console.log('kalender før:  ', JSON.stringify(kf.blokker));
+console.log('kalender etter:', JSON.stringify(ke.blokker));
+console.log('I dag før:  ', of.idag);
+console.log('I dag etter:', oe.idag);
 console.log('kall mot prod (blokkert):', prod);
