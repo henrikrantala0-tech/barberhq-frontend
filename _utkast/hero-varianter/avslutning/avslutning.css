@@ -1,4 +1,4 @@
-/* ===== SEKSJON 4 «BYGD FOR Å FYLLE STOLEN» (07.12.2026) =====
+/* ===== SEKSJON 4 «BYGD FOR Å FYLLE STOLEN» OG SEKSJON 5 (AVSLUTNINGEN) (07.12.2026) =====
    Står etter seksjon 3 i index.html. Ingen demoer og ingen animasjon utover en rolig inntoning (avslutning.js).
    Fargene: #0a0a0a som resten av siden, hårlinjer #1f1f1f (som menyen og footeren), dempet tekst #a3a3aa. */
 
@@ -35,4 +35,43 @@
   .fyll-rad{padding:20px 2px}
   .fyll-rad h3{font-size:17px}
   .fyll-rad p{font-size:15px}
+}
+
+/* ── Seksjon 5: avslutningen. Bildet bærer seksjonen (ingen Hjørne-paneler). ──
+   Bildet er avslutning/barber-*.webp (kopi av bildet i dagens .final-cta; kunden og den hvite kappa står til venstre i bildet,
+   barberen til høyre). MOBIL (under 1000 px): bildet øverst i flyten, tonet ut nederst mot teksten (og litt øverst, mot seksjon 4),
+   teksten midtstilt under. PC: teksten til venstre og bildet til høyre, tonet inn mot teksten og ut mot alle kanter med to
+   lineære gradienter som settes sammen (mask-composite: intersect) — ingen hard kant noe sted.
+   Stoppene følger en myk kurve (t²(3−2t)), ikke en rett linje, så overgangen ikke får en synlig start eller slutt. */
+.slutt{position:relative;overflow:hidden;background:#0a0a0a}
+.slutt-i{position:relative;max-width:1100px;margin:0 auto}
+.slutt-bilde{display:block;width:100%;height:min(112vw,500px);object-fit:cover;object-position:center 22%;pointer-events:none;user-select:none;
+  --ned:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.216) 3%,rgba(0,0,0,.648) 6%,rgba(0,0,0,.972) 9%,#000 10%,#000 44%,rgba(0,0,0,.972) 49.6%,rgba(0,0,0,.844) 58%,rgba(0,0,0,.648) 66.4%,rgba(0,0,0,.425) 74.8%,rgba(0,0,0,.216) 83.2%,rgba(0,0,0,.061) 91.6%,transparent 100%);
+  -webkit-mask-image:var(--ned);mask-image:var(--ned)}
+.slutt-tekst{position:relative;margin-top:-72px;padding:0 22px 76px;text-align:center}
+.slutt h2{font-weight:800;font-size:clamp(26px,7.2vw,44px);line-height:1.1;letter-spacing:-.03em;text-wrap:balance}
+.slutt-linje{margin-top:12px;font-size:16px;line-height:1.5;color:#a3a3aa;text-wrap:balance}
+.slutt-punkter{list-style:none;display:inline-grid;gap:10px;margin-top:22px;text-align:left}
+.slutt-punkter li{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;line-height:1.3;color:#e8e8ea}
+.slutt-punkter svg{flex:none;width:18px;height:18px;color:var(--blaa)}
+.slutt-knapp{margin-top:28px;display:flex;flex-direction:column;align-items:center}
+.slutt a.btn{background:#fff;color:#0a0a0a;border-radius:13px;height:54px;padding:0 32px}
+.slutt a.btn:hover{background:#e6e6e9}
+.slutt a.btn:active{background:#d4d4d8}
+.slutt a.btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.slutt-note{color:#8c8c8c;font-size:13px;margin-top:14px}
+@media(min-width:1000px){
+  .slutt-i{display:flex;align-items:center;min-height:620px;padding:96px 32px}
+  .slutt-bilde{position:absolute;top:0;right:0;width:54%;height:100%;object-position:center 28%;
+    --inn:linear-gradient(to right,transparent 0,rgba(0,0,0,.061) 8.7%,rgba(0,0,0,.216) 17.4%,rgba(0,0,0,.425) 26.1%,rgba(0,0,0,.648) 34.8%,rgba(0,0,0,.844) 43.5%,rgba(0,0,0,.972) 52.2%,#000 58%,#000 84%,rgba(0,0,0,.972) 85.6%,rgba(0,0,0,.844) 88%,rgba(0,0,0,.648) 90.4%,rgba(0,0,0,.425) 92.8%,rgba(0,0,0,.216) 95.2%,rgba(0,0,0,.061) 97.6%,transparent 100%);
+    --ned:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.061) 2.1%,rgba(0,0,0,.216) 4.2%,rgba(0,0,0,.425) 6.3%,rgba(0,0,0,.648) 8.4%,rgba(0,0,0,.844) 10.5%,rgba(0,0,0,.972) 12.6%,#000 14%,#000 84%,rgba(0,0,0,.972) 85.6%,rgba(0,0,0,.844) 88%,rgba(0,0,0,.648) 90.4%,rgba(0,0,0,.425) 92.8%,rgba(0,0,0,.216) 95.2%,rgba(0,0,0,.061) 97.6%,transparent 100%);
+    -webkit-mask-image:var(--inn),var(--ned);mask-image:var(--inn),var(--ned);
+    -webkit-mask-composite:source-in;mask-composite:intersect}
+  .slutt-tekst{margin-top:0;padding:0;text-align:left;max-width:min(46%,500px)}
+  .slutt-linje{font-size:17px}
+  .slutt-knapp{align-items:flex-start}
+}
+/* Uten maskestøtte (spør etter begge skrivemåtene, som i site/no/index.html): ingen hard kant, og bildet forsvinner ikke. */
+@supports not ((mask-image:linear-gradient(to right,#000,transparent)) or (-webkit-mask-image:linear-gradient(to right,#000,transparent))){
+  .slutt-bilde{opacity:.35}
 }
