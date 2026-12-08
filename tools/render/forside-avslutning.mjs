@@ -59,6 +59,9 @@ for (const motor of [chromium, webkit]) {
     const pc = w >= 1000, m = u[w] = {};
     // ── Inntoningen (med bevegelse): skjult før seksjonen er i bildet, synlig etterpå ──
     { const { ctx, page } = await ny(b, w, h);
+      // .tone-klar settes av scriptet, og delene under bretten toner da fra 1 til 0 over 0,7 s. Målingen venter til den overgangen
+      // er ferdig: uten ikonfonten (08.12.2026) er siden ferdig lastet tidligere, og målingen traff midt i den (0,0075 i stedet for 0).
+      await page.waitForFunction(() => [...document.querySelectorAll('.tone')].every(e => e.getAnimations().length === 0), null, { timeout: 5000 });
       m.foer = await page.evaluate(() => ({ klar: document.documentElement.classList.contains('tone-klar'), styrke: [...document.querySelectorAll('.tone')].map(e => +getComputedStyle(e).opacity) }));
       await tilSeksjon(page, 'vekst'); await page.evaluate(() => document.querySelector('.fyll-lenke').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1300);
       m.etter4 = await page.evaluate(() => [...document.querySelectorAll('#vekst .tone')].map(e => +(+getComputedStyle(e).opacity).toFixed(2)));
@@ -125,7 +128,8 @@ for (const motor of [chromium, webkit]) {
     await st.evaluate(e => e.remove());
     // Footeren
     m.fot = await page.evaluate(() => ({ lenker: [...document.querySelectorAll('footer.foot a')].map(a => (a.textContent.trim() || 'ikon') + ' → ' + a.getAttribute('href')), mal: (() => { const e = document.getElementById('produkt'); return e ? e.querySelector('h2').textContent.trim() : null; })(),
-      ikoner: [...document.querySelectorAll('.foot-social i')].map(i => getComputedStyle(i, '::before').content !== 'none' && getComputedStyle(i).fontFamily.includes('tabler')), logo: (() => { const i = document.querySelector('.foot-brand img'); return i.complete && i.naturalWidth > 0; })(), hoyde: Math.round(document.querySelector('footer.foot').getBoundingClientRect().height) }));
+      // Ikonene er inline SVG (Tabler-ikonfonten på 790 KB lastes ikke lenger, 08.12.2026): tre ikoner, 16 × 16, tegnet i lenkens farge.
+      ikoner: (l => l.length === 3 && !document.querySelector('link[href*="tabler"]') ? l.map(a => { const s = a.querySelector('svg'), b = s && s.getBoundingClientRect(); return !!s && !a.querySelector('i') && Math.round(b.width) === 16 && Math.round(b.height) === 16 && s.querySelectorAll('path').length > 0 && getComputedStyle(s).stroke === getComputedStyle(a).color; }) : [false])([...document.querySelectorAll('.foot-social a')]), logo: (() => { const i = document.querySelector('.foot-brand img'); return i.complete && i.naturalWidth > 0; })(), hoyde: Math.round(document.querySelector('footer.foot').getBoundingClientRect().height) }));
     krav(JSON.stringify(m.fot.lenker) === JSON.stringify(fasitFot), `${navn} ${w}: footeren skal ha de samme lenkene som priser.html (${JSON.stringify(m.fot.lenker)} mot ${JSON.stringify(fasitFot)})`);
     krav(m.fot.mal === 'Alt du trenger!' && m.fot.logo && m.fot.ikoner.every(Boolean), `${navn} ${w}: «Alt på ett sted» skal treffe seksjon 3, logo og ikoner skal vises (${JSON.stringify([m.fot.mal, m.fot.logo, m.fot.ikoner])})`);
     await ctx.close();
