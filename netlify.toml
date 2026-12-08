@@ -162,6 +162,14 @@
   status = 200
   force = true
 
+# 3a3. Vurderingssiden → backend (anmeld-side.js, GET /r/<token>). Lenka kunden får for å vurdere klippen. Uten denne treffer
+#      /r/<token> Netlifys statiske 404 og når aldri Railway — samme klasse som /a/*, /images/* og /verv/*. Må FØR /:slug.
+[[redirects]]
+  from = "/r/*"
+  to = "https://api.trybarberhq.com/r/:splat"
+  status = 200
+  force = true
+
 # 3b. Bilde-råruta → backend. /api/dashboard/images returnerer url=/images/raw/<id> (flersegment),
 #     som IKKE fanges av /:slug (ett segment) og ikke har noen lokal fil → 404 på dashboard-origin.
 #     Uten denne proxyen laster crop-bildet og bildevelgerens galleri-thumbs aldri (verifisert:
