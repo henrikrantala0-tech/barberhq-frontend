@@ -1,5 +1,5 @@
 // Låste tekster i ny modell (Henrik 09.10.2026): support-FAQ, vanlige-sporsmal (synlig + FAQPage JSON-LD),
-// vilkar (Pris → Hvis en betaling feiler + dato), Konto-finskriften og Vekst-fanens SMS-påminnelse.
+// vilkar (Pris → Hvis en betaling feiler + dato; uten overforbruk fra 08.12.2026), at Konto ikke lover en pris per ekstra SMS, og Vekst-fanens SMS-påminnelse.
 // Måler at tekstene står ordrett, at synlig FAQ og JSON-LD er like, at det ikke er tankestreker i ny tekst,
 // og at ingen gammel modell står igjen. Skjermbilder 320/375 til .render-ut/laaste-tekster/.
 import http from 'node:http';
@@ -33,10 +33,10 @@ const META_DESC='Svar på vanlige spørsmål om BarberHQ, bookingside for barber
 const INGRESS='Alt du lurer på om BarberHQ: pris, SMS, betaling og oppsigelse.';
 const VILKAR={
   'Pris':['Gratis koster ingenting. Du trenger ikke legge inn betalingskort for å bruke Gratis.',
-          'Vekst koster 179 kr per måned eks. mva. Vekst har 100 SMS inkludert hver måned. SMS utover de 100 koster 1,21 kr per SMS eks. mva og legges på neste faktura. Det er et tak på 400 kr i måneden for slike SMS.',
+          'Vekst koster 179 kr per måned eks. mva. Vekst har 100 SMS inkludert hver måned, til påminnelser og rebooking.',
           'Ingen binding, ingen etableringsgebyr.'],
   'SMS-pakker':['På Gratis kan du kjøpe SMS-pakker. En SMS-pakke er et engangskjøp, ikke et abonnement. Kjøpte SMS utløper ikke. Prisen står i dashbordet før du kjøper. Kjøpte SMS følger kontoen din og beholdes hvis du bytter mellom Gratis og Vekst.'],
-  'Betaling':['Betaling håndteres av Stripe. Vi lagrer aldri kortnummeret ditt. Vekst trekkes når du oppgraderer, og deretter månedlig. SMS utover det inkluderte legges på neste faktura. SMS-pakker betales når du kjøper dem.'],
+  'Betaling':['Betaling håndteres av Stripe. Vi lagrer aldri kortnummeret ditt. Vekst trekkes når du oppgraderer, og deretter månedlig. SMS-pakker betales når du kjøper dem.'],
   'Oppsigelse':['Du kan si opp Vekst når som helst fra Konto-fanen i dashbordet. Oppsigelsen gjelder fra slutten av perioden du har betalt for. Ut perioden beholder du Vekst. Deretter går du over til Gratis, og bookingsiden din blir stående. Vi ber ikke om en begrunnelse, og du trenger ikke kontakte oss først.'],
   'Hvis en betaling feiler':['Feiler et trekk for Vekst, ber vi deg oppdatere kortet. Til betalingen går gjennom, sendes ingen SMS. Bookingsiden blir stående, og innholdet ditt slettes ikke. Går betalingen ikke gjennom etter Stripes nye forsøk, avsluttes Vekst, og du går over til Gratis.'],
 };
@@ -144,7 +144,7 @@ for(const b of [320,375]){
     const f=[];
     for(const [h,ps] of Object.entries(VILKAR)){ const v=(m.seksjoner[h]||[]).map(norm);
       if(JSON.stringify(v)!==JSON.stringify(ps)) f.push(`«${h}»: ${JSON.stringify(v)}`); if(ps.join(' ').includes('—')) f.push(`tankestrek i «${h}»`); }
-    if(m.dato.trim()!=='Sist oppdatert: 9. oktober 2026') f.push(`dato «${m.dato}»`);
+    if(m.dato.trim()!=='Sist oppdatert: 8. desember 2026') f.push(`dato «${m.dato}»`);
     const sms=await page.evaluate(()=>{ const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.trim()==='SMS'); const p=[],li=[]; let e=h.nextElementSibling;
       while(e&&e.tagName!=='H2'){ if(e.tagName==='P')p.push(e.textContent.trim()); if(e.tagName==='UL')e.querySelectorAll('li').forEach(l=>li.push(l.textContent.trim())); e=e.nextElementSibling; }
       return {p,li}; });
