@@ -762,6 +762,50 @@ for (const bredde of [320, 375, 1280]) {
   await page.close();
 }
 
+// tskalaMaks (08.12.2026) — zoom-håndtaket skal stoppe på taket for gjeldende mal + format
+// (/regler.maler[*].formater[fmt].tskalaMaks), ikke på det globale /regler.tskala.max. Mal 2: 4:5 = 1,00,
+// 9:16 = 1,05. Dra langt forbi → lagret tskala = taket; etiketten viser aldri mer. En lagret 1,4 fra før
+// klampes ved åpning. Bytte 4:5 → 9:16 → nytt tak.
+for (const bredde of [320, 1280]) {
+  const page = await browser.newPage({ viewport:{ width:bredde, height:1000 }, deviceScaleFactor:2 });
+  const errs = []; page.on('pageerror', e => errs.push(e.message));
+  const MALER_T = JSON.parse(JSON.stringify(MALER_KREM));
+  MALER_T.mal2.formater['4:5'].tskalaMaks = 1.00; MALER_T.mal2.formater['9:16'].tskalaMaks = 1.05;
+  const base = router('vekst', 200, null, IMAGES4, DESIGN);
+  await page.route('**/api/**', route => { const p=new URL(route.request().url()).pathname;
+    if (p==='/api/dashboard/plakat/regler') return route.fulfill({ status:200, contentType:'application/json',
+      body:JSON.stringify({ skjoldStyrke:{min:0.6,max:1.4,default:1}, tskala:{min:0.6,max:1.6,default:1,step:0.05},
+        barber:{palette:'krem',morkSperret:false,utseendeVersjon:UTSEENDE_V}, maler:MALER_T }) });
+    return base(route); });
+  await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'networkidle' });
+  await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(900);
+  await openAcc(page, '#accVerv'); await page.click('#plakatOpenVerving'); await page.waitForTimeout(500);
+  await page.locator('.plakat-kort',{hasText:'Ett bilde'}).click(); await page.waitForTimeout(1200);
+  const lagret = () => page.evaluate(() => { const s=JSON.parse(sessionStorage.getItem('bhq-plakat')||'{}');
+    const p=(s.plakater||[]).find(x=>x.id==='mal2'); return p ? p.tskala : null; });
+  // Dra håndtaket 600 px ned (langt forbi alle tak) og les etiketten midt i draget.
+  async function dra(){
+    const z = await page.locator('.pk-tekst-zoom').boundingBox(); const x=z.x+z.width/2, y=z.y+z.height/2;
+    await page.mouse.move(x,y); await page.mouse.down(); await page.mouse.move(x,y+300,{steps:6}); await page.mouse.move(x,y+600,{steps:6});
+    const etikett = await page.evaluate(() => { const b=document.querySelector('.pk-tekst'); return b ? b.textContent.trim() : ''; });
+    await page.mouse.up(); await page.waitForTimeout(900); return etikett; }
+  const e45 = await dra(); const t45 = await lagret();
+  await page.locator('.pk-seg',{hasText:'9:16'}).click(); await page.waitForTimeout(1200);
+  const e916 = await dra(); const t916 = await lagret();
+  await page.screenshot({ path:`${OUT}/plakat-tskalamaks-${bredde}.png`, fullPage:false });
+  // Lagret verdi over taket (eldre økt) → klampes når editoren åpnes på nytt.
+  await page.locator('.pk-seg',{hasText:'4:5'}).click(); await page.waitForTimeout(900);
+  await page.evaluate(() => { const s=JSON.parse(sessionStorage.getItem('bhq-plakat')); s.plakater.find(x=>x.id==='mal2').tskala=1.4; sessionStorage.setItem('bhq-plakat', JSON.stringify(s)); });
+  await page.click('#plakatX'); await page.waitForTimeout(400);
+  await page.click('#plakatOpenVerving'); await page.waitForTimeout(600);
+  await page.locator('.plakat-kort',{hasText:'Ett bilde'}).click(); await page.waitForTimeout(1200);
+  const tGammel = await lagret();
+  rad.push({ skjerm:`tskalaMaks · ${bredde}`, '4:5 etikett': e45, '4:5 lagret': t45, '4:5 ≤ 1,00': (t45===1 && /100 %/.test(e45))?'ok':'FEIL',
+    '9:16 etikett': e916, '9:16 lagret': t916, '9:16 = 1,05': (t916===1.05 && /105 %/.test(e916))?'ok':'FEIL',
+    'gammel 1,4 klampet': tGammel===1?'ok':'FEIL('+tGammel+')', jsfeil: errs.length?errs.join('; '):'ingen' });
+  await page.close();
+}
+
 console.table(rad);
 console.log('JS-feil:', rad.filter(r=>r.jsfeil && r.jsfeil!=='ingen' && r.jsfeil!=='—').length);
 // Exit 1 ved «FEIL» i en celle eller JS-feil (03.12.2026): før gikk vakta alltid ut med 0, så for-push.mjs kunne ikke stoppe på den.

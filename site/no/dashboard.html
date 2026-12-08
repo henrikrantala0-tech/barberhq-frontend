@@ -10992,11 +10992,26 @@ function settPlakatVersjon(v){
     return (s&&typeof s.min==='number'&&typeof s.max==='number') ? {min:s.min,max:s.max,default:(typeof s.default==='number'?s.default:1)} : {min:0.6,max:1.4,default:1};
   }
   // Tekst-skala (zoom-håndtak): grenser fra /regler.tskala, ikke hardkodet. Fallback matcher backend-default.
-  function tskalaOmr(){
+  // Taket er PER MAL OG FORMAT: /regler.maler[*].formater[fmt].tskalaMaks (f.eks. Mal 2 4:5 = 1,00) — backend
+  // kutter større verdier når plakaten lages, så uten dette kunne håndtaket dras forbi taket uten at teksten
+  // ble større. Mangler tskalaMaks, gjelder det globale taket.
+  function tskalaOmr(p, format){
     var t=_regler&&_regler.tskala;
-    return (t&&typeof t.min==='number'&&typeof t.max==='number')
+    var o=(t&&typeof t.min==='number'&&typeof t.max==='number')
       ? {min:t.min,max:t.max,default:(typeof t.default==='number'?t.default:1),step:(typeof t.step==='number'?t.step:0.05)}
       : {min:0.6,max:1.6,default:1,step:0.05};
+    var f=p ? formatRegler(p, format) : null;
+    if(f && typeof f.tskalaMaks==='number') o.max=Math.max(o.min, Math.min(o.max, f.tskalaMaks));
+    return o;
+  }
+  function klampTskala(p){ var o=tskalaOmr(p); p.tskala=Math.max(o.min, Math.min(o.max, p.tskala==null?1:p.tskala)); }
+  // /regler.maler er nøklet på template-navn, men hver bærer .bilder = antall → match på antall.
+  // Gir formatets regler ({bakgrunner, qr, tskalaMaks …}) eller null.
+  function formatRegler(p, format){
+    var maler=_regler&&_regler.maler; if(!maler||!p) return null;
+    var antall=(malDef(p.id)||{}).antall||0, def=null;
+    for(var k in maler){ if(maler[k] && maler[k].bilder===antall){ def=maler[k]; break; } }
+    return (def&&def.formater&&def.formater[format||p.format||'4:5'])||null;
   }
   // Bakgrunnen UTLEDES av barberens palett/modus (bookingsiden), ikke av et valg i editoren.
   // Sand-PALETTEN (palett-navnet er fortsatt 'sand') er lys-only → background alltid «beige»; ellers følger
@@ -11012,10 +11027,7 @@ function settPlakatVersjon(v){
   // 400-er lys der), og en sand-barber sperrer mørk. Fasit er /regler.maler[*].formater[fmt].bakgrunner;
   // maler er nøklet på template-navn, men hver bærer .bilder = antall, så vi matcher på antall.
   function lysTillatt(p, format){
-    var maler=_regler&&_regler.maler; if(!maler) return false;                 // regler mangler → fail-closed
-    var antall=(malDef(p.id)||{}).antall||0, def=null;
-    for(var k in maler){ if(maler[k] && maler[k].bilder===antall){ def=maler[k]; break; } }
-    var f=def&&def.formater&&def.formater[format||p.format||'4:5'];
+    var f=formatRegler(p, format);                                              // regler mangler → null → fail-closed
     return !!(f && f.bakgrunner && f.bakgrunner.indexOf('lys')!==-1);
   }
   // Editoren skal ALDRI sende en background backend vil nekte. bakgrunnFraBarber() er utgangspunktet;
@@ -11028,13 +11040,8 @@ function settPlakatVersjon(v){
   // støtter nå QR på 9:16 (qr:true i /regler.maler[*].formater[fmt]); den gamle hardkoden slo den feilaktig
   // av. Matcher på .bilder = antall. Fallback (regler mangler): gammel 4:5-only, så vi aldri over-aktiverer.
   function qrTillatt(p, format){
-    var maler=_regler&&_regler.maler;
-    if(maler && p){
-      var antall=(malDef(p.id)||{}).antall||0, def=null;
-      for(var k in maler){ if(maler[k] && maler[k].bilder===antall){ def=maler[k]; break; } }
-      var f=def&&def.formater&&def.formater[format||p.format||'4:5'];
-      if(f) return !!f.qr;
-    }
+    var f=formatRegler(p, format);
+    if(f) return !!f.qr;
     return (format||(p&&p.format)||'4:5')==='4:5';
   }
   function antallFor(p){ return p ? ((malDef(p.id)||{}).antall||0) : 0; }
@@ -11046,9 +11053,8 @@ function settPlakatVersjon(v){
     if(!p.format) p.format='4:5';
     if(p.skjoldStyrke==null) p.skjoldStyrke=1;
     if(p.tdx==null) p.tdx=0; if(p.tdy==null) p.tdy=0; // tekst-offset (lag 3b), lerret-piksler
-    if(p.tskala==null) p.tskala=1;                    // tekst-skala (zoom), default 1
-    var _to=tskalaOmr(); p.tskala=Math.max(_to.min, Math.min(_to.max, p.tskala)); // klamp til /regler-grenser
     if(tilgjengeligeFormater(antallFor(p)).indexOf(p.format)===-1) p.format='4:5';
+    klampTskala(p);                                   // tekst-skala (default 1), klampet til malens + formatets tak
     if(PS.visQr==null) PS.visQr=true; if(PS.visLenke==null) PS.visLenke=false;
     if(!qrTillatt(p, p.format)) PS.visQr=false;
     return p;
@@ -11240,7 +11246,7 @@ function settPlakatVersjon(v){
       try{ zoom.setPointerCapture(e.pointerId); }catch(_){}
       var S0=p.tskala||1, off=offerBlokk();
       if(off){ off.style.transformOrigin='center top'; off.style.willChange='transform'; }
-      zdrag={omr:tskalaOmr(), baseH1:t.h/S0, topScreen:boks.getBoundingClientRect().top, local:S0, S0:S0, off:off};
+      zdrag={omr:tskalaOmr(p), baseH1:t.h/S0, topScreen:boks.getBoundingClientRect().top, local:S0, S0:S0, off:off};
       boks.classList.add('zoomer'); });
     zoom.addEventListener('pointermove',function(e){ if(!zdrag) return;
       var hCanvas=(e.clientY - zdrag.topScreen)/s;                                         // boks-topp → peker, lerret-px
@@ -11530,7 +11536,7 @@ function settPlakatVersjon(v){
     [['4:5','4:5'],['9:16','9:16']].forEach(function(f){ fRow.appendChild(segKnapp(f[0],f[1], p.format===f[0], lovligeFmt.indexOf(f[0])===-1, function(seg){
       // Bug 6 (a): sekvensér preview ETTER layout. Preview må vente på ny /layout så plasserFor kjører
       // mot gjeldende celler (riktig bilde-override), ikke fyre mens layout er i transitt.
-      p.format=f[0]; markOn(seg); oppdaterQr(); lagre(); oppdaterLayout(p).then(function(){ planleggPreview(); }); })); });
+      p.format=f[0]; klampTskala(p); markOn(seg); oppdaterQr(); lagre(); oppdaterLayout(p).then(function(){ planleggPreview(); }); })); });
     kontr.appendChild(ktrlRad('Format', fRow));
 
     if(harSkjold(p)){
