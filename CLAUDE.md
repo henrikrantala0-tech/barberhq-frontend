@@ -42,7 +42,7 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
 
 ## Struktur
 - **Publish-rot er `site/`** (satt i netlify.toml `[build] publish = "site"`, commit `04558f9`).
-  Alt utenfor `site/` — CLAUDE.md, tools/, .claude/, _utkast/, assets/, config — ligger
+  Alt utenfor `site/` — CLAUDE.md, tools/, docs/, .claude/, assets/, config (og ev. `_utkast/`) — ligger
   strukturelt utenfor prod og kan ikke serveres.
 - site/no/ — den eneste språkmappa (sv/, da/, en/ slettet 03.12.2026, 301 til no/ — se Språk-status).
   **Kortform:** `no/` (og i historiske avsnitt `sv/`, `da/`, `en/`) betyr `site/<språk>/`.
@@ -70,7 +70,7 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
   FØR push (render-before-commit), for det er ingen mellomstasjon.
 - **Credits:** hver deploy koster ~15 credits (tak 1000/mnd). Batch pushes — se Arbeidsregler.
 - **Bygg hoppes over når ingenting publisert er endret** (`ignore` i `netlify.toml`, `c54f9b3`): en push som
-  bare rører CLAUDE.md, tools/, _utkast/ o.l. bygger ikke. Endring i `site/` eller `netlify.toml` bygger.
+  bare rører CLAUDE.md, tools/, docs/ o.l. bygger ikke. Endring i `site/` eller `netlify.toml` bygger.
   Grunnlaget er `git diff` mot forrige BYGDE commit, så hoppede pusher samles opp til neste bygg.
 
 ## Låste beslutninger (ikke reåpne uten at Henrik ber om det)
@@ -320,7 +320,7 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
   landing, pin, tomrom, diagram-overlapp).
 
 ## site/no/index.html — NY FORSIDE (08.12.2026)
-Bygget i `_utkast/hero-varianter/` og flyttet til `site/`. Full oversikt over filer, generatorer og vakter: `docs/forside.md`.
+Bygget i et utkast (`_utkast/hero-varianter/`, slettet 08.12.2026 — git-historikken til og med `3c81a00`) og flyttet til `site/`. Full oversikt over filer, generatorer og vakter: `docs/forside.md`.
 - **Fem seksjoner:** hero `#top` («Flere kunder. Mindre styr.», tre mobiler) → `#problem` → `#produkt` («Alt du trenger!», tre
   animerte mobiler) → `#vekst` («Bygd for å fylle stolen.») → `#slutt` («Lag bookingsiden din i dag.») → footer.
 - **Låst:** halv mobil under 700 px, inngang på PC, Hjørne-bakgrunnen med «aktivt panel» fra 1000 px, alle knapper hvite (blått
@@ -336,13 +336,13 @@ Bygget i `_utkast/hero-varianter/` og flyttet til `site/`. Full oversikt over fi
 - **⚠ Helsidebilder (`fullPage`) i Playwright** gjør vinduet like høyt som siden et øyeblikk. Heroen følger vindushøyden, så alt
   under flytter seg og et utsnitt lenger ned treffer feil sted. Gjør vinduet høyt nok og fotografer i vinduet.
 - **Uavklart:** profilbildet til Grand Barber i skjermbildene er en Unsplash-plassholder, og opphavet til avslutningsbildet
-  (barberen med «GC»-logo) er ikke dokumentert. Begge står i PLAN.md under Utsatt.
-- Vaktene for den gamle forsiden ligger i `tools/render/utgatt/`. **Avsnittene under om index.html (seksjonsrekkefølge,
-  klonene, produktvisningen, «kjente fikser») gjelder den GAMLE forsiden og er historikk.** `tools/klon/forside*.mjs` er ikke i bruk.
+  (barberen med «GC»-logo) er ikke dokumentert (originalen: `tools/forside/kilde/barber-original.jpg`). Begge står i PLAN.md under Utsatt.
+- Vaktene for den gamle forsiden, `tools/klon/forside*.mjs`, hero-videoene og forsidens utkast er slettet 08.12.2026 (git-historikken til og med `3c81a00`).
+  **Avsnittene under om index.html (seksjonsrekkefølge, klonene, produktvisningen, «kjente fikser») gjelder den GAMLE forsiden og er historikk.**
 
 ## site/no/index.html — seksjonsrekkefølge (låst 26.06) — HISTORIKK, gjelder den gamle forsiden
 1. Hero (`#top`)
-2. Produktvisning (`.pv-section` — fra `_utkast/produktvisning-seksjon.html`)
+2. Produktvisning (`.pv-section` — fra et seksjonsutkast, slettet 08.12.2026)
 3. Selvbooking (`#selvbooking`)
 4. Vekst-intro (`#vekst`) → Rebooking (`#rebooking`) → Verving (`#verving`)
 5. Avsluttende CTA (`.final-cta`)
@@ -350,16 +350,12 @@ Mangler (skrives separat): Problemet (#2), Din side/anti-marketplace (#5), Prøv
 sv/, da/, en/ følger ikke denne rekkefølgen ennå — gjøres i oversettelses-jobben.
 
 ## Klonene av v2-bookingsiden — ÉN motor (04.12.2026)
-- **Begge klonene bygges av `tools/klon/v2klon.mjs`** (Henrik 04.12.2026: «bare én type klone»): funksjoner.html (`tools/klon/funksjoner.mjs`,
-  `.ks-scene .v2b`, 390×848, id-er prefikset `ksv2-`) og forsidens produktvisning (`tools/klon/forside.mjs`, `#produkt .pv-book`,
-  320×693, id-er fjernet — fire kopier av flyten står samtidig, @keyframes beholdt med `pvb-`, prefers-* står som @media).
+- **Klonen bygges av `tools/klon/v2klon.mjs`** (Henrik 04.12.2026: «bare én type klone»): funksjoner.html (`tools/klon/funksjoner.mjs`,
+  `.ks-scene .v2b`, 390×848, id-er prefikset `ksv2-`). Forsidens klon (`tools/klon/forside.mjs`) er slettet 08.12.2026: den nye
+  forsiden viser bookingsiden som skjermbilder (`tools/forside/booking-bilder.mjs`, se `docs/forside.md`).
   Metoden: kilde = den ekte v2-siden lagret som HTML i `tools/klon/kilde/<mål>/`; målets markup-funksjon + supermengde;
   sidens `<style>` scopet (basis-selektor, @media ved designbredden, vw/vh → px); vakter mot viewport-enheter/`position:fixed`;
-  skrives mellom `KS-V2BOOK-*` / `FORSIDE-V2BOOK-*` med telling før skriving. Ikke rediger mellom markørene.
-- **Forsidens kilde hentes fra dagens backend:** `node tools/klon/forside-kilde.mjs` rendrer v2-sida LOKALT med backendens
-  `fillV2`/`fillBookV2` (`tools/render/fixtures/v2-fasit.mjs`, demobarberen Grand Barber, mocket /api, ingen nett) i fire tilstander;
-  så `node tools/klon/forside.mjs --skriv`. Vakter: `booking-tilstander.mjs` (klonen = den ekte sida i computed style, seks
-  tilstander) og `produktvisning.mjs` (scenen). Den gamle v1-klonen (/henrik-fades) er erstattet.
+  skrives mellom `KS-V2BOOK-*` med telling før skriving. Ikke rediger mellom markørene.
 
 ## site/no/index.html — kjente fikser og tilstand (02.07)
 - **Telefon-mockup tastatur (02.07):** Delt tastatur i `.rbscope` og `.vvscope`
@@ -749,7 +745,7 @@ Vakt: `siste-bookinger.mjs` (forgrunn-, fanebytte- og månedsvalg-sjekkene). Bar
   «Fem systemer»-radene) viste fortsatt «kvelden før», tankestrek, «SLIK SER DEN UT» og «Del vervelenke» lenge
   etter at dashbordet var endret. `tools/render/forside-klon.mjs` låser klonens UI-tekster til det dashbordet sier
   — endrer du en tekst i `dashboard.html` som også står i en klon, oppdater klonen OG testen.
-- **`produktvisning.mjs` teller bare EKTE kort (10.10).** Mobil-karusellens uendelige loop (`559137b`) legger
+- **(Historikk — vakta er slettet med den gamle forsiden 08.12.2026.) `produktvisning.mjs` teller bare EKTE kort (10.10).** Mobil-karusellens uendelige loop (`559137b`) legger
   kopier (`.pv-klon`, `aria-hidden`, `inert`, uten `data-i`) foran og bak; kalenderkortet er scenen `.ks-cal`
   (`2bb95da`) med `.pv-scale`/`--ph-s`. Testen krasjet på det gamle kortet (`.cal-pop`/`#calRows`) og målte kopier
   som kort — rettet. Tilstand 6 er avklart: fasit 56/96 px (`2631d4c`),
@@ -1159,10 +1155,10 @@ Alle gjøremål står i C:\Users\henri\Desktop\barberhq-plan\PLAN.md.
 
 ## Layout-galleri på engelsk — FERDIG 28.07 (pushet, `aa7ac98`) — SLETTET med en/ 03.12.2026
 
-> Historikk: `site/en/` finnes ikke lenger (301 til no/). Byggekjeden i `_utkast/layout_gallery_en/` står fortsatt.
+> Historikk: `site/en/` finnes ikke lenger (301 til no/). Byggekjeden lå i `_utkast/layout_gallery_en/` (slettet 08.12.2026 — git-historikken til og med `3c81a00`).
 
-Galleriet er bygget, rammet inn og koblet i `site/en/kom-i-gang.html`. Hele kjeden ligger i
-`_utkast/layout_gallery_en/` (fem scripts + kilder) — kjør dem i rekkefølge for å bygge på nytt.
+Galleriet er bygget, rammet inn og koblet i `site/en/kom-i-gang.html`. Hele kjeden lå i
+`_utkast/layout_gallery_en/` (fem scripts + kilder; slettet 08.12.2026, git-historikken til og med `3c81a00`).
 Scriptene har absolutte scratchpad-stier og må repekes.
 
 Målt og verifisert, gjenbrukbart neste gang:
@@ -1182,7 +1178,7 @@ Målt og verifisert, gjenbrukbart neste gang:
   `prisTekst()` hardkoder `' kr'`. `2-render.mjs` har et norsk→engelsk-kart som kjøres på ferdig
   HTML. Rører IKKE backend. Blir liggende til malene faktisk oversettes.
 - **Utklipp av demo-foto fra `site/no/images/` (sharp `.extract`) — bare til referanse, kildene
-  ligger nå i `_utkast/layout_gallery_en/kilder/`:** galleri fra `layout-showcase.webp` —
+  lå i `_utkast/layout_gallery_en/kilder/` (slettet):** galleri fra `layout-showcase.webp` —
   `{top:487,height:484}` og `{top:975,height:484}`, kolonner `{left:26,width:388}` og
   `{left:417,width:388}`. Hero-bånd fra `layout-hero.webp`: `{left:26,top:180,width:780,height:995}`
   — **995, ikke 900**: den innbrente teksten starter først på skjermrad 1149.
@@ -1273,10 +1269,9 @@ Alle gjøremål står i C:\Users\henri\Desktop\barberhq-plan\PLAN.md.
 - **Kalender-dagvelger på mobil starter på i dag** — `7d76c8c` (rotårsak i rekkevidden, ikke scroll-hack).
 
 ## Hvor filer bor (plasseringsregler)
-- **Seksjonsutkast bor i `_utkast/`** — `din-side-seksjon.html`, `din-side__bilde.html`,
-  `problem-seksjon.html`, `problem-seksjon__venstre.html`, `systemer-seksjon.html`,
-  `produktvisning-seksjon.html`, `SPEC-bytt-seksjoner.md`. Katalogen ligger utenfor publish-rota
-  `site/` og serveres aldri. Nye utkast hører hjemme her, ikke i repo-rota.
+- **Utkast bor i `_utkast/`** — utenfor publish-rota `site/`, serveres aldri (404 + noindex i netlify.toml). Nye utkast hører
+  hjemme her, ikke i repo-rota. Alt som lå der (seksjonsutkastene fra juni, forsidens utkast, layout-galleriet på engelsk) ble
+  slettet 08.12.2026 da den nye forsiden var live (git-historikken til og med `3c81a00`); mappa lages på nytt ved neste utkast.
 - **Playwright-tooling** (`package.json`/`package-lock.json`) hører hjemme i repo-rota.
 - **Skillet går på LEVETID, ikke på filtype.** Begge deler er Playwright-scripts; forskjellen
   er om de skal kunne kjøres igjen.

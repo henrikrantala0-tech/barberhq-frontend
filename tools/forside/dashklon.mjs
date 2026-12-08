@@ -19,7 +19,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-// (Flyttet hit fra _utkast/hero-varianter/sjekk/seksjon3-dashklon.mjs da forsiden gikk live 08.12.2026.)
+// (Flyttet hit fra utkastet, sjekk/seksjon3-dashklon.mjs, da forsiden gikk live 08.12.2026.)
 //   node tools/forside/dashklon.mjs            skriver site/no/forside/seksjon3/dashklon.js
 //   node tools/forside/dashklon.mjs --sjekk    skriver INGENTING: bygger klonen på nytt og sammenligner med fila i site/. Kode 1 hvis
 //                                              dashbordet har endret seg slik at klonen ikke lenger er lik — kjør da uten --sjekk og

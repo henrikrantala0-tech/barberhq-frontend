@@ -2,8 +2,7 @@
 # policyen) blokkerer brotlienc.dll og ngtcp2_crypto_quictls.dll i Playwrights WebKit-bygg (CodeIntegrity/Operational,
 # hendelse 3033/3077, 22.10.2026). Linux-runneren har ikke den sperren.
 #
-# Bare de tre skriptene som faktisk starter WebKit (webkit.launch) er med. cta-kontrast, hero-video og produktvisning
-# nevner «webkit» bare i CSS-navn og kjører i Chromium lokalt.
+# Bare de tre skriptene som faktisk starter WebKit (webkit.launch) er med.
 #
 # Alle /api/**-kall er mocket i skriptene (ingen prod). Skjermbildene i .render-ut/ lastes opp som artefakt også når
 # en test feiler, så man kan se hva som ble målt.

@@ -10,7 +10,7 @@
 //   <figure class="ph" data-ramme>…</figure> → det som alt står i figuren, flyttes inn i rammens skjerm (mobilsporet i index.html)
 // API: bhqTelefon.bildeUrl(skjerm) gir adressen til skjermbildet; bhqTelefon.statuslinje(klokke, medOy) gir statuslinja
 //      (klokke + ikoner) — den ENE kilden, også for mobilsporet i index.html.
-// (Utkastet i _utkast/hero-varianter/telefon/ hadde flere tilstander per skjerm; siden som er live bruker én.)
+// (Utkastet hadde flere tilstander per skjerm; siden som er live bruker én. Skjermbildene lages med tools/forside/hero-historie-skjermer.mjs.)
 (function () {
   var BASE = (document.currentScript && document.currentScript.src.replace(/[^/]*$/, '')) || 'forside/telefon/';
   var SKJERMER = {

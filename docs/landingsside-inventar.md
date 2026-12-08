@@ -2,6 +2,10 @@
 
 Kartlagt 05.12.2026 mot `main` @ `e06dbae` (samme som prod; sjekket med kontrollsum 05.12 kl. 12:32).
 
+> **Historikk.** Dette gjelder den GAMLE forsiden, som ble erstattet 08.12.2026 (se `docs/forside.md`). Mediefilene, klonene og
+> vaktene som nevnes under (bl.a. `images/hero*.mp4`, `hero-poster.jpg`, `booking-tilstander.mjs`, Tabler-ikonfonten) er slettet;
+> de finnes i git-historikken til og med `3c81a00`.
+
 - **Fil:** `site/no/index.html` (459 793 byte). `https://trybarberhq.com/` 301-er til `/no/` (`netlify.toml`), som serverer denne fila.
 - **Metode:** siden er rendret lokalt i Playwright (Chromium, 1280×900 og 375×812). Alle `/api`-kall er blokkert, så ingen kall nådde
   `api.trybarberhq.com` (siden prøver `GET /api/dashboard/session` for «Mitt dashbord»-knappen). Teksten er hentet fra den rendrede

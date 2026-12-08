@@ -1,5 +1,5 @@
 // tools/render/forside-seksjon3.mjs — forsiden (site/no/index.html), seksjon 3 «Alt du trenger!»: de tre animerte mobilene.
-// Erstatter produktvisning.mjs (den gamle produktvisningen er borte; vakta ligger i tools/render/utgatt/).
+// Erstatter produktvisning.mjs (den gamle produktvisningen er borte; vakta er slettet 08.12.2026).
 //   node tools/render/forside-seksjon3.mjs
 // Sjekker i Chromium og WebKit, på 320, 375 og 1280: ingen JS-feil, ingen sideveis scroll på siden, ingen kall mot prod
 // (menyens innloggingssjekk besvares her; alt annet mot trybarberhq.com og /api/ blokkeres og telles), høyden på seksjonen,

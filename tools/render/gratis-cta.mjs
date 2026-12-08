@@ -2,7 +2,6 @@
 // prøveperiode» på priser.html, «Ingen kort · Gratis uten tidsgrense» på forsiden), FAQ-svarene på priser.html og
 // index-avslutningen. Måler at nav-CTA-en holder én linje uten overflow på 320, at note-linjene
 // holder én linje, og at ingen overskrift ender med et enkeltord alene. Skjermbilder til .render-ut/gratis-cta/.
-// («Ingen overraskelser»-tabellen sto på den gamle forsiden og er borte med den, 08.12.2026; tabell() står igjen ubrukt.)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,23 +52,6 @@ const navSkudd=async(page,fil)=>{ await page.evaluate(()=>scrollTo(0,0)); await 
   const h=await page.evaluate(()=>{const n=document.querySelector('nav'); return n.getBoundingClientRect().height+(n.classList.contains('open')?(document.querySelector('.nav-panel')?.getBoundingClientRect().height||0):0);});
   await page.screenshot({path:path.join(OUT,fil),clip:{x:0,y:0,width:page.viewportSize().width,height:Math.max(70,h)}}); };
 const elSkudd=async(page,sel,fil)=>{ const el=page.locator(sel).first(); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await el.screenshot({path:path.join(OUT,fil)}); };
-
-// «Ingen overraskelser»: tre rader, siste rad og høyre kolonne går helt ned til tabellkanten.
-async function tabell(page,b){
-  const m=await page.evaluate(()=>{const t=document.querySelector('.ds-tab'); const tr=[...t.querySelectorAll('.ds-tr')];
-    const tb=t.getBoundingClientRect(); const sist=tr.at(-1).getBoundingClientRect(); const us=tr.at(-1).querySelector('.ds-td-us').getBoundingClientRect();
-    const cs=getComputedStyle(t);
-    return {rader:tr.length, th:t.querySelector('.ds-th-them').textContent.trim(),
-      radBunn:tb.bottom-sist.bottom, usBunn:tb.bottom-us.bottom, usHoyre:tb.right-us.right,
-      radius:cs.borderBottomLeftRadius, overflow:cs.overflow};});
-  sjekk(m.rader===3 && m.th==='Markedsplasser',`${b} tabell: ${m.rader} rader, venstre kolonne «${m.th}»`);
-  const kant=v=>Math.abs(v-1)<0.6;   // 1px = tabellens egen border
-  sjekk(kant(m.radBunn)&&kant(m.usBunn)&&kant(m.usHoyre)&&m.overflow==='hidden'&&m.radius==='16px',
-    `${b} tabell: siste rad/høyre kolonne helt ned (bunn ${m.radBunn.toFixed(1)} / us-bunn ${m.usBunn.toFixed(1)} / us-høyre ${m.usHoyre.toFixed(1)}), radius ${m.radius}, overflow ${m.overflow}`);
-  const l=await linjer(page,'.ds-h2');
-  sjekk(l.every(x=>x.includes(' ')),`${b} tabell-h2: ${l.map(x=>`«${x}»`).join(' / ')}`);
-  await elSkudd(page,'#din-side',`${b}-index-ingen-overraskelser.png`);
-}
 
 // Forsiden (ny 08.12.2026): avslutningen er section.slutt, og linja under knappen er «Ingen kort · Gratis uten tidsgrense»
 // (Henrik 07.12.2026 — forsiden sier ikke «Ingen prøveperiode» lenger; priser.html gjør det fortsatt).
@@ -171,7 +153,6 @@ for(const b of [320,375]){
       const hn=await enLinje(page,'.hero-note');
       sjekk(hn.tekst===FORSIDE_NOTE && hn.en,`${b} hero-note «${hn.tekst}» én linje (h=${hn.h.toFixed(1)})`);
       await elSkudd(page,'header.hero',`${b}-index-hero.png`);
-      // «Ingen overraskelser»-tabellen (#din-side) sto på den gamle forsiden og er borte med den — tabell() brukes ikke lenger.
       await indexAvslutning(page,b);
     }
     if(side==='priser'){

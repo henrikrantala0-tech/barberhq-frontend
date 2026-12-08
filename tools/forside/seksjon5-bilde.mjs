@@ -1,21 +1,20 @@
-// seksjon5-bilde.mjs — henter bildet i dagens avslutning (.final-cta .cta-bg i site/no/index.html, bare LEST) inn i utkastet.
-//   node _utkast/hero-varianter/sjekk/seksjon5-bilde.mjs
-// Bildet ligger inline som base64 i site/no/index.html. Skriptet skriver de samme bytene til avslutning/barber-original.jpg
-// (uendret) og lager to WebP-størrelser til seksjon 5 (1000 og 640 px brede). Originalen i site/ endres ikke.
-// Skriver også ut det fila selv forteller om hvor den kommer fra (JFIF/EXIF/XMP/ICC/kommentarer og lesbar tekst i hodet).
+// seksjon5-bilde.mjs — bildet i forsidens avslutning (#slutt, «Lag bookingsiden din i dag.»): to WebP-størrelser (1000 og 640 px
+// brede) av originalen i kilde/barber-original.jpg.
+//   node tools/forside/seksjon5-bilde.mjs            skriver barber-1000.webp og barber-640.webp i site/no/forside/avslutning/
+//   node tools/forside/seksjon5-bilde.mjs <mappe>    skriver de to til <mappe> i stedet (for å sammenligne med det som ligger i site/)
+// Originalen er byte for byte bildet som lå inline (base64) i den gamle forsidens avslutning (.final-cta .cta-bg i site/no/index.html,
+// siste gang i 96cfb47). Den gamle forsiden er borte, så originalen ligger nå her. Opphavet er ikke dokumentert (PLAN.md, Utsatt);
+// skriptet skriver ut det fila selv forteller (JFIF/EXIF/XMP/ICC/kommentarer og lesbar tekst i hodet).
+// (Flyttet hit fra _utkast/hero-varianter/sjekk/ 08.12.2026; der leste det bildet fra den gamle forsiden.)
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-const REPO = path.resolve(import.meta.dirname, '../../..');
+const REPO = path.resolve(import.meta.dirname, '../..');
 const require = createRequire(path.join(REPO, 'package.json'));
 const sharp = require('sharp');
-const UT = path.join(REPO, '_utkast/hero-varianter/avslutning'); fs.mkdirSync(UT, { recursive: true });
-const html = fs.readFileSync(path.join(REPO, 'site/no/index.html'), 'utf8');
-const treff = [...html.matchAll(/<img class="cta-bg" src="data:image\/jpeg;base64,([A-Za-z0-9+/=]+)"/g)];
-if (treff.length !== 1) { console.error('Ventet ett .cta-bg-bilde i site/no/index.html, fant', treff.length); process.exit(1); }
-const buf = Buffer.from(treff[0][1], 'base64');
+const UT = path.resolve(process.argv[2] || path.join(REPO, 'site/no/forside/avslutning')); fs.mkdirSync(UT, { recursive: true });
+const buf = fs.readFileSync(path.join(import.meta.dirname, 'kilde/barber-original.jpg'));
 if (buf[0] !== 0xff || buf[1] !== 0xd8) { console.error('Ikke en JPEG (signatur ' + buf.subarray(0, 2).toString('hex') + ')'); process.exit(1); }
-fs.writeFileSync(path.join(UT, 'barber-original.jpg'), buf);
 const m = await sharp(buf).metadata();
 console.log('original:', m.width + '×' + m.height, m.format, (buf.length / 1024).toFixed(1) + ' KB', '· tetthet', m.density, '· fargerom', m.space, '· progressiv', m.isProgressive);
 console.log('metadata i fila: EXIF', m.exif ? m.exif.length + ' byte' : 'nei', '· ICC', m.icc ? m.icc.length + ' byte' : 'nei', '· XMP', m.xmp ? m.xmp.length + ' byte' : 'nei', '· IPTC', m.iptc ? m.iptc.length + ' byte' : 'nei');

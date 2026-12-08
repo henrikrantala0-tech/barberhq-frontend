@@ -167,7 +167,7 @@
     return klonLastet;
   }
 
-  // ── Lysbilde 1: bookingsiden. Skjermbilder av den ekte v2-siden i mørk modus med gull (sjekk/seksjon3-booking.mjs → booking/
+  // ── Lysbilde 1: bookingsiden. Skjermbilder av den ekte v2-siden i mørk modus med gull (tools/forside/booking-bilder.mjs → booking/
   //    + booking-data.js), ett per steg, i hele sidens høyde. Fire «sider» glir sideveis som i den ekte flyten (forside, dato og
   //    tid, opplysninger, kvittering); innen en side byttes bildet når noe velges, og siden glir oppover der den må rulles.
   //    Navn og nummer skrives inn tegn for tegn (tekst lagt over det tomme feltet).
@@ -221,7 +221,7 @@
       ] });
   })();
 
-  // ── Lysbilde 2: dashbordet. En HTML-klon av det ekte dashbordet (sjekk/seksjon3-dashklon.mjs → dashklon.js) i en skyggerot.
+  // ── Lysbilde 2: dashbordet. En HTML-klon av det ekte dashbordet (tools/forside/dashklon.mjs → dashklon.js) i en skyggerot.
   //    Kalenderen mandag 28. sep kl. 08:15 med fire timer → to nye timer popper inn i de ledige lukene → kalenderen lukkes og
   //    klokka hopper til 18:30 (Oversikt teller bare FULLFØRTE timer, så tallene kan ikke stige før timene er over) → Oversikt
   //    ruller ned til nøkkeltallene → dagens stolpe vokser mens Kunder og omsetning teller opp i samme takt (de seks timene).

@@ -14,7 +14,7 @@
 //                                                    i site/ (bildene piksel for piksel, målene og tekstene i booking-data.js).
 //                                                    Kode 1 hvis bookingsiden har endret seg — kjør da uten --sjekk og se over.
 //                                                    Brukes av tools/render/forside-klon.mjs.
-// Innholdet er demobarberen Grand Barber. Ingenting når trybarberhq.com (telles). (Utkastets utgave: _utkast/hero-varianter/sjekk/seksjon3-booking.mjs.)
+// Innholdet er demobarberen Grand Barber. Ingenting når trybarberhq.com (telles).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -23,14 +23,14 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0a0a0a">
-<!-- FORSIDEN (live 08.12.2026, bygget i _utkast/hero-varianter/). Fem seksjoner: hero (#top), problemet (#problem), produktet
+<!-- FORSIDEN (live 08.12.2026, bygget i et utkast som er slettet — git-historikken til og med 3c81a00). Fem seksjoner: hero (#top), problemet (#problem), produktet
      (#produkt, «Alt du trenger!»), Vekst-verktøyene (#vekst) og avslutningen (#slutt), så footer.
      Heroen er ÉN formasjon med én innstilling for spredning (--spredning, 0–1):
        under 700 px  → én mobil (halv: heroen kutter den; skjermene ligger på rad, glir sideveis og kan sveipes); strekene nederst
        700–999 px    → teksten over, en mindre vifte med tre hele mobiler
        fra 1000 px   → tre mobiler i vifte, teksten til venstre, Hjørne-bakgrunnen med aktivt panel, inngang ved lasting
      Filene til siden ligger i forside/ (se docs/forside.md i repoet). Bryterne fra utkastet og de forkastede variantene (bakgrunnene
-     Paneler og Lineup på PC, hel mobil) er tatt ut; utkastet med alt sammen ligger i _utkast/hero-varianter/. -->
+     Paneler og Lineup på PC, hel mobil) er tatt ut (utkastet med alt sammen er slettet; git-historikken til og med 3c81a00). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -478,7 +478,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
 
 <header class="hero bg-hjorne m-halv" id="top">
   <!-- Bakgrunnen «Hjørne» (F4): inline SVG, så panelene (panel-1 … panel-4) kan animeres når mobilen bytter skjerm (scriptet).
-       Vises bare fra 1000 px (CSS). SVG-en er kopiert inn UENDRET fra _utkast/hero-varianter/bakgrunn/ (sjekk/legg-inn-bakgrunn.mjs der).
+       Vises bare fra 1000 px (CSS). SVG-en er kopiert inn UENDRET fra utkastets bakgrunn/ (sjekk/legg-inn-bakgrunn.mjs der; git-historikken til og med 3c81a00).
        Ikke rediger mellom markørene. Uttoningslagene, bunnflaten og kornet i SVG-en tegnes ikke (CSS): masken og kornet ligger i CSS. -->
   <div class="hjorne" id="hjorne" aria-hidden="true"><!-- HJORNE-DESKTOP-START -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1440" width="2560" height="1440" preserveAspectRatio="xMaxYMin slice" class="hb9" data-format="desktop" data-fordeling="F4">
@@ -723,8 +723,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font
   </div>
 </section>
 
-<!-- ===== SEKSJON 5, AVSLUTNINGEN (07.12.2026) — bildet fra dagens .final-cta (kopi i avslutning/, originalen i site/ er urørt;
-     hentes med sjekk/seksjon5-bilde.mjs). PC: tekst til venstre, bildet til høyre med myk maske. Mobil: bildet øverst. ===== -->
+<!-- ===== SEKSJON 5, AVSLUTNINGEN (07.12.2026) — bildet fra den gamle forsidens .final-cta (originalen ligger i
+     tools/forside/kilde/barber-original.jpg; forside/avslutning/barber-*.webp lages med tools/forside/seksjon5-bilde.mjs). PC: tekst til venstre, bildet til høyre med myk maske. Mobil: bildet øverst. ===== -->
 <section class="slutt" id="slutt" aria-labelledby="sluttTittel">
   <div class="slutt-i">
     <img class="slutt-bilde" src="forside/avslutning/barber-1000.webp" srcset="forside/avslutning/barber-640.webp 640w, forside/avslutning/barber-1000.webp 1000w" sizes="(min-width:1000px) 594px, 100vw" width="1000" height="1250" alt="" loading="lazy" decoding="async">

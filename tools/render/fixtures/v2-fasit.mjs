@@ -1,6 +1,6 @@
 // tools/render/fixtures/v2-fasit.mjs — den EKTE v2-bookingsida for klonens demobarber, rendret lokalt
-// med backendens egne fyll-funksjoner (fillV2 + fillBookV2). Brukes av bygg-bookingklon-v2.mjs (kilden
-// klonen bygges fra) og booking-tilstander.mjs (fasiten klonen sammenlignes mot).
+// med backendens egne fyll-funksjoner (fillV2 + fillBookV2). Brukes av tools/forside/booking-bilder.mjs
+// og tools/forside/hero-historie-skjermer.mjs (forsidens skjermbilder av bookingsiden).
 //
 // LES-ONLY mot backend-repoet: vi require-r fyll.cjs og leser maler/fonter, skriver ingenting der.
 // INGEN nettverk ut: alt serveres av en lokal http-server her (sidene, fontene fra backend/fonts, bildene

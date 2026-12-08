@@ -7,9 +7,9 @@
 //      piksel for piksel, sammen med målene og tekstene i booking-data.js (tools/forside/booking-bilder.mjs --sjekk).
 // Ingenting skrives. Rød = kjør generatoren uten --sjekk, se over lysbildet på forsiden, og commit de nye filene.
 // Erstatter den gamle forside-klon.mjs (tekstene i dashbordklonene på den gamle forsiden) og booking-tilstander.mjs (bookingklonen
-// i den gamle produktvisningen mot den ekte siden) — begge ligger i tools/render/utgatt/.
-// Ikke dekket: de tre skjermbildene i heroen (site/no/forside/telefon/skjermer/). De er laget med
-// _utkast/hero-varianter/sjekk/hero-historie-skjermer.mjs og må tas på nytt for hånd når bookingsiden eller dashbordet endres.
+// i den gamle produktvisningen mot den ekte siden) — begge er slettet 08.12.2026.
+// Ikke dekket: de tre skjermbildene i heroen (site/no/forside/telefon/skjermer/). De lages med
+// tools/forside/hero-historie-skjermer.mjs og må tas på nytt for hånd når bookingsiden eller dashbordet endres.
 //   node tools/render/forside-klon.mjs
 import { spawn } from 'node:child_process';
 import path from 'node:path';

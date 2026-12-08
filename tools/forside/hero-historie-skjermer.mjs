@@ -1,26 +1,32 @@
-// Engangsskript: skjermbildene til hero-historien — SAMME testdata i alle tre mobilene. Tas i 390 × 772 og får en sikker sone på
-// 34 px nederst (hjemlinja), så det ferdige bildet er 390 × 806 @2x og fyller rammens skjermspor nøyaktig (mål: skjerm-maal.mjs).
+// hero-historie-skjermer.mjs — heroens tre skjermbilder på forsiden (site/no/forside/telefon/skjermer/): bookingsiden, kalenderen
+// og Oversikt — SAMME testdata i alle tre mobilene. Tas i 390 × 772 og får en sikker sone på 34 px nederst (hjemlinja), så det
+// ferdige bildet er 390 × 806 @2x og fyller rammens skjermspor nøyaktig (mål: skjerm-maal.mjs).
+//   node tools/forside/hero-historie-skjermer.mjs            skriver booking.webp, kalender.webp og oversikt.webp i site/no/forside/telefon/skjermer/
+//   node tools/forside/hero-historie-skjermer.mjs <mappe>    skriver de tre til <mappe> i stedet (for å sammenligne med det som ligger i site/)
+// Råbildene (PNG) havner i .render-ut/hero-skjermer-raa/. (Flyttet hit fra _utkast/hero-varianter/sjekk/ 08.12.2026. Utkastet
+// brukte alle ni skjermbildene under til en animert historie; siden som er live viser bare de tre som står i SIDEN under.)
 // demobarberen Grand Barber, kunden Marcus booker Skinfade fredag 25. september 2026 kl. 11:00 (klokka står 08:15).
 // Dagen: åpent 09:00–13:00, timer rett etter hverandre, og ÉN ledig luke kl. 11:00 — den Marcus tar. Bookingsiden tilbyr derfor bare 11:00.
 //   booking:  forside → forside-valgt (Skinfade) → dag (fredag valgt, klokkeslettene) → tid (11:00 valgt) → kvittering («Timen er bekreftet»)
 //   kalender: før / etter (Marcus 11:00 Skinfade lagt inn)
 //   oversikt: før / etter (Marcus i dagens liste)
-// Skriver webp til _utkast/hero-varianter/telefon/skjermer/historie/ og posisjonene til telefon/historie-data.js.
-// TESTDATA. Alle /api besvares lokalt; ingenting når api.trybarberhq.com (telles).
+// TESTDATA (demobarberen og oppdiktede kunder). Alle /api besvares lokalt; ingenting når api.trybarberhq.com (telles).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-const REPO = 'C:/Users/henri/Desktop/barberhq-frontend';
+const REPO = path.resolve(import.meta.dirname, '../..');
 const require = createRequire(REPO + '/package.json');
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const { startV2Server, gaaTil, DEMO_DATO, DEMO_TID } = await import(pathToFileURL(REPO + '/tools/render/fixtures/v2-fasit.mjs').href);
 import { W, H, BILDE_H, tilWebp, rullTilBunnlinja, brukProfilbilde } from './skjerm-maal.mjs';
 
-const UT = REPO + '/_utkast/hero-varianter/telefon/skjermer/historie';
-const RAA = process.argv[2]; fs.mkdirSync(UT, { recursive: true }); fs.mkdirSync(RAA, { recursive: true });
+const UT = path.resolve(process.argv[2] || path.join(REPO, 'site/no/forside/telefon/skjermer'));
+const RAA = path.join(REPO, '.render-ut/hero-skjermer-raa'); fs.mkdirSync(UT, { recursive: true }); fs.mkdirSync(RAA, { recursive: true });
+// Råbildet → filnavnet på siden. De andre seks råbildene (resten av utkastets historie) lages fortsatt, men skrives ikke.
+const SIDEN = { 'booking-valgt.png': 'booking.webp', 'kalender-etter.png': 'kalender.webp', 'oversikt-etter.png': 'oversikt.webp' };
 // Posisjonene er i % av det FERDIGE bildet (390 × 806: skjermbildet + den sikre sonen), som er det .lag i telefon.css dekker.
 const rel = r => ({ x: +(r.x / W * 100).toFixed(2), y: +(r.y / BILDE_H * 100).toFixed(2), w: +(r.width / W * 100).toFixed(2), h: +(r.height / BILDE_H * 100).toFixed(2) });
 const data = { kilde: 'TESTDATA — Grand Barber, Marcus, Skinfade, fredag 25. september 2026 kl. 11:00', booking: {}, kalender: {}, oversikt: {} };
@@ -157,14 +163,11 @@ data.oversikt.ny = oe.rect && rel(oe.rect);
 data.oversikt.kpiUendret = of.kpi === oe.kpi && kf.kpi === ke.kpi;
 await browser.close(); server.close();
 
-for (const f of fs.readdirSync(RAA).filter(f => f.endsWith('.png'))) {
-  const ut = path.join(UT, 'TESTDATA-' + f.replace('.png', '.webp'));
+for (const [f, navn] of Object.entries(SIDEN)) {
+  const ut = path.join(UT, navn);
   const sone = await tilWebp(sharp, path.join(RAA, f), ut);
-  console.log(f, fs.statSync(ut).size, fs.readFileSync(ut).subarray(8, 12).toString(), JSON.stringify(sone));
+  console.log(f, '→', ut, fs.statSync(ut).size, fs.readFileSync(ut).subarray(8, 12).toString(), JSON.stringify(sone));
 }
-fs.writeFileSync(REPO + '/_utkast/hero-varianter/telefon/historie-data.js',
-  '// GENERERT av engangsskriptet sjekk/hero-historie-skjermer.mjs — posisjoner i % av det ferdige bildet (390×806: skjermbildet 390×772 + sikker sone 34).\n' +
-  '// ' + data.kilde + '\nwindow.bhqHistorieData = ' + JSON.stringify(data, null, 1) + ';\n');
 console.log(JSON.stringify(data, null, 1));
 console.log('KPI før/etter:', of.kpi, '||', oe.kpi);
 console.log('kalender før:  ', JSON.stringify(kf.blokker));

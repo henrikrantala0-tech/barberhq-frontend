@@ -1,5 +1,5 @@
 // tools/render/forside-avslutning.mjs — forsiden (site/no/index.html): seksjon 4 «Bygd for å fylle stolen», seksjon 5
-// (avslutningen) og footeren. Erstatter cta-kontrast.mjs (kontrasten mot bildet i den gamle .final-cta; ligger i utgatt/).
+// (avslutningen) og footeren. Erstatter cta-kontrast.mjs (kontrasten mot bildet i den gamle .final-cta; slettet 08.12.2026).
 //   node tools/render/forside-avslutning.mjs
 // 320, 375 og 1280 i Chromium og WebKit: JS-feil, sideveis scroll, kall mot prod (blokkeres og telles), rekkefølgen på seksjonene,
 // tekstene, lenkene (fila de peker på finnes), ikonfargene, oppsettet (PC: tittel til venstre / rader til høyre, tekst til venstre /

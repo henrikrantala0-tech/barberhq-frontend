@@ -2,9 +2,9 @@
 //
 // Brukes av:
 //   tools/klon/funksjoner.mjs  → site/no/funksjoner.html, Selvbooking-telefonen (#ksBook, `.ks-scene .v2b`)
-//   tools/klon/forside.mjs     → site/no/index.html, produktvisningens bookingkort (#pvBook, `#produkt .pv-book`)
+//   (Forsidens bookingklon, tools/klon/forside.mjs, er slettet 08.12.2026: den nye forsiden bruker skjermbilder — tools/forside/booking-bilder.mjs.)
 //
-// Metoden (samme for begge — målet bestemmer bare markupen og roten):
+// Metoden (målet bestemmer bare markupen og roten):
 //   1. KILDEN er den ekte v2-siden lagret som HTML i tools/klon/kilde/<mål>/ (sidens egen <style>). Bygget går aldri på nett.
 //   2. Målets markup-funksjon kjøres i en side lastet med kildens HTML (W×H, telefon: isMobile, hover:none, pointer:coarse,
 //      ingen redusert bevegelse). Den returnerer klonens markup og legger en «supermengde» av klonen i <body> — alle

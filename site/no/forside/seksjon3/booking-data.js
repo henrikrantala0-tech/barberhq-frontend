@@ -1,4 +1,4 @@
-// GENERERT av _utkast/hero-varianter/sjekk/seksjon3-booking.mjs, og kopiert hit med vanlige filnavn (se docs/forside.md i repoet).
+// GENERERT av tools/forside/booking-bilder.mjs — ikke rediger (se docs/forside.md i repoet).
 // Mål i css-px av siden (390 px bred); x/y er fra sidens øverste venstre hjørne.
 // Demobarberen Grand Barber (mørk modus, aksent gull), Marcus, Skinfade, mandag 28. september 2026 kl. 11:00
 window.bhqS3Booking = {

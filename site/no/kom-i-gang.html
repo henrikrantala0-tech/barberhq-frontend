@@ -447,7 +447,7 @@ function filterClose(openSel,closeSel){
 }
 HRS_DAYS.forEach(function(d){
   var row=document.createElement('div'); row.className='hrs-row'+(d.open?'':' off'); row.dataset.weekday=d.wd;
-  // [oversettelse: sv/da/en] fullt + 3-bokstavs dagnavn — se _utkast/03-oversettelsesfase.md
+  // [oversettelse: sv/da/en] fullt + 3-bokstavs dagnavn
   row.innerHTML=
     '<label class="sw-toggle"><input type="checkbox" class="hrs-on"'+(d.open?' checked':'')+'><span class="sw-track"></span><span class="sw-knob"></span></label>'+
     '<span class="hrs-day"><span class="d-full">'+d.label+'</span><span class="d-short">'+d.label.slice(0,3)+'</span></span>'+
