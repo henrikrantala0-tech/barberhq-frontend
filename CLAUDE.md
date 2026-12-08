@@ -781,6 +781,23 @@ INNSTILLINGER øverst, READ-ONLY oversikt under. **UI-navn «Lojalitetsprogram»
 - **Basis:** skjoldes som de andre Vekst-accordionene (`skjoldVekstFlater` inkluderer `#accLoyal`), UTEN eksempeltall og UTEN «Eksempel»-merke — `loadLoyalty` returnerer tidlig ved `erBasis()` (ingen `/loyalty`-kall). Se Basis-visning.
 - Render: `tools/render/lojalitetsprogram.mjs` (av / på-tom / på-liste / etter-innløsning + interaktive tilstander + pill + basis, 320/375, mørk/lys).
 
+### Anmeldelser (Vekst-fanen, 08.12.2026)
+Rad sist under PERSONLIG (`#accAnmeld`, knappen `#anmRad` — IKKE `.acc-head`, for trekkspill-klikket bindes på alle `.acc-head`)
+som åpner arket `#anmBackdrop` («Legg til booking»-skallet). Ingen Vekst-lås: gjelder alle planer.
+- **Kontrakt** (backend `src/lib/anmeldelser.js` + `src/routes/dashboardAnmeldelser.js`): `GET /api/dashboard/anmeldelser` →
+  `{anmeldelser[{id, booking_id, navn («Ola N.»), kundenavn, tjeneste, time, rating, tekst|null, kanal, opprettet, oppdatert, svar,
+  svar_tidspunkt, rapportert, rapportert_tidspunkt}], antall, snitt, snitt_vises_offentlig}`. Anmeldelser publiseres med en gang
+  (Henrik 08.12.2026): ingen ventende eller skjulte, så dashbordet har ingen felt for det. `PUT|DELETE …/:id/svar`, `POST …/:id/rapporter
+  {grunn?}`. Barberen kan aldri slette eller endre en anmeldelse.
+- **Raden:** «4,5 ★ · 6» fra 3 (`snitt_vises_offentlig`), ellers antallet, «Ingen ennå» uten. Undertekst «Det kundene sier om besøket.».
+- **Arket:** barberens faste QR øverst (`GET …/anmeldelser/qr` → `{url (…/r/q/<slug>), qr_svg}`, satt inn som DOM via `anmQrNode`,
+  fyller den hvite boksen — SVG-en har egen marg) + «Lagre bilde»: PNG fra `GET …/anmeldelser/qr.png` via den delte `hqDel` (iPhone:
+  delingsmenyen → kamerarullen; PC: nedlasting), filnavn `anmeldelse-qr.png`, toast «Lagret» (bare her). PNG-en forhåndshentes når arket
+  åpnes (iOS må dele i selve trykket). Så linja om hvordan anmeldelser kommer inn, så kortene nyeste først. «Svar» og «Rapporter» er
+  dempede tekstknapper; «Fjern svar» bare ved endring av et svar. Feilmeldingen i feltet forsvinner så snart barberen skriver.
+- **Ingen «Be om anmeldelse» i booking-detaljen** (sak C utgikk 08.12.2026). `/r/*` proxes til backend (netlify.toml).
+- Vakt: `tools/render/anmeldelser.mjs` (mock i kontraktens form, 320/375 × mørk/lys, `fixtures/anmeldelse-qr.svg` = backendens qrSvg).
+
 ### Kampanjeplakater (Vekst-fanen)
 Fullskjerm-editor (`#plakatOverlay`) i `dashboard.html`, åpnet fra to «Generer plakat»-knapper: én i
 Verving-trekkspillet, én i Lojalitet-trekkspillet (`#loyalLeggTilWrap`, kun når programmet er PÅ).

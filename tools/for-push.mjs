@@ -62,6 +62,7 @@ const DASHBORDREGLER = [
   [/enkeltdager|edArk|arbeidstid|tjenest|services/i, ['enkeltdager', 'tjenester-liste']],
   [/dinside|din side|#design\b/i, DIN_SIDE],
   [/\bheader\b|topband|shopnavn/i, ['header-lenke']],   // \b: «headers» i apiFetch skal ikke telle
+  [/anmeld|anmBackdrop|anm-/i, ['anmeldelser']],   // Vekst-raden og arket med anmeldelser (08.12.2026)
 ];
 
 // ── Hva pushes? ──

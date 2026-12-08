@@ -1466,6 +1466,54 @@
   #vekst .vk-hoyre svg.acc-chev{margin-top:0}
   #vekst .vk-teller{font-size:13px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
   #vekst .vk-teller[hidden]{display:none}
+  /* ── Anmeldelser (08.12.2026) ── Raden sist under PERSONLIG ser ut som de andre radene, men åpner et ark (ingen .acc-head:
+     trekkspill-klikket bindes på alle .acc-head ved oppstart). Arket er «Legg til booking»-skallet (.pause-modal). Kontrakt:
+     backend src/lib/anmeldelser.js (hentForBarber) + src/routes/dashboardAnmeldelser.js. Ingen Vekst-lås: gjelder alle planer. */
+  #vekst .anm-rad{width:100%;display:flex;align-items:flex-start;gap:16px;text-align:left;appearance:none;border:0;background:none;font:inherit;color:var(--ink);padding:16px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #vekst .anm-rad:focus{outline:none}
+  html.tastatur #vekst .anm-rad:focus{outline:2px solid var(--info);outline-offset:-2px}
+  #vekst .anm-rad svg.acc-chev{transform:none}
+  .anm-teller{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .anm-teller .anm-s{width:12px;height:12px}
+  .anm-s{display:block;flex-shrink:0;width:14px;height:14px;fill:var(--ink)}
+  .anm-s.tom{fill:var(--line-2)}
+  .anm-ark .pause-modal-h{margin-bottom:6px}
+  .anm-intro{margin:0 0 4px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+  /* Den faste QR-koden øverst i arket: qr_svg fra GET /anmeldelser/qr (backendens qrSvg, samme som plakatene), satt inn via anmQrNode. */
+  .anm-qrdel{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:4px 0 20px;margin-bottom:16px;border-bottom:1px solid var(--ov-hair)}
+  .anm-qrdel[hidden]{display:none}
+  .anm-qr{width:200px;height:200px;background:#fff;border-radius:10px;overflow:hidden}   /* ingen polstring: qr_svg har egen hvit marg */
+  .anm-qr[hidden]{display:none}
+  .anm-qr svg{display:block;width:100%;height:100%}
+  .anm-qrtekst{margin:0;max-width:34ch;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+  .anm-qrdel .anm-knapp{width:100%;max-width:320px;height:44px;font-size:13.5px}
+  .anm-qrfeil{margin:0;font-size:13px;color:var(--mut)}
+  .anm-kort{padding:16px 0;border-bottom:1px solid var(--ov-hair)}
+  .anm-kort:last-child{border-bottom:0;padding-bottom:4px}
+  .anm-topp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .anm-stjerner{display:inline-flex;gap:2px}
+  .anm-tekst{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--ink);white-space:pre-line;overflow-wrap:anywhere}
+  .anm-meta{margin:6px 0 0;font-size:12.5px;color:var(--mut)}
+  .anm-svar{margin:12px 0 0;padding:2px 0 2px 12px;border-left:2px solid var(--line-2)}
+  .anm-svar-l{margin:0;font-size:12px;font-weight:600;color:var(--mut)}
+  .anm-svar-t{margin:2px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-2);white-space:pre-line;overflow-wrap:anywhere}
+  .anm-handl{display:flex;align-items:center;gap:22px;margin-top:4px}
+  .anm-tknapp{appearance:none;background:none;border:0;padding:0;min-height:44px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .anm-tknapp.svak{font-weight:500;color:var(--mut)}
+  .anm-tknapp:disabled{opacity:.5;cursor:default}
+  .anm-rapportert{font-size:12.5px;color:var(--mut)}
+  .anm-red,.anm-rap{margin-top:12px}
+  .anm-l{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+  .anm-felt{display:block;width:100%;box-sizing:border-box;min-height:84px;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.45;resize:vertical}
+  .anm-felt:focus{outline:none;border-color:var(--mut)}
+  .anm-tell{margin-top:4px;text-align:right;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .anm-feil{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--bad)}
+  .anm-hjelp{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--mut)}
+  .anm-knapper{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:10px}
+  .anm-knapp{min-height:44px}
+  .anm-tom{margin:16px 0 4px;font-size:14px;color:var(--mut)}
+  .anm-ark button:focus{outline:none}
+  html.tastatur .anm-ark button:focus{outline:2px solid #4d8bff;outline-offset:2px}
   #vekst .acc-body{padding:0 0 16px}
   /* Bryter 46×28 (pille). På = grønn, hvit knott. Av = --ov-null (#262626 mørk) med grå knott. Trykkflate ≥44px. */
   #vekst .sw{width:46px;height:28px}
@@ -2669,6 +2717,16 @@
           </div>
         </div>
       </div>
+      <!-- Anmeldelser (08.12.2026): åpner arket #anmBackdrop. Ingen lås — gjelder alle planer. Tallet til høyre: anmTellerHtml(). -->
+      <div class="acc" id="accAnmeld">
+        <button type="button" class="anm-rad" id="anmRad" aria-haspopup="dialog">
+          <span class="acc-htext">
+            <span class="acc-title">Anmeldelser</span>
+            <span class="acc-sub">Det kundene sier om besøket.</span>
+          </span>
+          <span class="vk-hoyre"><span class="vk-teller anm-teller" id="anmTeller" hidden></span><svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+        </button>
+      </div>
 
     </div>
     </section>
@@ -3644,6 +3702,22 @@
     <p class="pause-modal-s">Én pause per dag. Kunder kan ikke booke i pausen. Lagres med arbeidstidene.</p>
     <div class="pause-modal-list" id="pauseModalList"></div>
     <button class="btn" id="pauseFerdig" type="button">Ferdig</button>
+  </div>
+</div>
+<!-- Anmeldelser (08.12.2026): samme skall som «Legg til booking» (bunnark på mobil, dialog fra 561 px). Innholdet tegnes av
+     anmTegnListe(). Barberen kan svare (PUT/DELETE …/svar) og rapportere (POST …/rapporter) — aldri slette eller endre en anmeldelse. -->
+<div class="pause-modal-backdrop" id="anmBackdrop" role="dialog" aria-modal="true" aria-labelledby="anmH" hidden>
+  <div class="pause-modal anm-ark" tabindex="-1">
+    <button class="lukk-x pause-modal-close" id="anmLukk" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p class="pause-modal-h" id="anmH">Anmeldelser</p>
+    <div class="anm-qrdel" id="anmQrDel" hidden>
+      <div class="anm-qr" id="anmQr"></div>
+      <p class="anm-qrtekst">Lagre denne QR-koden på mobilen og få kundene dine til å skanne den etter timen for å legge inn en anmeldelse.</p>
+      <button type="button" class="btn anm-knapp" id="anmQrLagre">Lagre bilde</button>
+    </div>
+    <p class="anm-qrfeil" id="anmQrFeil" hidden>Fikk ikke hentet QR-koden.</p>
+    <p class="anm-intro">Kundene blir spurt automatisk etter besøket, eller ved å skanne QR-koden din.</p>
+    <div id="anmListe"></div>
   </div>
 </div>
 <!-- «Legg til booking»: barberen legger inn en booking selv. Åpnes fra kalenderens toppbar og fra Oversikt
@@ -6136,6 +6210,238 @@ async function loadVekst(){
   skjoldVekstFlater();   // basis → skjold på rebooking/vinn tilbake/verving-accordionene
 }
 
+/* ---- Anmeldelser (08.12.2026) ----
+   Kontrakt (backend src/lib/anmeldelser.js + src/routes/dashboardAnmeldelser.js; endret av Henrik 08.12.2026: anmeldelser
+   publiseres med en gang — ingen ventende eller skjulte anmeldelser, så dashbordet leser ingen felt for det):
+     GET    /api/dashboard/anmeldelser → { anmeldelser:[{ id, booking_id, navn («Ola N.»), kundenavn, tjeneste, time, rating 1–5,
+            tekst|null, kanal, opprettet, oppdatert, svar|null, svar_tidspunkt, rapportert, rapportert_tidspunkt }],
+            antall, snitt, snitt_vises_offentlig } — snitt_vises_offentlig fra 3. Nyeste først.
+     GET    /api/dashboard/anmeldelser/qr → { url, qr_svg } — barberens faste QR-kode (qr_svg = qrSvg fra plakatQR.js)
+     GET    /api/dashboard/anmeldelser/qr.png → image/png med QR-koden og sjappenavnet (rendret i backend, som plakat og story)
+     PUT    /api/dashboard/anmeldelser/:id/svar {tekst} → {id, svar, svar_tidspunkt} · 400 {error} (tomt / over 500 tegn)
+     DELETE /api/dashboard/anmeldelser/:id/svar → {id, svar:null, svar_tidspunkt:null}
+     POST   /api/dashboard/anmeldelser/:id/rapporter {grunn?} → {ok, rapportert, rapportert_tidspunkt}
+   Alle skrivende kall krever requireWrite (demo-økt → 403). */
+var ANM={data:null,feil:false,henter:null,aapen:false,red:{},rap:{},lagrer:{},qr:null,qrFeil:false,qrHenter:null,png:null,pngHenter:null};
+var ANM_STJERNE='<path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/>';
+var _anmMndFmt=null;
+function anmStjerne(fylt,kl){return '<svg class="anm-s'+(fylt?'':' tom')+(kl?' '+kl:'')+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+ANM_STJERNE+'</svg>';}
+function anmStjerner(n){ var h=''; for(var i=1;i<=5;i++)h+=anmStjerne(i<=n); return '<span class="anm-stjerner" role="img" aria-label="'+n+' av 5 stjerner">'+h+'</span>'; }
+function anmSnitt(x){ return Number(x).toLocaleString('nb-NO',{minimumFractionDigits:1,maximumFractionDigits:1}); }
+function anmMaaned(iso){ var d=new Date(iso); if(isNaN(d))return '';
+  if(!_anmMndFmt)_anmMndFmt=new Intl.DateTimeFormat('nb-NO',{month:'short',year:'numeric',timeZone:'Europe/Oslo'}); return _anmMndFmt.format(d); }
+async function anmFeil(r){ try{ var j=await r.json(); return j&&typeof j.error==='string'?j.error:null; }catch(e){ return null; } }
+
+// Raden i Vekst: «4,5 ★ · 6» fra 3 anmeldelser (snitt_vises_offentlig), ellers antallet, og «Ingen ennå» uten anmeldelser.
+function anmTellerHtml(d){
+  if(!d)return null;
+  if(d.antall>0) return (d.snitt_vises_offentlig&&d.snitt!=null)
+    ? { html:anmSnitt(d.snitt)+anmStjerne(true)+'<span aria-hidden="true">&nbsp;·&nbsp;</span>'+d.antall, tekst:'Snitt '+anmSnitt(d.snitt)+' av 5, '+d.antall+' anmeldelser' }
+    : { html:String(d.antall), tekst:d.antall+(d.antall===1?' anmeldelse':' anmeldelser') };
+  return { html:'Ingen ennå', tekst:'Ingen anmeldelser ennå' };
+}
+function anmTegnTeller(){ var el=$("#anmTeller"); if(!el)return; var t=anmTellerHtml(ANM.data);
+  el.hidden=!t; el.innerHTML=t?t.html:''; if(t)el.setAttribute('aria-label',t.tekst); else el.removeAttribute('aria-label'); }
+
+function anmHent(){
+  if(ANM.henter)return ANM.henter;
+  ANM.henter=(async function(){
+    try{
+      var r=await apiFetch('/api/dashboard/anmeldelser'); if(!r)return;
+      if(!r.ok)throw new Error('status '+r.status);
+      var d=await r.json(); if(!d||!Array.isArray(d.anmeldelser))throw new Error('form');
+      ANM.data=d; ANM.feil=false;
+    }catch(e){ if(!ANM.data)ANM.feil=true; }
+    finally{ ANM.henter=null; }
+    anmTegnTeller();
+    // Arket tegnes på nytt bare når barberen ikke skriver i et felt (ellers forsvinner det som står der).
+    if(ANM.aapen&&!Object.keys(ANM.red).length&&!Object.keys(ANM.rap).length)anmTegnListe();
+  })();
+  return ANM.henter;
+}
+function loadAnmeldelser(){ anmHent(); }
+
+function anmKortHtml(a){
+  var id=esc(String(a.id)), red=ANM.red[a.id], rap=ANM.rap[a.id], lag=ANM.lagrer[a.id];
+  var h='<article class="anm-kort" data-anm="'+id+'">'
+    +'<div class="anm-topp">'+anmStjerner(a.rating)+'</div>'
+    +(a.tekst?'<p class="anm-tekst">'+esc(a.tekst)+'</p>':'')
+    +'<p class="anm-meta">'+esc([a.navn,a.tjeneste,anmMaaned(a.time)].filter(Boolean).join(' · '))+'</p>';
+  if(red){
+    h+='<div class="anm-red"><label class="anm-l" for="anmT'+id+'">'+(a.svar?'Endre svaret':'Ditt svar')+'</label>'
+      +'<textarea class="anm-felt" id="anmT'+id+'" data-anm-felt="svar" maxlength="500" rows="3">'+esc(red.tekst)+'</textarea>'
+      +'<div class="anm-tell" id="anmC'+id+'">'+red.tekst.length+'/500</div>'
+      +(red.feil?'<p class="anm-feil" role="alert">'+esc(red.feil)+'</p>':'')
+      +'<div class="anm-knapper"><button type="button" class="btn anm-knapp" data-anm-h="lagre-svar"'+(lag?' disabled':'')+'>'+(lag==='lagre'?'Lagrer …':'Lagre svar')+'</button>'
+      +'<button type="button" class="anm-tknapp svak" data-anm-h="avbryt-svar"'+(lag?' disabled':'')+'>Avbryt</button>'
+      +(a.svar?'<button type="button" class="anm-tknapp svak" data-anm-h="fjern-svar"'+(lag?' disabled':'')+'>'+(lag==='fjern'?'Fjerner …':'Fjern svar')+'</button>':'')
+      +'</div></div>';
+  } else if(a.svar){
+    h+='<div class="anm-svar"><p class="anm-svar-l">Ditt svar</p><p class="anm-svar-t">'+esc(a.svar)+'</p></div>';
+  }
+  if(rap){
+    h+='<div class="anm-rap"><label class="anm-l" for="anmR'+id+'">Hva er galt? (valgfritt)</label>'
+      +'<textarea class="anm-felt" id="anmR'+id+'" data-anm-felt="rap" maxlength="500" rows="2">'+esc(rap.tekst)+'</textarea>'
+      +'<p class="anm-hjelp">BarberHQ ser på den. Anmeldelsen står til da.</p>'
+      +(rap.feil?'<p class="anm-feil" role="alert">'+esc(rap.feil)+'</p>':'')
+      +'<div class="anm-knapper"><button type="button" class="btn anm-knapp" data-anm-h="send-rap"'+(lag?' disabled':'')+'>'+(lag==='rap'?'Sender …':'Send rapport')+'</button>'
+      +'<button type="button" class="anm-tknapp svak" data-anm-h="avbryt-rap"'+(lag?' disabled':'')+'>Avbryt</button></div></div>';
+  }
+  if(!red&&!rap){
+    h+='<div class="anm-handl"><button type="button" class="anm-tknapp svak" data-anm-h="svar">'+(a.svar?'Endre svar':'Svar')+'</button>'
+      +(a.rapportert?'<span class="anm-rapportert">Rapportert til BarberHQ</span>':'<button type="button" class="anm-tknapp svak" data-anm-h="rapporter">Rapporter</button>')
+      +'</div>';
+  }
+  return h+'</article>';
+}
+function anmTegnListe(){
+  var el=$("#anmListe"); if(!el)return;
+  if(!ANM.data){
+    el.innerHTML=ANM.feil?'<p class="anm-tom">Fikk ikke hentet anmeldelsene.</p><button type="button" class="anm-tknapp" data-anm-h="prov">Prøv igjen</button>'
+                         :'<p class="anm-tom">Laster …</p>';
+    return;
+  }
+  var l=ANM.data.anmeldelser;
+  el.innerHTML=l.length?l.map(anmKortHtml).join(''):'<p class="anm-tom">Ingen anmeldelser ennå.</p>';
+}
+function anmFinn(id){ return ANM.data&&ANM.data.anmeldelser.find(function(a){return String(a.id)===String(id);}); }
+function anmTegnKort(id,fokus){
+  var a=anmFinn(id), gml=$("#anmListe").querySelector('[data-anm="'+CSS.escape(String(id))+'"]'); if(!a||!gml)return;
+  gml.outerHTML=anmKortHtml(a);
+  if(fokus){ var f=$("#anmListe").querySelector('[data-anm="'+CSS.escape(String(id))+'"] '+fokus); if(f){ f.focus({preventScroll:true}); if(f.setSelectionRange)f.setSelectionRange(f.value.length,f.value.length); } }
+}
+async function anmSkriv(id,metode,sti,body){
+  var r=await apiFetch('/api/dashboard/anmeldelser/'+encodeURIComponent(id)+sti,{method:metode,body:body===undefined?undefined:JSON.stringify(body)});
+  if(!r)return null;
+  if(r.ok)return { ok:true, data:await r.json().catch(function(){return {};}) };
+  return { ok:false, feil:await anmFeil(r) };
+}
+async function anmHandling(id,h,kort){
+  var a=anmFinn(id); if(!a&&h!=='prov')return;
+  if(h==='prov'){ ANM.feil=false; anmTegnListe(); anmHent(); return; }
+  if(h==='svar'){ ANM.red[a.id]={tekst:a.svar||'',feil:''}; delete ANM.rap[a.id]; anmTegnKort(a.id,'textarea'); return; }
+  if(h==='rapporter'){ ANM.rap[a.id]={tekst:'',feil:''}; delete ANM.red[a.id]; anmTegnKort(a.id,'textarea'); return; }
+  if(h==='avbryt-svar'){ delete ANM.red[a.id]; anmTegnKort(a.id,'[data-anm-h="svar"]'); return; }
+  if(h==='avbryt-rap'){ delete ANM.rap[a.id]; anmTegnKort(a.id,'[data-anm-h="rapporter"]'); return; }
+  if(ANM.lagrer[a.id])return;
+  var svar=null;
+  try{
+    if(h==='lagre-svar'){
+      var tekst=ANM.red[a.id].tekst.trim();
+      if(!tekst){ ANM.red[a.id].feil='Skriv et svar.'; anmTegnKort(a.id,'textarea'); return; }
+      ANM.lagrer[a.id]='lagre'; ANM.red[a.id].feil=''; anmTegnKort(a.id);
+      svar=await anmSkriv(a.id,'PUT','/svar',{tekst:tekst});
+      if(svar&&svar.ok){ a.svar=svar.data.svar!=null?svar.data.svar:tekst; a.svar_tidspunkt=svar.data.svar_tidspunkt||null; delete ANM.red[a.id]; }
+      else if(svar) ANM.red[a.id].feil=svar.feil||'Fikk ikke lagret svaret. Prøv igjen.';
+    } else if(h==='fjern-svar'){
+      ANM.lagrer[a.id]='fjern'; ANM.red[a.id].feil=''; anmTegnKort(a.id);
+      svar=await anmSkriv(a.id,'DELETE','/svar');
+      if(svar&&svar.ok){ a.svar=null; a.svar_tidspunkt=null; delete ANM.red[a.id]; }
+      else if(svar) ANM.red[a.id].feil=svar.feil||'Fikk ikke fjernet svaret. Prøv igjen.';
+    } else if(h==='send-rap'){
+      var grunn=ANM.rap[a.id].tekst.trim();
+      ANM.lagrer[a.id]='rap'; ANM.rap[a.id].feil=''; anmTegnKort(a.id);
+      svar=await anmSkriv(a.id,'POST','/rapporter',grunn?{grunn:grunn}:{});
+      if(svar&&svar.ok){ a.rapportert=true; a.rapportert_tidspunkt=svar.data.rapportert_tidspunkt||null; delete ANM.rap[a.id]; }
+      else if(svar) ANM.rap[a.id].feil=svar.feil||'Fikk ikke sendt rapporten. Prøv igjen.';
+    } else return;
+  }catch(e){
+    if(ANM.red[a.id])ANM.red[a.id].feil='Fikk ikke kontakt. Prøv igjen.';
+    if(ANM.rap[a.id])ANM.rap[a.id].feil='Fikk ikke kontakt. Prøv igjen.';
+  }finally{ delete ANM.lagrer[a.id]; }
+  if(ANM.aapen) anmTegnKort(a.id,(ANM.red[a.id]||ANM.rap[a.id])?'textarea':'[data-anm-h="svar"]');
+}
+// Den faste QR-koden: { url, qr_svg } én gang per økt (koden endrer seg ikke). Feil → én dempet linje, ingen knapp.
+function anmHentQr(){
+  if(ANM.qr||ANM.qrHenter)return ANM.qrHenter;
+  ANM.qrHenter=(async function(){
+    try{ var r=await apiFetch('/api/dashboard/anmeldelser/qr'); if(!r)return; if(!r.ok)throw new Error('status '+r.status);
+      var d=await r.json(); if(!d||typeof d.url!=='string'||typeof d.qr_svg!=='string')throw new Error('form'); ANM.qr=d; ANM.qrFeil=false; }
+    catch(e){ ANM.qrFeil=true; }
+    finally{ ANM.qrHenter=null; }
+    anmTegnQr(); if(ANM.qr)anmHentPng();
+  })();
+  return ANM.qrHenter;
+}
+function anmTegnQr(){
+  var del=$("#anmQrDel"), feil=$("#anmQrFeil"), q=$("#anmQr"); if(!del)return;
+  var node=ANM.qr&&anmQrNode(ANM.qr.qr_svg);
+  q.innerHTML=''; if(node)q.appendChild(node);
+  del.hidden=!node; feil.hidden=!(ANM.qrFeil||(ANM.qr&&!node));
+}
+// PNG-en (QR + sjappenavn) fra backend. Sjekker PNG-signaturen før den gis videre (aldri en feilside som «bilde»).
+async function anmPngBlob(signal){
+  var r=await apiFetch('/api/dashboard/anmeldelser/qr.png',{signal:signal}); if(!r||!r.ok)throw new Error('png');
+  var b=await r.blob(), sig=new Uint8Array(await b.slice(0,4).arrayBuffer());
+  if(sig[0]!==0x89||sig[1]!==0x50||sig[2]!==0x4E||sig[3]!==0x47)throw new Error('ikke PNG');
+  return b.type==='image/png'?b:new Blob([b],{type:'image/png'});
+}
+function anmHentPng(){
+  if(ANM.png||ANM.pngHenter)return;
+  ANM.pngHenter=anmPngBlob().then(function(b){ ANM.png=b; }).catch(function(){}).finally(function(){ ANM.pngHenter=null; });
+}
+// «Lagre bilde»: samme delte del/last ned som plakat og story (window.hqDel — iPhone: delingsmenyen med «Lagre bilde» →
+// kamerarullen; PC: nedlasting). hqDel defineres i et senere <script>, så knappen kobles første gang arket åpnes.
+function anmKobleLagre(){
+  var lagre=$("#anmQrLagre"); if(!lagre||lagre._koblet||!window.hqDel)return;
+  hqDel.settKnapp(lagre,{ getBlob:function(signal){ return ANM.png?Promise.resolve(ANM.png):anmPngBlob(signal).then(function(b){ ANM.png=b; return b; }); },
+    ferskBlob:function(){ return ANM.png; }, forberedDel:anmHentPng, filnavn:'anmeldelse-qr.png', toast:function(t){ showToast(t); }, delSuksess:'Lagret', nedSuksess:'Lagret' });   // bare her: «Lagret» også etter deling (standarden i hqDel er «Delt»)
+  lagre.textContent='Lagre bilde';   // settKnapp skriver «Del»/«Last ned»; teksten er «Lagre bilde» (Henrik 08.12.2026)
+  lagre._koblet=true;
+}
+function aapneAnmeldelser(){
+  ANM.aapen=true; ANM.red={}; ANM.rap={};
+  anmKobleLagre(); anmTegnQr(); anmHentQr();
+  var bd=$("#anmBackdrop"), m=bd.querySelector('.pause-modal');
+  anmTegnListe(); bd.hidden=false; document.body.style.overflow='hidden';
+  m.scrollTop=0; m.focus({preventScroll:true});
+  anmHent();
+}
+function lukkAnmeldelser(){
+  var bd=$("#anmBackdrop"); if(bd.hidden)return;
+  bd.hidden=true; ANM.aapen=false; ANM.red={}; ANM.rap={};
+  if(!CAL.open)document.body.style.overflow='';
+  // Det som sto i feltene forkastes ved lukking → ikke «ulagret» for versjonssjekken (som «Legg til booking»).
+  if(typeof _ulagrede!=='undefined')_ulagrede.forEach(function(el){if(bd.contains(el))_ulagrede.delete(el);});
+  var r=$("#anmRad"); if(r)r.focus({preventScroll:true});
+}
+(function(){
+  var rad=$("#anmRad"), bd=$("#anmBackdrop"), liste=$("#anmListe"); if(!rad||!bd||!liste)return;
+  rad.addEventListener('click',aapneAnmeldelser);
+  $("#anmLukk").addEventListener('click',lukkAnmeldelser);
+  bd.addEventListener('click',function(e){ if(e.target===e.currentTarget)lukkAnmeldelser(); });
+  bd.addEventListener('keydown',function(e){ if(e.key==='Escape'){ e.stopPropagation(); lukkAnmeldelser(); } });
+  liste.addEventListener('click',function(e){
+    var k=e.target.closest('[data-anm-h]'); if(!k||k.disabled)return;
+    var kort=k.closest('[data-anm]'); anmHandling(kort?kort.getAttribute('data-anm'):null,k.getAttribute('data-anm-h'),kort);
+  });
+  liste.addEventListener('input',function(e){
+    var f=e.target.closest('[data-anm-felt]'); if(!f)return;
+    var id=f.closest('[data-anm]').getAttribute('data-anm'), a=anmFinn(id); if(!a)return;
+    var t=f.getAttribute('data-anm-felt')==='svar'?ANM.red[a.id]:ANM.rap[a.id]; if(!t)return;
+    t.tekst=f.value;
+    // Feilmeldingen (f.eks. «Skriv et svar.» etter et forsøk på å lagre tomt) forsvinner så snart barberen skriver.
+    if(t.feil){ t.feil=''; var fb=f.parentNode.querySelector('.anm-feil'); if(fb)fb.remove(); }
+    if(f.getAttribute('data-anm-felt')==='svar'){ var c=document.getElementById('anmC'+id); if(c)c.textContent=f.value.length+'/500'; }
+  });
+})();
+
+// qr_svg (barberens faste QR) kommer fra backend (qrSvg i plakatQR.js — samme QR som plakatene). Den settes inn som DOM, ikke som HTML-tekst:
+// bare svg/rect/path/g/title/desc godtas, og on*-/href-attributter fjernes. Alt annet → ingen QR (lenka står likevel).
+function anmQrNode(s){
+  if(typeof s!=='string'||!s||s.length>200000)return null;
+  try{
+    var doc=new DOMParser().parseFromString(s,'image/svg+xml'), svg=doc.documentElement;
+    if(!svg||svg.nodeName.toLowerCase()!=='svg'||doc.getElementsByTagName('parsererror').length)return null;
+    var lov={svg:1,rect:1,path:1,g:1,title:1,desc:1}, alle=[svg].concat([].slice.call(svg.querySelectorAll('*')));
+    if(alle.some(function(n){return !lov[n.nodeName.toLowerCase()];}))return null;
+    alle.forEach(function(n){ [].slice.call(n.attributes).forEach(function(at){ var nm=at.name.toLowerCase(); if(nm.indexOf('on')===0||nm.indexOf('href')>-1)n.removeAttribute(at.name); }); });
+    svg.removeAttribute('width'); svg.removeAttribute('height');
+    svg.setAttribute('role','img'); svg.setAttribute('aria-label','QR-kode til anmeldelsessiden din');
+    return document.importNode(svg,true);
+  }catch(e){ return null; }
+}
+
 /* ---- Momentum-kort (Vekst): bonus-nudge når rebooking holder de faste, tid for å verve nye ---- */
 function renderMomentum(m){
   var card=$("#momentumCard"); if(!card)return;
@@ -7080,7 +7386,7 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
   $("#"+id).classList.add("active");
   if(window.__syncBunnNav)window.__syncBunnNav();   // speil aktiv fane i bunn-nav (mobil)
   if(id==="oversikt"){loadOversikt({bareVedEndring:true});loadAktivering();oversiktVist(false);}   // tilbake til fanen: stolpene vokser bare opp ved endrede tall (Henrik 30.11)
-  if(id==="vekst"){loadVekst();loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();}
+  if(id==="vekst"){loadVekst();loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();loadAnmeldelser();}
   if(id==="abonnement"){loadSmsInnstillinger(); if(typeof lastKontoHentet==='function')lastKontoHentet(true);}   // Konto-bryteren deler sms_paaminnelse_enabled med Vekst; Vekst-kortet henter månedens tall
   if(id==="tjenester"){ if(!_ulagret.svc)loadTjenester(); if(!_ulagret.timer)loadArbeidstider(); loadBookingInnst(); if(window.Enkeltdager)Enkeltdager.last(); }   // ulagret → behold det barberen har skrevet
   // «Din side» laster alle tre trekkspillene. loadProfil FØRST — den fyller Profil-feltene
