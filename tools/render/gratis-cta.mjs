@@ -120,7 +120,7 @@ async function prisseksjon(page,b){
   // Chipsene: hake + tekst som én enhet. Haken på første ords linje med fast avstand, og
   // hele enheten (hake + bredeste linje) sentrert horisontalt og vertikalt i chipen.
   const chips=await page.evaluate(()=>[...document.querySelectorAll('.pp-item')].map(c=>{
-    const i=c.querySelector('i').getBoundingClientRect(), cr=c.getBoundingClientRect(), cs=getComputedStyle(c);
+    const i=c.querySelector('.pp-txt > svg').getBoundingClientRect(), cr=c.getBoundingClientRect(), cs=getComputedStyle(c);   // haken er inline SVG (08.12.2026), ikke ikonfont
     const tn=[...c.querySelector('.pp-txt').childNodes].find(n=>n.nodeType===3);
     const r=document.createRange(); r.selectNodeContents(tn); const rects=[...r.getClientRects()];
     const f=document.createRange(); f.setStart(tn,0); f.setEnd(tn,tn.data.indexOf(' ')); const fw=f.getBoundingClientRect();

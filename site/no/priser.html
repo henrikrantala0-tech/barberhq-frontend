@@ -29,7 +29,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.1.0/dist/tabler-icons.min.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -137,7 +136,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 /* Hake + tekst i ÉN .pp-txt: chipen sentrerer enheten, haken står i tekstflyten foran første ord
    (ingen mellomrom → kan ikke brekkes fra det). Som eget flex-barn løsnet haken når teksten brakk. */
 .pp-txt{display:block;min-width:0}
-.pp-item i{color:#3ecf7e;font-size:16px;margin-right:var(--pp-gap);vertical-align:-2px}
+.pp-item svg{color:#3ecf7e;font-size:16px;margin-right:var(--pp-gap);vertical-align:-.25em}   /* SVG-en har ingen egen grunnlinje som fontglyfen hadde; -.25em gir samme høyde som før */
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:46px}
 .step{background:#0e0e0e;border:1px solid #1f1f1f;border-radius:16px;padding:26px 22px;text-align:left}
 .step .num{font-size:13px;font-weight:700;color:#4d8bff;letter-spacing:.1em;margin-bottom:14px}
@@ -193,7 +192,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 .foot-social a{width:36px;height:36px;border-radius:50%;border:1px solid #2a2a2a;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;transition:background-color .2s,border-color .2s,color .2s,opacity .2s}
 .foot-social a:hover{background:#fff;color:#000;border-color:#fff}
 @media(max-width:760px){.nav-links{display:none}.nav-burger{display:flex}.nav-wrap{padding:0 16px}.nav .logo img{height:19px}.feat-grid{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}.pr-grid{grid-template-columns:1fr;max-width:440px;margin:0 auto}.pp-grid{grid-template-columns:1fr 1fr}.foot-top{grid-template-columns:1fr;gap:40px;padding-bottom:42px}.foot-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 24px}.foot-wrap{padding:56px 24px 32px}}
-@media(max-width:560px){.ph-hero{padding-left:22px;padding-right:22px}.feat-grid{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.pr-wrap{padding:26px 22px 0}.pr-card{padding:28px 24px}.pr-price{font-size:36px}.pp-sec{padding:48px 22px 0}.pp-item{padding:15px 10px;font-size:13px;--pp-gap:7px}.pp-item i{font-size:15px}}
+@media(max-width:560px){.ph-hero{padding-left:22px;padding-right:22px}.feat-grid{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.pr-wrap{padding:26px 22px 0}.pr-card{padding:28px 24px}.pr-price{font-size:36px}.pp-sec{padding:48px 22px 0}.pp-item{padding:15px 10px;font-size:13px;--pp-gap:7px}.pp-item svg{font-size:15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}}
 </style>
 </head>
@@ -265,10 +264,10 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 </div>
 <section class="pp-sec reveal">
   <div class="pp-grid">
-    <div class="pp-item"><span class="pp-txt"><i class="ti ti-check"></i>Ingen kort for å starte</span></div>
-    <div class="pp-item"><span class="pp-txt"><i class="ti ti-check"></i>Ingen gebyr per ny kunde</span></div>
-    <div class="pp-item"><span class="pp-txt"><i class="ti ti-check"></i>Ingen gebyr per booking</span></div>
-    <div class="pp-item"><span class="pp-txt"><i class="ti ti-check"></i>Ingen binding</span></div>
+    <div class="pp-item"><span class="pp-txt"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l5 5l10 -10"/></svg>Ingen kort for å starte</span></div>
+    <div class="pp-item"><span class="pp-txt"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l5 5l10 -10"/></svg>Ingen gebyr per ny kunde</span></div>
+    <div class="pp-item"><span class="pp-txt"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l5 5l10 -10"/></svg>Ingen gebyr per booking</span></div>
+    <div class="pp-item"><span class="pp-txt"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12l5 5l10 -10"/></svg>Ingen binding</span></div>
   </div>
 </section>
 <section class="section">
@@ -339,9 +338,9 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
     <div class="foot-bottom">
       <span>&copy; 2026 BarberHQ. Alle rettigheter forbeholdt.</span>
       <div class="foot-social">
-        <a href="https://www.instagram.com/barberhq__/" target="_blank" rel="noopener" aria-label="Instagram"><i class="ti ti-brand-instagram"></i></a>
-        <a href="https://www.tiktok.com/@barber_hq_" target="_blank" rel="noopener" aria-label="TikTok"><i class="ti ti-brand-tiktok"></i></a>
-        <a href="mailto:info@trybarberhq.com" aria-label="E-post"><i class="ti ti-mail"></i></a>
+        <a href="https://www.instagram.com/barberhq__/" target="_blank" rel="noopener" aria-label="Instagram"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4m0 4a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4z"/><path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M16.5 7.5l0 .01"/></svg></a>
+        <a href="https://www.tiktok.com/@barber_hq_" target="_blank" rel="noopener" aria-label="TikTok"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 7.917v4.034a9.948 9.948 0 0 1 -5 -1.951v4.5a6.5 6.5 0 1 1 -8 -6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"/></svg></a>
+        <a href="mailto:info@trybarberhq.com" aria-label="E-post"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg></a>
       </div>
     </div>
   </div>
