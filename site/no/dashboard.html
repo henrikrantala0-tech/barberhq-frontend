@@ -815,7 +815,6 @@
      (13px, margin-bottom 16px) har høyere spesifisitet enn en bar klasse — derfor .subcard-prefiks. */
   .subcard .konto-tekst p{margin-bottom:10px}
   .subcard .konto-tekst p:last-child{margin-bottom:16px}
-  .subcard .konto-fin{font-size:11.5px;color:var(--mut);line-height:1.45;margin:10px 0 0;max-width:520px}
   /* Boksen er nestet i kortet: på 320 er det ~149px innvendig, mindre enn knappen trenger med vanlig
      padding (teksten brakk til to linjer). Fullbredde + smalere sidepadding på smale skjermer. */
   /* SMS-påminnelser (Konto, Gratis) — tre nivåer: KONTROLL (trekkspill-headeren: tittel + bryter +
@@ -2042,7 +2041,6 @@
   html:not([data-theme="dark"]) .ab-opp{background:var(--info)}
   .ab-opp:disabled{opacity:.6;cursor:default}
   .ab-binding{margin:12px 0 0;font-size:12px;color:var(--tt-mut);text-align:center}
-  .ab-salg-fin{margin:4px 0 0;font-size:11px;line-height:1.45;color:var(--tt-mut-2);text-align:center}
   .ab-kort{max-width:none;padding:22px 20px 22px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
   .ab-kort.vekst{border-color:transparent;box-shadow:0 0 0 1px rgba(62,207,126,.35),0 8px 32px rgba(62,207,126,.12)}
   .ab-kort .konto-tekst p{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--ink-2)}
@@ -2057,7 +2055,6 @@
   .ab-slaa{appearance:none;min-height:44px;padding:0;background:none;border:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--info);cursor:pointer;white-space:nowrap}
   .ab-bunn{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--tt-hair);font-size:13px;color:var(--ink-2)}
   .ab-bunn[hidden],.ab-trekk[hidden]{display:none}
-  .ab-kort .konto-fin{margin:6px 0 0;font-size:11.5px;line-height:1.45;color:var(--mut);max-width:none}
   .ab-trekk{margin:6px 0 0;font-size:12.5px;color:var(--tt-mut)}
   .kt .subcard{max-width:none}
   .kt-rad{display:block;width:100%;padding:14px 16px;border-top:1px solid var(--line);text-align:left}
@@ -3156,7 +3153,6 @@
       </div>
       <button class="ab-opp" id="kontoOppBtn" type="button">Oppgrader til Vekst</button>
       <p class="ab-binding">Ingen binding. Si opp når du vil.</p>
-      <p class="ab-salg-fin">Etter 100 SMS: 1,21 kr per SMS på neste faktura. Maks 400 kr i måneden.</p>
     </div>
         <div class="ab-kort" id="abKort">
       <div class="substatus" id="kontoStatus">&#9679; Henter status …</div>
@@ -3172,7 +3168,6 @@
       <!-- ÉN node for hovedhandlingen (oppgrader / oppdater betaling); _kontoAksjon sier hva. -->
       <button class="btn" id="kontoAksjon" style="display:none"></button>
       <p class="ab-bunn" id="abBunn" hidden></p>
-      <p class="konto-fin" id="kontoFin" style="display:none"></p>
       <p class="ab-trekk" id="abTrekk" hidden></p>
       <!-- Vekst/prøve med kjøpte SMS igjen: én dempet linje (pakkene vises kun på Gratis). -->
       <p class="sub-micro" id="kontoSmsRest" style="display:none"></p>
@@ -9300,8 +9295,6 @@ var _aktivererVekst=false;
 // true mens synken etter et SMS-pakkekjøp (?sms_pakke=1) pågår: kjøpsknappen viser «Legger til SMS …».
 var _leggerTilSms=false;
 const _dager=n=>n+' dag'+(n===1?'':'er');
-// Finskriften står ÉN gang: i oppgraderingsboksen (Gratis) og under handlingen (prøve, Vekst).
-const KONTO_FINSKRIFT='Etter 100 SMS: 1,21 kr per SMS på neste faktura. Maks 400 kr i måneden.';   // taket kan ikke endres ennå
 // ISO-dato → «14. november» i Oslo-tid. Manglende/ugyldig → null: kalleren dropper da linja
 // (første trekk) eller hele tilstanden (oppsagt) — aldri en gjettet dato.
 function kontoDato(iso){
@@ -9340,12 +9333,12 @@ function kontoTilstand(b){
   }else if((sub==='active'||sub==='trialing')&&vekst){
     const trekk=sub==='trialing'?kontoDato(b.trial_ends_at):null;
     // Vekst aktiv: «Hentet inn» + rader + bunnlinja (pris · 100 SMS) tegnes av renderKonto/lastKontoHentet.
-    t={id:3, merke:'Vekst er aktivt', farge:'good', trekk:trekk?'Første trekk '+trekk+'.':null, fin:true, manage:true};
+    t={id:3, merke:'Vekst er aktivt', farge:'good', trekk:trekk?'Første trekk '+trekk+'.':null, manage:true};
   }else if(grunn==='trial_vindu'&&typeof n==='number'&&n>0){
     t={id:2, merke:'Vekst, prøveperiode', farge:'mut',
        tekst:[_dager(n)+' igjen. Deretter går du over til Gratis, og siden blir stående.',
               'Vil du beholde rebooking, verving og SMS-påminnelser?'],
-       knapp:['Oppgrader til Vekst','checkout'], fin:true};
+       knapp:['Oppgrader til Vekst','checkout']};
   }else if(grunn==='gratis'){
     // Gratis: plan-linja + Vekst-salgskortet (#kontoVekst) — samme om siden er live eller ikke (27.11.2026).
     t={id:1};
@@ -9358,7 +9351,7 @@ function kontoTilstand(b){
 function renderKonto(b){
   b=b||{};
   const status=$("#kontoStatus"); if(!status)return;
-  const kort=$("#abKort"),tekst=$("#kontoTekst"),knapp=$("#kontoAksjon"),manage=$("#manageSub"),fin=$("#kontoFin"),
+  const kort=$("#abKort"),tekst=$("#kontoTekst"),knapp=$("#kontoAksjon"),manage=$("#manageSub"),
         oppBtn=$("#kontoOppBtn"),dot=$("#kontoDot");
   // Hjemskjerm-kortet re-evalueres ved hver billing-render (demo/fokus kan ha endret seg).
   if(typeof oppdaterHjemskjermKort==='function') oppdaterHjemskjermKort();
@@ -9377,11 +9370,10 @@ function renderKonto(b){
   vis(knapp,!!t.knapp);
   knapp.disabled=false; knapp.className='btn';
   if(t.knapp)knapp.textContent=t.knapp[0];
-  // Vekst aktiv: «Hentet inn» denne måneden + bunnlinja (pris · 100 SMS), SMS-vilkårene, ev. «Første trekk».
+  // Vekst aktiv: «Hentet inn» denne måneden + bunnlinja (pris · 100 SMS), ev. «Første trekk». (Ingen pris per ekstra SMS vises før overforbruk faktureres — backend docs/vekst-kvote-plan.md.)
   $("#abHentet").hidden=t.id!==3;
   const bunn=$("#abBunn"); bunn.hidden=t.id!==3; bunn.textContent=PLAN_INFO.vekst.pris+'/mnd eks.\u00a0mva · 100 SMS inkludert';
   const trekk=$("#abTrekk"); trekk.hidden=!t.trekk; trekk.textContent=t.trekk||'';
-  vis(fin,!!t.fin); fin.textContent=t.fin?KONTO_FINSKRIFT:'';
   vis(manage,!!t.manage); if(manage.parentElement) manage.parentElement.hidden=!t.manage;   // tom rad gir ellers 22 px ekstra luft nederst
   if(t.id===3 && aktivtPanel()==='abonnement') lastKontoHentet(false);   // ellers: switchPanel('abonnement') henter når Konto åpnes
   // Synk etter Stripe-retur: oppgrader-handlingen (salgskortets knapp eller hovedknappen) byttes mot

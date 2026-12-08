@@ -88,7 +88,7 @@ async function prisseksjon(page,b){
   const m=await page.evaluate(()=>{
     const k=[...document.querySelectorAll('.pr-card')].map(c=>({navn:c.querySelector('.pr-name').textContent.trim(),
       top:c.offsetTop, left:c.offsetLeft, h:c.offsetHeight, r:c.getBoundingClientRect()}));
-    const v=document.querySelector('.pr-vekst'); const vr=v.getBoundingClientRect(); const fine=v.querySelector('.pr-fine').getBoundingClientRect();
+    const v=document.querySelector('.pr-vekst'); const vr=v.getBoundingClientRect(); const fine=v.querySelector('.pr-later').getBoundingClientRect();   // siste tekst i Vekst-kortet
     const note=document.querySelector('.pr-basis .pr-note'); const nr=note.getBoundingClientRect(); const nlh=parseFloat(getComputedStyle(note).fontSize)*1.6;
     return {kort:k, pill:v.querySelector('.pr-pill').textContent.trim(), h1:document.querySelector('.ph-hero h1').innerText.replace(/\n/g,' / '),
       fineInni:vr.bottom-fine.bottom, noteEn:nr.height<nlh, over:document.documentElement.scrollWidth-innerWidth,
@@ -100,7 +100,7 @@ async function prisseksjon(page,b){
   sjekk(hl.every(x=>x.includes(' '))&&pl.at(-1).includes(' ')&&hl[0].endsWith('booking.'),`${b} pris-h1: ${hl.map(x=>'«'+x+'»').join(' / ')} (farge ${blaa}) · undertekst: ${pl.map(x=>'«'+x+'»').join(' / ')}`);
   if(b<760) sjekk(g.top<v.top,`${b} pris: Gratis over Vekst (top ${g.top} < ${v.top})`);
   else sjekk(g.h===v.h&&g.left<v.left,`${b} pris: like høye kort side om side (${g.h} / ${v.h})`);
-  sjekk(m.fineInni>=20,`${b} pris: Vekst-finskrift innenfor kortet (${m.fineInni.toFixed(1)}px luft til bunn)`);
+  sjekk(m.fineInni>=20,`${b} pris: Vekst-kortets bunntekst innenfor kortet (${m.fineInni.toFixed(1)}px luft til bunn)`);
   sjekk(m.noteEn,`${b} pris: «Ingen kort · Ingen prøveperiode» under knappen holder én linje`);
   sjekk(m.over<=0 && !m.trial && m.chips[0]==='Ingen kort for å starte',`${b} pris: overflow ${m.over}, prøve-linja borte, chips ${m.chips.join(' | ')}`);
   // Hele seksjonen: fra .ph-hero til chipsene. Animasjonen (planFloat) stoppes for et stabilt skudd.
@@ -133,8 +133,12 @@ async function prisseksjon(page,b){
   for(const c of chips) sjekk(c.sammeLinje && c.gap>5 && c.gap<11 && c.skjevH<2 && c.skjevV<3,
     `${b} chip «${c.tekst}»: ${c.linjer} linje(r), hake→tekst ${c.gap.toFixed(1)}px, sentrering H-skjevhet ${c.skjevH.toFixed(1)} / V ${c.skjevV.toFixed(1)}`);
   await page.locator('.pp-grid').screenshot({path:path.join(OUT,`${b}-priser-chips.png`)});
-  const fine=await page.evaluate(()=>document.querySelector('.pr-vekst .pr-fine').textContent.trim());
-  sjekk(fine==='Etter 100 SMS: 1,21 kr per SMS på neste faktura.',`${b} pris: finskrift «${fine}»`);
+  // SMS (Henrik 08.12.2026, variant A): pakken er et tillegg under Gratis-lista; Vekst-punktet sier hva SMS-ene brukes til;
+  // ingen pris per ekstra SMS (overforbruk faktureres ikke ennå).
+  const sms=await page.evaluate(()=>({tillegg:(document.querySelector('.pr-basis .pr-list + .pr-tillegg')||{}).textContent,
+    vekst:[...document.querySelectorAll('.pr-vekst .pr-list li')].at(-1).textContent.trim(), ingen:!/1,21|per SMS på neste faktura/.test(document.body.textContent)}));
+  sjekk(sms.tillegg==='SMS-påminnelser kan du legge til når du vil. 100 SMS koster 129 kr eks.\u00a0mva, og de utløper aldri.'
+    && sms.vekst==='100 SMS inkludert hver måned, til påminnelser og rebooking' && sms.ingen,`${b} pris: SMS-tillegget under Gratis, Vekst-punktet, ingen 1,21 kr`,JSON.stringify(sms));
   // Vekst-kortet alene, med luft rundt så pill og glød kommer med.
   const vk=await page.evaluate(()=>{const r=document.querySelector('.pr-vekst').getBoundingClientRect(); return {x:r.left+scrollX,y:r.top+scrollY,w:r.width,h:r.height};});
   await page.screenshot({fullPage:true,path:path.join(OUT,`${b}-priser-vekst-kort.png`),

@@ -38,7 +38,6 @@ const server=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent
 await new Promise(r=>server.listen(0,r));
 const PORT=server.address().port;
 
-const FIN='Etter 100 SMS: 1,21 kr per SMS på neste faktura. Maks 400 kr i måneden.';
 const NOV14='2026-11-14T10:00:00Z';
 
 // Full billing-shape (backend buildBillingShape + steg 1-feltene cancel_at_period_end/current_period_end).
@@ -61,17 +60,17 @@ const TILSTANDER=[
   { id:'2-prove', b:prove(),
     vent:{status:/^● Vekst, prøveperiode$/,
           tekst:/^12 dager igjen\. Deretter går du over til Gratis, og siden blir stående\.Vil du beholde rebooking, verving og SMS-påminnelser\?$/,
-          plan:'—', bunn:'—', knapp:/^Oppgrader til Vekst$/, salg:false, fin:true, manage:false, av:false, avpub:false} },
+          plan:'—', bunn:'—', knapp:/^Oppgrader til Vekst$/, salg:false, fin:false, manage:false, av:false, avpub:false} },
   { id:'2-prove-A-ikke-live', b:prove({page_status:'forhandsvist'}),
-    vent:{status:/^● Vekst, prøveperiode$/, knapp:/^Oppgrader til Vekst$/, fin:true, av:false, avpub:false, lenke:false} },
+    vent:{status:/^● Vekst, prøveperiode$/, knapp:/^Oppgrader til Vekst$/, fin:false, av:false, avpub:false, lenke:false} },
   { id:'3-vekst', desktop:true, b:vekstSub(),
-    vent:{status:/^● Vekst er aktivt$/, tekst:/^$/, bunn:/^179 kr\/mnd eks\. mva · 100 SMS inkludert$/, hentet:true, trekk:'—', knapp:'—', salg:false, fin:true, manage:true, av:false, avpub:false} },
+    vent:{status:/^● Vekst er aktivt$/, tekst:/^$/, bunn:/^179 kr\/mnd eks\. mva · 100 SMS inkludert$/, hentet:true, trekk:'—', knapp:'—', salg:false, fin:false, manage:true, av:false, avpub:false} },
   { id:'3-vekst-A-ikke-live', b:vekstSub({page_status:'forhandsvist'}),
-    vent:{status:/^● Vekst er aktivt$/, tekst:/^$/, bunn:/^179 kr\/mnd eks\. mva · 100 SMS inkludert$/, hentet:true, knapp:'—', fin:true, manage:true, av:false, avpub:false, lenke:false} },
+    vent:{status:/^● Vekst er aktivt$/, tekst:/^$/, bunn:/^179 kr\/mnd eks\. mva · 100 SMS inkludert$/, hentet:true, knapp:'—', fin:false, manage:true, av:false, avpub:false, lenke:false} },
   { id:'3-vekst-B-trialing', b:vekstSub({subscription_status:'trialing', effective_plan_grunn:'trial_vindu', trial_days_left:9,
                                           trial_ends_at:NOV14}),
     vent:{status:/^● Vekst er aktivt$/, tekst:/^$/, bunn:/^179 kr\/mnd eks\. mva · 100 SMS inkludert$/, hentet:true, trekk:/^Første trekk 14\. november\.$/,
-          knapp:'—', fin:true, manage:true} },
+          knapp:'—', fin:false, manage:true} },
   { id:'4-oppsagt', b:vekstSub({cancel_at_period_end:true, current_period_end:NOV14}),
     vent:{status:/^● Vekst til 14\. november$/, tekst:/^Deretter går du over til Gratis, og siden blir stående\.$/,
           bunn:'—', hentet:false, knapp:'—', salg:false, fin:false, manage:true, av:false} },
@@ -137,8 +136,8 @@ async function maalKort(page){
     knapp:  await tekstAv(page,'#kontoAksjon'),
     knappBtn: await page.$eval('#kontoAksjon',e=>e.className==='btn').catch(()=>false),
     salgTekst: await tekstAv(page,'#kontoVekst'),
-    fin:    await synlig(page,'#kontoFin'),
-    finTekst: await tekstAv(page,'#kontoFin'),
+    // Ingen pris per ekstra SMS noe sted i Konto (overforbruk faktureres ikke ennå, 08.12.2026): fin = løftet finnes.
+    fin:    await page.evaluate(()=>!!document.getElementById('kontoFin') || /1,21|per SMS på neste faktura/.test(document.getElementById('abonnement').textContent)),
     manage: await synlig(page,'#manageSub'),
     av:     await page.$$eval('#abonnement button, #abonnement a',l=>l.some(e=>/Avpubliser/.test(e.textContent))),   // skal aldri finnes
     avpub:  await synlig(page,'#kontoAvpub'),
@@ -159,7 +158,6 @@ function sjekkVent(m,v){
   if(v.statusRod && !m.statusRod) f.push('merket er ikke rødt (.bad)');
   // Hovedhandlingen er ALLTID primærknappen (.btn), aldri en dempet .lnk-quiet (arv fra konto-checkout-knapp).
   if(v.knapp instanceof RegExp && !m.knappBtn) f.push('hovedknappen er ikke .btn');
-  if(v.fin && m.finTekst!==FIN) f.push(`finskrift «${m.finTekst}»`);
   if(v.salg && !(m.salgTekst.includes('Det som fyller stolen.') && m.salgTekst.includes('179 kr/mnd eks. mva')
                && m.salgTekst.includes('Oppgrader til Vekst') && m.salgTekst.includes('Ingen binding. Si opp når du vil.'))) f.push(`salgskort «${m.salgTekst}»`);
   const pub=m.kortTekst.match(/ikke publisert|Fullfør siden din|Se forhåndsvisning|tar ikke imot bookinger|Publiser/i);

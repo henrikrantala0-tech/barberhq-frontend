@@ -79,7 +79,10 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
   - **Gratis 0 kr**, ingen kort, ingen tidsfrist. Internt heter planen fortsatt `'basis'`
     (`effective_plan==='basis'`, `erBasis()`), men UI sier ALDRI «Basis». Basis 89 kr kan ikke kjøpes
     lenger — checkout sender alltid `{plan:'vekst'}`.
-  - **Vekst 179 kr/mnd eks. mva**, 100 SMS inkludert, deretter 1,21 kr/SMS på neste faktura, tak 400 kr/mnd.
+  - **Vekst 179 kr/mnd eks. mva**, 100 SMS inkludert (påminnelser og rebooking). Overforbruk (1,21 kr/SMS på neste faktura, tak
+    400 kr/mnd) er besluttet, men IKKE bygget — Vekst sender i dag uten kvote og faktureres ikke for SMS (backend
+    `docs/vekst-kvote-plan.md`). Derfor står 1,21 kr verken på priser.html eller i dashbordet (fjernet 08.12.2026). Unntak:
+    vilkar.html har fortsatt avsnittet (vilkårene røres bare når Henrik sier det).
   - **SMS-pakker** på Gratis: 100 = 129 kr / 250 = 279 kr / 500 = 495 kr (0,99 kr/SMS; 499 → 495 besluttet 13.10) (engangskjøp, utløper aldri). Antall/pris kommer fra
     `sms_pakker` i billing-shapen — ALDRI hardkod pakkepriser i frontend.
   - **Ingen prøveperiode for nye barbere.** Markedssidene sier «Ingen kort · Ingen prøveperiode».
@@ -1051,14 +1054,14 @@ Innstillinger → Konto (06.08), og Profil → Din side. Begge fordi innholdet i
   suksesskortet) er slettet.
   **Vekst-kortet (27.11.2026, Henrik):** Gratis = `#abPlan` «Du er på Gratis · 0 kr/mnd» + frittstående salgskort
   `#kontoVekst` (VEKST · «Det som fyller stolen.» · 179 kr · ROI-linje · sammenligning Nå | Vekst · «Oppgrader til Vekst»
-  = `#kontoOppBtn` → `startCheckout` · «Ingen binding. Si opp når du vil.» · SMS-vilkår). Kortet svever (`abSveve`, 6 s,
+  = `#kontoOppBtn` → `startCheckout` · «Ingen binding. Si opp når du vil.»; ingen pris per ekstra SMS). Kortet svever (`abSveve`, 6 s,
   translateY 0 → -6 px, blå glød i takt); reduced-motion: stille med glød. **ROI:** n = ceil(223,75 / billigste hovedtjeneste
   med pris > 0) (223,75 = 179 inkl. mva); 1/2/3 → «én kunde»/«to kunder»/«tre kunder», ellers skjult (`oppdaterKontoRoi`).
   Alle andre tilstander: statuskortet `#abKort` (radius 16). **Vekst aktiv** (id 3): grønn ramme + svak glød, ingen
   animasjon; «Hentet inn i <måned>» + total (32/800 grønn) fra `/attribution?period=maaned`; måneden 0 → `siste_12mnd`,
   også 0 → «Tallene kommer når de første kundene kommer tilbake.», ellers «0 kr». Rader: Rebooking (kr, eller «Slå på» når
   `rebooking.aktivert===false`), Vinn tilbake og Verving (ALLTID kr), Lojalitetsprogram («På» / «Slå på» fra `/loyalty`).
-  «Slå på» → `aapneVekstAkkordion`. Bunnlinje «179 kr/mnd eks. mva · 100 SMS inkludert», SMS-vilkårene, «Første trekk
+  «Slå på» → `aapneVekstAkkordion`. Bunnlinje «179 kr/mnd eks. mva · 100 SMS inkludert», «Første trekk
   [dato].» (trialing) under, så «Administrer abonnement». Henting bare når Konto er åpen (`switchPanel`), maks 1/min ellers.
   **Låse-merket** (`.laas-merke`, Vekst-fanen på Gratis) er en knapp (`role=button`, trykkflate ≥ 44×44 via `::after`) →
   `aapneKontoSeksjon('kontoVekst')`; bare merket, ikke hele raden. Vakt: `tools/render/konto-vekst.mjs`.

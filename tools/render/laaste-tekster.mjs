@@ -49,7 +49,6 @@ const VILKAR_SMS={ p:['BarberHQ sender tre typer meldinger til kundene dine på 
     'Vervevarsel på Vekst: en melding til en kunde som har vervet noen, når belønningen er klar.'] };
 const PRIS_UNDER='Bookingsiden, kalenderen og dashbordet koster ingenting.';
 const KONTO_GRATIS='Du er på Gratis · 0 kr/mnd';   // plan-linja over Vekst-kortet (27.11.2026)
-const FIN='Etter 100 SMS: 1,21 kr per SMS på neste faktura. Maks 400 kr i måneden.';
 const PAAM='Kunden får én SMS dagen før timen. Færre glemte avtaler.';
 const GAMMEL=/uten tidsfrist|depositum|30 dager gratis|gratis prøveperiode|prøveperiode\b|Basis|89 kr|med mindre du endrer det|kvelden før|tas bookingsiden ned/i;
 
@@ -165,21 +164,20 @@ for(const b of [320,375]){
     await page.screenshot({path:path.join(OUT,`${b}-vilkar-dato.png`),clip:{x:0,y:0,width:b,height:420}});
     await page.close();
   }
-  { // dashboard: Konto-finskrift (Gratis-boksen) + Vekst-fanens SMS-påminnelse
+  { // dashboard: Konto (Gratis) uten pris per ekstra SMS + Vekst-fanens SMS-påminnelse
     const gratis={subscription_status:null,page_status:'live',plan:null,effective_plan:'basis',effective_plan_grunn:'gratis',trial_days_left:null,
       needs_attention:false,attention_grunn:null,cancel_at_period_end:false,current_period_end:null,sms_saldo:0,sms_pakke_kan_kjopes:false};
     const {page,errs}=await aapne('dashboard.html',b,gratis);
     await page.$eval('button[data-panel="abonnement"]',x=>x.click());
     await page.waitForTimeout(400);   // Konto: abonnementskortet står alltid åpent
     await page.emulateMedia({reducedMotion:'reduce'});   // Vekst-kortet svever → aldri «stabilt» for element-skjermbilder
-    const fin=norm(await page.$eval('#kontoVekst .ab-salg-fin',e=>e.textContent));
+    const fin=await page.evaluate(()=>!!document.querySelector('.ab-salg-fin, #kontoFin') || /1,21|per SMS på neste faktura/.test(document.getElementById('abonnement').textContent));   // true = løftet står
     const gratisTekst=norm(await page.$eval('#abPlan',e=>e.textContent));
     await page.locator('#kontoAbonnement').screenshot({path:path.join(OUT,`${b}-konto-gratis.png`)});
-    await page.locator('#kontoVekst .ab-salg-fin').screenshot({path:path.join(OUT,`${b}-konto-finskrift.png`)});
     await page.$eval('button[data-panel="vekst"]',x=>x.click()); await page.waitForTimeout(600);
     const paam=norm(await page.$eval('#accPaam .acc-sub',e=>e.textContent));
     await page.locator('#accPaam').screenshot({path:path.join(OUT,`${b}-vekst-sms-paaminnelse.png`)});
-    if(b===375) push('dashboard: Konto Gratis-tekst + finskrift + Vekst-påminnelse',[...(gratisTekst===KONTO_GRATIS?[]:[`Gratis-tekst «${gratisTekst}»`]),...(fin===FIN   /* Vekst-kortet har samme SMS-tekst som de andre kortene (Henrik 27.11.2026) */?[]:[`finskrift «${fin}»`]),...(paam===PAAM?[]:[`påminnelse «${paam}»`]),...(paam.includes('—')?['tankestrek']:[])],errs);
+    if(b===375) push('dashboard: Konto Gratis-tekst, ingen pris per ekstra SMS, Vekst-påminnelse',[...(gratisTekst===KONTO_GRATIS?[]:[`Gratis-tekst «${gratisTekst}»`]),...(fin?['Konto lover fortsatt en pris per ekstra SMS']:[]),...(paam===PAAM?[]:[`påminnelse «${paam}»`]),...(paam.includes('—')?['tankestrek']:[])],errs);
     await page.close();
   }
 }

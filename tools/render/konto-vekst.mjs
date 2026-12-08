@@ -4,7 +4,7 @@
 //
 // a) Gratis: plan-linja «Du er på Gratis · 0 kr/mnd», ingen statuskort / lenkeboks; salgskortet (VEKST, «Det som fyller
 //    stolen.», 179 kr, sammenligning Nå | Vekst, «Oppgrader til Vekst» = POST /billing/checkout {plan:'vekst'}, «Ingen binding»,
-//    SMS-vilkår), svever (abSveve 6 s) — reduced-motion: stille med glød. ROI-linja: ceil(223,75 / billigste pris) → én/to/tre
+//    ingen pris per ekstra SMS), svever (abSveve 6 s) — reduced-motion: stille med glød. ROI-linja: ceil(223,75 / billigste pris) → én/to/tre
 //    kunder; > 3 eller ingen pris → skjult.
 // b) Vekst aktiv med tall: «Hentet inn i <måned>», grønn total, rader (kr / «Slå på» / «På»), bunnlinja, grønn ramme, ingen animasjon;
 //    «Slå på» → Vekst-fanen med trekkspillet åpent. Lojalitetsprogram av.
@@ -89,7 +89,7 @@ for (const bredde of [320, 375, 1280]) {
         hode: [...q('.ab-th').children].map(c => c.textContent.trim()).join('|'),
         knapp: q('#kontoOppBtn').textContent, knappStil: [cs('#kontoOppBtn').fontSize, cs('#kontoOppBtn').fontWeight, cs('#kontoOppBtn').borderRadius, cs('#kontoOppBtn').color].join(' '),
         knappBredde: Math.abs(q('#kontoOppBtn').getBoundingClientRect().width - (kort.clientWidth - parseFloat(cs('#kontoVekst').paddingLeft) - parseFloat(cs('#kontoVekst').paddingRight))) < 1,
-        binding: q('.ab-binding').textContent, fin: q('.ab-salg-fin').textContent,
+        binding: q('.ab-binding').textContent, fin: !q('.ab-salg-fin') && !/1,21|per SMS på neste faktura/.test(q('#kontoAbonnement').textContent),
         anim: cs('#kontoVekst').animationName + ' ' + cs('#kontoVekst').animationDuration + ' ' + cs('#kontoVekst').animationIterationCount };
     });
     sjekk(m.plan === 'Du er på Gratis · 0 kr/mnd' && /^12\.5px /.test(m.planStil), `${k} Gratis (${navn}): plan-linja`, JSON.stringify([m.plan, m.planStil]));
@@ -111,7 +111,7 @@ for (const bredde of [320, 375, 1280]) {
     sjekk(bredde === 320 ? tab.pad === '16px' : (tab.brutt.length === 0 && tab.pad === '20px'), `${k} Gratis: ${bredde === 320 ? 'padding 16 px' : 'ingen rad brytes'}`, JSON.stringify(tab));
     if (bredde === 320) console.log(`  (320: rader som brytes: ${tab.brutt.length ? tab.brutt.join(', ') : 'ingen'})`);
     sjekk(m.knapp === 'Oppgrader til Vekst' && m.knappStil === '15px 700 12px rgb(255, 255, 255)' && m.knappBredde, `${k} Gratis: knappen`, m.knappStil);
-    sjekk(m.binding === 'Ingen binding. Si opp når du vil.' && m.fin === 'Etter 100 SMS: 1,21 kr per SMS på neste faktura. Maks 400 kr i måneden.', `${k} Gratis: binding + SMS-vilkår`);
+    sjekk(m.binding === 'Ingen binding. Si opp når du vil.' && m.fin, `${k} Gratis: binding, og ingen pris per ekstra SMS (overforbruk faktureres ikke ennå)`);
     sjekk(m.anim === 'abSveve 6s infinite', `${k} Gratis: kortet svever`, m.anim);
     await bilde(page, SEKSJON, `${k}-a-gratis-${navn}`);
     if (navn === 'roi-en' && bredde === 375) {   // «Oppgrader til Vekst» gjør det samme som før: POST /billing/checkout {plan:'vekst'}
@@ -134,12 +134,12 @@ for (const bredde of [320, 375, 1280]) {
       return { salg: q('#kontoVekst').checkVisibility(), plan: q('#abPlan').checkVisibility(), status: q('#kontoStatus').textContent.trim(), l: q('#abHentetL').textContent,
         sum: q('#abHentetSum').checkVisibility() && q('#abHentetSum').textContent, sumStil: [cs('#abHentetSum').fontSize, cs('#abHentetSum').fontWeight, cs('#abHentetSum').color].join(' '),
         rader: [...document.querySelectorAll('#abRader .ab-rad')].map(r => r.innerText.replace(/\s+/g, ' ').trim()),
-        bunn: q('#abBunn').textContent.replace(/\s/g, ' '), fin: q('#kontoFin').checkVisibility() && q('#kontoFin').textContent, manage: q('#manageSub').checkVisibility(),
+        bunn: q('#abBunn').textContent.replace(/\s/g, ' '), fin: !q('#kontoFin') && !/1,21|per SMS på neste faktura/.test(q('#abKort').textContent), manage: q('#manageSub').checkVisibility(),
         ramme: cs('#abKort').boxShadow, anim: cs('#abKort').animationName, lenke: !!q('#pubLink') }; });
     sjekk(!m.salg && !m.plan && m.status === '● Vekst er aktivt' && m.l === `Hentet inn i ${MND}`, `${k} Vekst: status + «Hentet inn i ${MND}»`, JSON.stringify(m));
     sjekk(m.sum && m.sum.replace(/\s/g, ' ') === '4 250 kr' && m.sumStil === '32px 800 rgb(62, 207, 126)', `${k} Vekst: total i stor grønn`, JSON.stringify([m.sum, m.sumStil]));
     sjekk(JSON.stringify(m.rader.map(r => r.replace(/ /g, ' '))) === JSON.stringify(['Rebooking 1 800 kr', 'Vinn tilbake 1 350 kr', 'Verving 1 100 kr', 'Lojalitetsprogram Slå på']), `${k} Vekst: rader`, JSON.stringify(m.rader));
-    sjekk(m.bunn === '179 kr/mnd eks. mva · 100 SMS inkludert' && /Etter 100 SMS/.test(m.fin || '') && m.manage, `${k} Vekst: bunnlinja + vilkår + Administrer`, JSON.stringify([m.bunn, m.fin, m.manage]));
+    sjekk(m.bunn === '179 kr/mnd eks. mva · 100 SMS inkludert' && m.fin && m.manage, `${k} Vekst: bunnlinja, ingen pris per ekstra SMS, Administrer`, JSON.stringify([m.bunn, m.fin, m.manage]));
     sjekk(/rgba\(62, 207, 126, 0\.35\)/.test(m.ramme) && m.anim === 'none' && !m.lenke, `${k} Vekst: grønn ramme, ingen animasjon, ingen lenkeboks`, m.ramme);
     sjekk(logg.kall.some(x => /attribution\?period=maaned/.test(x)) && !logg.kall.some(x => /siste_12mnd/.test(x)), `${k} Vekst: henter period=maaned (ikke 12 mnd når måneden har tall)`);
     await bilde(page, SEKSJON, `${k}-b-vekst-med-tall-lojalitet-av`);
