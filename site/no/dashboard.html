@@ -1488,6 +1488,15 @@
   .anm-qrtekst{margin:0;max-width:34ch;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
   .anm-qrdel .anm-knapp{width:100%;max-width:320px;height:44px;font-size:13.5px}
   .anm-qrfeil{margin:0;font-size:13px;color:var(--mut)}
+  /* «Spør om anmeldelse i SMS-påminnelsen»: dashbordets bryter (.sw.sw-green, som Konto → SMS), egen rad med hårlinje under. */
+  .anm-paam-boks{padding:0 0 16px;margin-bottom:16px;border-bottom:1px solid var(--ov-hair)}
+  .anm-paam-boks[hidden]{display:none}
+  .anm-paam{display:flex;align-items:flex-start;gap:12px}
+  .anm-paam-tekst{flex:1;min-width:0}
+  .anm-paam-l{display:block;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+  .anm-paam-u{display:block;font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.45}
+  .anm-paam .sw{flex-shrink:0}
+  .anm-paam-boks .anm-paam-feil{margin:6px 0 0}   /* slår den globale .sett-err-margen (0 0 12px), som står senere i fila */
   .anm-kort{padding:16px 0;border-bottom:1px solid var(--ov-hair)}
   .anm-kort:last-child{border-bottom:0;padding-bottom:4px}
   .anm-topp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -3716,6 +3725,13 @@
       <button type="button" class="btn anm-knapp" id="anmQrLagre">Lagre bilde</button>
     </div>
     <p class="anm-qrfeil" id="anmQrFeil" hidden>Fikk ikke hentet QR-koden.</p>
+    <div class="anm-paam-boks" id="anmPaamRad" hidden>
+    <div class="anm-paam">
+      <span class="anm-paam-tekst"><span class="anm-paam-l" id="anmPaamL">Spør om anmeldelse i SMS&#8209;påminnelsen</span><span class="anm-paam-u">Gjelder når SMS-påminnelser er på.</span></span>
+      <label class="sw sw-green"><input type="checkbox" id="tog-anmPaam" aria-labelledby="anmPaamL"><span class="sl"></span></label>
+    </div>
+    <p class="sett-err anm-paam-feil" id="anmPaamFeil" role="alert" hidden></p>
+    </div>
     <p class="anm-intro">Kundene blir spurt automatisk etter besøket, eller ved å skanne QR-koden din.</p>
     <div id="anmListe"></div>
   </div>
@@ -6215,7 +6231,9 @@ async function loadVekst(){
    publiseres med en gang — ingen ventende eller skjulte anmeldelser, så dashbordet leser ingen felt for det):
      GET    /api/dashboard/anmeldelser → { anmeldelser:[{ id, booking_id, navn («Ola N.»), kundenavn, tjeneste, time, rating 1–5,
             tekst|null, kanal, opprettet, oppdatert, svar|null, svar_tidspunkt, rapportert, rapportert_tidspunkt }],
-            antall, snitt, snitt_vises_offentlig } — snitt_vises_offentlig fra 3. Nyeste først.
+            antall, snitt, snitt_vises_offentlig, i_paaminnelse } — snitt_vises_offentlig fra 3. Nyeste først.
+            i_paaminnelse (bool): spør om anmeldelse i SMS-påminnelsen. Mangler feltet → ingen bryter (fail-closed).
+     PUT    /api/dashboard/anmeldelser/innstillinger {i_paaminnelse} → { i_paaminnelse } med lagret verdi (bryteren settes til den)
      GET    /api/dashboard/anmeldelser/qr → { url, qr_svg } — barberens faste QR-kode (qr_svg = qrSvg fra plakatQR.js)
      GET    /api/dashboard/anmeldelser/qr.png → image/png med QR-koden og sjappenavnet (rendret i backend, som plakat og story)
      PUT    /api/dashboard/anmeldelser/:id/svar {tekst} → {id, svar, svar_tidspunkt} · 400 {error} (tomt / over 500 tegn)
@@ -6253,7 +6271,7 @@ function anmHent(){
       ANM.data=d; ANM.feil=false;
     }catch(e){ if(!ANM.data)ANM.feil=true; }
     finally{ ANM.henter=null; }
-    anmTegnTeller();
+    anmTegnTeller(); anmTegnPaam();
     // Arket tegnes på nytt bare når barberen ikke skriver i et felt (ellers forsvinner det som står der).
     if(ANM.aapen&&!Object.keys(ANM.red).length&&!Object.keys(ANM.rap).length)anmTegnListe();
   })();
@@ -6389,9 +6407,31 @@ function anmKobleLagre(){
   lagre.textContent='Lagre bilde';   // settKnapp skriver «Del»/«Last ned»; teksten er «Lagre bilde» (Henrik 08.12.2026)
   lagre._koblet=true;
 }
+// Bryteren «Spør om anmeldelse i SMS-påminnelsen»: vises bare når GET /anmeldelser har i_paaminnelse (bool). Ingen lås.
+function anmTegnPaam(){
+  var rad=$("#anmPaamRad"), el=$("#tog-anmPaam"); if(!rad||!el)return;
+  var har=!!ANM.data&&typeof ANM.data.i_paaminnelse==='boolean';
+  rad.hidden=!har; if(!har){ $("#anmPaamFeil").hidden=true; return; }
+  if(!el.disabled) settBryter(el, ANM.data.i_paaminnelse);   // en lagring som pågår eier bryteren
+}
+async function anmLagrePaam(el){
+  var feil=$("#anmPaamFeil"), forrige=el.dataset.verdi, ny=el.checked;
+  settBryter(el, ny); el.disabled=true;   // synkron racevakt: ingen overlappende PUT ved dobbeltrykk
+  var melding=null;
+  try{
+    var r=await apiFetch('/api/dashboard/anmeldelser/innstillinger',{method:'PUT',body:JSON.stringify({i_paaminnelse:ny})});
+    if(!r)return;
+    if(r.ok){ var d=await r.json().catch(function(){return {};}); var v=(d&&typeof d.i_paaminnelse==='boolean')?d.i_paaminnelse:ny;
+      if(ANM.data)ANM.data.i_paaminnelse=v; settBryter(el, v); feil.hidden=true; return; }
+    melding=(await anmFeil(r))||'Kunne ikke lagre. Prøv igjen.';
+  }catch(e){ melding='Fikk ikke kontakt. Prøv igjen.'; }
+  finally{ el.disabled=false; if(ANM.aapen&&(document.activeElement===document.body||!document.activeElement))el.focus({preventScroll:true}); }   // fokus tilbake etter disabled
+  el.dataset.verdi=forrige; visBryter(el);   // tilbake til det som sist var lagret
+  feil.textContent=melding; feil.hidden=false;
+}
 function aapneAnmeldelser(){
   ANM.aapen=true; ANM.red={}; ANM.rap={};
-  anmKobleLagre(); anmTegnQr(); anmHentQr();
+  anmKobleLagre(); anmTegnQr(); anmTegnPaam(); anmHentQr();
   var bd=$("#anmBackdrop"), m=bd.querySelector('.pause-modal');
   anmTegnListe(); bd.hidden=false; document.body.style.overflow='hidden';
   m.scrollTop=0; m.focus({preventScroll:true});
@@ -6408,9 +6448,11 @@ function lukkAnmeldelser(){
 (function(){
   var rad=$("#anmRad"), bd=$("#anmBackdrop"), liste=$("#anmListe"); if(!rad||!bd||!liste)return;
   rad.addEventListener('click',aapneAnmeldelser);
+  $("#tog-anmPaam").addEventListener('change',function(){ anmLagrePaam(this); });
   $("#anmLukk").addEventListener('click',lukkAnmeldelser);
   bd.addEventListener('click',function(e){ if(e.target===e.currentTarget)lukkAnmeldelser(); });
-  bd.addEventListener('keydown',function(e){ if(e.key==='Escape'){ e.stopPropagation(); lukkAnmeldelser(); } });
+  // Escape lyttes på dokumentet mens arket er åpent: en bryter som er disabled under lagring mister fokus til <body>, utenfor arket.
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ANM.aapen&&!bd.hidden){ e.stopPropagation(); lukkAnmeldelser(); } });
   liste.addEventListener('click',function(e){
     var k=e.target.closest('[data-anm-h]'); if(!k||k.disabled)return;
     var kort=k.closest('[data-anm]'); anmHandling(kort?kort.getAttribute('data-anm'):null,k.getAttribute('data-anm-h'),kort);

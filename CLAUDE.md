@@ -795,6 +795,10 @@ som åpner arket `#anmBackdrop` («Legg til booking»-skallet). Ingen Vekst-lås
   delingsmenyen → kamerarullen; PC: nedlasting), filnavn `anmeldelse-qr.png`, toast «Lagret» (bare her). PNG-en forhåndshentes når arket
   åpnes (iOS må dele i selve trykket). Så linja om hvordan anmeldelser kommer inn, så kortene nyeste først. «Svar» og «Rapporter» er
   dempede tekstknapper; «Fjern svar» bare ved endring av et svar. Feilmeldingen i feltet forsvinner så snart barberen skriver.
+- **Bryteren «Spør om anmeldelse i SMS-påminnelsen»** rett under QR-delen (`#tog-anmPaam`, dashbordets `.sw.sw-green`): leser
+  `i_paaminnelse` fra `GET /anmeldelser`, lagrer med `PUT /anmeldelser/innstillinger {i_paaminnelse}` → `{i_paaminnelse}` (lagret verdi).
+  Feil → tilbake + kort melding. Mangler feltet → ingen bryter. Ingen lås. Escape lyttes på dokumentet mens arket er åpent (en
+  disabled bryter mister fokus til <body>).
 - **Ingen «Be om anmeldelse» i booking-detaljen** (sak C utgikk 08.12.2026). `/r/*` proxes til backend (netlify.toml).
 - Vakt: `tools/render/anmeldelser.mjs` (mock i kontraktens form, 320/375 × mørk/lys, `fixtures/anmeldelse-qr.svg` = backendens qrSvg).
 

@@ -12,6 +12,8 @@
 //      så kortene nyeste først (stjerner, tekst, «Ola N. · Skinfade · nov. 2026»). «Svar» er dempet som «Rapporter». Svar (PUT) /
 //      endre / «Fjern svar» (DELETE), rapport (POST, valgfri grunn) → «Rapportert til BarberHQ». Ingen slett-/rediger-knapp for selve
 //      anmeldelsen, ingen «Vises etter neste time» / «Vises ikke». QR-feil → én dempet linje, lista virker. Escape og × lukker.
+//   2b. Bryteren «Spør om anmeldelse i SMS-påminnelsen» rett under QR-delen (dashbordets .sw): leser i_paaminnelse fra GET
+//      /anmeldelser, lagrer med PUT /anmeldelser/innstillinger {i_paaminnelse}; feil → tilbake + kort melding; mangler feltet → ingen bryter.
 //   3. Ingen fokusramme ved klikk. Ingen kall når api.trybarberhq.com (alt mockes, catch-all).
 // Skjermbilder (TESTDATA — oppdiktede kunder) → .render-ut/anmeldelser/, 320/375 × mørk/lys.
 //   node tools/render/anmeldelser.mjs   (exit 1 ved avvik)
@@ -43,7 +45,7 @@ const anm = (rating, tekst, navn, tjeneste, time, ekstra = {}) => ({ id: `000000
 const svar = tekst => ({ svar: tekst, svar_tidspunkt: '2026-12-01T10:00:00Z' });
 function svarFra(liste) {   // som backend: snitt med én desimal; snittet vises fra 3
   const snitt = liste.length ? Math.round(liste.reduce((x, a) => x + a.rating, 0) / liste.length * 10) / 10 : null;
-  return { anmeldelser: liste, antall: liste.length, snitt, snitt_vises_offentlig: liste.length >= 3 }; }
+  return { anmeldelser: liste, antall: liste.length, snitt, snitt_vises_offentlig: liste.length >= 3, i_paaminnelse: true }; }
 const SEKS = () => { nr = 0; return svarFra([
   anm(5, 'Beste fade jeg har hatt. Tok seg god tid og forklarte hva han gjorde.', 'Jonas B.', 'Skin fade', '2026-12-05T13:00:00Z', svar('Takk, Jonas! Sees neste gang.')),
   anm(5, 'Rask og presis. Fikk time samme dag.', 'Theo N.', 'Klipp + skjegg', '2026-11-28T15:00:00Z'),
@@ -63,13 +65,13 @@ const bilde = (page, fil, sel) => (sel ? page.locator(sel) : page).screenshot({ 
 let prod = 0;
 const browser = await chromium.launch();
 
-async function aapne({ bredde, tema, data, billing = vekst(), qrFeil = false }) {
+async function aapne({ bredde, tema, data, billing = vekst(), qrFeil = false, paam = 'ok' }) {   // paam: 'ok' | 'feil' (PUT 500) | 'mangler' (feltet borte)
   const ctx = await browser.newContext({ viewport: { width: bredde, height: 760 }, deviceScaleFactor: 2, reducedMotion: 'reduce', isMobile: true, hasTouch: true, acceptDownloads: true });
   const page = await ctx.newPage(); const errs = [], kall = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.clock.setFixedTime(NAA);
   await page.addInitScript(tm => { try { localStorage.setItem('bhq-theme', tm); } catch (e) {} }, tema);
-  const liste = data();
+  const liste = data(); if (paam === 'mangler') delete liste.i_paaminnelse;
   await page.route('**/*', route => { const u = new URL(route.request().url());
     if (/(^|\.)trybarberhq\.com$/.test(u.hostname) && !u.pathname.startsWith('/api/')) { prod++; return route.abort(); }
     if (!u.pathname.startsWith('/api/')) return route.fallback();
@@ -77,6 +79,7 @@ async function aapne({ bredde, tema, data, billing = vekst(), qrFeil = false }) 
     kall.push({ m, p, body: body ? JSON.parse(body) : null });
     const J = (o, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(o) });
     if (p === '/api/dashboard/anmeldelser') return J(liste);
+    if (p === '/api/dashboard/anmeldelser/innstillinger' && m === 'PUT') return paam === 'feil' ? J({ error: 'Kunne ikke lagre innstillingen.' }, 500) : (liste.i_paaminnelse = JSON.parse(body).i_paaminnelse, J({ i_paaminnelse: liste.i_paaminnelse }));   // som backend: GET gir det som er lagret
     if (p === '/api/dashboard/anmeldelser/qr') return qrFeil ? J({ error: 'feil' }, 500) : J({ url: QR_URL, qr_svg: QR });
     if (p === '/api/dashboard/anmeldelser/qr.png') return qrFeil ? J({ error: 'feil' }, 500) : route.fulfill({ status: 200, contentType: 'image/png', headers: { 'Content-Disposition': 'attachment; filename="anmeldelse-grand-barber.png"' }, body: PNG });
     let t = p.match(/^\/api\/dashboard\/anmeldelser\/([^/]+)\/svar$/);
@@ -220,6 +223,44 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) {
     await page.click('#anmRad'); await page.waitForTimeout(150); await page.click('#anmLukk'); await page.waitForTimeout(100);
     sjekk(`${k} ark: Escape og × lukker`, lukket1 && (await page.evaluate(() => document.getElementById('anmBackdrop').hidden)), '');
     sjekk(`${k} ark: ingen JS-feil`, !errs.length, errs.join(' | '));
+    await ctx.close();
+  }
+  { // ── 2b. Bryteren «Spør om anmeldelse i SMS-påminnelsen» ──
+    const { ctx, page, errs, kall } = await aapne({ bredde, tema, data: TO });
+    await page.click('#anmRad'); await page.waitForSelector('#anmQr svg'); await page.waitForSelector('#anmPaamRad:not([hidden])'); await page.waitForTimeout(200);
+    const m = await page.evaluate(() => { const rad = document.getElementById('anmPaamRad'), el = document.getElementById('tog-anmPaam'), qr = document.getElementById('anmQrDel'), intro = document.querySelector('.anm-intro');
+      return { tekst: rad.querySelector('.anm-paam-l').textContent, under: rad.querySelector('.anm-paam-u').textContent, paa: el.checked, sw: !!el.closest('label.sw.sw-green') && !!rad.querySelector('.sl'),
+        plass: !!(qr.compareDocumentPosition(rad) & 4 && rad.compareDocumentPosition(intro) & 4 && intro.compareDocumentPosition(document.getElementById('anmListe')) & 4),
+        laas: !!rad.querySelector('.laas-merke'), disabled: el.disabled, linjer: Math.round(rad.querySelector('.anm-paam-l').getBoundingClientRect().height / parseFloat(getComputedStyle(rad.querySelector('.anm-paam-l')).lineHeight || 20)), ord: (() => { const r = document.createRange(); const n = rad.querySelector('.anm-paam-l').firstChild; const i = n.data.indexOf('SMS'); r.setStart(n, i); r.setEnd(n, n.data.length); return r.getClientRects().length; })() }; });
+    sjekk(`${k} bryter: tekst, undertekst, dashbordets .sw, rett under QR-delen og over lista, på fra API-et, ingen lås`, m.tekst === 'Spør om anmeldelse i SMS‑påminnelsen' && m.under === 'Gjelder når SMS-påminnelser er på.'
+      && m.sw && m.plass && m.paa === true && !m.laas && !m.disabled && m.ord === 1, JSON.stringify(m));   // ord === 1: «SMS-påminnelsen» brytes aldri ved bindestreken
+    await page.evaluate(() => { const r = document.getElementById('anmPaamRad'); document.querySelector('#anmBackdrop .pause-modal').scrollTop = r.offsetTop - 260; }); await page.waitForTimeout(150);
+    await bilde(page, `${k}-bryter`, '#anmBackdrop .pause-modal');
+    await page.click('#anmPaamRad .sl'); await page.waitForTimeout(250);
+    const put = kall.find(c => c.m === 'PUT' && c.p === '/api/dashboard/anmeldelser/innstillinger');
+    sjekk(`${k} bryter: av → PUT …/anmeldelser/innstillinger {i_paaminnelse:false}, står av`, put && put.body && put.body.i_paaminnelse === false && Object.keys(put.body).length === 1
+      && !(await page.isChecked('#tog-anmPaam')) && (await page.evaluate(() => document.getElementById('anmPaamFeil').hidden)), JSON.stringify(put));
+    sjekk(`${k} bryter: ingen fokusramme etter klikk`, !(await page.evaluate(() => { const sl = document.querySelector('#anmPaamRad .sl'), c = getComputedStyle(sl); return c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0; })), '');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100); await page.click('#anmRad'); await page.waitForTimeout(200);
+    sjekk(`${k} bryter: står av når arket åpnes igjen`, !(await page.isChecked('#tog-anmPaam')), '');
+    sjekk(`${k} bryter: ingen JS-feil`, !errs.length, errs.join(' | '));
+    await ctx.close();
+  }
+  { // Lagring feiler → tilbake + kort melding
+    const { ctx, page, errs } = await aapne({ bredde, tema, data: TO, paam: 'feil' });
+    await page.click('#anmRad'); await page.waitForSelector('#anmPaamRad:not([hidden])'); await page.waitForTimeout(150);
+    await page.click('#anmPaamRad .sl'); await page.waitForSelector('#anmPaamFeil:not([hidden])');
+    const m = await page.evaluate(() => ({ paa: document.getElementById('tog-anmPaam').checked, feil: document.getElementById('anmPaamFeil').textContent, disabled: document.getElementById('tog-anmPaam').disabled }));
+    sjekk(`${k} bryter: feil → settes tilbake (på), kort melding, kan prøves igjen`, m.paa === true && m.feil === 'Kunne ikke lagre innstillingen.' && !m.disabled && !errs.length, JSON.stringify(m));
+    await page.evaluate(() => { const r = document.getElementById('anmPaamRad'); document.querySelector('#anmBackdrop .pause-modal').scrollTop = r.offsetTop - 260; }); await page.waitForTimeout(150);
+    await bilde(page, `${k}-bryter-feil`, '#anmBackdrop .pause-modal');
+    await ctx.close();
+  }
+  { // Mangler feltet → ingen bryter (fail-closed)
+    const { ctx, page, kall } = await aapne({ bredde, tema, data: TO, paam: 'mangler' });
+    await page.click('#anmRad'); await page.waitForSelector('#anmListe .anm-kort'); await page.waitForTimeout(200);
+    sjekk(`${k} bryter: mangler i_paaminnelse → ingen bryter, ingen PUT`, await page.evaluate(() => document.getElementById('anmPaamRad').hidden && !document.getElementById('anmPaamRad').checkVisibility())
+      && !kall.some(c => /innstillinger/.test(c.p)), '');
     await ctx.close();
   }
   { // Arket uten svar (2 anmeldelser)
