@@ -538,7 +538,8 @@ Hvordan systemet fungerer NÅ. Forløp/debugging-historikk ligger i git-historik
   rollen — ingen egen fokuskode. Kalenderblokkene er `role=button tabindex=0` (Enter/Mellomrom åpner detaljflaten).
   **44 px uten å endre utseendet:** usynlig `::after` (≥ 44 × 44, sentrert) på små kontroller, MED `position:relative` på elementet (se
   `.verv-btn::after`-blokka). Står kontrollene tettere enn 44 px, hjelper ikke `::after` (naboen ligger oppå) — da trengs luft (pause-
-  radene 12 px, `.pk-check` 44 px høy). Avventer: dagene i kalenderens datovelger (PLAN.md). Vakt: `tools/render/dialoger.mjs` (ekte åpner,
+  radene 12 px, `.pk-check` 44 px høy). Kalenderens datovelger på mobil (≤ 719): full bredde, dagene 44 px høye (bredden følger
+  skjermen: 35,7 px på 320 er godtatt, Henrik 09.12.2026); desktop 280 px. Vakt: `tools/render/dialoger.mjs` (ekte åpner,
   treff målt med `elementFromPoint`, fokus tilbake ved trykk og tastatur, WebKit for et utvalg; `BARE=navn,navn` for feilsøking).
 - **Piler og chevroner er ikoner, aldri tekst (27.11.2026).** ÉN definisjon: `site/no/ikoner.svg` (`<symbol>` pil-h / pil-v /
   chevron), brukt via `<svg class="ikon"><use href="ikoner.svg#…"></use></svg>` — fra JS med `ikonHtml(navn, kl)` (dinside-v2.js

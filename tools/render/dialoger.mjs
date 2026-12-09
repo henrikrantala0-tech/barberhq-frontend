@@ -158,7 +158,11 @@ const DIALOGER = [
   { navn: 'plakat-rediger', bareTreff: true, foer: plakatEttBilde, rot: '#plakatOverlay' },
   // Bare selve datovelgeren (den ligger oppå dagstripa, som er målt i «kalender»).
   { navn: 'kalender-datovelger', bareTreff: true, foer: async p => { await fane(p, 'oversikt'); await p.click('#calOpenUpcoming'); await p.waitForTimeout(400);
-      await p.click('#calDateBtn'); await p.waitForTimeout(400); }, rot: '#calOverlay .cal-monthpick' },
+      await p.click('#calDateBtn'); await p.waitForTimeout(400); }, rot: '#calOverlay .cal-monthpick',
+    // Mobil: panelet i full bredde (16 px marg hver side), dagene 44 px høye (Henrik 09.12.2026).
+    ekstra: async (p, id) => { const m = await p.evaluate(() => { const r = document.querySelector('.cal-monthpick').getBoundingClientRect();
+        const d = document.querySelector('.cal-mp-day').getBoundingClientRect(); return { v: Math.round(r.left), h: Math.round(innerWidth - r.right), dagH: d.height }; });
+      sjekk(m.v === 16 && m.h === 16 && m.dagH >= 44, `${id}: datovelgeren i full bredde (16 px marg), dagene 44 px høye`, JSON.stringify(m)); } },
   { navn: 'story', foer: p => fane(p, 'vekst'), aapner: '#storyOpen', rot: '#storyOverlay', lukk: '#storyX' },
   // Beskjæringen åpnes fra Din side (Bilder-steget, dinside-v2.js) — egen mock (fixturen for Din side).
   { navn: 'beskjaering', dinside: true, foer: async p => { await p.waitForSelector('#dv2Steg button[data-steg]', { timeout: 8000 });
@@ -192,18 +196,18 @@ const smaa = [];   // alle kontroller under 44 × 44, for oppsummeringen
 // Målingen går i 0,5 px-steg fra midten, så en flate på nøyaktig 44 px kan måles til 43,5. Grensen er derfor 43,5.
 const MIN = 43.5;
 const forLiten = k => k.w < MIN || k.h < MIN;
-// AVVENTER HENRIK (09.12.2026, PLAN.md ## Utsatt): dagene i kalenderens datovelger er 35 × 32 i et fast 280 px bredt panel —
-// sju kolonner kan ikke få 44 px på 320 uten å endre panelet. Skrives ut som VARSEL (ikke rødt) til det er avgjort.
-const AVVENTER = k => /\bcal-mp-day\b/.test(k.id);
+// Dagene i kalenderens datovelger (Henrik 09.12.2026): på mobil går panelet i full bredde med 44 px høye dager. Sju kolonner
+// får ikke 44 px i bredden på 320 (målt 35,7) — der godtas bredden, men høyden må være 44. Fra 375 gjelder 44 × 44 som ellers.
+const GODTATT = (k, bredde) => /\bcal-mp-day\b/.test(k.id) && bredde < 375 && k.h >= MIN && !k.dekket;
 const varsler = [];
 function vurderTreff(id, dlg, bredde, t) {
   const beskriv = k => `«${k.navn}» ${k.id} ${k.dekket ? 'DEKKET midt på' : `${k.w}×${k.h} (synlig ${k.vw}×${k.vh})`}`;
-  const under = t.filter(forLiten), feil = under.filter(k => !AVVENTER(k)), venter = under.filter(AVVENTER);
-  for (const k of under) smaa.push({ dialog: dlg.navn, bredde, avventer: AVVENTER(k) ? 'ja' : '', ...k });
-  sjekk(t.length > 0 && !feil.length, `${id}: alle ${t.length - venter.length} kontroller har treffområde ≥ 44 × 44`, t.length ? feil.map(beskriv).join(' · ') : 'ingen kontroller funnet');
+  const under = t.filter(forLiten), feil = under.filter(k => !GODTATT(k, bredde)), smale = under.filter(k => GODTATT(k, bredde));
+  for (const k of under) smaa.push({ dialog: dlg.navn, bredde, godtatt: GODTATT(k, bredde) ? 'ja' : '', ...k });
+  sjekk(t.length > 0 && !feil.length, `${id}: alle ${t.length - smale.length} kontroller har treffområde ≥ 44 × 44`, t.length ? feil.map(beskriv).join(' · ') : 'ingen kontroller funnet');
   const tildekt = t.filter(k => k.selv === false);
   sjekk(!tildekt.length, `${id}: ingen kontroll er tildekket midt på av etiketten/beholderen sin`, tildekt.map(k => `«${k.navn}» ${k.id}`).join(' · '));
-  if (venter.length) varsler.push(`${id}: ${venter.length} dager i datovelgeren under 44 px (avventer Henrik), f.eks. ${beskriv(venter[0])}`);
+  if (smale.length) varsler.push(`${id}: ${smale.length} dager i datovelgeren er 44 px høye, men smalere enn 44 (godtatt på ${bredde}), f.eks. ${beskriv(smale[0])}`);
 }
 async function kjor(browser, motor, bredde, dlg) {
   const id = `${dlg.navn} · ${motor} · ${bredde}`;
@@ -212,6 +216,7 @@ async function kjor(browser, motor, bredde, dlg) {
     await dlg.foer(page);
     if (dlg.bareTreff) {   // ingen egen dialog å åpne/lukke — bare treffområdene på en skjerm inni en dialog
       vurderTreff(id, dlg, bredde, await page.evaluate(TREFF, { rot: dlg.rot, sel: KONTROLLER }));
+      if (dlg.ekstra) await dlg.ekstra(page, id);
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: path.join(OUT, `TESTDATA-${dlg.navn}-${motor}-${bredde}.png`) });
       throw { ferdig: true };

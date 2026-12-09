@@ -3106,6 +3106,12 @@
   /* «I dag» øverst i datovelgeren — veien tilbake når man har bladd langt unna (erstatter knappen ved datoen). */
   .cal-mp-idag{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
   .cal-mp-idag>span:last-child{color:var(--mut);font-weight:500}
+  /* Mobil (Henrik 09.12.2026): full bredde og 44 px høye dager (var 280 px-panel, dager 35×32). Desktop beholder 280 px.
+     Bredden per dag følger skjermen: ~36 px på 320, ~44 på 375. Står ETTER grunnreglene (samme spesifisitet). */
+  @media(max-width:719px){
+    .cal-monthpick{left:16px;right:16px;width:auto}
+    .cal-mp-day{height:44px}
+  }
   .cal-mp-idag i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--info);margin-right:8px}
   /* ── Dagstripe ── */
   .cal-daystrip{display:flex;gap:7px;overflow-x:auto;padding:14px 16px;border-bottom:1px solid var(--line);flex-shrink:0;scrollbar-width:none}
