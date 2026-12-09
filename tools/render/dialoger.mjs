@@ -111,7 +111,10 @@ const TREFF = ({ rot, sel }) => {
     const id = el.id ? '#' + el.id : el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : '');
     if (!treff(cx, cy)) { ut.push({ navn, id, w: 0, h: 0, dekket: true }); continue; }
     const strekk = (dx, dy) => { let s = 0; while (s < 60 && treff(cx + dx * (s + 0.5), cy + dy * (s + 0.5))) s += 0.5; return s; };
-    ut.push({ navn, id, w: strekk(-1, 0) + strekk(1, 0), h: strekk(0, -1) + strekk(0, 1), vw: Math.round(r0.width), vh: Math.round(r0.height) });
+    // En synlig kontroll skal treffes av SEG SELV midt på — ikke av etiketten/beholderen rundt (en ::after på etiketten la seg
+    // oppå avkrysningsboksen, 09.12.2026). Gjelder ikke visuelt skjulte kontroller, de tegnes av etiketten med vilje.
+    const selv = skjult || (e => !!e && (e === el || el.contains(e)))(document.elementFromPoint(cx, cy));
+    ut.push({ navn, id, w: strekk(-1, 0) + strekk(1, 0), h: strekk(0, -1) + strekk(0, 1), vw: Math.round(r0.width), vh: Math.round(r0.height), selv });
   }
   return ut;
 };
@@ -198,6 +201,8 @@ function vurderTreff(id, dlg, bredde, t) {
   const under = t.filter(forLiten), feil = under.filter(k => !AVVENTER(k)), venter = under.filter(AVVENTER);
   for (const k of under) smaa.push({ dialog: dlg.navn, bredde, avventer: AVVENTER(k) ? 'ja' : '', ...k });
   sjekk(t.length > 0 && !feil.length, `${id}: alle ${t.length - venter.length} kontroller har treffområde ≥ 44 × 44`, t.length ? feil.map(beskriv).join(' · ') : 'ingen kontroller funnet');
+  const tildekt = t.filter(k => k.selv === false);
+  sjekk(!tildekt.length, `${id}: ingen kontroll er tildekket midt på av etiketten/beholderen sin`, tildekt.map(k => `«${k.navn}» ${k.id}`).join(' · '));
   if (venter.length) varsler.push(`${id}: ${venter.length} dager i datovelgeren under 44 px (avventer Henrik), f.eks. ${beskriv(venter[0])}`);
 }
 async function kjor(browser, motor, bredde, dlg) {

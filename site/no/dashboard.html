@@ -310,13 +310,15 @@
      utseendet flyttet til .lukk-x, og ::after dekket da en stor flate i fokusmodus og fanget trykk (f.eks. «Lys» i Din side). */
   .verv-btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
   /* Dialoggjennomgangen (09.12.2026): samme usynlige ::after på kontrollene i ark og dialoger som var under 44 px —
-     avkrysningsradene (pauser, plakat/story), bryteren og «Svar»/«Rapporter» i anmeldelser, dato- og «+»-knappen i
-     kalenderen, telefonlenka i bookingdetaljer, knappene i beskjæring/verving (39 px), story-dagene og «Prøv igjen».
+     bryteren og «Svar»/«Rapporter» i anmeldelser, dato- og «+»-knappen i kalenderen, telefonlenka i bookingdetaljer,
+     knappene i beskjæring/verving (39 px), story-dagene og «Prøv igjen».
      ⚠ Elementet MÅ ha position:relative (ellers forankres ::after til en forfar og fanger trykk utenfor — se .fokus-x over).
+     ⚠ ALDRI på en etikett/beholder med en kontroll inni: ::after legger seg OPPÅ kontrollen (avkrysningsboksen, brytertråden).
+     Avkrysningsradene er derfor 44 px høye selv (.pm-check padding, .pk-check min-height), og bryteren har flaten på .sl.
      Utseendet er uendret; målt med elementFromPoint i tools/render/dialoger.mjs. */
-  .pm-check,.pk-check,.anm-tknapp,.bk-detail-phone,.cal-datebtn,.cal-add,.cal-mp-idag,.crop-btn-cancel,.crop-btn-save,.pk-seg,
+  .anm-tknapp,.bk-detail-phone,.cal-datebtn,.cal-add,.cal-mp-idag,.crop-btn-cancel,.crop-btn-save,.pk-seg,
   :is([role=dialog],[data-dialog-rot]) .retry-lenke{position:relative}   /* .sw er allerede relative; flaten ligger på .sl (under) */
-  .pm-check::after,.pk-check::after,.anm-tknapp::after,.bk-detail-phone::after,.cal-datebtn::after,.cal-add::after,.cal-mp-idag::after,.crop-btn-cancel::after,.crop-btn-save::after,.pk-seg::after,
+  .anm-tknapp::after,.bk-detail-phone::after,.cal-datebtn::after,.cal-add::after,.cal-mp-idag::after,.crop-btn-cancel::after,.crop-btn-save::after,.pk-seg::after,
   :is([role=dialog],[data-dialog-rot]) .retry-lenke::after,:is([role=dialog],[data-dialog-rot]) .sw .sl::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
 
   /* Hours */
@@ -518,7 +520,9 @@
   .at-bekr-knapper .btn:disabled{opacity:.4;cursor:default}
   .pause-modal-list{display:flex;flex-direction:column}
   .pm-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;row-gap:8px;padding:12px 0;border-top:1px solid var(--line)}   /* 12 (var 11): radene står 45 px fra hverandre, så avkrysningens 44 px-flate får plass (09.12.2026) */
-  .pm-check{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
+  /* 44 px høy etikett uten ::after (09.12.2026): en ::after over avkrysningsboksen la seg OPPÅ boksen (Playwright: «intercepts pointer
+     events»). min-height 44 + negativ marg 12: samme plass i raden (pm-row har 12 px padding), hele radhøyden er trykkflate. */
+  .pm-check{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;min-height:44px;margin:-12px 0}
   .pm-check input{width:17px;height:17px;accent-color:var(--ink);cursor:pointer;flex-shrink:0}
   .pm-day{font-size:13.5px;font-weight:600}
   .pm-fields{display:flex;align-items:center;gap:7px;margin-left:auto}
