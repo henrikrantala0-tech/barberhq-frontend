@@ -139,7 +139,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 </header>
 
 <main class="dpa">
-  <p class="oppdatert">Versjon 1.0 &middot; Sist oppdatert: 30.09.2026</p>
+  <p class="oppdatert">Versjon 1.0 &middot; Sist oppdatert: 09.12.2026</p>
   <div class="dpa-intro">
     <p>Denne databehandleravtalen (DPA) regulerer BarberHQs behandling av personopplysninger p&aring; vegne av salongen som bruker tjenesten. Den bindende klausulteksten under er den offisielle norske teksten til EU-kommisjonens standardavtalevilk&aring;r mellom behandlingsansvarlige og databehandlere &mdash; gjennomf&oslash;ringsbeslutning (EU) 2021/915 (EU-tidende, gjengitt i E&Oslash;S-tillegget nr. 12, 27.2.2025) &mdash; med BarberHQs opplysninger fylt inn i Vedlegg I&ndash;IV.</p>
     <p><strong>Databehandler:</strong> BarberHQ &mdash; Aron Haugen (enkeltpersonforetak), org.nr 938315124, <a href="mailto:info@trybarberhq.com">info@trybarberhq.com</a>. <strong>Behandlingsansvarlig:</strong> den enkelte barber/salong som bruker BarberHQ.</p>
@@ -286,7 +286,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
       <li><strong>Misbruksvern:</strong> hastighetsbegrensning per IP og egne tak på antall SMS per barber og globalt, for å begrense skade ved feil eller misbruk.</li>
       <li><strong>Drifts- og feilvarsling:</strong> feil i booking, betaling, SMS-utsending og bakgrunnsjobber varsles til drift, frekvensbegrenset og med personopplysninger skrubbet bort.</li>
       <li><strong>Sletting:</strong> sletting av en barber fjerner samtidig tilhørende kunder, bookinger, tjenester og bilder (kaskade).</li>
-      <li><strong>Sikkerhetskopi:</strong> to lag — leverandørens daglige plattform-backup, og en nattlig egen kopi utenfor plattformen som er kryptert (nøkkelen oppbevares offline hos databehandler) og lagret i EU-jurisdiksjon med 30 dagers oppbevaring. Gjenoppretting testet 29.09.2026.</li>
+      <li><strong>Sikkerhetskopi:</strong> databasen sikkerhetskopieres hver natt. Kopiene krypteres før de lagres hos Cloudflare R2 i EU, og slettes automatisk etter 30 dager. Vi har testet at de kan gjenopprettes. Data som slettes, forsvinner også fra sikkerhetskopiene innen 30 dager.</li>
     </ul>
 
     <h2 class="dpa-h2">Vedlegg IV — Liste over underdatabehandlere</h2>
