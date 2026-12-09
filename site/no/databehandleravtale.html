@@ -139,7 +139,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 </header>
 
 <main class="dpa">
-  <p class="oppdatert">Versjon 1.0 &middot; Sist oppdatert: 09.12.2026</p>
+  <p class="oppdatert">Versjon 1.1 &middot; Sist oppdatert: 09.12.2026</p>
   <div class="dpa-intro">
     <p>Denne databehandleravtalen (DPA) regulerer BarberHQs behandling av personopplysninger p&aring; vegne av salongen som bruker tjenesten. Den bindende klausulteksten under er den offisielle norske teksten til EU-kommisjonens standardavtalevilk&aring;r mellom behandlingsansvarlige og databehandlere &mdash; gjennomf&oslash;ringsbeslutning (EU) 2021/915 (EU-tidende, gjengitt i E&Oslash;S-tillegget nr. 12, 27.2.2025) &mdash; med BarberHQs opplysninger fylt inn i Vedlegg I&ndash;IV.</p>
     <p><strong>Databehandler:</strong> BarberHQ &mdash; Aron Haugen (enkeltpersonforetak), org.nr 938315124, <a href="mailto:info@trybarberhq.com">info@trybarberhq.com</a>. <strong>Behandlingsansvarlig:</strong> den enkelte barber/salong som bruker BarberHQ.</p>
@@ -296,7 +296,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
         <thead><tr><th>Underdatabehandler</th><th>Funksjon</th><th>Behandler kundedata?</th><th>Region</th></tr></thead>
         <tbody>
           <tr><td><strong>Railway</strong></td><td>Hosting av backend og database (all kunde- og bookingdata)</td><td>Ja</td><td>EU West (Amsterdam) — innenfor EØS</td></tr>
-          <tr><td><strong>Cloudflare R2</strong></td><td>Bildelagring (barberens egne bilder) og krypterte databasebackuper</td><td>Backup: ja (kryptert). Bilder: barberens egne bilder, ikke kundedata</td><td>Backup: EU-jurisdiksjon (EØS). Bildelagring: lokasjonshint Øst-Europa (bekreftes)</td></tr>
+          <tr><td><strong>Cloudflare R2</strong></td><td>Bildelagring (barberens egne bilder) og krypterte databasebackuper</td><td>Backup: ja (kryptert). Bilder: barberens egne bilder, ikke kundedata</td><td>Backup: EU-jurisdiksjon (EØS). Bildelagring: Øst-Europa (EEUR)</td></tr>
           <tr><td><strong>GatewayAPI</strong></td><td>Utsending av SMS</td><td>Ja — navn, mobilnummer og meldingstekst</td><td>Danmark — innenfor EØS</td></tr>
           <tr><td><strong>GitHub (Actions)</strong></td><td>Kjører den nattlige backup-jobben; har den ukrypterte kopien kortvarig før kryptering</td><td>Ja (kortvarig, på runneren)</td><td>USA</td></tr>
           <tr><td><strong>Netlify</strong></td><td>Frontend-hosting og edge-proxy for bookingsiden (formidler booking-forespørsler videre)</td><td>Ja — i transitt (formidler, lagrer ikke)</td><td>USA</td></tr>
