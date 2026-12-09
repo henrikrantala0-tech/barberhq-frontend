@@ -157,25 +157,6 @@ for (const shape of ['trial','basis']) {
     radX.push({ shape, fane:navn+' (åpen)', docOverflow:m.docOverflow,
       offenders:m.offenders.length?m.offenders.map(o=>o.el+'→'+o.right).join(' '):'—', jsfeil:errs.length?errs.join(';').slice(0,50):'ingen' });
   }
-  // Din side → åpne KUN Design-accordionen (data-single) → velg «Din egen» → HSV-velger @320
-  await page.evaluate(()=>switchPanel('design'));
-  await page.waitForTimeout(800);
-  const harCustom = await page.evaluate(()=>{
-    var grid=document.querySelector('#paletteGrid'); if(!grid)return false;
-    var acc=grid.closest('.acc'); if(acc){ var h=acc.querySelector('.acc-head'); if(h && h.getAttribute('aria-expanded')!=='true')h.click(); }
-    return true;
-  });
-  await page.waitForTimeout(500);
-  await page.evaluate(()=>{ var b=document.querySelector('.preset[data-key="custom"]'); if(b)b.click(); });
-  await page.waitForTimeout(500);
-  if (harCustom) {
-    const m = await maalPanel(page, 320);
-    await page.evaluate(()=>{const e=document.querySelector('#customPanel')||document.querySelector('#paletteGrid');if(e)e.scrollIntoView({block:'center'});});
-    await page.waitForTimeout(150);
-    await page.screenshot({ path:`${OUT}/mobx-${shape}-custom-320.png`, fullPage:false });
-    radX.push({ shape, fane:'Din egen (HSV-velger)', docOverflow:m.docOverflow,
-      offenders:m.offenders.length?m.offenders.map(o=>o.el+'→'+o.right).join(' '):'—', jsfeil:errs.length?errs.join(';').slice(0,50):'ingen' });
-  }
   // Konto → abonnementskortet (alltid åpent på innstillingssiden) @320
   await page.evaluate(()=>switchPanel('abonnement'));
   await page.waitForTimeout(800);

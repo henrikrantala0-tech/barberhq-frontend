@@ -14,7 +14,7 @@
 // (f.eks. prototyper) er derfor ikke med. Arbeidstreet fjernes etterpå.
 //
 // Valg av vakter:
-//   ALLTID      css-syntaks, bunn-nav, lukk-x, nav-prikk, mobil-gjennomgang (+ check-nav når en markedsside er endret)
+//   ALLTID      css-syntaks, v1-vakt, bunn-nav, lukk-x, nav-prikk, mobil-gjennomgang (+ check-nav når en markedsside er endret)
 //   FILER       site/no/dinside-v2.* → Din side-vaktene · funksjoner.html / index.html + forside/ → sine · en endret vakt kjører seg selv ·
 //               en endret fixture → alle vaktene som importerer den
 //   DASHBORD    endrede linjer i site/no/dashboard.html leses: ord som story/hqDel, plakat, apiFetch, Konto/abonnement/sms,
@@ -30,7 +30,7 @@ const arg = process.argv.slice(2);
 const MED = (arg.find((a, i) => arg[i - 1] === '--med') || '').split(',').filter(Boolean);
 const BARE_VIS = arg.includes('--vis');
 
-const ALLTID = ['css-syntaks', 'bunn-nav', 'lukk-x', 'nav-prikk', 'mobil-gjennomgang'];
+const ALLTID = ['css-syntaks', 'v1-vakt', 'bunn-nav', 'lukk-x', 'nav-prikk', 'mobil-gjennomgang'];   // v1-vakt: statisk, v1 er fjernet 08.12.2026
 // Tom siden 03.12.2026: konto-innstillinger, konto-vekst og billing-omlasting er rettet til å teste det som finnes nå.
 const KJENT_ROD = [];
 const DIN_SIDE = ['dinside-v2', 'dinside-v2-autolagring', 'dinside-topp', 'dinside-storrelse', 'bildeopplasting'];

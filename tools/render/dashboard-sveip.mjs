@@ -21,6 +21,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { gratis, prove, vekst, pastDue } from './fixtures/billing.mjs';
 import { sjekk, ferdig } from './fixtures/sjekk.mjs';
+import { installerDinSideMock } from './fixtures/dinside-v2.mjs';   // Din side (v2): /din-side + forhåndsvisningen
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut');
@@ -117,9 +118,12 @@ const KONTO=[
 ];
 const STANDARD_BILLING=KONTO.find(k=>k[0]==='F-active-live')[1];
 
-function ruter(page,billing){
+async function ruter(page,billing){
+  // Din side er v2 (v1 fjernet 08.12.2026): fixturens mock eier /din-side* og POST /preview — ruta under sender dem videre.
+  await installerDinSideMock(page,{billing:{...billing,sidemal:'v2'}});
   return page.route('**/api/**',route=>{
     const u=new URL(route.request().url());
+    if(u.pathname.startsWith('/api/dashboard/din-side')||(u.pathname==='/api/dashboard/preview'&&route.request().method()==='POST')) return route.fallback();
     const json=b=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(b)});
     if(u.pathname==='/api/dashboard/billing/status') return json(billing);
     if(u.pathname==='/api/dashboard/attribution')    return json(ATTRIBUSJON);
@@ -153,7 +157,7 @@ const LISTER={
   oversikt:[['#stats',2],['#chartBars',7],['#upcomingList',1]],
   vekst:   [['#wbList',1]],
   tjenester:[['#hovedList',3],['#tilleggList',2],['#hoursList',7],['#payList',2]],
-  design:  [['#sideAccs',3]],
+  design:  [['#dv2Steg',4]],   // de fire stegene i Din side (v2)
   abonnement:[['#kontoSider',6]],   // seks seksjoner + bunnen (SMS-kortet er skjult på Vekst)
 };
 

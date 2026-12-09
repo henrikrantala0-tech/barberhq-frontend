@@ -12,15 +12,8 @@
    andre fanene; ikke gi dem egne verdier her. «Se siden» har samme uttrykk som «Lag story»/«Åpne kalender». Ellers: tekst 15 / liten 13.
    Valgt (bakgrunn, farge) markeres likt: ring i --ink utenfor flaten + uthevet navn. */
 
-/* ── Grein v1/v2 ─────────────────────────────────────────────────────────────
-   Tre tilstander, og v1-flaten vises KUN i den ene:
-     body.sm-v1   billing er kjent og barberen er v1  → v1-flaten, v2 skjult
-     body.sm-v2   billing er kjent og barberen er v2  → v2-flaten, v1-flaten skjult
-     (ingen)      billing er ikke kjent ennå / feilet → verken eller; v2-beholderen viser «Laster …».
-   Tidligere sto den siste tilstanden som v1 (v1-flaten var standard), så en v2-barber så v1-flaten til billing svarte. */
-body.sm-v1 #dinsideV2,body.sm-v1 .dv2-fullfor{display:none!important}
-body:not(.sm-v1) #design .v1-kun{display:none!important}
-body.sm-v2 #design .ideacard{display:none!important}   /* v2: «Ideer & ønsker» bor i Konto (sammenfoldet rad), ikke i flyten */
+/* body.sm-v2 = billing er kjent (settes av DinSideV2.billing). Før det viser #dinsideV2 bare «Laster …».
+   v1-flaten er fjernet 08.12.2026 — alle barbere er v2. */
 
 /* .dv2-dialog-bak: dialogen legges på <body>, utenfor #dinsideV2 — uten tokenene der ble knappene 21 px høye og kantete. */
 #dinsideV2,.dv2-fullfor,.dv2-dialog-bak{--dv2-s05:4px;--dv2-s1:8px;--dv2-s15:12px;--dv2-s2:16px;--dv2-s3:24px;--dv2-s4:32px;--dv2-s5:48px;--dv2-felt:52px;--dv2-trykk:44px;

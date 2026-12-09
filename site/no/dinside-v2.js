@@ -1,7 +1,6 @@
-/* «Din side» for v2-barbere (sidemal='v2') — fire steg: Profil → Utseende → Bilder → Kontakt.
+/* «Din side» — fire steg: Profil → Utseende → Bilder → Kontakt. Alle barbere er v2 (sidemal='v2'); v1 er fjernet 08.12.2026.
    Lastes av dashboard.html etter hovedskriptet og bruker dets globale hjelpere (apiFetch, settBilling, showToast,
-   erBillingShape, kontaktFeil, _openCropModal, CONFIG, loadProfil). v1 er urørt: dashbordet greiner på
-   _billing.sidemal og kaller bare inn hit for 'v2'.
+   erBillingShape, kontaktFeil, _openCropModal, CONFIG, loadProfil).
 
    Kontrakt (backend redesign-v2):
      GET  /api/dashboard/din-side          → { sidemal, profil{shop,tagline,address,bio,om}, utseende{aksent,custom_accent,
@@ -143,20 +142,17 @@
   }
 
   /* ══ Grein og livssyklus ═══════════════════════════════════════════════════════════════════════════ */
-  function erV2() { var b = ervBilling(); return !!(b && b.sidemal === 'v2'); }
-
-  // Kalles av settBilling (hver gang billing lander). Setter v1/v2-greinen og kjører utsatt lasting.
+  // Kalles av settBilling (hver gang billing lander). Billing må være kjent før Din side vises (page_status styrer oppsett/
+  // live). body.sm-v2 = «billing er kjent» (navnet er fra v1/v2-tiden; alle er v2 siden 08.12.2026, også uten sidemal-felt).
   function billing(b) {
-    var v2 = !!(b && b.sidemal === 'v2');
-    S.v2 = v2;
-    document.body.classList.toggle('sm-v2', v2);
-    document.body.classList.toggle('sm-v1', !v2);
-    if (v2) { S.publisertAt = b.publisert_at || S.publisertAt; ensureByggd(); }
+    S.v2 = true;
+    document.body.classList.add('sm-v2');
+    S.publisertAt = (b && b.publisert_at) || S.publisertAt; ensureByggd();
     tegnFullfor(b);
-    if (v2 && S.byggd && S.utkast) { tegnSteg(); tegnKnapper(); }   // live/ikke live styrer lagreknappen og hjelpelinja
+    if (S.byggd && S.utkast) { tegnSteg(); tegnKnapper(); }   // live/ikke live styrer lagreknappen og hjelpelinja
   }
 
-  // Billing kunne ikke hentes: sidemal er ukjent, og da vises verken v1- eller v2-flaten (se CSS). Si det rett ut.
+  // Billing kunne ikke hentes: da vet vi ikke om siden er live, og Din side vises ikke (se CSS). Si det rett ut.
   function billingFeilet() {
     var st = $('#dv2Start'); if (st && !S.byggd) { st.classList.add('feil'); st.textContent = 'Kunne ikke laste Din side. Last siden på nytt.'; }
   }
@@ -168,7 +164,7 @@
     S.byggd = true;
   }
 
-  // Kalles når «Din side»-fanen åpnes (kun v2).
+  // Kalles når «Din side»-fanen åpnes.
   async function last() {
     ensureByggd();
     S.aktiv = true;
@@ -1288,7 +1284,7 @@
   setTimeout(function () { if (typeof _ventDinSide !== 'undefined' && _ventDinSide && typeof _billingKjent !== 'undefined' && _billingKjent) { _ventDinSide = false; if (typeof lastDinSide === 'function') lastDinSide(); } }, 0);
 
   window.DinSideV2 = {
-    billing: billing, billingFeilet: billingFeilet, last: last, lukkOppsett: lukkOppsett, startOppsett: startOppsett, fokusEndret: function () { if (S.byggd && S.utkast) tegnSteg(); }, tegnFullfor: tegnFullfor, forlat: forlat, erV2: erV2, fangBytte: fangBytte, bilderEndret: bilderEndret,
+    billing: billing, billingFeilet: billingFeilet, last: last, lukkOppsett: lukkOppsett, startOppsett: startOppsett, fokusEndret: function () { if (S.byggd && S.utkast) tegnSteg(); }, tegnFullfor: tegnFullfor, forlat: forlat, fangBytte: fangBytte, bilderEndret: bilderEndret,
     // Test-/innsyn
     stageCrop:stageCrop, bildeVersjon: bildeVersjon, _S: S,
     ulagret: ulagret,

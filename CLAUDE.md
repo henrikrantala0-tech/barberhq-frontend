@@ -22,7 +22,7 @@ hele dashboard/winback-koden. Ikke rediger den; bør slettes/omdøpes. Se «flag
 - **Norsk (no/) er ALLTID kilden.** Andre språk bygges FRA norsk, HELT TIL SLUTT, når norsk innhold er ferdig.
   Med dem forsvant også den engelske onboardingen (land-velger UK/USA + tidssone, under) og det engelske layout-galleriet —
   begge ligger i git-historikken før slettingen. Avsnittene om en/ lenger ned er historikk.
-- Resten av v1-oppryddingen (v1-koden i dashboard.html, palett.js, v1-vaktene) er en egen oppgave.
+- v1-oppryddingen er gjort 08.12.2026 (se «Din side v1 er FJERNET» under Designmodell).
 
 ### Land + tidssone i site/en/kom-i-gang.html (bygget 27.07, pushet 28.07 — SLETTET med en/ 03.12.2026)
 Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac98`:**
@@ -122,8 +122,15 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
 - **Font:** valg fjernet fra onboarding (alle får Fraunces). Font velges i
   dashbordet etterpå.
 - **Designmodell — LÅST 19.10.2026 (erstatter «Design er låst: 6 paletter, 4 layouter»):**
-  - **v1 (utgående):** palett/layout/stil-velgeren i «Din side». Backend (`sidemal-cjs.cjs`, 23.10.2026) sier at
-    alle barbere er flyttet til v2; v1-koden står til v1-fjerningen. Markedssidene viser bare v2 (funksjoner.html 18.11).
+  - **Din side v1 er FJERNET fra frontend (08.12.2026; backend bekreftet 31 av 31 barbere på `sidemal='v2'`, ingen v1/NULL).**
+    Borte: v1-markupen i `#design` (Profil/Bilder/Design-trekkspillene, palett/layout/font-velgeren, HSV-velgeren,
+    `GET /api/dashboard/preview?…`-forhåndsvisningen, slot-visningen og bildevarselet, fokus-baren «Utforsk dashbordet»,
+    idéboksen), «Fullfør siden»-pillen/sjekklista, `erV2()`/`body.sm-v1`, `site/no/palett.js` og
+    `preview-tjenester.html`, og vaktene bildevarsel, dinside, palett-modus, profil-telefon, profil-lengde og sjekkliste-layout.
+    Dashbordet greiner ikke lenger på `sidemal`: `DinSideV2.billing` setter alltid `body.sm-v2` (= «billing kjent»), også
+    uten feltet. Beholdt (brukes av v2): crop-modalen (`_openCropModal`, `DinSideV2.stageCrop`), fokusmodus (= oppsettet),
+    `loadProfil`/`_lagretProfil` (Konto → Navn). Vakt: `tools/render/v1-vakt.mjs` (statisk, ALLTID i for-push). Avsnittene
+    om Design-fanen, preview, palett-konsistens, slots/bildevarsel og sjekklista lenger ned er HISTORIKK.
   - **v2 (ny, bak `barbers.sidemal='v2'` i backend):** ÉN fast mal. Fonten påvirker KUN sjappenavnet
     (Inter ellers). Aksent blå `#0071E3` / gull `#B08C32` / rød `#B83A42` / egen; lys/mørk. Ingen layout,
     ingen hero. «Din side» blir fire steg: Profil → Utseende → Bilder → Kontakt, «Se siden» hele veien.
@@ -530,8 +537,8 @@ Hvordan systemet fungerer NÅ. Forløp/debugging-historikk ligger i git-historik
   Pil = knapp som går videre/tilbake; chevron = rad som åpner/folder ut (`.ikon.ned`) og månedsvelgerne i begge kalenderne
   (`.ed-pil` + `.ikon.venstre`). Ingen → ← › ‹ ▾ i markup. Vakt: `tools/render/ikon-piler.mjs`. Backend-sidene har
   fortsatt tekstpiler (rapportert 27.11, egen jobb i backend).
-- **Design-fane:** live forhåndsvisning via `GET /api/dashboard/preview?layout&palette&font&mode` — full **server-render** av barberens EKTE side (`byggSideFraBarber → fill → booking-module.cjs`; `preview:true` hopper over /days+/slots og åpner sheet). Samme kilde som publisert side = ingen drift. `dashboard.html` setter kun `srcdoc` (cache per param-kombo, synlig `previewError` ved feil); ingen klient-fyll. Endepunktet `console.warn`-er på ufylt `{{PLACEHOLDER}}` — erstattet den gamle stille slutt-wipen (`replace(/{{[A-Z_]+}}/g,'')`) som skjulte at booking-modulen (all aksentfarge) aldri ble injisert → helt svart/hvit preview i ~4 mnd (rot-årsak: FASE B `6d06a8d` flyttet booking-UI inn i `{{BOOKING_MODULE}}` som wipen slettet). Layout-kort som ren tekst.
-- **Preview 11.07:** booking-sheet auto-open fjernet (`booking-module.cjs`) — preview viser forside først, som live. **Manglende bilder: forhåndsvisningen viser det samme som kundesiden** — bildet kollapser (Profil/Showcase) eller Hero står med tom flate, ingen grå bokser (målt 10.10 med backendens `byggSideFraBarber`, alle layouter, Klassisk/Signatur/Moderne). Unntak: Kraftig (`bebas`, går via den eldre `fill()`) tegner fortsatt grå `{{PH_CSS}}`-bokser i preview. Det er derfor dashbordets bildevarsel (`#layoutBildeVarsel`, se Bildeplasserings-system) som forteller barbereren at et bilde mangler, ikke previewen. (Layout-preview-«buggen» var browser-cache, ikke kode.)
+- **(HISTORIKK — v1, fjernet 08.12.2026) Design-fane:** live forhåndsvisning via `GET /api/dashboard/preview?layout&palette&font&mode` — full **server-render** av barberens EKTE side (`byggSideFraBarber → fill → booking-module.cjs`; `preview:true` hopper over /days+/slots og åpner sheet). Samme kilde som publisert side = ingen drift. `dashboard.html` setter kun `srcdoc` (cache per param-kombo, synlig `previewError` ved feil); ingen klient-fyll. Endepunktet `console.warn`-er på ufylt `{{PLACEHOLDER}}` — erstattet den gamle stille slutt-wipen (`replace(/{{[A-Z_]+}}/g,'')`) som skjulte at booking-modulen (all aksentfarge) aldri ble injisert → helt svart/hvit preview i ~4 mnd (rot-årsak: FASE B `6d06a8d` flyttet booking-UI inn i `{{BOOKING_MODULE}}` som wipen slettet). Layout-kort som ren tekst.
+- **(HISTORIKK — v1) Preview 11.07:** booking-sheet auto-open fjernet (`booking-module.cjs`) — preview viser forside først, som live. **Manglende bilder: forhåndsvisningen viser det samme som kundesiden** — bildet kollapser (Profil/Showcase) eller Hero står med tom flate, ingen grå bokser (målt 10.10 med backendens `byggSideFraBarber`, alle layouter, Klassisk/Signatur/Moderne). Unntak: Kraftig (`bebas`, går via den eldre `fill()`) tegner fortsatt grå `{{PH_CSS}}`-bokser i preview. Det er derfor dashbordets bildevarsel (`#layoutBildeVarsel`, se Bildeplasserings-system) som forteller barbereren at et bilde mangler, ikke previewen. (Layout-preview-«buggen» var browser-cache, ikke kode.)
 - **Mobil-nav (≤719px):** en **bunn-nav** (`.bunn-nav`, `position:fixed` nederst, fem ikon+etikett-faner) er navigasjonen. **Fixed, ikke sticky (03.12.2026):** sticky fulgte dokumentet når iOS bouncet (menyen løftet seg). Plassen reserveres ÉTT sted: `.panel` bunnpadding = `--bunn-nav-h` + safe-area + 32px; siste seksjon har ingen egen bunnluft (`.ovs-sek-sist` 0). Body er ikke flex-kolonne lenger. Din side (v2) har egen, større klaring for den faste statuslinja. Vakt: `tools/render/bunn-nav.mjs`. Hele topp-navet (`.nav`) står `display:none` på mobil, men de fem knappene blir stående skjult i DOM så `switchPanel()` fortsatt kan klikke dem. Desktop viser fortsatt alle fem i topp-raden. **Den gamle «Mer»-dropdownen (`#merDot`/`.nav-mer-toggle`/`.nav-mer-meny`/`oppdaterMerPrikk`) er FJERNET** (bunn-nav-prikk-branchen) — ikke gjenoppdag den som mobil-nav. Mobil Design-layout: preview sentrert, rekkefølge valg → preview → Lagre, 2-kolonne kort, breakpoint 700px.
 - **Google Kalender-blokka har TRE tilstander** (Tjenester & tider), ikke to. Den tredje er
   `connected && scope_ok===false` fra `GET /api/dashboard/google/status`: tilkoblet, men skriving når
@@ -543,7 +550,7 @@ Hvordan systemet fungerer NÅ. Forløp/debugging-historikk ligger i git-historik
   sjekkes eksplisitt så en eldre backend uten feltet ikke utløser varselet.
   **`.gcal-warn` MÅ ligge utenfor `@media`-blokkene** — første forsøk havnet inni en `max-width`-regel,
   og da var varselet usynlig på desktop mens 320/375-screenshotene så helt riktige ut.
-- **Palett-konsistens:** én delt kilde (`site/no/palett.js`) for kom-i-gang + dashboard, i synk med `fyll.cjs`. Ren svart/hvit bakgrunn i mørk modus, aksent skiller.
+- **(HISTORIKK — `palett.js` slettet 08.12.2026) Palett-konsistens:** én delt kilde (`site/no/palett.js`) for kom-i-gang + dashboard, i synk med `fyll.cjs`. Ren svart/hvit bakgrunn i mørk modus, aksent skiller.
 - **Ny versjon etter deploy (10.10).** Netlify sender `max-age=0, must-revalidate` og det finnes ingen
   service worker, så en EKTE lasting gir alltid siste versjon. Feilen var sider som aldri lastes: iOS-appen
   på hjemskjermen og bakgrunnsfaner holder siden i minnet i timevis (Henrik så «kvelden før» 13 t etter
@@ -879,7 +886,9 @@ pushet er testrunde-fiksene (bug 3 / beslutning 4–7 / kamerarull / miniatyr-ca
 - **Render-test:** `tools/render/plakat-editor.mjs` (skjerm 1, skjerm 2, mal1-uten-slider, 403-feilstate,
   lag 3a 2×2, 3b dra, 3c crop, beslutning 7, del 2 kamerarull) @320/375.
 
-### Bildeplasserings-system (slots)
+### Bildeplasserings-system (slots) — HISTORIKK for frontend (v1 fjernet 08.12.2026)
+Slot-visningen, bildevarselet og opplastingen i dashbordet er borte; v2 har egne bildefelt i dinside-v2.js. Crop-modalen
+(`_openCropModal`) og iPhone-zoom-modellen under brukes fortsatt av v2. Backend-delene (slots i `images`, `byggSideFraBarber`) gjelder.
 - `images` har `slot` (portrett/hero/galleri) + `sort_order`. Barbereren trykker en slot-boks per layout → laster opp dit. Galleri-grense 10; erstatning av portrett/hero sletter gammelt helt (DB+R2). `PATCH /images/:id/slot` flytter. Layout-bytte hard-sletter (DB+R2), transaksjonssikret (BEGIN/COMMIT/ROLLBACK, R2 best-effort utenfor transaksjon).
 - `byggSideFraBarber()` leser slots (ikke opplastingsrekkefølge) — barberens plassering styrer siden.
 - **Bildekrav per layout eies av BACKEND (10.10).** `GET /api/dashboard/design` og svarene fra
@@ -1031,9 +1040,8 @@ Innstillinger → Konto (06.08), og Profil → Din side. Begge fordi innholdet i
    «Din side»/Konto). Utfoldet innhold uten bokser; «Vis flere» 44px. SMS-knottene: ekte `GET/PUT /api/dashboard/settings`.
    Lojalitetsprogram: se egen seksjon. Gratis: se Basis-visning.
 3. **Tjenester & tider** (`data-panel="tjenester"`) = tjenester + arbeidstider.
-4. **Din side** = palett/font/layout/preview + bilder (slots/crop). Layout↔slot-kobling bevart:
-   slot-visning følger VALGT layout (live), opplasting låst til LAGRET (banner + klikk-guard).
-   Dynamisk bilde-hjelpetekst per layout. Bilder er borte som egen fane. **Nav-etiketten er «Din
+4. **Din side** = dinside-v2.js: fire steg Profil → Utseende → Bilder → Kontakt (se Designmodell; v1 fjernet 08.12.2026).
+   **Nav-etiketten er «Din
    side», men `data-panel`/`id` er fortsatt `design`** — BEVART med vilje, samme grunn som
    `abonnement` under. Profil-fanen (navn, bio, adresse, tagline) er slått inn her og finnes ikke
    lenger som egen fane; det er ingen `data-panel="profil"` i fila.

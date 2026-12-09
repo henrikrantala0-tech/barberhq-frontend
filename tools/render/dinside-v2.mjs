@@ -439,8 +439,8 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
   await ctx.close();
 }
 {
-  // 2n. Tjenestebeskrivelsen er v2-kun: i lista (.tj-besk) og i arket (#tjArkBesk / «+ Legg til beskrivelse»). v1 ser ingen av
-  //     delene; v2 ser dem også når billing svarer etter tjenestene (lista tegnes på nytt når sidemal blir kjent).
+  // 2n. Tjenestebeskrivelsen: i lista (.tj-besk) og i arket (#tjArkBesk / «+ Legg til beskrivelse»). Alle er v2 (08.12.2026), så den
+  //     vises med en gang — også før billing har svart.
   const TJ = { hoved: [{ name: 'Skin fade', price: 450, min: 45, description: 'Med vask og styling' }, { name: 'Klipp', price: 350, min: 30 }], tillegg: [{ name: 'Skjegg', price: 150, min: 15 }] };
   const tilTjenester = async page => { await page.evaluate(() => document.querySelector('.nav button[data-panel="tjenester"]').click()); await page.waitForTimeout(900); };
   const beskr = page => page.$$eval('#hovedList .tj-besk', es => es.map(e => ({ v: e.textContent, synlig: e.offsetParent !== null })));
@@ -448,19 +448,18 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
     const r = await page.evaluate(() => ({ felt: document.getElementById('tjArkBesk').checkVisibility(), verdi: document.getElementById('tjArkBeskFelt').value,
       lenke: document.getElementById('tjArkBeskLenke').checkVisibility() }));
     await page.click('#tjArkLukk'); return r; };
-  for (const sm of ['v2', 'v1']) {
+  for (const sm of ['v2']) {
     const { ctx, page, errs } = await ny({ bredde: 375, mock: { sidemal: sm, tjenester: TJ } });
     await tilTjenester(page);
     const b = await beskr(page);
     const a = await ark(page);
-    if (sm === 'v2') sjekk(b.length === 1 && b[0].synlig && b[0].v === 'Med vask og styling' && a.felt && a.verdi === 'Med vask og styling',
-      'v2: beskrivelsen i lista og i arket (bare hovedtjenesten som har den)', JSON.stringify([b, a]));
-    else sjekk(b.length === 0 && !a.felt && !a.lenke, 'v1: ingen beskrivelse i lista eller arket', JSON.stringify([b, a]));
+    sjekk(b.length === 1 && b[0].synlig && b[0].v === 'Med vask og styling' && a.felt && a.verdi === 'Med vask og styling',
+      'beskrivelsen i lista og i arket (bare hovedtjenesten som har den)', JSON.stringify([b, a]));
     sjekk(!errs.length, `${sm} tjenester: pageerror`, errs.join('; '));
     await ctx.close();
   }
   {
-    // Tjenestene tegnes før billing har svart → feltet kommer når sidemal blir kjent
+    // Tjenestene tegnes før billing har svart → beskrivelsen står der allerede (venter ikke på sidemal)
     const ctx = await browser.newContext({ viewport: { width: 375, height: 800 } }); const page = await ctx.newPage();
     await installerDinSideMock(page, { tjenester: TJ, billingForsinkelse: 1500 });
     await page.goto(URL_.replace('#dinside', '#tjenester'), { waitUntil: 'commit' });
@@ -468,7 +467,7 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
     const foer = await page.$$eval('#hovedList .tj-besk', es => es.length);
     await page.waitForTimeout(2200);
     const etter = await page.$$eval('#hovedList .tj-besk', es => es.length);
-    sjekk(foer === 0 && etter === 1, 'v2: beskrivelsen dukker opp i lista når billing svarer etter tjenestene', `før=${foer} etter=${etter}`);
+    sjekk(foer === 1 && etter === 1, 'beskrivelsen står i lista både før og etter at billing svarer', `før=${foer} etter=${etter}`);
     await ctx.close();
   }
 }
@@ -566,7 +565,7 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
     const ctxt = `A ${bredde}/${tema}`;
     const a = await page.evaluate(() => ({ fokus: document.body.classList.contains('fokus'), tittel: document.getElementById('dv2Tittel').textContent,
       bunnNav: !!document.querySelector('.bunn-nav') && getComputedStyle(document.querySelector('.bunn-nav')).display !== 'none',
-      x: getComputedStyle(document.getElementById('fokusX')).display !== 'none', pill: !document.getElementById('sjekkPill').hidden,
+      x: getComputedStyle(document.getElementById('fokusX')).display !== 'none', pill: !!document.getElementById('sjekkPill'),
       ide: [...document.querySelectorAll('#design .ideacard')].some(e => e.offsetParent !== null) }));
     sjekk(a.fokus && a.tittel === 'Sett opp siden din' && !a.bunnNav && a.x && !a.pill && !a.ide, `${ctxt}: oppsettet åpnes direkte — «Sett opp siden din», X, ingen hovedfaner, ingen sjekkliste, ingen Ideer & ønsker`, JSON.stringify(a));
     await skjerm(page, `A-${bredde}-${tema}-steg1`);
@@ -679,16 +678,14 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
   await ctx.close();
 }
 {
-  // 2g. v1-barber: dagens Din side helt uendret, ingen v2-kall
-  const { ctx, page, m, errs } = await ny({ bredde: 375, mock: { sidemal: 'v1' } });
+  // 2g. v1 er fjernet (08.12.2026; alle barbere er v2): billing uten sidemal-feltet gir likevel Din side (v2), og
+  //     dashbordet kaller aldri v1-rutene (/design-lasting, GET /preview).
+  const { ctx, page, m, errs } = await ny({ bredde: 375, mock: { billing: v2Billing({ sidemal: undefined }) } });
   await page.waitForTimeout(600);
-  sjekk(await page.evaluate(() => !document.body.classList.contains('sm-v2') && document.body.classList.contains('sm-v1')), 'v1: body.sm-v1');
-  sjekk(!(await synlig(page, '#dinsideV2')), 'v1: v2-flaten er skjult');
-  sjekk(await synlig(page, '#sideAccs') && await synlig(page, '.side-wrap'), 'v1: dagens Din side er synlig');
-  sjekk(m.kall.filter(k => /din-side/.test(k.sti) || k.sti === '/api/dashboard/preview' && k.metode === 'POST').length === 0, 'v1: ingen kall mot v2-rutene');
-  sjekk(m.kall.some(k => k.sti === '/api/dashboard/design'), 'v1: lastet via /design som før');
-  sjekk(!errs.length, 'v1: pageerror', errs.join('; '));
-  await skjerm(page, '375-dark-v1-uendret');
+  sjekk(await page.evaluate(() => document.body.classList.contains('sm-v2') && !document.body.classList.contains('sm-v1')), 'uten sidemal: body.sm-v2');
+  sjekk(await synlig(page, '#dinsideV2') && await synlig(page, '#dv2Grid'), 'uten sidemal: Din side vises');
+  sjekk(!m.kall.some(k => k.sti === '/api/dashboard/design' || (k.sti === '/api/dashboard/preview' && k.metode === 'GET')), 'ingen kall mot v1-rutene', m.kall.map(k => k.metode + ' ' + k.sti).join(', '));
+  sjekk(!errs.length, 'uten sidemal: pageerror', errs.join('; '));
   await ctx.close();
 }
 
@@ -744,17 +741,6 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
     await installerDinSideMock(page, {});
     await page.goto(URL_.replace('/dashboard.html', '/dashboard.html?velkommen=1'), { waitUntil: 'networkidle' }); await page.waitForTimeout(1000);
     await ingenV1(page, '?velkommen=1'); await ctx.close();
-  }
-  // (g) v1-barber: v1-flaten kommer når billing er kjent (og ikke før); v2-flaten vises aldri
-  {
-    const ctx = await browser.newContext({ viewport: { width: 375, height: 800 } }); const page = await ctx.newPage();
-    await installerDinSideMock(page, { sidemal: 'v1', billingForsinkelse: 900 });
-    await page.goto(URL_, { waitUntil: 'commit' });
-    await page.waitForTimeout(400);
-    sjekk((await v1Synlig(page)).length === 0, 'v1-barber: v1-flaten venter også til billing er kjent');
-    await page.waitForTimeout(2500);
-    sjekk((await v1Synlig(page)).length > 0 && !(await synlig(page, '#dv2Grid')), 'v1-barber: v1-flaten vises etter billing, v2 aldri');
-    await ctx.close();
   }
 }
 

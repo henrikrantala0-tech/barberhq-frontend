@@ -239,58 +239,12 @@
   .ref p{font-size:13px;color:var(--ink-2);margin-bottom:4px}
   .ref .small{font-size:12px;color:var(--mut)}
 
-  /* Slot-bokser (Bilder — trekkspill i «Din side») */
-  /* .bilder-block er FJERNET 08.08: den ga topp-marg + skillelinje for å skille Bilder fra
-     Design da begge lå løst i samme panel. Trekkspillet gjør nå den jobben. */
-  .slot-hint{font-size:12px;color:var(--mut);margin:-6px 0 16px;line-height:1.45}
-  .slot-hint:empty{display:none}
-  /* Låsen i forhåndsvisning (.slots-locked: pointer-events:none + .slots-lock-note) er FJERNET 13.10:
-     bilder er ikke knyttet til layout, så boksene er trykkbare også før layouten er lagret — første
-     opplasting lagrer layouten (handleUpload). Den tomme boksen er oppfordringen. */
-  .slot-alt-lenke{margin:6px auto 0;justify-content:center;text-align:center}
-  .bilder-feil{font-size:13px;font-weight:600;color:var(--bad);line-height:1.45;margin:0 0 14px}
-  /* Showcase-uten-bilder-guard (Din side). Myk advarsel — blokkerer ALDRI lagring/sletting hardt,
-     gjør bare konsekvensen tydelig. Venstre aksent i solid hex (ikke rgba/opacity → overlever lys
-     modus, jf. palett-notatet). [oversettelse: sv/da/en] */
-  .bilde-guard{background:var(--surface);border:1px solid var(--line);border-left:3px solid #d98a3d;border-radius:8px;padding:11px 13px;margin-top:12px;font-size:13px;color:var(--ink-2);line-height:1.45}
-  .bilde-guard p{margin:0 0 10px}
-  .bilde-guard .sg-actions{display:flex;flex-wrap:wrap;gap:8px}
-  .bilde-guard button{appearance:none;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:8px 13px;border-radius:7px;cursor:pointer;min-height:38px}
-  .bilde-guard button.sg-primary{background:var(--info);border-color:var(--info);color:#fff}
-  /* Layoutens bærende bilde mangler, men siden bruker et reservebilde (bilde_status 'reserve'). */
-  .slot-reserve{font-size:12px;color:var(--mut);margin:-4px 0 10px;line-height:1.45}
-  .slot-section{margin-bottom:22px}
-  .slot-label{font-size:11px;font-weight:600;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
-  .slot-portrett-wrap{display:flex;justify-content:center}
-  .slot-box{position:relative;cursor:pointer;border-radius:12px;overflow:hidden;background:var(--surface);border:1.5px dashed var(--line-2);display:flex;align-items:center;justify-content:center;transition:border-color .15s}
-  .slot-box:hover{border-color:var(--ink-2)}
-  .slot-box.filled{border-style:solid;border-color:var(--info)}
-  .slot-box img{width:100%;height:100%;object-fit:cover;display:block}
-  .slot-box .slot-plus{font-size:28px;color:var(--line-2);pointer-events:none}
-  .slot-wrap{position:relative;display:block;width:100%}
-  .slot-portrett-wrap .slot-wrap{display:inline-block;width:auto}
-  .slot-actions{position:absolute;top:6px;right:6px;display:flex;gap:4px;z-index:2}
-  .slot-act-btn{width:26px;height:26px;border-radius:6px;border:0;background:rgba(10,10,10,.72);color:#fff;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;transition:background .12s;position:relative}
-  .slot-act-btn:hover{background:rgba(60,60,60,.9)}
   /* 44px trykkflate uten å endre visuell størrelse: usynlig ::after sentreres på knappen
      og tvinges til minst 44x44 (min-width/height) mens knappen beholder sin egen størrelse.
      Klikk på ::after bobler til knappen. Gjelder små ikon-/tekstknapper. WCAG 2.5.5. */
   /* .pause-modal-close og .fokus-x er ute (03.12.2026): de er .lukk-x, alltid 44×44. .fokus-x mistet position:relative da
      utseendet flyttet til .lukk-x, og ::after dekket da en stor flate i fokusmodus og fanget trykk (f.eks. «Lys» i Din side). */
-  .slot-act-btn::after,.verv-btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
-  .slot-menu-btn:hover{background:var(--bad)}
-  .slot-popup{position:fixed;z-index:300;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 24px rgba(0,0,0,.55);min-width:136px;overflow:hidden;display:none}
-  .slot-popup.open{display:block}
-  .slot-popup-btn{display:block;width:100%;text-align:left;padding:10px 16px;font-size:13px;font-weight:500;border:0;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
-  .slot-popup-btn:hover{background:var(--line)}
-  .slot-popup-btn.danger:hover{background:var(--bad);color:#fff}
-  .slot-portrett{width:100px;height:100px;border-radius:50%!important}
-  .slot-hero{aspect-ratio:9/19.5;width:100%}
-  .slot-galleri-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .slot-galleri-item{aspect-ratio:3/4}
-  .slot-direkte-msg{text-align:center;padding:36px 20px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mut)}
-  .slot-direkte-msg .dm-icon{font-size:32px;display:block;margin-bottom:12px;opacity:.5}
-  .slot-direkte-msg p{font-size:13px;line-height:1.6;max-width:260px;margin:0 auto}
+  .verv-btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
 
   /* Hours */
   .day{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
@@ -708,35 +662,6 @@
   .tj-legg[hidden]{display:none}
   .tj-legg:disabled{opacity:.4;cursor:default}
   .btn:disabled{opacity:.4;cursor:default}
-  .preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px;margin:6px 0 24px;max-width:680px}
-  .preset{text-align:left;border:1.5px solid var(--line);border-radius:11px;padding:13px 14px;cursor:pointer;background:var(--surface);font:inherit;transition:border-color .12s}
-  .preset[aria-pressed=true]{border-color:var(--info)}
-  .preset .pt{font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
-  .preset .pd{font-size:11.5px;color:var(--mut);margin-top:2px}
-  /* ⚠ display:flex slår UA-ens [hidden]{display:none} — eksplisitt for .dinside-live. */
-  .dinside-live[hidden]{display:none}
-  /* Live-tilstand på «Din side» (page_status==='live'): liten grønn prikk + «Live» i vanlig
-     tekstfarge — ingen bakgrunn/kant/hover. Kopiering skjer via lenka i toppen (#headerLenke). */
-  .dinside-live{display:flex;align-items:center;gap:8px;margin:0 0 22px;font-size:14px;font-weight:600;color:var(--ink)}
-  .live-dot{width:8px;height:8px;border-radius:50%;background:#3ecf7e;flex:0 0 auto}
-  .swatches{display:flex;gap:5px;margin-top:9px}
-  .swatches span{width:18px;height:18px;border-radius:5px;border:1px solid rgba(127,127,127,.3)}
-  /* «Din egen»-utfelling: blå info-ramme (samme som det valgte custom-kortet) gjør at den leser
-     som de aktive custom-kontrollene, ikke en nøytral frittstående seksjon. Sitter tett under
-     rutenettet. Store trykkflater (≥46px) for 320px. */
-  .custom-panel{max-width:680px;margin:2px 0 24px;padding:16px;border:1.5px solid var(--info);border-radius:11px;background:var(--surface)}
-  /* Egenbygd HSV-fargevelger: kvadrat (metning×lyshet) + kulør-slider. Store touch-flater, touch-action:none. */
-  .cpick{margin:0 0 12px;max-width:340px}
-  .cpick-sv{position:relative;width:100%;height:150px;border-radius:8px;border:1px solid var(--line-2);cursor:crosshair;touch-action:none}
-  .cpick-cursor{position:absolute;width:18px;height:18px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none}
-  .cpick-hue{position:relative;width:100%;height:24px;margin-top:12px;border-radius:99px;cursor:pointer;touch-action:none;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
-  .cpick-thumb{position:absolute;top:50%;width:22px;height:22px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none}
-  .cpick-prev{width:44px;height:44px;border-radius:8px;border:1px solid var(--line-2);flex:0 0 auto;display:inline-block}
-  .custom-fine{display:flex;gap:10px;align-items:center;max-width:340px}
-  .custom-hex{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink)}
-  .custom-hex:focus{outline:none;border-color:var(--info)}
-  .custom-hex.invalid{border-color:#c0594a}
-  .custom-err{color:#c0594a;font-size:12.5px;margin-top:8px}
   /* Momentum-kort (Vekst): positiv bonus-nudge, grønn venstrekant. Skjult by default. */
   .momentum{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--good);border-radius:12px;padding:16px 18px;margin:24px 0}
   .momentum[hidden]{display:none}
@@ -963,59 +888,7 @@
   /* Samme rød som .sett-err (#paamErr). p.pub-err: .subcard p{color:var(--ink-2)} har høyere spesifisitet
      enn en ren klasse og gjorde feilen grå i kortene. */
   .pub-err,.subcard p.pub-err{display:none;color:#c0392b;font-size:13px;margin-top:12px;line-height:1.45;max-width:520px}
-
-  .dlbl{font-size:12px;color:var(--mut);font-weight:600;margin:16px 0 4px;letter-spacing:-.01em}
-  /* «Din side»: trekkspill venstre, preview høyre — begge på PANEL-nivå.
-     Erstattet .design-wrap, som var et 2×2-grid der preview lå i kolonne 2 og strakte seg
-     over begge rader (grid-row:1/3). Da preview flyttet ut til panel-nivå, ville det gridet
-     stått igjen med en tom høyrekolonne på 281px — .design-controls er nå eneste barn og
-     ville krympet til venstre halvdel av bredden uten at noe fylte resten.
-     Preview er sticky så den følger med mens man scroller gjennom et langt trekkspill. */
-  .side-wrap{display:grid;grid-template-columns:1fr 281px;gap:0 30px;align-items:start}
-  .side-accs{grid-column:1;min-width:0}
-  .side-accs.acc-list{margin-top:0}
-  .design-preview{grid-column:2;position:sticky;top:18px}
-  .design-controls{min-width:0}
-  @media(max-width:719px){
-    /* Mobil: preview UNDER alle tre trekkspillene, ikke ved siden av. */
-    .side-wrap{display:flex;flex-direction:column;gap:16px}
-    .side-accs{order:1}
-    .design-preview{order:2;position:static;width:100%;max-width:340px;margin:0 auto}
-    .preset-grid{grid-template-columns:repeat(2,1fr)}
-    .preset{padding:9px 10px}
-    .preset .pt{font-size:12px}
-    .preset .pd{font-size:10.5px}
-    .preset .fsample{font-size:17px}
-  }
-  .preset-grid{max-width:none}
-  .preset .fsample{font-size:21px;line-height:1.2;color:var(--ink);margin-bottom:5px}
-  .lthumb{display:block;width:100%;height:auto;border-radius:6px;margin-bottom:8px;background:var(--bg);border:1px solid var(--line);color:var(--ink-2)}
-  .modepick{display:inline-flex;background:var(--surface);border:1px solid var(--line-2);border-radius:9px;padding:3px}
-  .modebtn{appearance:none;border:0;background:0;font:inherit;font-size:13px;font-weight:500;color:var(--mut);padding:7px 20px;border-radius:6px;cursor:pointer}
-  .modebtn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-  html[data-theme="dark"] .modebtn[aria-pressed=true]{background:#fff;color:#0a0a0a}
-  .modebtn:disabled{opacity:.4;cursor:not-allowed}
-  .mode-hint{font-size:12px;color:var(--mut);margin-top:6px}
-  .pv-frame{border:1px solid var(--line-2);border-radius:24px;background:var(--surface);position:relative;overflow:hidden;width:281px;height:562px;margin:0 auto}
-  .pv-screen{border-radius:17px;overflow:hidden;min-height:430px;padding:20px 16px;transition:background .15s,color .15s}
-  .pv-screen .pv-name{font-weight:700;font-size:20px;letter-spacing:-.02em}
-  .pv-screen .pv-sub{font-size:11px;opacity:.55;margin-top:2px}
-  .pv-screen .pv-svc{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:10px 0;border-bottom:1px solid transparent}
-  .pv-screen .pv-btn{margin-top:16px;text-align:center;padding:10px;border-radius:9px;font-size:13px;font-weight:600}
-  .pv-screen .pv-avatar{width:56px;height:56px;border-radius:50%;margin:2px auto 12px}
-  .pv-screen .pv-hero{height:110px;border-radius:11px;margin-bottom:14px;}
-  .pv-screen .pv-gal{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
-  .pv-screen .pv-gal i{display:block;aspect-ratio:1;border-radius:8px}
-  #pvScreen{position:absolute;top:0;left:0;width:390px;height:780px;border:0;padding:0;transform:scale(0.72);transform-origin:top left;pointer-events:none;border-radius:17px}
-
-  .ideacard{margin-top:34px;padding-top:26px;border-top:1px solid var(--line);max-width:440px}
-  /* Ideer-boksen inne i et trekkspill: dropp .ideacard sin egen topp-marg og skillelinje —
-     .acc-body er allerede ramma, og .ideacard oppå ga kort-i-kort med en løs strek.
-     ⚠ MÅ stå ETTER .ideacard: lik spesifisitet, så rekkefølgen avgjør. Sto først lenger
-     opp i fila og ble overstyrt uten å si fra. */
-  .ideacard-flat{margin-top:0;padding-top:0;border-top:0;max-width:none}
-  .ideacard textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink);min-height:90px;resize:vertical}
-  .ideacard textarea:focus{outline:none;border-color:var(--info)}
+    .lthumb{display:block;width:100%;height:auto;border-radius:6px;margin-bottom:8px;background:var(--bg);border:1px solid var(--line);color:var(--ink-2)}
   .idea-err{display:none;color:#c0594a;font-size:13px;margin-top:8px;line-height:1.45}
   .row .when.t{min-width:52px;font-weight:700;color:var(--info);font-size:14px}
   /* #upcomingList (i I DAG, under «Neste kunde»): vert for boksen med resten av dagen + de neste dagene (se BOKSEN under). */
@@ -1877,7 +1750,7 @@
   /* (.kl-off-ja/-nei styles er slått sammen med .kl-fjern-ja/-nei over — samme 44px-trykkflate.) */
 
   /* Fanetittel (.panel-h) — ÉN felles stil for alle fanetitlene (Henrik 03.12.2026): Vekst, Tjenester & tider,
-     Din side (v2: #dv2Tittel, også «Sett opp siden din» i oppsettet; v1: .v1-kun) og Konto. Oversikt har ingen
+     Din side (#dv2Tittel, også «Sett opp siden din» i oppsettet) og Konto. Oversikt har ingen
      fanetittel — den starter på I DAG. Inter (arves fra body; aldri Fraunces i dashbordet), 22/700 på mobil,
      24 fra 720 px. Nivået under er .block-h (13px), blokktitlene inne i fanene. text-wrap:balance: brekker en tittel
      (bare «Sett opp siden din» ved siden av «Se siden» på 320), deles den jevnt — ikke ett ord alene på linja under.
@@ -1956,66 +1829,17 @@
   .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:#1a1a1a;color:#fff;font-size:13px;font-weight:500;padding:11px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:500;letter-spacing:-.01em}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-  /* ── Fokusmodus (onboarding-ankomst) ─────────────────────────────────────────
-     Trigger: URL ?velkommen=1 + page_status='forhandsvist' (JS fjerner parameteren
-     ved visning, ingen sessionStorage). Viser KUN «Din side», til barbereren
-     publiserer eller trykker «Utforsk dashbordet» / X. Ingenting flyttes —
-     #design-panelet vises komplett; kun nav + øvrige paneler skjules. «Ideer & ønsker» skjules så flaten er ren.
-     Rekkefølge følger vanlig DOM: sjekkliste → Profil/Design/Bilder → preview →
-     bunnknapper (STATISKE nederst, ikke sticky). Mobil-rekkefølgen på preview er
-     uendret fra standard (preview under trekkspillene). Desktop: to-kolonne som ellers. */
+  /* ── Fokusmodus = oppsettet i Din side (page_status='forhandsvist', se applyFokusModus) ──────────────
+     Viser KUN «Din side» (dinside-v2.js) til barberen publiserer eller trykker X. Ingenting flyttes —
+     #design-panelet vises komplett; kun nav + øvrige paneler skjules. */
   body.fokus{overscroll-behavior-y:contain} /* demper pull-to-refresh i Chrome mens man er i fokus */
   /* Fokusmodus skjuler NAVIGASJONEN — begge navene i én regel: topp-navet (desktop) og bunn-navet (≤719px, kom i
      75a7386 uten at denne regelen ble utvidet, så alle fem fanene sto synlige i fokusmodus på mobil). Panelets
-     bunnluft (--bunn-nav-h) beholdes med vilje: den gir fokus-baren luft mot skjermkanten. Ut av fokus: X eller «Utforsk dashbordet». */
+     bunnluft (--bunn-nav-h) beholdes med vilje: den gir Tilbake/Neste-baren luft mot skjermkanten. Ut av fokus: X. */
   body.fokus nav.nav, body.fokus .bunn-nav{display:none}
   body.fokus .header-lenke{display:none}   /* fokusmodus: skjul bookinglenka, behold butikknavnet + × */
-  body.fokus .ideacard{display:none}
   .fokus-x{display:none}
   body.fokus .fokus-x{display:inline-flex;margin:-4px}   /* utseende: .lukk-x; −4 px holder headerens høyde (var 36 px) */
-  .fokus-bar{display:none}
-  body.fokus .fokus-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
-  .fokus-bar .btn,.fokus-bar .btn-outline{padding:12px 22px;font-size:14px}
-  @media(max-width:520px){ .fokus-bar .btn,.fokus-bar .btn-outline{flex:1;justify-content:center;text-align:center} }
-
-  /* ── «Fullfør siden»-guide (COMMIT D) — én komponent, to visninger ──────────────
-     Flytende pill nede til høyre på ALLE faner i VANLIG modus → folder ut popover med
-     panelet. IKKE i fokusmodus (der eier fokus-baren onboarding-CTA-en). Synlig KUN ved
-     page_status='forhandsvist' (styres av renderSjekkliste). */
-  .sjekk-panel{background:var(--surface);border:1px solid var(--line-2);border-radius:14px;padding:16px 16px 8px}
-  .sjekk-panel-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:11px}
-  .sjekk-panel-t{font-size:15px;font-weight:700;letter-spacing:-.01em}
-  .sjekk-panel-teller{font-size:12px;color:var(--mut);font-weight:600;flex:0 0 auto}
-  .sjekk-bar{height:6px;border-radius:99px;background:var(--line-2);overflow:hidden;margin-bottom:6px}
-  .sjekk-bar>span{display:block;height:100%;background:var(--info);border-radius:99px;transition:width .3s}
-  .sjekk-rader{display:flex;flex-direction:column}
-  .sjekk-rad{display:flex;align-items:flex-start;gap:11px;width:100%;text-align:left;appearance:none;border:0;border-top:1px solid var(--line);background:0;font:inherit;color:var(--ink);padding:11px 4px;cursor:pointer}
-  .sjekk-rad:first-child{border-top:0}
-  .sjekk-rad:hover{background:rgba(127,127,127,.06)}
-  .sjekk-ikon{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line-2);flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;margin-top:1px;color:var(--good)}
-  .sjekk-ikon.done{background:var(--good-bg);border-color:var(--good-bg)}
-  .sjekk-rad-tekst{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .sjekk-rad-t{font-size:13.5px;font-weight:600}
-  .sjekk-rad-s{font-size:12px;color:var(--mut)}
-  .sjekk-rad.done .sjekk-rad-t{text-decoration:line-through;color:var(--mut);font-weight:500}
-  .sjekk-pill-wrap{position:fixed;right:18px;bottom:18px;z-index:130}
-  .sjekk-pill{display:inline-flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line-2);border-radius:99px;padding:8px 16px 8px 8px;box-shadow:0 6px 22px rgba(0,0,0,.22);cursor:pointer;font:inherit;color:var(--ink)}
-  .sjekk-pill:hover{border-color:var(--ink)}
-  .sjekk-pill-tekst{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
-  .sjekk-ring{position:relative;width:30px;height:30px;border-radius:50%;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;background:conic-gradient(var(--info) calc(var(--p,0)*1%),var(--line-2) 0)}
-  .sjekk-ring::before{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--surface)}
-  .sjekk-ring-num{position:relative;font-size:9.5px;font-weight:700;color:var(--ink)}
-  .sjekk-popover{position:absolute;right:0;bottom:calc(100% + 10px);width:min(300px,calc(100vw - 32px));box-shadow:0 12px 34px rgba(0,0,0,.28);border-radius:14px}
-  @media(max-width:520px){ .sjekk-pill-wrap{right:12px;bottom:12px} .sjekk-pill-tekst{font-size:13px} }
-  /* Pillen er fixed og ligger over alt: på mobil står den OVER bunnmenyen (radhøyde + safe-area + 12px),
-     ellers dekker den fanene og tar trykket (Din side/Konto). Mens pillen vises (body.har-sjekkpill, satt i
-     renderSjekkliste) får panelene ekstra bunnklaring = pillen (48) + luft (2×12), så den aldri dekker
-     innhold eller knapper når man har scrollet til bunns. Desktop: samme klaring over 18px-marginen. */
-  body.har-sjekkpill .panel{padding-bottom:calc(18px + 48px + 12px)}
-  @media(max-width:719px){
-    .sjekk-pill-wrap{bottom:calc(var(--bunn-nav-h) + env(safe-area-inset-bottom) + 12px)}
-    body.har-sjekkpill .panel{padding-bottom:calc(var(--bunn-nav-h) + env(safe-area-inset-bottom) + 12px + 48px + 12px)}
-  }
 
   /* ── Live (COMMIT F): kompakt kopierbar lenke i headeren ────────────
      Gjenbruker byggKopierbartLenkefelt (.pub-field + midtForkort + kopierLenke). Headerlenka står under
@@ -2264,9 +2088,8 @@
     <button role="tab" aria-selected="true" data-panel="oversikt">Oversikt</button>
     <button role="tab" aria-selected="false" data-panel="vekst">Vekst</button>
     <button role="tab" aria-selected="false" data-panel="tjenester">Tjenester &amp; tider</button>
-    <!-- data-panel="design" er BEVART selv om fanen heter «Din side» — Profil-fanen ble slått
-         INN her 08.08, og id-en #design henger sammen med loadDesign(), oppdaterPreview() og
-         hele design-koden. Samme resonnement som «Konto»/#abonnement under. Ikke døp om id-en. -->
+    <!-- data-panel="design" er BEVART selv om fanen heter «Din side» — id-en #design henger sammen med
+         switchPanel('design'), lastDinSide og dinside-v2.js/-css. Samme resonnement som «Konto»/#abonnement under. Ikke døp om id-en. -->
     <button role="tab" aria-selected="false" data-panel="design">Din side</button>
     <!-- data-panel="abonnement" er BEVART med vilje selv om fanen heter «Konto» —
          id-en henger sammen med #abonnement, switchPanel('abonnement') (:2376) og
@@ -2277,15 +2100,6 @@
     <button role="tab" aria-selected="false" data-panel="abonnement">Konto<span class="nav-dot" id="kontoDot" hidden></span></button>
   </nav>
 </div>
-</div>
-<!-- «Fullfør siden»-pill (vanlig modus, alle faner). Fokusmodus bruker inline-panelet i
-     #dinsideSjekkliste i stedet. Synlig kun ved forhandsvist (renderSjekkliste). -->
-<div class="sjekk-pill-wrap" id="sjekkPill" hidden>
-  <div class="sjekk-popover" id="sjekkPopover" hidden></div>
-  <button class="sjekk-pill" id="sjekkPillBtn" type="button" aria-expanded="false" aria-label="Fullfør siden din">
-    <span class="sjekk-ring" id="sjekkRing"><span class="sjekk-ring-num" id="sjekkRingNum">0/5</span></span>
-    <span class="sjekk-pill-tekst">Fullfør siden din</span>
-  </button>
 </div>
 <div class="wrap">
 
@@ -2931,171 +2745,9 @@
     <div class="ed-plass" id="edPlass" aria-hidden="true"></div>
   </section>
 
-  <!-- DESIGN -->
-  <!-- DIN SIDE — Profil + Design + Bilder slått sammen 08.08. Tre trekkspill, én preview.
-       Preview lå før inne i .design-wrap og tilhørte Design alene. Nå står den på PANEL-nivå
-       (.side-wrap, høyre kolonne) fordi alle tre trekkspillene endrer den samme siden: navn og
-       tagline like mye som palett og bilder. Den skal ALDRI flyttes inn i en .acc-body — da
-       forsvinner den når trekkspillet lukkes, og de to andre mister forhåndsvisningen sin. -->
+  <!-- DIN SIDE (id «design» av historiske grunner): dinside-v2.js bygger de fire stegene inn i #dinsideV2. -->
   <section class="panel" id="design">
-    <!-- v1 (sidemal='v1'): alt merket «v1-kun» under er dagens Din side, uendret. v2: #dinsideV2 (dinside-v2.js) viser fire steg i stedet.
-         v1-flaten vises KUN når body.sm-v1 (billing er kjent og barberen er v1). Ukjent sidemal (billing ikke svart ennå / feilet)
-         viser verken v1 eller v2, bare «Laster …» — ellers så en v2-barber v1-flaten til billing svarte. Se dinside-v2.css. -->
     <div id="dinsideV2"><p class="dv2-lasting" id="dv2Start" role="status">Laster Din side …</p></div>
-    <p class="panel-h v1-kun">Din side</p>
-    <p class="block-s v1-kun">Design siden din. Endringer vises i forhåndsvisningen.</p>
-    <!-- Live-tilstand (v1): vises når page_status==='live'. Liten grønn prikk + «Live» i
-         vanlig tekstfarge (ingen bakgrunn/kant/hover). Kopiering skjer via den permanente
-         kopierbare lenka i headeren (#headerLenke/settHeaderLenke). -->
-    <div class="dinside-live v1-kun" id="dinsideLive" hidden>
-      <span class="live-dot"></span>Live
-    </div>
-    <div class="side-wrap v1-kun">
-      <!-- data-single: ETT trekkspill åpent om gangen. Markøren er på lista, ikke global —
-           Vekst-fanens .acc-list er umerket og beholder flere åpne samtidig. -->
-      <div class="acc-list side-accs" id="sideAccs" data-single>
-
-        <!-- Profil — lukket som standard (aria-expanded="false", .acc-body med hidden), som de
-             øvrige Din side-trekkspillene. Preview lever på panel-nivå (.side-wrap), ikke i
-             denne .acc-body, så den står uansett når alt er lukket. -->
-        <div class="acc" id="accProfil">
-          <button type="button" class="acc-head" aria-expanded="false">
-            <span class="acc-htext">
-              <span class="acc-title">Profil</span>
-              <span class="acc-sub">Grunninfo som vises på bookingsiden din.</span>
-            </span>
-            <svg class="ikon ned acc-chev" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg>
-          </button>
-          <div class="acc-body" hidden>
-            <div class="fld"><label>Navn på salongen</label><input id="pf-shop" type="text"><p class="fld-err" id="shopErr" hidden>Salongnavnet kan ikke være tomt.</p></div>
-            <div class="fld"><label>Adresse</label><input id="pf-address" type="text"><p class="fld-hint">Skriv full adresse (gate, nummer, postnr, by) så kunder finner frem i kart. Vil du ikke dele nøyaktig sted, skriv bare byen.</p></div>
-            <div class="fld"><label>Spesialitet</label><input id="pf-tagline" type="text"></div>
-            <!-- bioHint: se refreshSlots(). Direkte-malen har ingen {{BIO_BLOCK}}, så
-                 beskrivelsen lagres men er usynlig i preview — uten denne linja leser det
-                 som at lagringen ikke virket. [oversettelse: sv/da/en] -->
-            <div class="fld"><label>Beskrivelse</label><textarea id="pf-bio"></textarea><p class="fld-hint" id="bioHint" hidden>Direkte-layouten viser ikke beskrivelsen. Den lagres, og dukker opp hvis du bytter layout.</p></div>
-            <!-- Sosiale handles. @ vises som FAST prefiks (.fld-at) og er IKKE del av verdien — barbereren
-                 skriver kun handlen. Backend normaliserer uansett bort @/URL/domene; prefikset gjør det
-                 åpenbart at det er brukernavn, ikke lenke. Tomt felt = ingen lenke (ikonet forsvinner fra
-                 bookingsiden). Lagres via PUT /settings (api.saveSettings) sammen med «Lagre profil». -->
-            <div class="fld"><label>Instagram</label><div class="fld-at"><span class="fld-at-sym">@</span><input id="pf-instagram" type="text" placeholder="brukernavn" autocapitalize="off" autocorrect="off" spellcheck="false"></div></div>
-            <div class="fld"><label>TikTok</label><div class="fld-at"><span class="fld-at-sym">@</span><input id="pf-tiktok" type="text" placeholder="brukernavn" autocapitalize="off" autocorrect="off" spellcheck="false"></div></div>
-            <div class="fld"><label>Snapchat</label><div class="fld-at"><span class="fld-at-sym">@</span><input id="pf-snapchat" type="text" placeholder="brukernavn" autocapitalize="off" autocorrect="off" spellcheck="false"></div></div>
-            <!-- Telefon (contact_phone, migrasjon 062). IKKE @-prefiks — det er et nummer, ikke en handle.
-                 Vises på bookingBEKREFTELSEN (backend), ikke på forsiden. Tomt → '' → backend nullstiller →
-                 vises ikke. Lagres via PUT /settings (api.saveSettings) på «Lagre profil». Maks 32 (backend). -->
-            <div class="fld"><label>Telefon</label><input id="pf-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" placeholder="91 23 45 67" aria-describedby="phoneErr"><p class="fld-err" id="phoneErr" role="alert" hidden></p><p class="fld-hint">Kunden ser nummeret på bekreftelsen sin, ikke på selve bookingsiden.</p></div>
-            <div class="savebar"><button class="btn" id="saveProfil">Lagre profil</button><span class="saved" id="profilSaved">Lagret &#10003;</span></div>
-          </div>
-        </div>
-
-        <!-- Bilder — slot-visningen følger VALGT layout i Design-trekkspillet under.
-             Den koblingen (refreshSlots ved layout-bytte) er uendret av sammenslåingen. -->
-        <div class="acc" id="accBilder">
-          <button type="button" class="acc-head" aria-expanded="false">
-            <span class="acc-htext">
-              <span class="acc-title">Bilder</span>
-              <span class="acc-sub">Trykk på en boks for å laste opp bilde til den plassen.</span>
-            </span>
-            <svg class="ikon ned acc-chev" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg>
-          </button>
-          <div class="acc-body" hidden>
-            <p class="slot-hint" id="layoutHint"></p>
-            <!-- Bildevarselet (#bilderVarsel) er FJERNET her 13.10: når Bilder er åpen, er den tomme boksen
-                 oppfordringen. Varselet står fortsatt i Design (#layoutBildeVarsel), som er der barbereren er
-                 når Bilder er lukket («Din side» har ett åpent trekkspill om gangen). -->
-            <!-- Varig feillinje når opplastingen lyktes men layout-lagringen etterpå feilet (lagreLayoutEtterOpplasting).
-                 Står til layouten faktisk er lagret — en toast forsvinner før barbereren rekker å lese den. -->
-            <p class="bilder-feil" id="bilderFeil" role="alert" hidden></p>
-            <input type="file" id="fileInput" accept="image/*" hidden>
-            <input type="file" id="replaceInput" accept="image/*" hidden>
-            <div id="bilderMount"><div class="loading">Laster …</div></div>
-          </div>
-        </div>
-
-        <!-- Design — hver .acc-body beholder SIN EGEN savebar og sitt eget endepunkt.
-             Tre knapper, tre PUT-er: /profile, /design, /images. Ikke slått sammen. -->
-        <div class="acc" id="accDesign">
-          <button type="button" class="acc-head" aria-expanded="false">
-            <span class="acc-htext">
-              <span class="acc-title">Design</span>
-              <span class="acc-sub">Palett, bakgrunn, stil og layout på bookingsiden din.</span>
-            </span>
-            <svg class="ikon ned acc-chev" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg>
-          </button>
-          <div class="acc-body" hidden>
-            <div class="design-controls">
-              <p class="dlbl">Palett</p>
-              <div class="preset-grid" id="paletteGrid"></div>
-              <!-- «Din egen»-utfelling: vises KUN når custom-kortet er valgt (toggles av renderDesign),
-                   og er stylet (blå ramme + kobler-tunge) som en utvidelse av det valgte kortet — ikke
-                   en frittstående seksjon. Forslag (nivå 1) → color-input (nivå 2) → hex (nivå 3).
-                   Ingen navnefelt: paletten heter «Din egen». -->
-              <div class="custom-panel" id="customPanel" hidden>
-                <!-- Egenbygd HSV-velger (ingen eksterne libs): kvadrat = metning×lyshet, slider = kulør. -->
-                <div class="cpick">
-                  <div class="cpick-sv" id="cpickSV" role="slider" aria-label="Metning og lyshet"><span class="cpick-cursor" id="cpickCursor"></span></div>
-                  <div class="cpick-hue" id="cpickHue" role="slider" aria-label="Kulør"><span class="cpick-thumb" id="cpickThumb"></span></div>
-                </div>
-                <div class="custom-fine">
-                  <span class="cpick-prev" id="cpickPrev" aria-hidden="true"></span>
-                  <input type="text" id="customHex" class="custom-hex" placeholder="#000000" maxlength="7" size="7"
-                         inputmode="text" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Fargekode (hex)">
-                </div>
-                <p class="custom-err" id="customErr" hidden>Skriv en gyldig fargekode, f.eks. #1e40af</p>
-              </div>
-              <p class="dlbl">Bakgrunn</p>
-              <div class="modepick" id="modePick">
-                <!-- aria-pressed="false" i statisk markup: før loadDesign har svart vet vi ikke
-                     hva som er valgt. Sto "true" og markerte Lys som valgt fra første frame. -->
-                <button class="modebtn" data-mode="lys" aria-pressed="false">Lys</button>
-                <button class="modebtn" data-mode="mork" aria-pressed="false">Mørk</button>
-              </div>
-              <!-- Vises når valgt palett ikke støtter mørk (sand). Toggles av renderDesign. -->
-              <p class="mode-hint" id="modeHint" hidden>Kun lys for denne paletten</p>
-              <p class="dlbl">Stil</p>
-              <div class="preset-grid" id="fontGrid"></div>
-              <p class="dlbl">Layout</p>
-              <div class="preset-grid" id="layoutGrid"></div>
-              <!-- Valgt layout mangler sitt bærende bilde (bilde_status[layout]==='mangler' fra backend):
-                   myk advarsel + snarvei til riktig bildefelt. Toggles av oppdaterBildeVarsel() (fra refreshSlots). -->
-              <div class="bilde-guard" id="layoutBildeVarsel" hidden>
-                <p id="layoutBildeVarselTekst"></p>
-                <div class="sg-actions"><button type="button" class="sg-primary" id="layoutBildeVarselAdd">Legg til bilde</button></div>
-              </div>
-            </div>
-            <div class="savebar"><button class="btn" id="saveDesign">Lagre design</button><span class="saved" id="designSaved">Lagret &#10003;</span></div>
-          </div>
-        </div>
-
-      </div>
-      <div class="design-preview">
-        <div class="pv-frame"><iframe class="pv-screen" id="pvScreen" scrolling="no" tabindex="-1"></iframe></div>
-        <p class="ctx" style="margin-top:8px;text-align:center">Slik ser bookingsiden din ut.</p>
-      </div>
-    </div>
-    <!-- Bunnknapp — STATISK nederst i «Din side», kun synlig i fokusmodus (body.fokus). «Utforsk dashbordet» = X =
-         avslutt fokus. («Publiser siden» er fjernet 27.11.2026 — v1-publiseringen finnes ikke lenger.) -->
-    <div class="fokus-bar v1-kun" id="fokusBar">
-      <button class="btn-outline" id="fokusUtforsk" type="button">Utforsk dashbordet</button>
-    </div>
-    <!-- #slotPopup står på PANEL-nivå, ikke inne i Bilder-trekkspillet: den er position:fixed
-         og plasseres av JS mot knappens rect. Lå den i .acc-body, ville [hidden] på body-en
-         skjult den idet et annet trekkspill åpnes mens popupen står åpen. -->
-    <div id="slotPopup" class="slot-popup">
-      <button class="slot-popup-btn danger" id="slotPopupFjern">Fjern bilde</button>
-      <button class="slot-popup-btn" id="slotPopupEndre">Endre bilde</button>
-    </div>
-    <div class="ideacard">
-      <p class="block-h" id="fbLbl-side" style="margin-top:0">Ideer &amp; ønsker</p>
-      <p class="block-s">Har du en idé til en funksjon, eller ønsker en endring på siden, en ny farge eller layout? Send oss, vi leser alt.</p>
-      <!-- Suffiks «-side»: samme boks finnes i Konto («-konto-ide»), og der ligger også en
-           support-boks («-konto-support»). Alle tre deler bindFeedbackBoks(). Prefikset er
-           «fb», ikke «idea» — feltene bærer nå både idé og support. -->
-      <textarea id="fbBox-side" aria-labelledby="fbLbl-side"></textarea>
-      <div class="savebar"><button class="btn" id="fbSend-side">Send</button><span class="saved" id="fbSaved-side">Sendt &#10003;</span></div>
-      <p class="idea-err" id="fbErr-side"></p>
-    </div>
   </section>
 
   <!-- Innstillinger-panelet er slått sammen inn i #vekst (knottene under vekst-tallene) -->
@@ -3898,7 +3550,6 @@
   <div class="bkn-ok-tekst"><strong id="edToastTekst">Lagret</strong></div>
   <button class="bkn-ok-vis" id="edAngre" type="button">Angre</button>
 </div>
-<script src="palett.js"></script>
 <script src="bildesjekk.js"></script><!-- felles bildesjekk (Din side + plakat-kamerarullen; også kom-i-gang) — før dinside-v2.js -->
 <script src="lib/cropper.min.js"></script>
 <script>
@@ -6530,206 +6181,11 @@ function aapneVekstAkkordion(sel){
 
 
 let imgs=[];
-let _activeSlot=null;
 let _activeImgId=null;
 let _cropper=null;
 
-async function loadBilder(){
-  // savedLayout/design.layout settes av loadDesign (kjøres før denne på Design-fanen).
-  try{imgs=await api.images();}catch(e){imgs=[];}
-  refreshSlots();
-}
-
-// Bruk denne — IKKE loadBilder() — etter enhver operasjon som ENDRER bilder (opplasting,
-// sletting, erstatning, beskjæring). Bildene er server-rendret inn i preview, men ligger ikke
-// i previewCache-nøkkelen, så slot-visningen må oppdateres OG cachen tømmes. Å legge
-// invaliderPreview() inn i loadBilder() selv ville vært feil: den kalles også ved fane-inngang,
-// og da hadde cachen blitt nullet hver eneste gang barbereren åpner «Din side».
-async function bilderEndret(){
-  if(erV2()){ await DinSideV2.bilderEndret(); return; }   // v2: Din side-steget Bilder eier visningen
-  await loadBilder();
-  invaliderPreview();
-  oppdaterSjekkliste(); // galleri-haken (≥2 bilder) kan ha endret seg
-}
-
-// Rendrer slots for VALGT layout (design.layout), ikke lagret. Slik ser barberen
-// slot-oppsettet skifte live når hen bytter layout. Boksene er trykkbare også når layouten
-// bare er forhåndsvist (13.10 — låsen er fjernet): bilder hører til en SLOT, ikke en layout
-// (images.slot; PUT /design rører aldri bilder), så ingenting går tapt. Første opplasting i en
-// ulagret layout lagrer layouten etterpå (handleUpload), så bildet aldri blir usynlig på siden.
-// Ukjent layout (null) gir ingen bokser i det hele tatt (refreshSlots), så ingen opplasting.
-function layoutUlagret(){return design.layout!==null&&design.layout!==savedLayout;}
-// Bildekrav per layout eies av BACKEND (GET /design + svarene fra POST/DELETE /images):
-//   _bildekrav[layout]   = { felt:[...], baerer, reserve, maks:{ felt: antall } }
-//   _bildeStatus[layout] = null | 'reserve' | 'mangler'
-// Frontend regner IKKE status selv — den leser bilde_status for valgt layout. Mangler feltene
-// (gammel backend): ingen varsler, og ingen bildefelt — vi vet ikke hvilke felt layouten har, og
-// en gjettet liste er nettopp den andre kilden dette erstatter (samme regel som ukjent layout).
-let _bildekrav=null, _bildeStatus=null;
-function _erObj(x){return !!x&&typeof x==='object'&&!Array.isArray(x);}
-// Eneste setter. Hvert felt valideres for seg; et svar uten feltene rører ingenting.
-function settBildeData(d){
-  if(!_erObj(d))return;
-  if(_erObj(d.bildekrav))_bildekrav=d.bildekrav;
-  if(_erObj(d.bilde_status))_bildeStatus=d.bilde_status;
-}
-function kravFor(layout){var k=_bildekrav&&_bildekrav[layout];return (_erObj(k)&&Array.isArray(k.felt))?k:null;}
-function statusFor(layout){return _bildeStatus?_bildeStatus[layout]:undefined;}
-function maksFor(k,felt){var m=k&&_erObj(k.maks)?Number(k.maks[felt]):NaN;return m>0?m:1;}
-// Hjelpetekst regnes av felt + maks. Følger VALGT layout, i takt med slot-visningen.
-// [oversettelse: sv/da/en]
-function layoutHint(layout){
-  var k=kravFor(layout);if(!k)return '';
-  var nm=(LAYOUTS.find(function(l){return l.key===layout;})||{}).t||layout;
-  if(!k.felt.length)return nm+': ingen bilder på siden';
-  var ene=k.felt.length===1;
-  var deler=k.felt.map(function(f){var m=maksFor(k,f);
-    if(f==='portrett')return m===1?'ett portrett':'opptil '+m+' portretter';
-    if(f==='hero')return m===1?'ett forsidebilde':'opptil '+m+' forsidebilder';
-    if(f==='galleri')return 'opptil '+m+(ene?' bilder':'')+' i galleriet';
-    return '';
-  }).filter(Boolean);
-  return nm+': '+deler.join(' + ');
-}
-// Låste tekster (Henrik 10.10). Vises i Design (#layoutBildeVarsel) — ikke i Bilder (13.10, se markup).
-// [oversettelse: sv/da/en]
-const BILDE_VARSEL={
-  showcase:'Showcase viser galleriet ditt. Legg til minst ett bilde, eller velg Direkte.',
-  hero:'Hero viser et stort forsidebilde. Legg til et bilde, eller velg Direkte.',
-  profil:'Profil viser portrettet ditt. Legg til et portrett, eller velg en annen layout.'
-};
-// Dempet linje ved det bærende feltet når siden bruker reserven. Nøkkel = reserve-feltet.
-const RESERVE_TEKST={galleri:'Siden bruker ditt første galleribilde.'};
-// Vis varselet KUN når backend sier 'mangler' for VALGT layout. Følger layout-bytte og
-// bildeendring — begge går gjennom refreshSlots(). Blokkerer aldri lagring.
-function oppdaterBildeVarsel(){
-  var t=(design.layout&&statusFor(design.layout)==='mangler')?(BILDE_VARSEL[design.layout]||''):'';
-  var g=$('#layoutBildeVarsel');if(!g)return;
-  var p=$('#layoutBildeVarselTekst');if(p)p.textContent=t;
-  g.hidden=!t;
-}
-// «Legg til bilde»: åpne Bilder-trekkspillet og gå til layoutens bærende felt (tomt «+»-felt
-// foretrekkes). Ingen auto-filvelger (mister bruker-gesten etter accordion-toggle) — den tomme
-// boksen er trykkbar, også i forhåndsvisning.
-function aapneBaerendeFelt(){
-  var k=kravFor(design.layout);
-  if(typeof _sjekkAapneAkk==='function')_sjekkAapneAkk('accBilder');
-  var boks=null;
-  if(k&&k.baerer){
-    boks=document.querySelector('#bilderMount .slot-box[data-slot="'+k.baerer+'"]:not(.filled)')
-      ||document.querySelector('#bilderMount .slot-box[data-slot="'+k.baerer+'"]');
-  }
-  var maal=boks?(boks.closest('.slot-section')||boks):document.getElementById('accBilder');
-  if(maal)maal.scrollIntoView({behavior:'smooth',block:'start'});
-  if(boks)boks.focus({preventScroll:true});
-}
-$('#layoutBildeVarselAdd').addEventListener('click',aapneBaerendeFelt);
-// «Har du ikke et portrett? Velg en annen layout.» under den tomme portrett-boksen → layoutvalget i Design.
-function aapneLayoutvalg(){
-  if(typeof _sjekkAapneAkk==='function')_sjekkAapneAkk('accDesign');
-  var g=document.getElementById('layoutGrid');
-  if(g)g.scrollIntoView({behavior:'smooth',block:'start'});
-}
-
-function refreshSlots(){
-  oppdaterBildeVarsel();   // følger layout/bilde-state — oppdater ved hvert kall (også null-layout → skjult)
-  if(!layoutUlagret())visBilderFeil('');   // tilbake på lagret layout → layout-feilen gjelder ikke lenger
-  // Vet vi ikke hvilken layout barbereren har, sier vi INGENTING: ingen slot-bokser, ingen
-  // layout-hjelpetekst, ingen bio-varsel. Alt tre er påstander om et valg vi ikke kjenner.
-  // Tomt panel er ærlig; Direkte-farget panel er en gjetning som ser ut som et faktum.
-  if(design.layout===null){
-    const m=$("#bilderMount");if(m)m.innerHTML='';
-    const lh=$("#layoutHint");if(lh)lh.textContent='';
-    const b0=$("#bioHint");if(b0)b0.hidden=true;
-    return;
-  }
-  renderSlotView(design.layout,imgs);
-  const hint=$("#layoutHint");if(hint)hint.textContent=layoutHint(design.layout);
-  // Bio-varselet henger på denne funksjonen med vilje — den kjøres allerede ved BÅDE
-  // fane-inngang (loadBilder) og layout-bytte (:design-klikk), som er nøyaktig de to
-  // øyeblikkene svaret kan endre seg. En egen lytter ville vært et tredje sted å holde i synk.
-  // Følger VALGT layout, ikke lagret — samme regel som slot-visningen rett over.
-  const bh=$("#bioHint");if(bh)bh.hidden=design.layout!=='direkte';
-}
-
-function renderSlotView(layout,imgs){
-  const mount=$("#bilderMount");if(!mount)return;
-  const k=kravFor(layout);
-  if(!k){mount.innerHTML='';return;}   // gammel backend: ingen kjente felt → ingen bokser (se _bildekrav)
-  if(!k.felt.length){
-    const nm=(LAYOUTS.find(function(l){return l.key===layout;})||{}).t||layout;
-    mount.innerHTML='<div class="slot-direkte-msg"><span class="dm-icon">⊘</span><p>'+nm+'-layouten har ikke bilder.<br>Bytt layout i Design hvis du vil ha bilder på siden.</p></div>';
-    return;
-  }
-  // Reservelinja står ved det BÆRENDE feltet (der bildet mangler), ikke ved reserve-feltet.
-  const reserve=statusFor(layout)==='reserve'?(RESERVE_TEKST[k.reserve]||''):'';
-  let html='';
-  k.felt.forEach(function(felt){
-    const r=felt===k.baerer?reserve:'';
-    if(felt==='portrett')html+=slotPortrett(imgs.find(i=>i.slot==='portrett'),r);
-    else if(felt==='hero')html+=slotHero(imgs.find(i=>i.slot==='hero'),r);
-    else if(felt==='galleri')html+=slotGalleri(imgs.filter(i=>i.slot==='galleri').sort((a,b)=>a.sort_order-b.sort_order),maksFor(k,'galleri'),r);
-  });
-  mount.innerHTML=html;
-}
-function slotReserve(t){return t?'<p class="slot-reserve">'+t+'</p>':'';}
-
-// Crop-knappen er fjernet — beskjæring skjer nå ved trykk på selve bildet (se #bilderMount-klikk).
-// × åpner Fjern/Endre-popupen og eier hjørnet alene (full 44px trykkflate uten nabo-overlapp).
-function _slotActions(id){return`<div class="slot-actions"><button class="slot-act-btn slot-menu-btn" data-id="${id}" aria-label="Alternativer">×</button></div>`;}
-
-function slotPortrett(bilde,reserve){
-  const box=bilde
-    ?`<div class="slot-wrap"><div class="slot-box slot-portrett filled" data-slot="portrett" tabindex="0" role="button" aria-label="Beskjær portrett"><img src="${CONFIG.API_BASE+bilde.url}" alt="Portrett"></div>${_slotActions(bilde.id)}</div>`
-    :`<div class="slot-box slot-portrett" data-slot="portrett" tabindex="0" role="button" aria-label="Last opp portrett"><span class="slot-plus">+</span></div>`;
-  // Tom portrett-boks = oppfordringen. Alternativet (annen layout) er en liten lenke rett under.
-  const alt=bilde?'':'<button type="button" class="lnk-quiet slot-alt-lenke" data-velg-layout>Har du ikke et portrett? Velg en annen layout.</button>';
-  return`<div class="slot-section"><div class="slot-label">Portrett</div>${slotReserve(reserve)}<div class="slot-portrett-wrap">${box}</div>${alt}</div>`;
-}
-
-function slotHero(bilde,reserve){
-  const box=bilde
-    ?`<div class="slot-wrap"><div class="slot-box slot-hero filled" data-slot="hero" tabindex="0" role="button" aria-label="Beskjær forsidebilde"><img src="${CONFIG.API_BASE+bilde.url}" alt="Forsidebilde"></div>${_slotActions(bilde.id)}</div>`
-    :`<div class="slot-box slot-hero" data-slot="hero" tabindex="0" role="button" aria-label="Last opp forsidebilde"><span class="slot-plus">+</span></div>`;
-  return`<div class="slot-section"><div class="slot-label">Forsidebilde</div>${slotReserve(reserve)}${box}</div>`;
-}
-
-function slotGalleri(g,MAX,reserve){
-  const items=g.map(im=>`<div class="slot-wrap"><div class="slot-box slot-galleri-item filled" data-slot="galleri" tabindex="0" role="button" aria-label="Beskjær bilde"><img src="${CONFIG.API_BASE+im.url}" alt="Klippebilde"></div>${_slotActions(im.id)}</div>`).join("");
-  const add=g.length<MAX?`<div class="slot-box slot-galleri-item" data-slot="galleri" tabindex="0" role="button" aria-label="Legg til bilde"><span class="slot-plus">+</span></div>`:"";
-  const teller=g.length>0?` (${g.length}/${MAX})`:"";
-  return`<div class="slot-section"><div class="slot-label">Galleri${teller}</div>${slotReserve(reserve)}<div class="slot-galleri-grid">${items}${add}</div></div>`;
-}
-
-async function handleUpload(f,slot){
-  if(!f||!f.type.startsWith("image/"))return;
-  // Ingen knapp (trigges av file-input), men samme sikkerhetsnett: uten dette feilet en opplasting
-  // STUMT ved nettverks-reject (apiFetch kaster, bilderEndret kjører aldri, ingen melding).
-  await medLagreKnapp(async()=>{
-    const fd=new FormData();fd.append("image",f);if(slot)fd.append("slot",slot);
-    const r=await apiFetch('/api/dashboard/images',{method:'POST',body:fd,timeout:API_TIMEOUT_TUNG_MS});
-    if(!r)return;
-    if(!r.ok){const d=await r.json().catch(()=>{});alert(d?.error||'Kunne ikke laste opp bilde. Prøv igjen.');return;}
-    settBildeData(await r.json().catch(()=>null));   // bilde_status etter opplastingen
-    // Opplasting i en forhåndsvist (ulagret) layout lagrer layouten — ETTER bildet, så siden aldri
-    // står med f.eks. Profil uten portrett. Kun layout sendes: backend COALESCE-er resten, så ulagret
-    // farge/skrift forblir ulagret til «Lagre design».
-    if(layoutUlagret())await lagreLayoutEtterOpplasting();
-    await bilderEndret();
-  }, {feil:'Kunne ikke laste opp bilde. Prøv igjen.'});
-}
-async function lagreLayoutEtterOpplasting(){
-  const lay=design.layout;
-  const nm=(LAYOUTS.find(function(l){return l.key===lay;})||{}).t||lay;
-  let r, nettFeil=false;
-  try{ r=await apiFetch('/api/dashboard/design',{method:'PUT',body:JSON.stringify({layout:lay})}); }catch(e){ nettFeil=true; }
-  if(r&&r.ok){ savedLayout=lay; _sjekkData.layout=lay; visBilderFeil(''); showToast(nm+'-layouten er lagret.'); return; }
-  if(!nettFeil&&!r)return;   // 401 → apiFetch har sendt til innlogging
-  // savedLayout røres IKKE: layouten er fortsatt ulagret, så neste opplasting prøver igjen, og
-  // «Lagre design» lagrer den. Ingen suksess-toast — bildet ligger trygt, men siden bruker gammel layout.
-  visBilderFeil('Bildet er lastet opp, men '+nm+'-layouten ble ikke lagret. Trykk Lagre design for å bruke den.');
-}
-function visBilderFeil(t){ var e=$('#bilderFeil'); if(!e)return; e.textContent=t; e.hidden=!t; }
+// Etter en bildeendring fra beskjæringsmodalen: Din side (Bilder-steget) eier visningen.
+async function bilderEndret(){ if(window.DinSideV2) await DinSideV2.bilderEndret(); }
 
 let hours=[];
 // Delt feilstate: erstatt innholdet i el med en kort melding + «Prøv igjen» som re-kaller fn.
@@ -7141,11 +6597,10 @@ window.Enkeltdager=(function(){
     plan.del.forEach(function(k){ delete AVVIK.map[k]; });
     if(!h.closed&&!h.vanlige)huskSist(h.open,h.close);
     nullstill(); settOpptatt(false);   // lagret → arket lukkes og nullstilles (regel B)
-    tegnAlt(datoer); kalenderEndret(); sjekklisteEndret();
+    tegnAlt(datoer); kalenderEndret();
     visToast(foer);
   }
   function kalenderEndret(){ try{ if(CAL&&CAL.open&&CAL.dombuilt)renderCal(); }catch(_){} }
-  function sjekklisteEndret(){ try{ if(typeof oppdaterSjekkliste==='function')oppdaterSjekkliste(); }catch(_){} }
 
   // ── Toast + Angre ──
   function visToast(foer){
@@ -7171,7 +6626,7 @@ window.Enkeltdager=(function(){
       t.hidden=false; requestAnimationFrame(function(){ t.classList.add('inn'); }); clearTimeout(ED.toastT); ED.toastT=setTimeout(skjulToast,4000);
     }
     settOpptatt(false);
-    tegnAlt(snap.map(function(s){return s[0];})); kalenderEndret(); sjekklisteEndret();
+    tegnAlt(snap.map(function(s){return s[0];})); kalenderEndret();
   }
 
   // ── Modus: «Faste ukedager» | «Tidene mine varierer» ──
@@ -7224,7 +6679,6 @@ window.Enkeltdager=(function(){
     if(!r.ok){ ok.disabled=false; bekreftFeil(r.error||'Kunne ikke lagre arbeidstidene. Prøv igjen.'); return; }
     MODUS.lokal=null; lukkBekreft();
     await loadArbeidstider();   // ny lagret kopi → modus «varierer», Enkeltdager tegnes mot stengte ukedager
-    sjekklisteEndret();
   }
   el('atModus').addEventListener('click',function(e){
     var b=e.target.closest('[data-modus]'); if(!b)return;
@@ -7431,9 +6885,7 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
   if(id==="vekst"){loadVekst();loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();loadAnmeldelser();}
   if(id==="abonnement"){loadSmsInnstillinger(); if(typeof lastKontoHentet==='function')lastKontoHentet(true);}   // Konto-bryteren deler sms_paaminnelse_enabled med Vekst; Vekst-kortet henter månedens tall
   if(id==="tjenester"){ if(!_ulagret.svc)loadTjenester(); if(!_ulagret.timer)loadArbeidstider(); loadBookingInnst(); if(window.Enkeltdager)Enkeltdager.last(); }   // ulagret → behold det barberen har skrevet
-  // «Din side» laster alle tre trekkspillene. loadProfil FØRST — den fyller Profil-feltene
-  // (navn/adresse/bio/tagline) som bor i dette panelet, før vi bruker tid på design + bilder.
-  // loadProfil hentes alltid (header/slug/_lagretProfil), men fyller bare felt uten ulagrede endringer.
+  // «Din side»: dinside-v2.js (venter på billing — se lastDinSide).
   if(id==="design"){lastDinSide();}
   // Konto (id fortsatt "abonnement"): SMS-loggen lastes ved fane-åpning. Billing lastes
   // separat ved init + Stripe-retur, ikke her — derfor egen, ny gren.
@@ -7478,9 +6930,6 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
   document.addEventListener('click',function(e){ if(!mMeny.hidden && !mMeny.contains(e.target) && !mBtn.contains(e.target)) lukk(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') lukk(); });
 })();
-const _slotPopup=document.getElementById('slotPopup');
-function _closeSlotPopup(){_slotPopup.classList.remove('open');}
-document.addEventListener('click',e=>{if(!_slotPopup.contains(e.target))_closeSlotPopup();});
 
 function _closeCropModal(){
   if(_cropper){_cropper.destroy();_cropper=null;}
@@ -7522,8 +6971,8 @@ function _openCropModal(imgId,slot,fallbackSrc){
   document.getElementById('cropSave').disabled=true;
   imgEl.parentElement.classList.add('laster');   // «Laster bildet …» til bildet er lastet (onload) / onerror
   if(_cropper){_cropper.destroy();_cropper=null;}
-  // v2: portrett OG galleri er 1:1 (galleriet er kvadratisk på siden). v1 uendret.
-  const ratio=(slot==='portrett'||(slot==='galleri'&&erV2()))?1:slot==='hero'?9/19.5:3/4;
+  // Portrett OG galleri er 1:1 (galleriet er kvadratisk på siden).
+  const ratio=slot==='hero'?9/19.5:1;
   // Bevar original + re-crop fra original: last originalUrl når backend gir den (ny backend), ellers
   // /images/raw/:id som før (gammel backend serverer det destruktivt beskårne bildet). cropRect (forrige
   // utsnitt) finnes bare på ny backend; null ⇒ ikke kall setData, boksen åpner på min-zoom som før.
@@ -7532,7 +6981,7 @@ function _openCropModal(imgId,slot,fallbackSrc){
   const cropRect=rec?(rec.cropRect||rec.crop_rect||null):null;
   // Badge: fast slott-format (samme rolle som plakatens aspekt-badge). Kun visning — ikke i cropData.
   const badge=document.getElementById('cropAspektBadge');
-  if(badge) badge.textContent=slot==='portrett'?'Portrett 1:1':slot==='hero'?'Hero 9:19,5':(erV2()?'Galleri 1:1':'Galleri 3:4');
+  if(badge) badge.textContent=slot==='portrett'?'Portrett 1:1':slot==='hero'?'Hero 9:19,5':'Galleri 1:1';
   imgEl.onload=function(){
     // Lastetilstanden av FØR Cropper bygges: Cropper måler beholderen ved oppstart, og minstehøyden ville endret geometrien.
     imgEl.parentElement.classList.remove('laster');
@@ -7572,7 +7021,7 @@ document.getElementById('cropSave').addEventListener('click',async()=>{
     const rect=_cropper.getData();
     const canvas=_cropper.getCroppedCanvas();
     const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('toBlob feilet')),'image/jpeg',0.92));
-    if(erV2() && window.DinSideV2 && window.DinSideV2.stageCrop(_activeImgId,blob,rect)){_closeCropModal();return;}
+    if(window.DinSideV2 && window.DinSideV2.stageCrop(_activeImgId,blob,rect)){_closeCropModal();return;}
     const fd=new FormData();fd.append('image',blob,'crop.jpg');fd.append('op','crop');fd.append('crop_rect',JSON.stringify(rect));
     const r=await apiFetch('/api/dashboard/images/'+_activeImgId,{method:'PUT',body:fd,timeout:API_TIMEOUT_TUNG_MS});
     // 413 = for stort. 415 (og annen feil): serverens egen melding ordrett («Bildeformatet støttes ikke …»).
@@ -7586,80 +7035,6 @@ document.getElementById('cropSave').addEventListener('click',async()=>{
   }
 });
 
-$("#bilderMount").addEventListener("click",async e=>{
-  if(e.target.closest('[data-velg-layout]')){ aapneLayoutvalg(); return; }
-  if(IS_DEMO)return;
-  const menuBtn=e.target.closest('.slot-menu-btn');
-  if(menuBtn){
-    e.stopPropagation();
-    _activeImgId=menuBtn.dataset.id;
-    const r=menuBtn.getBoundingClientRect();
-    _slotPopup.style.top=(r.bottom+4)+'px';
-    _slotPopup.style.left=Math.min(r.left,window.innerWidth-150)+'px';
-    _slotPopup.classList.add('open');
-    return;
-  }
-  const box=e.target.closest(".slot-box");if(!box)return;
-  // Fylt slot → trykk bildet for å beskjære (image-id fra ×-knappen i samme wrap).
-  // Tom slot → trykk for å laste opp.
-  if(box.classList.contains('filled')){
-    const wrap=box.closest('.slot-wrap');
-    const imgEl=box.querySelector('img');
-    const id=wrap?.querySelector('.slot-menu-btn')?.dataset.id;
-    if(imgEl?.src&&id)_openCropModal(id,box.dataset.slot||'galleri',imgEl.src);
-    return;
-  }
-  _activeSlot=box.dataset.slot;
-  $("#fileInput").click();
-});
-// Tastatur: Enter/Mellomrom på en slot-boks (role=button) aktiverer den — fylt → beskjær, tom → last opp.
-$("#bilderMount").addEventListener("keydown",e=>{
-  if(e.key!=='Enter'&&e.key!==' ')return;
-  const box=e.target.closest?.('.slot-box');if(!box)return;
-  e.preventDefault();box.click();
-});
-
-// Selve slettingen. Ingen bekreftelse, heller ikke for layoutens siste bilde: bilde_status i svaret
-// viser bildevarselet (Design + Bilder) med «Legg til bilde» etterpå.
-async function slettBilde(id){
-  let r;
-  try{ r=await apiFetch('/api/dashboard/images/'+id,{method:'DELETE'}); }
-  catch(e){ alert(kontaktFeil(e)); return; }   // før: kastet stumt (ingen melding, bildet sto)
-  if(!r)return;
-  if(!r.ok){const d=await r.json().catch(()=>{});alert(d?.error||'Kunne ikke slette bildet. Prøv igjen.');return;}
-  settBildeData(await r.json().catch(()=>null));     // bilde_status etter slettingen
-  await bilderEndret();
-}
-document.getElementById('slotPopupFjern').addEventListener('click',async()=>{
-  _closeSlotPopup();
-  const id=_activeImgId;if(!id)return;
-  await slettBilde(id);
-});
-
-document.getElementById('slotPopupEndre').addEventListener('click',()=>{
-  _closeSlotPopup();
-  $("#replaceInput").click();
-});
-
-$("#replaceInput").addEventListener('change',async e=>{
-  const f=e.target.files[0];e.target.value='';
-  if(!f||!_activeImgId)return;
-  // op='replace': rå fil som før, INGEN crop_rect. Ny backend erstatter originalen (og nullstiller
-  // ev. lagret crop); gammel backend ignorerer op og lagrer den rå fila som før → ingen regresjon.
-  const fd=new FormData();fd.append('image',f);fd.append('op','replace');
-  try{
-    const r=await apiFetch('/api/dashboard/images/'+_activeImgId,{method:'PUT',body:fd,timeout:API_TIMEOUT_TUNG_MS});
-    if(!r)return;
-    // 413 = for stort. 415: serverens egen melding ordrett («Bildeformatet støttes ikke. Prøv JPG eller PNG.»).
-    if(r.status===413){alert('Bildet er for stort (maks 20 MB).');return;}
-    if(!r.ok){const d=await r.json().catch(()=>{});alert(d?.error||'Kunne ikke erstatte bildet. Prøv igjen.');return;}
-    await bilderEndret();
-  }catch(err){
-    alert(kontaktFeil(err));
-  }
-});
-
-$("#fileInput").addEventListener("change",e=>{handleUpload(e.target.files[0],_activeSlot);e.target.value="";});
 // «input» (ikke «change») + ALDRI innerHTML mens brukeren skriver. Rot-årsak til at 10:00 ikke
 // kunne tastes: change fyrte så snart tidsfeltet var gyldig («01:00» etter «1»), og renderHoursList()
 // erstattet hele lista (innerHTML) → det fokuserte feltet ble byttet ut og fokus forsvant. Nå
@@ -7691,7 +7066,7 @@ $("#pauseModalList").addEventListener("change",e=>{const i=+e.target.dataset.pm;
   else if(e.target.dataset.pmf){hours[i].breaks=hours[i].breaks||[]; if(!hours[i].breaks[0])hours[i].breaks[0]={start:'',end:''}; hours[i].breaks[0][e.target.dataset.pmf]=e.target.value;}});
 $("#saveHours").addEventListener("click",async()=>{const btn=$("#saveHours");btn.disabled=true;btn.textContent="Lagrer …";$("#hoursErr").textContent="";
   const res=await api.saveHours(hours);btn.disabled=false;btn.textContent="Lagre arbeidstider";
-  if(res.ok){await loadArbeidstider();/* refetch: ufullstendige pauser (start uten slutt) droppes i payloaden (api.saveHours) men blir stående lokalt → speil backend, som saveSvc/savePay. Ellers viser pause-modalen en fantompause til full reload. */ const s=$("#hoursSaved");s.classList.add("show");setTimeout(()=>s.classList.remove("show"),1800);oppdaterSjekkliste();/* åpen-dag-haken kan ha endret seg */}
+  if(res.ok){await loadArbeidstider();/* refetch: ufullstendige pauser (start uten slutt) droppes i payloaden (api.saveHours) men blir stående lokalt → speil backend, som saveSvc/savePay. Ellers viser pause-modalen en fantompause til full reload. */ const s=$("#hoursSaved");s.classList.add("show");setTimeout(()=>s.classList.remove("show"),1800);}
   else if(res.error){$("#hoursErr").textContent=res.error;}});   // 409 booking-kollisjon / 400 validering — ordrett
 
 // ── Ulagrede endringer per område (fanebytte) ──
@@ -7701,15 +7076,11 @@ $("#saveHours").addEventListener("click",async()=>{const btn=$("#saveHours");btn
 // nullstilles når hentingen eller lagringen har lyktes (lagring henter på nytt / er serverens sannhet).
 // Egne flagg i stedet for _ulagrede (DOM-basert): listene tegnes på nytt ved hver endring, og palettvalg er
 // klikk, ikke input — begge falt ut av den sporingen.
-var _ulagret={svc:false,timer:false,design:false,profil:false,navn:false};
+var _ulagret={svc:false,timer:false,navn:false};
 function merkUlagret(k){ _ulagret[k]=true; }
 // Tjenester: et åpent tjenesteark setter _ulagret.svc (tjSettUlagret) — se «Tjenester + betaling».
 $("#hoursList").addEventListener('input',function(){ merkUlagret('timer'); });
 $("#pauseModalList").addEventListener('change',function(){ merkUlagret('timer'); });
-$("#design").addEventListener('click',function(e){ if(e.target.closest('.preset,.modebtn')) merkUlagret('design'); },true);
-$("#customPanel").addEventListener('pointerdown',function(){ merkUlagret('design'); },true);
-$("#customPanel").addEventListener('input',function(){ merkUlagret('design'); });
-$("#accProfil").addEventListener('input',function(){ merkUlagret('profil'); });
 $("#pf-name").addEventListener('input',function(){ merkUlagret('navn'); });
 
 $("#gcalBtn").addEventListener("click",async()=>{
@@ -7795,32 +7166,20 @@ async function loadProfil(){
   if(_billing&&typeof renderKonto==='function')renderKonto(_billing);
   if(typeof renderForsteBooking==='function')renderForsteBooking();   // lenka i steg 1/2 trenger sluggen
   if(p.isDemo&&!IS_DEMO){IS_DEMO=true;applyDemoMode();}
-  // Feltene fylles bare når de ikke har ulagrede endringer (fanebytte/sjekkliste skal ikke slette det barberen
-  // har skrevet). Lagret-tilstanden (_lagretNavn/_lagretProfil) følger alltid serveren.
+  // Navnefeltet (Konto) fylles bare uten ulagrede endringer. Lagret-tilstanden (_lagretNavn/_lagretProfil) følger
+  // alltid serveren; _lagretProfil sendes med når Konto lagrer navnet (PUT /profile tar hele profilen).
   var _uk=(typeof _ulagret==='object'&&_ulagret)||{};
-  if(!_uk.navn) $("#pf-name").value=p.name||"";
+  if(!_uk.navn){ $("#pf-name").value=p.name||""; oppdaterProfilTellere(); }
   _lagretNavn=(p.name||"").trim(); oppdaterNavnVerdi();   // Konto → Navn-raden
   _lagretProfil={name:p.name||"",shop:p.shop||"",address:p.address||"",tagline:p.tagline||"",bio:p.bio||""};
-  if(!_uk.profil){
-    $("#pf-shop").value=p.shop||"";
-    $("#pf-address").value=p.address||"";
-    $("#pf-tagline").value=p.tagline||"";
-    $("#pf-bio").value=p.bio||"";
-    oppdaterProfilTellere();   // verdiene er satt programmatisk (ingen input-hendelse)
-    // Strip evt. ledende @ ved lasting — @-en vises som fast prefiks (.fld-at), aldri i verdien.
-    $("#pf-instagram").value=(p.instagram||"").replace(/^@+/,"");
-    $("#pf-tiktok").value=(p.tiktok||"").replace(/^@+/,"");
-    $("#pf-snapchat").value=(p.snapchat||"").replace(/^@+/,"");
-    $("#pf-phone").value=p.contact_phone||"";
-  }
   // Sett barber-navn i header — null til dette punktet
   const displayName=p.shop||p.name||"";
   CONFIG.BARBER_NAME=displayName;
   settHeaderNavn(displayName);                   // fjerner skjelettet + krymper fonten så navnet står på én linje
 }
 function savedFlash(sel){var s=$(sel);s.classList.add("show");setTimeout(function(){s.classList.remove("show");},1800);}
-// TRE tilbakemeldingsbokser: idé på «Din side», og idé + support i Konto. Markupen må være
-// tre noder (tre tekstfelt kan ikke dele DOM), men logikken er ÉN funksjon — kalt én gang
+// TO tilbakemeldingsbokser: idé + support i Konto. Markupen må være
+// to noder (to tekstfelt kan ikke dele DOM), men logikken er ÉN funksjon — kalt én gang
 // per boks med suffiks og type. Kopierte handlere ville betydd tre steder å rette samme
 // feilhåndtering.
 //
@@ -7875,7 +7234,6 @@ function bindFeedbackBoks(suffiks,type){
     }
   });
 }
-bindFeedbackBoks('side','idea');
 bindFeedbackBoks('konto-ide','idea');
 bindFeedbackBoks('konto-support','support');
 
@@ -7900,7 +7258,7 @@ function nullstillRad(radId){
   if(radId==='radPassord'){$("#pw-current").value='';$("#pw-new").value='';$("#pw-repeat").value='';var e=$("#pwErr");if(e)e.style.display='none';var ok=$("#pwForgotOk");if(ok)ok.hidden=true;}
 }
 function oppdaterNavnVerdi(){var v=$("#navnVerdi");if(v)v.textContent=_lagretNavn||'Ikke satt';}
-// Kalles av lagreProfil (navn) og savePw (passord) etter et vellykket kall.
+// Kalles av lagreNavn og savePw (passord) etter et vellykket kall.
 function kontoRadLagret(radId){
   if(radId==='radNavn'){_lagretNavn=$("#pf-name").value.trim();oppdaterNavnVerdi();}
   settRadAapen(radId,false);
@@ -8046,30 +7404,10 @@ $("#loggUt").addEventListener("click",async function(){
   settOppsettLukket(false);   // neste innlogging åpner oppsettet igjen (v2, siden ikke live)
   location.href='/no/logg-inn.html';
 });
-// Profil («Din side») og Navn (Konto → Innlogging) deler PUT /api/dashboard/profile. Navn er
-// flyttet til Konto, resten står i Profil. Begge sender HELE profilen — trygt uansett om ruta er
-// partial eller full-replace, og feltene er alt fylt av loadProfil ved init. Flash-en skiller dem.
-const PROFIL_DELVIS_LAGRET='Telefon og lenker er lagret, men navn og bio ble ikke lagret. Prøv igjen.';
-// Inline-feil under Telefon (Profil). tekst=null skjuler. fokus=true åpner Profil-trekkspillet (lagring
-// kan komme fra Konto → «Lagre navn») og setter fokus i feltet, som salongnavn-feilen.
-function setTelefonFeil(tekst, fokus){
-  var el=$("#phoneErr"), inp=$("#pf-phone"); if(!el||!inp)return;
-  el.textContent=tekst||''; el.hidden=!tekst;
-  if(tekst) inp.setAttribute('aria-invalid','true'); else inp.removeAttribute('aria-invalid');
-  if(tekst&&fokus){
-    var _head=document.querySelector('#accProfil .acc-head');
-    if(_head && _head.getAttribute('aria-expanded')!=='true') _head.click();
-    inp.focus();
-  }
-}
-// ── Lengdetak på profilfeltene ──
-// Navn/salongnavn/adresse/beskrivelse = backend rensTekst i PUT /profile. Spesialitet (tagline) er 60 her,
-// strammere enn backendens 150: den vises som en sperret overlinje på bookingsiden, og 150 tegn ble 5–6
-// linjer på 320/375 (rendret 14.10, Henrik valgte 60).
-// ÉN kilde: maxlength og telleren settes herfra. Telleren står alltid under beskrivelsen; på de korte
-// feltene først fra 80 % av taket, så «11 / 100» ikke står under hvert felt.
-const PROFIL_MAKS={'pf-name':100,'pf-shop':100,'pf-address':200,'pf-tagline':60,'pf-bio':2000};
-const PROFIL_TELLER_ALLTID={'pf-bio':true};
+// ── Lengdetak på navnet (Konto) ── = backend rensTekst i PUT /profile. Telleren vises fra 80 % av taket.
+// (Salongnavn, adresse, spesialitet og beskrivelse har egne tak i Din side — dinside-v2.js, fra /din-side valg.maks.)
+const PROFIL_MAKS={'pf-name':100};
+const PROFIL_TELLER_ALLTID={};
 function profilTeller(id){
   var inp=document.getElementById(id), t=document.getElementById(id+'-teller'); if(!inp||!t)return;
   var max=PROFIL_MAKS[id], n=inp.value.length;
@@ -8089,91 +7427,6 @@ Object.keys(PROFIL_MAKS).forEach(function(id){
   inp.addEventListener('input',function(){ profilTeller(id); var f=document.getElementById(id+'-feil'); if(f&&!f.hidden)f.hidden=true; });
   profilTeller(id);
 });
-// Backendens 400 for et profilfelt → meldingen ordrett under feltet. Feltet tas KUN fra svaret (felt: name|
-// shop|address|tagline|bio) — aldri gjettet fra ordlyden. Mangler/ukjent felt → null (kalleren viser alert).
-const PROFIL_FELT={name:'pf-name',shop:'pf-shop',address:'pf-address',tagline:'pf-tagline',bio:'pf-bio'};
-function profilFeltFraFeil(d){
-  var k=d&&d.felt;
-  return (k&&Object.prototype.hasOwnProperty.call(PROFIL_FELT,k))?PROFIL_FELT[k]:null;
-}
-function visProfilFeltFeil(id, tekst){
-  var f=document.getElementById(id+'-feil'), inp=document.getElementById(id); if(!f||!inp)return false;
-  f.textContent=tekst; f.hidden=false;
-  if(id==='pf-name'){ var rad=document.getElementById('radNavnRed'); if(rad&&rad.hidden&&typeof settRadAapen==='function')settRadAapen('radNavn',true); }
-  else{ var h=document.querySelector('#accProfil .acc-head'); if(h&&h.getAttribute('aria-expanded')!=='true')h.click(); }
-  inp.focus();
-  return true;
-}
-async function lagreProfil(knappSel, flashSel){
-  // Validering: salongnavnet er PÅKREVD (bygger sidetittel/slug-kontekst). Tomt → avbryt uten PUT,
-  // vis tydelig inline-feil + fokus. Kan lagres fra «Lagre profil» ELLER «Lagre navn», så åpne
-  // Profil-trekkspillet slik at feilen faktisk er synlig.
-  const shopEl=$("#pf-shop"), shopErr=$("#shopErr");
-  if(!shopEl.value.trim()){
-    if(shopErr) shopErr.hidden=false;
-    var _head=document.querySelector('#accProfil .acc-head');
-    if(_head && _head.getAttribute('aria-expanded')!=='true') _head.click();
-    shopEl.focus();
-    return;
-  }
-  if(shopErr) shopErr.hidden=true;
-  // M7: felles knapp-/sikkerhetsnett (medLagreKnapp, som saveSvc/savePay/saveDesign) — en nettverks-
-  // reject hang før knappen på «Lagrer …». To writes (sosiale handles/telefon + profil); feiler ÉN, vises
-  // det som FEIL og flash/«Lagret» kjører ALDRI.
-  // /settings FØRST: den er den eneste som validerer (telefonen, gyldigTelefon per marked) og skriver alt
-  // i én UPDATE etter valideringen — avvist nummer = ingenting lagret. Først når den har gått gjennom,
-  // sendes /profile. Omvendt rekkefølge lagret navn/bio og mistet lenkene når telefonen ble avvist.
-  // Telefonregelen bor KUN i backend — vi viser bare serverens tekst under feltet.
-  setTelefonFeil(null);
-  medLagreKnapp(async function(){
-    // Sosiale handles lagres via PUT /settings (backend-kontrakt: normalizeHandle strippar @/URL/domene,
-    // tom streng nullstiller kolonnen → ikonet forsvinner fra bookingsiden). Samme «Lagre profil»-knapp.
-    const rs=await api.saveSettings({
-      instagram:     $("#pf-instagram").value,
-      tiktok:        $("#pf-tiktok").value,
-      snapchat:      $("#pf-snapchat").value,
-      contact_phone: $("#pf-phone").value,
-    });
-    if(!rs)return;                                  // 401 → apiFetch har sendt til logg-inn
-    if(!rs.ok){
-      const d=await rs.json().catch(()=>({}));
-      if(rs.status===400 && /telefon|contact_phone/i.test((d&&d.error)||'')){ setTelefonFeil(d.error,true); return; }
-      alert((d&&d.error)||'Kunne ikke lagre sosiale lenker. Prøv igjen.'); return;
-    }
-    // /settings er lagret. Feiler /profile nå (nett/server), sier meldingen nøyaktig hva som ble lagret.
-    let r;
-    try{
-      r=await apiFetch('/api/dashboard/profile',{method:'PUT',body:JSON.stringify({
-        name:    _lagretProfil?_lagretProfil.name:$("#pf-name").value,   // navnet eies av Konto (lagreNavn)
-        shop:    $("#pf-shop").value,
-        address: $("#pf-address").value,
-        tagline: $("#pf-tagline").value,
-        bio:     $("#pf-bio").value,
-      })});
-    }catch(_){ r=undefined; }
-    if(r===null)return;                             // 401 → apiFetch har sendt til logg-inn
-    if(r&&r.status===400){
-      // For lang tekst (eller annen feltfeil): backendens norske melding under feltet den gjelder.
-      const d=await r.json().catch(()=>({}));
-      const id=profilFeltFraFeil(d);
-      if(id&&d&&d.error&&visProfilFeltFeil(id,d.error))return;
-      alert((d&&d.error)||PROFIL_DELVIS_LAGRET); return;
-    }
-    if(!r||!r.ok){ alert(PROFIL_DELVIS_LAGRET); return; }
-    _lagretProfil={name:_lagretProfil?_lagretProfil.name:$("#pf-name").value,shop:$("#pf-shop").value,
-      address:$("#pf-address").value,tagline:$("#pf-tagline").value,bio:$("#pf-bio").value};
-    _ulagret.profil=false;
-    const displayName=$("#pf-shop").value.trim()||_lagretProfil.name.trim()||"";
-    CONFIG.BARBER_NAME=displayName;
-    settHeaderNavn(displayName);                 // nytt navn kan ha ny bredde → re-fit
-    if(flashSel==="#navnSaved")kontoRadLagret('radNavn');   // Konto: lukk raden + vis nytt navn
-    else{_lagretNavn=_lagretProfil.name.trim();oppdaterNavnVerdi();}   // Profil sendte også navnet
-    savedFlash(flashSel);
-    invaliderPreview(); // tagline/bio/adresse står i preview-HTML-en (navn gjør IKKE — identitetsfelt)
-    oppdaterSjekkliste(); // profil-haken (bio/spesialitet/adresse) kan ha endret seg
-  }, {btn:$(knappSel), feil:'Kunne ikke lagre. Prøv igjen.'});
-}
-$("#saveProfil").addEventListener("click",function(){lagreProfil("#saveProfil","#profilSaved");});
 // Konto → «Lagre navn»: KUN navnet endres. Før lagret knappen hele profilen fra feltene i Din side (ulagret
 // bio-utkast ble publisert) og kjørte /settings først — avviste den et gammelt telefonnummer, havnet feilen i
 // den skjulte Din side-fanen og navnet ble aldri lagret. Nå: PUT /profile med nytt navn + lagrede verdier,
@@ -8196,8 +7449,6 @@ async function lagreNavn(){
   finally{ btn.disabled=false; btn.textContent=orig; }
 }
 $("#saveNavn").addEventListener("click",lagreNavn);
-$("#pf-shop").addEventListener("input",function(){var e=$("#shopErr");if(e&&!e.hidden&&this.value.trim())e.hidden=true;});
-$("#pf-phone").addEventListener("input",function(){ setTelefonFeil(null); });
 
 /* ---- SMS-knotter (Vekst-fanen) ---- */
 // Het loadInnstillinger() da SMS-knottene bodde i en egen Innstillinger-fane.
@@ -9135,9 +8386,9 @@ var TJ_FELT={name:'#tjArkNavn',price:'#tjArkPris',min:'#tjArkMin',description:'#
 var TJ_FEIL={name:'#tjArkNavnFeil',price:'#tjArkPrisFeil',min:'#tjArkMinFeil',description:'#tjArkBeskFeil',_:'#tjArkFeil'};
 function tjArr(l){ return l==='h'?hoved:l==='t'?tillegg:payMethods; }
 function tjHentet(l){ return l==='p'?_payHentet:_svcHentet; }
-// Beskrivelse: bare hovedtjenester, og bare på v2-bookingsiden (erV2 = billing.sidemal). Tillegg har kolonnen i databasen, men
+// Beskrivelse: bare hovedtjenester. Tillegg har kolonnen i databasen, men
 // bookingsiden viser den ikke for tillegg → ikke noe felt der; en eventuell verdi følger urørt med i lista.
-function tjHarBesk(l){ return l==='h'&&erV2(); }
+function tjHarBesk(l){ return l==='h'; }
 // Pris/varighet fra råtekst: «1 200» / «45,5» → hele tall (kr har ingen øre). Tomt → 0. Ugyldig tekst → NaN (feil under feltet).
 function tjTall(raw){ raw=String(raw==null?'':raw).trim(); if(raw==='')return 0;
   var n=Number(raw.replace(/\s+/g,'').replace(',','.')); return Number.isFinite(n)?Math.round(n):NaN; }
@@ -9260,7 +8511,7 @@ async function tjLagre(e){
   tjBruk(l,kand);
   if(sammeArk) tjLukk();
   tjVisLagret(l,idx); tjRender(l);
-  if(l!=='p'){ oppdaterSjekkliste(); if(typeof oppdaterKontoRoi==='function')oppdaterKontoRoi(); }   // tjeneste-haken (≥1 med pris) og ROI-linja kan ha endret seg
+  if(l!=='p'){ if(typeof oppdaterKontoRoi==='function')oppdaterKontoRoi(); }   // tjeneste-haken (≥1 med pris) og ROI-linja kan ha endret seg
 }
 (function(){
   $("#tjArkLukk").addEventListener('click',tjLukk);
@@ -9292,7 +8543,7 @@ async function tjSlett(l,i){
   if(!res.ok){ if(res.feil)_tjRadFeil={l:l,i:i,tekst:res.feil}; tjRender(l); return; }
   tjBruk(l,kand); tjRender(l);
   var a=$(TJ_LEGG[l]); if(a&&!a.hidden)a.focus();
-  if(l!=='p'){ oppdaterSjekkliste(); if(typeof oppdaterKontoRoi==='function')oppdaterKontoRoi(); }
+  if(l!=='p'){ if(typeof oppdaterKontoRoi==='function')oppdaterKontoRoi(); }
 }
 ['h','t','p'].forEach(function(l){
   $(TJ_LISTE[l]).addEventListener('click',function(e){
@@ -9330,214 +8581,6 @@ async function loadPayment(){
   payMethods=((s&&s.payment_methods)||[]).map(function(m){ return String(m==null?'':m).trim(); }).filter(Boolean);
   renderPay();
 }
-
-/* ---- Design (ferdige presets) ---- */
-const FONTS=[
-  {key:"fraunces",vibe:"Klassisk",name:"Fraunces",css:"'Fraunces', serif",w:600},
-  {key:"grotesk",vibe:"Signatur",name:"Space Grotesk",css:"'Space Grotesk', sans-serif",w:600},
-  {key:"jakarta",vibe:"Moderne",name:"Plus Jakarta Sans",css:"'Plus Jakarta Sans', sans-serif",w:600},
-  {key:"bebas",vibe:"Kraftig",name:"Bebas Neue",css:"'Bebas Neue',sans-serif",w:400}
-];
-const LAYOUTS=[
-  {key:"profil",t:"Profil",d:"Portrett + info"},
-  {key:"showcase",t:"Showcase",d:"Galleri i front"},
-  {key:"hero",t:"Hero",d:"Stort forsidebilde"},
-  {key:"direkte",t:"Direkte",d:"Rett til booking"}
-];
-// null = VET IKKE ENNÅ. Ikke en gjettet default.
-// Sto før som {mint, fraunces, direkte, lys}. Svarte ikke GET /design, beholdt panelet de
-// verdiene og oppførte seg som om barbereren hadde valgt dem: slot-visningen sa «Direkte-
-// layouten har ikke bilder», bio-varselet sa «Direkte viser ikke beskrivelsen», og «Mint»
-// sto markert som valgt palett. Alt sammen usant for en barberer med Profil + Krem & Gull.
-// Med null sier panelet ingenting i stedet. Hver leser under må tåle det — se guardene i
-// refreshSlots(), layoutUlagret(), oppdaterPreview() og saveDesign.
-let design={palette:null,font:null,layout:null,mode:null,customAccent:null};
-let savedLayout=design.layout;
-// Har vi et fullstendig design å rendre/lagre? Alle fire må være kjent.
-function designKjent(){return !!(design.layout&&design.palette&&design.font&&design.mode);}
-var previewCache={};
-function oppdaterPreview(){
-  var f=$("#pvScreen");
-  if(!f)return;
-  // Server-render av ekte kundeside (samme vei som publisert side). Ulagrede design-
-  // valg sendes som query; backend legger dem oppå barber-raden og bygger med fill()
-  // + booking-modulen. Ingen klient-fyll = ingen drift mellom preview og ekte side.
-  // Uten alle fire kan vi ikke be om en forhåndsvisning: encodeURIComponent(null) gir
-  // strengen "null", så vi ville sendt layout=null&palette=null… og fått en side bygget på
-  // søppel — eller en 500 — i stedet for å si at vi ikke fikk hentet innstillingene.
-  if(!designKjent()){previewError(f,'Fikk ikke hentet designinnstillingene dine. Last siden på nytt.');return;}
-  var qs='layout='+encodeURIComponent(design.layout)
-        +'&palette='+encodeURIComponent(design.palette)
-        +'&font='+encodeURIComponent(design.font)
-        +'&mode='+encodeURIComponent(design.mode);
-  // Custom: send aksenten til server-previewen. Kontrast-logikken (accentText) bor KUN i backend —
-  // vi speiler den ikke her. accent er også med i cache-nøkkelen (qs), så to aksenter kolliderer ikke.
-  if(design.palette==='custom'&&validHex(design.customAccent))qs+='&accent='+encodeURIComponent(normHex(design.customAccent));
-  if(previewCache[qs]){f.srcdoc=previewCache[qs];return;}
-  apiFetch('/api/dashboard/preview?'+qs).then(function(r){
-    if(!r)return; // 401 → apiFetch har allerede sendt til login
-    if(!r.ok){previewError(f,'Forhåndsvisning feilet ('+r.status+').');return;}
-    return r.text().then(function(html){previewCache[qs]=html;f.srcdoc=html;});
-  }).catch(function(e){console.error('Preview feilet:',e);previewError(f,'Kunne ikke laste forhåndsvisning.');});
-}
-function previewError(f,msg){
-  f.srcdoc='<!DOCTYPE html><html><body style="margin:0;font-family:-apple-system,system-ui,sans-serif;'+
-    'display:flex;align-items:center;justify-content:center;height:100vh;background:#0e0e0e;'+
-    'color:#c0594a;text-align:center;padding:24px;line-height:1.5"><p>'+msg+'</p></body></html>';
-}
-function renderPreview(){oppdaterPreview();}
-// Preview er en SERVER-RENDER av barber-raden, men previewCache er nøklet kun på de fire
-// design-parameterne (layout/palette/font/mode). Alt annet som siden viser — navn, tagline,
-// bio, adresse, bilder — ligger utenfor nøkkelen. Endrer barbereren et av dem, treffer neste
-// oppdatering samme cache-nøkkel og serverer den GAMLE HTML-en: lagringen gikk gjennom, men
-// forhåndsvisningen viser den ikke. Det så ut som om lagringen ikke virket.
-// Fiksen er å tømme cachen, ikke å utvide nøkkelen: legger vi profilfeltene i query-strengen,
-// må backend også ta imot dem, og vi får to kilder til samme sannhet. Med tom cache henter
-// serveren feltene fra barber-raden av seg selv.
-function invaliderPreview(){previewCache={};oppdaterPreview();}
-/* ---- «Din egen» palett (custom aksent) — server eier fargematten; klienten viser bare valget ---- */
-var CUSTOM_DEFAULT='#0071e3'; // seed-aksent når «Din egen» velges uten farge
-var CUSTOM_HINT='linear-gradient(135deg,#e8590c,#10b981,#6b3df0)';
-// #rrggbb (godtar 3-siffer + manglende #, normaliserer til lowercase 6-siffer som backend krever)
-function normHex(v){if(v==null)return null;v=String(v).trim();if(v&&v[0]!=='#')v='#'+v;
-  if(/^#[0-9a-fA-F]{3}$/.test(v))v='#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];
-  return /^#[0-9a-fA-F]{6}$/.test(v)?v.toLowerCase():null;}
-function validHex(v){return !!normHex(v);}
-function customKortHtml(){var v=validHex(design.customAccent);var bg=v?normHex(design.customAccent):CUSTOM_HINT;
-  // Undertittel: hex-koden når satt, ellers en nøytral ledetekst. Ingen navn.
-  return '<button class="preset preset-custom" data-grid="palette" data-key="custom" aria-pressed="'+(design.palette==='custom')+'">'
-    +'<div class="pt">Din egen</div><div class="pd" id="customCardSub">'+(v?normHex(design.customAccent):'Egen aksentfarge')+'</div>'
-    // Tre-farge-stripe som de innebygde kortene: hvit base, aksent (live), svart base.
-    +'<div class="swatches"><span style="background:#ffffff"></span><span id="customCardSw" style="background:'+bg+'"></span><span style="background:#0a0a0a"></span></div></button>';}
-/* ---- Egenbygd HSV-fargevelger (ingen eksterne libs). Kvadrat = metning×lyshet, slider = kulør. ---- */
-var customHSV={h:200,s:0.9,v:0.85};
-function clamp01(x){return x<0?0:x>1?1:x;}
-function hexToRgb(h){h=normHex(h);return h?[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]:null;}
-function chan(n){return Math.round(clamp01(n/255)*255).toString(16).padStart(2,'0');}
-function rgbToHex(r,g,b){return '#'+chan(r)+chan(g)+chan(b);}
-function hsvToRgb(h,s,v){h=(h%360+360)%360;var c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c,r=0,g=0,b=0;
-  if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}
-  return [(r+m)*255,(g+m)*255,(b+m)*255];}
-function rgbToHsv(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,h=0;
-  if(d){if(mx===r)h=((g-b)/d+6)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}
-  return {h:h,s:mx?d/mx:0,v:mx};}
-function hsvHex(){var c=hsvToRgb(customHSV.h,customHSV.s,customHSV.v);return rgbToHex(c[0],c[1],c[2]);}
-function renderPicker(){var sv=$("#cpickSV");if(!sv)return;
-  sv.style.background='linear-gradient(to bottom,transparent,#000),linear-gradient(to right,#fff,hsl('+Math.round(customHSV.h)+',100%,50%))';
-  var cur=$("#cpickCursor");if(cur){cur.style.left=(customHSV.s*100)+'%';cur.style.top=((1-customHSV.v)*100)+'%';}
-  var th=$("#cpickThumb");if(th)th.style.left=(customHSV.h/360*100)+'%';}
-function updateCustomSwatches(){var h=validHex(design.customAccent)?normHex(design.customAccent):null;
-  var sw=$("#customCardSw");if(sw)sw.style.background=h||CUSTOM_HINT;
-  var sub=$("#customCardSub");if(sub)sub.textContent=h||'Egen aksentfarge';
-  var pv=$("#cpickPrev");if(pv)pv.style.background=h||CUSTOM_HINT;}
-// Sett custom-aksent fra hex (forslag/hex-felt/lagret): oppdaterer HSV-state + velger + swatcher.
-// updateField=false når brukeren skriver i hex-feltet (ikke overskriv det de taster).
-function setCustomHex(hex,updateField){var h=normHex(hex);if(!h)return false;design.customAccent=h;
-  var rgb=hexToRgb(h);customHSV=rgbToHsv(rgb[0],rgb[1],rgb[2]);
-  if(updateField){var hx=$("#customHex");if(hx){hx.value=h;hx.classList.remove('invalid');}}
-  var er=$("#customErr");if(er)er.hidden=true;renderPicker();updateCustomSwatches();return true;}
-// Fra velger-drag: HSV → hex, oppdater felt + swatcher + debounced preview.
-function applyHSV(){design.customAccent=hsvHex();var hx=$("#customHex");if(hx){hx.value=design.customAccent;hx.classList.remove('invalid');}
-  var er=$("#customErr");if(er)er.hidden=true;renderPicker();updateCustomSwatches();schedulePreview();}
-// Preview er server-render → ikke fyr på hvert pointermove. Debounce under drag, commit ved slipp.
-var _cpvTimer=null;
-function schedulePreview(){if(_cpvTimer)clearTimeout(_cpvTimer);_cpvTimer=setTimeout(function(){_cpvTimer=null;renderPreview();},150);}
-function commitPreview(){if(_cpvTimer){clearTimeout(_cpvTimer);_cpvTimer=null;}renderPreview();}
-// Drag med mus OG touch via pointer events + setPointerCapture. touch-action:none → ingen scroll under drag.
-function bindPick(el,onMove){if(!el)return;
-  el.addEventListener('pointerdown',function(e){e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch(_){}
-    onMove(e);
-    function mv(ev){ev.preventDefault();onMove(ev);}
-    function up(){el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);commitPreview();}
-    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});}
-(function(){var sv=$("#cpickSV"),hue=$("#cpickHue"),hx=$("#customHex");
-  bindPick(sv,function(e){var r=sv.getBoundingClientRect();customHSV.s=clamp01((e.clientX-r.left)/r.width);customHSV.v=clamp01(1-(e.clientY-r.top)/r.height);applyHSV();});
-  bindPick(hue,function(e){var r=hue.getBoundingClientRect();customHSV.h=clamp01((e.clientX-r.left)/r.width)*360;applyHSV();});
-  // Hex-felt: gyldig → flytt velgeren (uten å overskrive det brukeren taster), debounced preview.
-  if(hx)hx.addEventListener("input",function(){var n=normHex(this.value);var er=$("#customErr");
-    if(n){setCustomHex(n,false);schedulePreview();}else{this.classList.add("invalid");if(er)er.hidden=false;}});
-})();
-function renderDesign(){
-  $("#paletteGrid").innerHTML=window.PALETTES_DISPLAY.map(function(p){return '<button class="preset" data-grid="palette" data-key="'+p.key+'" aria-pressed="'+(design.palette===p.key)+'"><div class="pt">'+p.t+'</div><div class="pd">'+p.d+'</div><div class="swatches">'+p.sw.map(function(c){return '<span style="background:'+c+'"></span>';}).join("")+'</div></button>';}).join("")+customKortHtml();
-  // Kun beskrivelsen (.pt) — fontnavn-linja (.pd) fjernet fra font-kortene (name-feltet beholdt som metadata).
-  $("#fontGrid").innerHTML=FONTS.map(function(f){return '<button class="preset" data-grid="font" data-key="'+f.key+'" aria-pressed="'+(design.font===f.key)+'"><div class="pt">'+f.vibe+'</div></button>';}).join("");
-  $("#layoutGrid").innerHTML=LAYOUTS.map(function(l){return '<button class="preset" data-grid="layout" data-key="'+l.key+'" aria-pressed="'+(design.layout===l.key)+'"><div class="pt">'+l.t+'</div><div class="pd">'+l.d+'</div></button>';}).join("");
-  document.querySelectorAll("#modePick .modebtn").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.mode===design.mode);});
-  // Modus-vakt (speiler PALETTE_MODES): sand er lys-only → deaktiver Mørk + vis hint.
-  var moduser=(window.modeneFor?window.modeneFor(design.palette):['lys','mork']);
-  var morkBtn=document.querySelector('#modePick .modebtn[data-mode="mork"]');
-  if(morkBtn)morkBtn.disabled=(moduser.indexOf('mork')===-1);
-  var hint=$("#modeHint"); if(hint)hint.hidden=(moduser.indexOf('mork')!==-1);
-  // «Din egen»-utfelling vises kun når custom er valgt (ellers helt skjult → ingen tom blokk).
-  var cpanel=$("#customPanel"); if(cpanel)cpanel.hidden=(design.palette!=='custom');
-  if(design.palette==='custom'){
-    if(validHex(design.customAccent)){setCustomHex(design.customAccent,true);}
-    else{renderPicker();updateCustomSwatches();var _hx=$("#customHex");if(_hx)_hx.value='';}
-    var _er=$("#customErr"); if(_er)_er.hidden=(design.customAccent==null||validHex(design.customAccent));
-  }
-  renderPreview();
-}
-async function loadDesign(){
-  try{
-    const r=await apiFetch('/api/dashboard/design');
-    // Feiler kallet, lar vi feltene stå null. renderDesign() tegner da et panel uten noe
-    // markert, og oppdaterPreview() skriver feilmeldingen i preview-flaten.
-    if(!r){renderDesign();return;}
-    if(!r.ok){renderDesign();return;}
-    const d=await r.json();
-    settBildeData(d);   // bildekrav + bilde_status (backend eier hvilke bilder hver layout trenger)
-    if(d.palette)design.palette=d.palette;
-    // FONTS er velgerens TRE VALG, ikke settet av gyldige verdier. Prod har barbere med
-    // font='inter' i DB — den står ikke i lista. Gammel kode skrev den stille om til
-    // "fraunces"; da den fallbacken ble fjernet, ble font stående null → designKjent() false
-    // → hele forhåndsvisningen erstattet av feilmelding, og «Lagre design» blokkert.
-    // Riktig er å ta imot verdien som den er: serveren rendrer allerede med den (verifisert
-    // mot prod — /preview?font=inter svarer 200). Font-grid-et markerer da ingenting, og det
-    // er sant: ingen av de tre tilbudte fontene er den som faktisk er satt.
-    if(d.font)design.font=d.font;
-    if(d.layout){design.layout=d.layout;savedLayout=d.layout;_sjekkData.layout=d.layout;}
-    if(d.mode)design.mode=d.mode;
-    if(d.custom_accent)design.customAccent=normHex(d.custom_accent);
-    _ulagret.design=false;
-    renderSjekkliste();   // bildekrav + lagret layout er lastet → bildepunktet kan ha endret seg
-  }catch(e){}
-  renderDesign();
-}
-$("#design").addEventListener("click",function(e){
-  var b=e.target.closest(".preset");if(!b)return;design[b.dataset.grid]=b.dataset.key;
-  // Bytte til en lys-only palett (sand) mens Mørk er aktiv → snap til lys; preview følger via renderDesign.
-  if(b.dataset.grid==="palette"){
-    // «Din egen» valgt uten farge ennå → seed en standard aksent så preview har noe å vise.
-    if(b.dataset.key==='custom'&&!validHex(design.customAccent))design.customAccent=CUSTOM_DEFAULT;
-    var m=(window.modeneFor?window.modeneFor(design.palette):['lys','mork']);if(m.indexOf(design.mode)===-1)design.mode=m[0];
-  }
-  renderDesign();if(b.dataset.grid==="layout")refreshSlots();});
-$("#modePick").addEventListener("click",function(e){var b=e.target.closest(".modebtn");if(!b||b.disabled)return;var m=(window.modeneFor?window.modeneFor(design.palette):['lys','mork']);if(m.indexOf(b.dataset.mode)===-1)return;design.mode=b.dataset.mode;renderDesign();});
-$("#saveDesign").addEventListener("click",function(){
-  // Uten alle fire ville PUT-en skrevet null over det barbereren faktisk har lagret fra før.
-  if(!designKjent()){alert('Fikk ikke hentet designinnstillingene dine. Last siden på nytt før du lagrer.');return;}
-  // accent+name sendes KUN ved custom. For innebygde paletter utelates de → backend COALESCE
-  // bevarer barberens egen palett selv om han prøver en annen.
-  const body={palette:design.palette,font:design.font,layout:design.layout,mode:design.mode};
-  if(design.palette==='custom'){
-    // Klient-validering av hex (backend gir 400 uansett, men brukeren skal slippe å vente på kallet).
-    // Gjøres FØR medLagreKnapp — ingen knapp er satt i gang ennå, så ingenting å nullstille.
-    const norm=normHex($("#customHex")?$("#customHex").value:design.customAccent);
-    if(!norm){const er=$("#customErr");if(er)er.hidden=false;const hf=$("#customHex");if(hf){hf.classList.add("invalid");hf.focus();}return;}
-    design.customAccent=norm;
-    body.accent=norm;
-    // Ingen name sendes — paletten heter «Din egen». Backend-kolonnen står ubrukt.
-  }
-  medLagreKnapp(async()=>{
-    const r=await apiFetch('/api/dashboard/design',{method:'PUT',body:JSON.stringify(body)});
-    if(!r)return;
-    if(!r.ok){const d=await r.json().catch(()=>{});alert(d?.error||'Kunne ikke lagre design. Prøv igjen.');return;}
-    savedLayout=design.layout;_sjekkData.layout=savedLayout;_ulagret.design=false;savedFlash("#designSaved");visBilderFeil('');
-    // bilderEndret (ikke loadBilder): re-hent bilder + tøm preview-cachen. Backend sletter IKKE bilder
-    // ved layout-bytte (dashboard.js:379) — re-hentingen holder bare slot-visning + cache i synk.
-    await bilderEndret();
-  }, {btn:$("#saveDesign"), feil:'Kunne ikke lagre design. Prøv igjen.'});
-});
 
 /* ---- Konto: abonnement + publisering, ÉN blokk (ekte, aldri mock) ---- */
 // GET /billing/status og POST /api/billing/sync-checkout svarer med SAMME shape
@@ -9597,17 +8640,14 @@ async function loadBilling(){
   if(!erBillingShape(d)){ console.error('loadBilling: ufullstendig billing-shape'); _billingFeilet=true; billingFeilRender(); return; }
   settBilling(d);
 }
-// v1/v2-greinen: billing-shapen bærer sidemal (backend billingShape.js). ÉN kilde — ikke gjett ut fra noe annet.
-function erV2(){ return !!(_billing&&_billing.sidemal==='v2'); }
-// «Din side»-fanen åpnes. v2: egen flyt. v1: dagens lasting. Før billing er kjent vet vi ikke hvilken — da venter
-// vi (DinSideV2.billing kjører lastingen når svaret lander) i stedet for å laste v1-data for en v2-barber.
+// «Din side»-fanen åpnes (dinside-v2.js; alle barbere er v2 siden 08.12.2026). Før billing er kjent vet vi ikke om siden er
+// live (oppsett eller redigering) — da venter vi (DinSideV2.billing kjører lastingen når svaret lander).
 // Oppstart med #dinside i URL-en åpner panelet FØR dinside-v2.js er lastet og før billing har svart: da settes
 // _ventDinSide, og settBilling (eller modulen, hvis billing alt er kjent) kjører lastingen.
 var _ventDinSide=false;
 function lastDinSide(){
   if(!window.DinSideV2||!_billingKjent){ _ventDinSide=true; if(_billingFeilet&&window.DinSideV2)DinSideV2.billingFeilet(); return; }
-  if(erV2()){ DinSideV2.last(); return; }
-  loadProfil(); if(!_ulagret.design)loadDesign().then(loadBilder); else loadBilder();
+  DinSideV2.last();
 }
 // Er dette en FULL billing-shape? Delt vakt for veiene inn (loadBilling, sync-checkout, Din side-svaret). Et svar med page_status men uten plan-feltene skal ALDRI overskrive _billing —
 // renderKonto ville da falt til reserve-tilstanden og skjoldene til Gratis på et delvis svar.
@@ -9621,8 +8661,7 @@ function settBilling(d){
   var forrige=_billing, varFeilet=_billingFeilet;
   _billing=d;
   _billingKjent=true; _billingFeilet=false;   // ÅPNE billing-gaten: kundedata-loaderne kan nå fetche
-  if(window.DinSideV2)DinSideV2.billing(d);   // sidemal v1/v2 (body.sm-v2)
-  if(_svcHentet && (!forrige || forrige.sidemal!==d.sidemal)) renderSvc();   // tjenestene kan være tegnet før sidemal var kjent (beskrivelsesfeltet er v2-kun)
+  if(window.DinSideV2)DinSideV2.billing(d);   // billing kjent → Din side kan vises (body.sm-v2)
   if(_ventDinSide&&aktivtPanel()==='design'){ _ventDinSide=false; lastDinSide(); }   // Din side ble åpnet før billing var kjent
   renderKonto(_billing);
   // Skjoldede flater + kundedata-loaderne avhenger KUN av planen. Kjør dem når planen kom første gang,
@@ -9734,7 +8773,7 @@ function renderKonto(b){
   const accDot=$("#kontoAccDot"); if(accDot)accDot.hidden=!b.needs_attention;
   const bunnDot=$("#kontoBunnDot"); if(bunnDot)bunnDot.hidden=!b.needs_attention;
   renderSmsKonto(b);
-  renderDinsideCta(b); // «Live»-merket på «Din side» (v1) følger page_status
+  oppdaterSideStatus(b); // fokusmodus (oppsettet) og headerlenka følger page_status
 }
 
 // ROI-linja på salgskortet: n = ceil(223,75 / billigste hovedtjeneste med pris > 0). 223,75 = Vekst inkl. mva
@@ -10001,14 +9040,10 @@ $("#smsTilbudIkkeNaa").addEventListener("click",async function(){
     if(erBillingShape(d)) settBilling(d);
   }catch(e){}
 });
-// «Din side» (v1): «Live»-merket følger page_status. Kalles fra renderKonto (hver billing-lasting). Publiserings-CTA-en
-// er fjernet 27.11.2026 (v2 publiserer i Din side-oppsettet; v1-publiseringen finnes ikke lenger).
-function renderDinsideCta(b){
+// Kalles fra renderKonto (hver billing-lasting): fokusmodus (oppsettet i Din side) og headerlenka følger page_status.
+function oppdaterSideStatus(b){
   b=b||_billing||{};
-  var live=$("#dinsideLive");
-  if(live) live.hidden=(b.page_status!=='live');   // liten grønn prikk + «Live»; kopiering via headerlenka (settHeaderLenke)
   applyFokusModus(); // fokus følger samme page_status
-  renderSjekkliste(); // synligheten følger page_status
   settHeaderLenke(b); // permanent kopierbar lenke i headeren (kun live)
 }
 
@@ -10097,17 +9132,12 @@ if('ResizeObserver' in window){ var _fitT,_fitW=-1;
   new ResizeObserver(function(e){ var w=e[0].contentRect.width; if(Math.abs(w-_fitW)<1)return; _fitW=w;
     clearTimeout(_fitT); _fitT=setTimeout(fitShopnavn,60); }).observe(document.documentElement); }
 
-/* ── Fokusmodus ─────────────────────────────────────────────────────────────────
-   Trigger: URL ?velkommen=1 OG page_status='forhandsvist'. Kun da vises fokus.
-   Ved visning fjernes parameteren (replaceState) så refresh IKKE re-trigger — ingen
-   sessionStorage. Å strippe parameteren betyr at applyFokusModus ikke kan RE-utlede
-   fokus etterpå: derfor er inngangen én-skudds (legg på klassen når param+status
-   stemmer), mens exit skjer eksplisitt (X/«Utforsk dashbordet») ELLER automatisk når
-   status ikke lenger er 'forhandsvist' (publisering → live). Mellom de to rører vi
-   ikke klassen — fokus står til noe faktisk avslutter den. */
+/* ── Fokusmodus = oppsettet i Din side ─────────────────────────────────────────────
+   Bare mens page_status='forhandsvist'. Inngang: ?velkommen=1, flagget under, eller oppsettet er ikke lukket i økta.
+   Exit: X (DinSideV2.lukkOppsett) ELLER automatisk når status ikke lenger er 'forhandsvist' (publisering → live). */
 // Persisterings-flagg så fokus overlever reload: URL-param strippes ved visning, så uten et
 // flagg ville reload (uten param) falt ut av fokus. Flagget settes ved aktivering, leses ved
-// innlasting, slettes ved X/«Utforsk»/publisering.
+// innlasting, slettes ved X/publisering.
 var FOKUS_FLAG='fokusAktiv';
 function fokusFlaggSatt(){ try{ return sessionStorage.getItem(FOKUS_FLAG)==='1'; }catch(e){ return false; } }
 function settFokusFlagg(på){ try{ på?sessionStorage.setItem(FOKUS_FLAG,'1'):sessionStorage.removeItem(FOKUS_FLAG); }catch(e){} }
@@ -10121,10 +9151,10 @@ function applyFokusModus(b){
   var params=new URLSearchParams(location.search);
   var viaParam=params.get('velkommen')==='1';
   var forhV=b.page_status==='forhandsvist';
-  var v2Oppsett=b.sidemal==='v2' && !oppsettLukket();
-  // Vis fokus hvis forhandsvist OG (førstegangs-param ELLER flagget står fra før ELLER v2 uten lukket oppsett).
+  var oppsettApent=!oppsettLukket();
+  // Vis fokus hvis forhandsvist OG (førstegangs-param ELLER flagget står fra før ELLER oppsettet ikke er lukket i økta).
   // Alle veier KREVER forhandsvist — publisert side får aldri fokus.
-  if(forhV && (viaParam || fokusFlaggSatt() || v2Oppsett)){
+  if(forhV && (viaParam || fokusFlaggSatt() || oppsettApent)){
     document.body.classList.add('fokus');
     settFokusFlagg(true); // persister → reload beholder fokus selv når param er strippet
     if(typeof aktivtPanel==='function' && aktivtPanel()!=='design') switchPanel('design');
@@ -10142,149 +9172,14 @@ function applyFokusModus(b){
     document.body.classList.remove('fokus');
     settFokusFlagg(false);
   }
-  if(window.DinSideV2)DinSideV2.fokusEndret();   // v2: tittelen følger fokusmodus
+  if(window.DinSideV2)DinSideV2.fokusEndret();   // tittelen følger fokusmodus
 }
-function avsluttFokus(){ document.body.classList.remove('fokus'); settFokusFlagg(false); renderSjekkliste(); if(window.DinSideV2)DinSideV2.fokusEndret(); }
+function avsluttFokus(){ document.body.classList.remove('fokus'); settFokusFlagg(false); if(window.DinSideV2)DinSideV2.fokusEndret(); }
 (function(){
-  // v2: X spør først ved ulagrede endringer («Forkast» / «Bli her») og lukker oppsettet til Oversikt (dinside-v2.js).
-  var x=document.getElementById('fokusX');        if(x)x.addEventListener('click',function(){ if(window.DinSideV2&&DinSideV2.erV2()){ DinSideV2.lukkOppsett(); return; } avsluttFokus(); });
+  // X spør først ved ulagrede endringer («Forkast» / «Bli her») og lukker oppsettet til Oversikt (dinside-v2.js).
+  var x=document.getElementById('fokusX');        if(x)x.addEventListener('click',function(){ if(window.DinSideV2){ DinSideV2.lukkOppsett(); return; } avsluttFokus(); });
   var fu=document.getElementById('dv2Fullfor');    if(fu)fu.addEventListener('click',function(){ if(window.DinSideV2)DinSideV2.startOppsett(); });
-  var u=document.getElementById('fokusUtforsk');   if(u)u.addEventListener('click',avsluttFokus);
 })();
-
-/* ── «Fullfør siden»-guide (COMMIT D) ──────────────────────────────────────────────
-   ÉN komponent, TO visninger, SAMME data. Fokus → inline-panel i #dinsideSjekkliste;
-   vanlig → flytende pill (alle faner) som folder ut popover. Haker KUN fra ekte data
-   (images/services/hours/profile/billing). Synlig kun ved forhandsvist; dør ved
-   publisering (page_status→live via renderDinsideCta → renderSjekkliste). */
-// layout = LAGRET layout fra GET /design (det kundene ser), ikke den som bare er valgt i Design.
-var _sjekkData={bilderGalleri:0,bilderPortrett:0,bilderHero:0,layout:null,tjenesterMedPris:0,apneDager:0,profilUtfylt:0};
-var _sjekkPopoverAapen=false;
-var SJEKK_CHECK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-// Minste antall galleribilder for at bildepunktet regnes som ferdig. Et rent sjekkliste-valg: backend
-// krever ingen bilder for å publisere, og verken backend eller onboarding har en tilsvarende konstant.
-// Egen konstant så tallet bor ETT sted, ikke hardkodet i reglene + undertekstene under.
-var SJEKK_BILDER_MIN=2;
-// Bildepunktet følger layoutens felt fra backendens bildekrav (kravFor), ikke en egen layoutliste:
-// ingen felt (direkte) → punktet utelates; portrett (profil) → portrett + galleri; hero → forsidebildet;
-// galleri (showcase) og ukjent layout / gammel backend uten bildekrav → minst N i galleriet.
-function sjekkBildePunkt(){
-  var k=_sjekkData.layout?kravFor(_sjekkData.layout):null;
-  var felt=k?k.felt:null;
-  var galleriOk=_sjekkData.bilderGalleri>=SJEKK_BILDER_MIN;
-  var p={action:'bilder', label:'Last opp bilder', sub:'Minst '+SJEKK_BILDER_MIN+' i galleriet', done:galleriOk};
-  if(!felt) return p;
-  if(!felt.length) return null;
-  if(felt.indexOf('portrett')>=0){ p.sub='Portrett + minst '+SJEKK_BILDER_MIN+' i galleriet'; p.done=_sjekkData.bilderPortrett>=1&&galleriOk; }
-  else if(felt.indexOf('hero')>=0){ p.sub='Ett forsidebilde'; p.done=_sjekkData.bilderHero>=1; }
-  return p;
-}
-function sjekklisteItems(){
-  return [
-    sjekkBildePunkt(),
-    {action:'tjenester', label:'Legg til tjenester',  sub:'Minst én med pris',                     done:_sjekkData.tjenesterMedPris>=1},
-    {action:'tider',     label:'Sett åpningstider',   sub:'Minst én åpen dag',                     done:_sjekkData.apneDager>=1},
-    {action:'profil',    label:'Fortell om deg selv', sub:'Minst 2 av: bio, spesialitet, adresse', done:_sjekkData.profilUtfylt>=2},
-  ].filter(Boolean);   // bildepunktet er null når layouten ikke har bilder → «X av 3». («Publiser siden» fjernet 27.11.2026.)
-}
-function byggSjekkPanel(items,ferdig){
-  var pct=Math.round(ferdig/items.length*100);
-  var rader=items.map(function(it){
-    return '<button type="button" class="sjekk-rad'+(it.done?' done':'')+'" data-act="'+it.action+'">'
-      +'<span class="sjekk-ikon'+(it.done?' done':'')+'">'+(it.done?SJEKK_CHECK:'')+'</span>'
-      +'<span class="sjekk-rad-tekst"><span class="sjekk-rad-t">'+it.label+'</span><span class="sjekk-rad-s">'+it.sub+'</span></span></button>';
-  }).join('');
-  return '<div class="sjekk-panel"><div class="sjekk-panel-hd"><span class="sjekk-panel-t">Fullfør siden din</span>'
-    +'<span class="sjekk-panel-teller">'+ferdig+' av '+items.length+'</span></div>'
-    +'<div class="sjekk-bar"><span style="width:'+pct+'%"></span></div>'
-    +'<div class="sjekk-rader">'+rader+'</div></div>';
-}
-function renderSjekkliste(){
-  var b=_billing||{};
-  var forhV=b.page_status==='forhandsvist';
-  var iFokus=document.body.classList.contains('fokus');
-  var items=sjekklisteItems();
-  var ferdig=items.filter(function(i){return i.done;}).length;
-  // Pill KUN i vanlig modus (ikke fokus — der eier fokus-baren onboarding-CTA-en, og pillen
-  // ville kollidert med den). Synlig kun ved forhandsvist.
-  var pill=$('#sjekkPill');
-  if(pill){
-    var visPill=forhV&&!iFokus&&b.sidemal!=='v2';   // v2 har ingen sjekkliste: «Fullfør siden din» er et kort på Oversikt
-    document.body.classList.toggle('har-sjekkpill',visPill);   // ekstra bunnklaring mens pillen står (se CSS)
-    if(visPill){
-      pill.hidden=false;
-      var pct=Math.round(ferdig/items.length*100);
-      var ring=$('#sjekkRing'); if(ring)ring.style.setProperty('--p',pct);
-      var num=$('#sjekkRingNum'); if(num)num.textContent=ferdig+'/'+items.length;
-      var pop=$('#sjekkPopover'); if(pop)pop.innerHTML=byggSjekkPanel(items,ferdig);
-    } else { pill.hidden=true; _sjekkPopoverLukk(); }
-  }
-}
-async function hentSjekklisteData(){
-  try{
-    var res=await Promise.all([
-      apiFetch('/api/dashboard/images'),
-      apiFetch('/api/dashboard/services'),
-      apiFetch('/api/dashboard/hours'),
-      apiFetch('/api/dashboard/profile'),
-      // Lagret layout + bildekrav. Pillen står på ALLE faner, og loadDesign kjører først når Din side
-      // åpnes — uten eget kall ville bildepunktet fulgt dagens regel til barberen åpnet Din side.
-      apiFetch('/api/dashboard/design'),
-    ]);
-    var imgs=res[0]&&res[0].ok?await res[0].json():[];
-    var svc =res[1]&&res[1].ok?await res[1].json():{};
-    var hrs =res[2]&&res[2].ok?await res[2].json():[];
-    var prof=res[3]&&res[3].ok?await res[3].json():{};
-    var dsg =res[4]&&res[4].ok?await res[4].json().catch(function(){return null;}):null;
-    if(dsg){ settBildeData(dsg); if(dsg.layout)_sjekkData.layout=dsg.layout; }
-    var iSlot=function(s){return (imgs||[]).filter(function(i){return i.slot===s;}).length;};
-    _sjekkData.bilderGalleri   =iSlot('galleri');
-    _sjekkData.bilderPortrett  =iSlot('portrett');
-    _sjekkData.bilderHero      =iSlot('hero');
-    _sjekkData.tjenesterMedPris=(((svc&&svc.hoved)||[])).filter(function(s){return Number(s.price)>0;}).length;
-    // Samme regel som backend (dinSide.js apen_dag): åpen ukedag med begge tider ELLER kommende åpent unntak
-    // (Enkeltdager). Uten unntakene ville «Tidene mine varierer» alltid se ut som «ingen åpen dag».
-    await hentAvvik(); var idagStr=osloTodayStr();
-    _sjekkData.apneDager       =(Array.isArray(hrs)?hrs:[]).filter(function(d){return !d.is_closed&&d.open_time&&d.close_time;}).length
-                               +Object.keys(AVVIK.map).filter(function(k){return k>=idagStr&&!AVVIK.map[k].closed;}).length;
-    _sjekkData.profilUtfylt    =[prof.bio,prof.tagline,prof.address].filter(function(v){return (v||'').trim();}).length;
-  }catch(e){ console.error('sjekkliste-data feilet:',e); }
-  renderSjekkliste();
-}
-function oppdaterSjekkliste(){ hentSjekklisteData(); }
-function _sjekkAapneAkk(id){var h=document.querySelector('#'+id+' .acc-head');if(h&&h.getAttribute('aria-expanded')!=='true')h.click();}
-function _sjekkScroll(sel){var el=document.querySelector(sel);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});}
-function _sjekkPopoverLukk(){ _sjekkPopoverAapen=false; var p=$('#sjekkPopover'); if(p)p.hidden=true; var b=$('#sjekkPillBtn'); if(b)b.setAttribute('aria-expanded','false'); }
-function sjekkGaaTil(action){
-  _sjekkPopoverLukk();
-  if(action==='bilder'||action==='profil'){
-    // Begge bor i «Din side» (#design) — synlig i fokus, så vi BLIR i fokus, åpner bare trekkspillet.
-    if(typeof aktivtPanel==='function'&&aktivtPanel()!=='design') switchPanel('design');
-    setTimeout(function(){
-      if(action==='bilder'){ _sjekkAapneAkk('accBilder'); _sjekkScroll('#accBilder'); }
-      else { _sjekkAapneAkk('accProfil'); _sjekkScroll('#pf-bio'); var f=$('#pf-bio'); if(f)f.focus(); }
-    },60);
-  } else {
-    // tjenester / tider bor på en ANNEN fane — i fokus må vi ut først (fokus viser kun Din side).
-    if(document.body.classList.contains('fokus')) avsluttFokus();
-    switchPanel('tjenester');
-    setTimeout(function(){ _sjekkScroll(action==='tjenester'?'#hovedList':'#hoursList'); },60);
-  }
-}
-(function(){
-  var btn=$('#sjekkPillBtn');
-  if(btn)btn.addEventListener('click',function(e){
-    e.stopPropagation();
-    _sjekkPopoverAapen=!_sjekkPopoverAapen;
-    var p=$('#sjekkPopover'); if(p)p.hidden=!_sjekkPopoverAapen;
-    btn.setAttribute('aria-expanded',_sjekkPopoverAapen?'true':'false');
-  });
-  document.addEventListener('click',function(e){
-    var rad=e.target.closest('.sjekk-rad'); if(rad){ sjekkGaaTil(rad.dataset.act); return; }
-    if(_sjekkPopoverAapen && !e.target.closest('#sjekkPill')) _sjekkPopoverLukk();
-  });
-})();
-
 
 // Bygger et kopierbart lenkefelt (URL-tekst + kopi-ikonknapp) i container — brukt av headerlenka (settHeaderLenke). Gjenbruker
 // .pub-field/.pub-url/.pub-copy, settLenketekst (midt-ellipse) og kopierLenke.
@@ -10361,8 +9256,7 @@ function kopierLenke(knapp,url){
 
 /* ---- Publisering ----
    Dashbordet publiserer bare i Din side-oppsettet (v2: POST /din-side/lagre med publiser:true, dinside-v2.js).
-   Sidestatus-ruta i backend (PUT), avpubliseringen og v1-publiseringen (Din side-CTA, fokuslinja, sjekklisteraden)
-   er fjernet 27.11.2026. */
+   Sidestatus-ruta i backend (PUT), avpubliseringen og v1-publiseringen er fjernet 27.11.2026; resten av v1 08.12.2026. */
 // ÉN knapp, to mulige handlinger. Hva den gjør bestemmes av _kontoAksjon, satt av
 // renderKonto — knappen har ingen kunnskap om tilstand, og tilstanden ingen om knappen.
 $("#kontoAksjon").addEventListener("click",function(){
@@ -10441,9 +9335,8 @@ async function applyBillingReturn(){
 
 function applyDemoMode(){
   document.getElementById('demoBanner').classList.add('show');
-  ['saveProfil','saveNavn','saveDesign','saveHours','cropSave',
-   'slotPopupFjern','slotPopupEndre','gcalBtn',
-   'fbSend-side','fbSend-konto-ide','fbSend-konto-support',  // tre bokser, én handler
+  ['saveNavn','saveHours','cropSave','gcalBtn',
+   'fbSend-konto-ide','fbSend-konto-support',  // to bokser, én handler
    // Konto: én hovedknapp + tekstlenker (startSub/goLive er slått sammen til kontoAksjon)
    'kontoAksjon','kontoOppBtn','tog-smsPaam','smsKjop','smsTilbudSe','smsTilbudIkkeNaa','manageSub','savePw','loggUt','bkNyLagre'].forEach(function(id){
     var el=document.getElementById(id);
@@ -10485,7 +9378,6 @@ loadPayment(); // betalingsmetoder (Tjenester-fanen) fra innstillings-loaderen
 // Oversikt-nudgen (ferske no-shows) fylles av loadWinback — men FØRST etter at plan er kjent, så
 // erBasis()-guarden virker og basis ikke henter kundedata ved sideload (init-race lukket).
 loadBilling().then(applyBillingReturn).finally(function(){ loadWinback(); }); // abonnementsstatus → retur-flagg → nudge
-hentSjekklisteData(); // «Fullfør siden»-guide: hent haker (images/services/hours/profile) ved sideload
 anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel). Stripe-retur over
               // kjører async etterpå og kan overstyre til Konto — det er tilsiktet.
 
@@ -10527,7 +9419,7 @@ anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel).
    med en gang og telles ikke. Usikkerhet går alltid mot «ulagret»: da vises en stripe i stedet for en
    automatisk ny lasting, så ingenting barbereren har skrevet forsvinner. */
 var _ulagrede=new Set(), _sisteKlikk=null;
-var ULAGRET_SEKSJON='.kt-rad, .acc, .ideacard, .subcard, #plakatOverlay';
+var ULAGRET_SEKSJON='.kt-rad, .acc, .subcard, #plakatOverlay';
 document.addEventListener('input',function(e){
   var t=e.target;
   if(!e.isTrusted||!t||!t.matches)return;
@@ -10960,7 +9852,7 @@ function settPlakatVersjon(v){
   // ── Lag 2: forhåndsvisning (iframe mot backend-ruta) + kontroller ───────────────────────────
   // RELATIV URL → same-origin (Netlify-proxy til Railway) → auth-cookie (.trybarberhq.com) følger med.
   // CSP-AVHENGIGHET (verifisert 09.09): dashbordet setter INGEN CSP i dag — verken <meta> i denne fila
-  // eller Content-Security-Policy-header i netlify.toml. Både Design-previewen (oppdaterPreview → f.srcdoc)
+  // eller Content-Security-Policy-header i netlify.toml. Både Din side-forhåndsvisningen (dinside-v2.js → srcdoc)
   // og plakat-previewen lener seg på det: en srcdoc-iframe er same-origin og arver forelderens policy,
   // altså «ingen CSP», så plakatens inline <style>, inline style=, @font-face url(data:) og inline <script>
   // (FIT_SCRIPT) kjører fritt. Innføres en CSP på dashbordet senere, MÅ BEGGE previews whitelistes
@@ -10973,11 +9865,8 @@ function settPlakatVersjon(v){
 
   async function hentDesign(){
     if(_palett) return;
-    // Global `design` er kun fylt hvis Design-fanen har vært åpnet (loadDesign). Editoren åpnes fra
-    // Vekst, så den er som regel tom her → hent /design direkte (api.design finnes ikke). Uten dette
-    // står _palett/_mode undefined og bakgrunnFraBarber() faller alltid til «mork» — en sand-barber
-    // ville da sendt mørk, som backend 400-er.
-    if(typeof design!=='undefined' && design && design.palette){ _palett=design.palette; _mode=design.mode; return; }
+    // Hent /design direkte (api.design finnes ikke). Uten dette står _palett/_mode undefined og bakgrunnFraBarber()
+    // faller alltid til «mork» — en sand-barber ville da sendt mørk, som backend 400-er.
     try{ var r=await apiFetch('/api/dashboard/design',{sameOrigin:true}); if(r&&r.ok){ var d=await r.json(); if(d&&d.palette){ _palett=d.palette; _mode=d.mode; } } }catch(e){}
   }
   // /regler gir plan-oppløste grenser (bl.a. skjoldStyrke {min,max,default}) — hentes én gang ved

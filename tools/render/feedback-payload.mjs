@@ -1,4 +1,4 @@
-// Tre bokser, én handler: verifiser at hver sender RIKTIG payload til /api/feedback.
+// To bokser (Konto: idé + support), én handler: verifiser at hver sender RIKTIG payload til /api/feedback.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,12 +53,6 @@ async function kjor(profil){
   await page.click('#fbSend-konto-ide'); await page.waitForTimeout(800);
   await page.click('#meldLukk'); await page.waitForTimeout(200);
 
-  // Idé-boksen på «Din side»
-  await page.$eval('button[data-panel="design"]',b=>b.click());
-  await page.waitForTimeout(1200);
-  await page.fill('#fbBox-side','Idé fra Din side');
-  await page.click('#fbSend-side'); await page.waitForTimeout(800);
-
   await browser.close();
   return {fanget,supportFeil,jsfeil:errs.length?errs:'ingen'};
 }
@@ -76,12 +70,12 @@ console.log('support-feil:',b.supportFeil,'| jsfeil:',b.jsfeil);
 
 // Dommene (før 03.12.2026 skrev skriptet bare payloadene og ga alltid exit 0).
 const [sup, ide1, ide2] = a.fanget;
-sjekk(a.fanget.length === 3 && a.fanget.map(x => x.type).join() === 'support,idea,idea', '\nMed e-post: tre POST /api/feedback (support, idé i Konto, idé i Din side)', JSON.stringify(a.fanget.map(x => x.type)));
+sjekk(a.fanget.length === 2 && a.fanget.map(x => x.type).join() === 'support,idea', '\nMed e-post: to POST /api/feedback (support og idé i Konto)', JSON.stringify(a.fanget.map(x => x.type)));
 sjekk(sup && sup.email === 'henrik@grandbarber.no' && sup.name === 'Grand Barber' && sup.topic === 'Dashbord – grand-barber' && sup.message === 'Knappen gjør ingenting',
   'support-payload: e-post, butikknavn, emne med slug og meldingen', JSON.stringify(sup));
-sjekk(ide1 && ide1.text === 'Ønsker mørkere palett' && ide2 && ide2.text === 'Idé fra Din side', 'idé-payloadene har teksten fra riktig boks', JSON.stringify([ide1, ide2]));
+sjekk(ide1 && ide1.text === 'Ønsker mørkere palett' && !ide2, 'idé-payloaden har teksten fra riktig boks', JSON.stringify([ide1, ide2]));
 sjekk(a.supportFeil === '(ingen)', 'med e-post: ingen feillinje under support', a.supportFeil);
-sjekk(b.fanget.map(x => x.type).join() === 'idea,idea', 'uten e-post: support sendes IKKE (bare de to idéene)', JSON.stringify(b.fanget.map(x => x.type)));
+sjekk(b.fanget.map(x => x.type).join() === 'idea', 'uten e-post: support sendes IKKE (bare idéen)', JSON.stringify(b.fanget.map(x => x.type)));
 sjekk(/^Vi mangler e-postadressen din\./.test(b.supportFeil) && /info@trybarberhq\.com/.test(b.supportFeil), 'uten e-post: «Vi mangler e-postadressen din …» med info@-adressen', b.supportFeil);
 sjekk(a.jsfeil === 'ingen' && b.jsfeil === 'ingen', 'ingen JS-feil', JSON.stringify([a.jsfeil, b.jsfeil]));
 

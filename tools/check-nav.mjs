@@ -11,8 +11,8 @@
 // Mal-sidene deler nøyaktig samme nav/footer. index er UNNTATT streng likhet fordi
 // landingssida har egne nav-elementer (Se dashbordet / Mitt dashbord) og et #produkt-
 // selvanker i footeren — den sjekkes i stedet som SUPERSETT for nav (må inneholde alle
-// de delte lenkene, kan ha egne i tillegg). logg-inn/opprett-passord/kom-i-gang/dashboard/
-// preview-tjenester har ikke denne delte nav/footer-en og er ikke med.
+// de delte lenkene, kan ha egne i tillegg). logg-inn/opprett-passord/kom-i-gang/dashboard
+// har ikke denne delte nav/footer-en og er ikke med.
 import fs from 'node:fs';
 import path from 'node:path';
 

@@ -467,14 +467,13 @@ for (const w of [320, 375]) {
 
 // Modus: utledning, pause-setningen, sjekklista. Lys modus, reduced motion, hentefeil.
 {
-  console.log('\nmodus, sjekkliste, lys, redusert, hentefeil');
+  console.log('\nmodus, lys, redusert, hentefeil');
   let { ctx, page, timerKall } = await aapne(375, { hours: UTEN_PAUSER });
   await trykk(page, '#atModus [data-modus=varierer]'); await vent(page, 300);
   ok((await tekst(page, '#atBekreftTekst')).endsWith('beholdes.'), 'uten pauser: ingen «Pausene dine fjernes.»');
   await ctx.close();
   ({ ctx, page, timerKall } = await aapne(375, { hours: ALLE_STENGT, avvik: { '2026-11-28': BLANDET['2026-11-28'] } }));
   ok(await page.$$eval('#atModus [aria-pressed=true]', b => b.map(x => x.dataset.modus).join()) === 'varierer', 'alle stengt → «Tidene mine varierer»');
-  ok(await page.evaluate(async () => { await hentSjekklisteData(); return _sjekkData.apneDager; }) === 1, 'sjekklista teller kommende åpent unntak');
   await ctx.close();
   ({ ctx, page } = await aapne(375, { timerDryFeil: true }));
   await trykk(page, '#atModus [data-modus=varierer]'); await vent(page, 300);

@@ -4,9 +4,8 @@
 //   1. Pris (Tjenester): åpent ark med endret pris står etter Din side → Tjenester; ingen ny GET /services.
 //      (Tjenestene er en liste + ark (#tjArk) siden 27.11.2026 — et åpent tjenesteark teller som ulagret.)
 //   2. Åpningstid (Tjenester): endret start står; ingen ny GET /hours.
-//   3. Palett (Din side): valgt palett står etter Oversikt → Din side; ingen ny GET /design.
-//   4. Bio (Din side → Profil): utkastet står; GET /profile hentes, men feltet røres ikke.
-//   5. Sjekklista («Legg til tjenester») mens prisen er ulagret: prisen står.
+//   (Din side lagrer selv — autolagring i dinside-v2.js, vaktet av dinside-v2-autolagring.mjs. Palett/bio-sjekkene og
+//   sjekklista var v1 og er fjernet 08.12.2026.)
 //   6. Uten endringer: fanebytte henter fortsatt på nytt (GET /services øker).
 //   7. Etter vellykket lagring av tjenester: neste fanebytte henter igjen (flagget er nullstilt).
 // Alt under /api/** mockes; ingen request når api.trybarberhq.com (forsøk === fanget).
@@ -73,40 +72,9 @@ const skriv=async(page,sel,verdi)=>{ await page.fill(sel,verdi); };   // fill gi
   const pris=await page.$eval('#tjArkPris',e=>e.value);
   if(pris!=='399') f.push(`pris etter fanebytte «${pris}»`);
   const start=await page.$eval(startSel,e=>e.value); if(start!=='08:00') f.push(`åpningstid «${start}»`);
-  // sjekklista: «Legg til tjenester» mens prisen er ulagret
-  await page.evaluate(()=>typeof sjekkGaaTil==='function'&&sjekkGaaTil('tjenester')); await page.waitForTimeout(400);
-  const pris2=await page.$eval('#tjArkPris',e=>e.value); if(pris2!=='399') f.push(`pris etter sjekkliste «${pris2}»`);
   const g1={svc:get['/api/dashboard/services']||0,hrs:get['/api/dashboard/hours']||0};
-  // GET /services kan komme fra sjekklistens egen datahenting (hentSjekklisteData) — men skjemaet skal ikke røres.
   if(g1.hrs>g0.hrs+1) f.push(`GET /hours ${g0.hrs}→${g1.hrs}`);
-  push('pris + åpningstid overlever fanebytte og sjekkliste',f,errs); await page.close();
-}
-// 3: palett
-{
-  const {page,errs,get}=await nySide();
-  await fane(page,'design');
-  const valgt=await page.$$eval('#paletteGrid .preset',b=>{ const ikke=b.find(x=>x.getAttribute('aria-pressed')!=='true'&&x.dataset.key!=='custom'); ikke.click(); return ikke.dataset.key; });
-  await page.waitForTimeout(200);
-  const gd=get['/api/dashboard/design']||0;
-  await fane(page,'oversikt'); await fane(page,'design');
-  const f=[];
-  const naa=await page.$eval('#paletteGrid .preset[aria-pressed="true"]',e=>e.dataset.key).catch(()=>null);
-  if(naa!==valgt) f.push(`palett «${naa}» (ventet ${valgt})`);
-  if((get['/api/dashboard/design']||0)!==gd) f.push('GET /design hentet på nytt');
-  push('palett overlever fanebytte',f,errs); await page.close();
-}
-// 4: bio
-{
-  const {page,errs,get}=await nySide();
-  await fane(page,'design');
-  await page.$eval('#accProfil .acc-head',h=>{ if(h.getAttribute('aria-expanded')!=='true') h.click(); });
-  await skriv(page,'#pf-bio','Ulagret utkast');
-  const gp=get['/api/dashboard/profile']||0;
-  await fane(page,'oversikt'); await fane(page,'design');
-  const f=[];
-  const bio=await page.$eval('#pf-bio',e=>e.value); if(bio!=='Ulagret utkast') f.push(`bio «${bio}»`);
-  if((get['/api/dashboard/profile']||0)<=gp) f.push('GET /profile ble ikke hentet (header/slug skal fortsatt oppdateres)');
-  push('bio overlever fanebytte',f,errs); await page.close();
+  push('pris + åpningstid overlever fanebytte',f,errs); await page.close();
 }
 // 6+7: uten endringer hentes på nytt; etter lagring hentes på nytt
 {

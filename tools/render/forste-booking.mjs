@@ -61,6 +61,9 @@ async function nySide(bredde,st,{iphone=false,init={},tema='dark'}={}){
   const page=await ctx.newPage();
   await page.clock.setFixedTime(NAA);
   await page.addInitScript(([t,init])=>{ try{ localStorage.setItem('bhq-theme',t); for(const k in init) localStorage.setItem(k,init[k]); }catch(e){} },[tema,init]);
+  // Upublisert side (forhandsvist) åpner oppsettet i Din side (fokusmodus) — alle barbere er v2 siden 08.12.2026. Før v1-
+  // oppryddingen tok fixturen uten sidemal v1-greina og fikk Oversikt; nå tester vi barberen som har LUKKET oppsettet i økta.
+  if(st.oppsettLukket) await page.addInitScript(()=>{ try{ sessionStorage.setItem('dv2OppsettLukket','1'); }catch(e){} });
   const s={errs:[],skriv:[],aktKall:0};
   page.on('pageerror',e=>s.errs.push(e.message)); page.on('dialog',d=>d.dismiss());
   // Alt mot prod-verten som ikke er /api/** avbrytes og telles (skal være 0); /api/** besvares av mocken under.
@@ -174,12 +177,12 @@ const KILDER=[
   {id:'reserve: bare har_booking=false', akt:{har_booking:false,steg:{}}, fb:true},
   {id:'reserve: bare har_booking=true',  akt:{har_booking:true,steg:{}},  fb:false},
   {id:'bookingside=true',                akt:{har_bookingside_booking:true,har_booking:true}, fb:false},
-  {id:'upublisert',  akt:{har_bookingside_booking:false,har_booking:false}, billing:billing({page_status:'forhandsvist'}), fb:false},
+  {id:'upublisert (oppsettet lukket)',  akt:{har_bookingside_booking:false,har_booking:false}, billing:billing({page_status:'forhandsvist',sidemal:'v2'}), oppsettLukket:true, fb:false},
   {id:'500 fra /aktivering', akt:{status:500}, fb:false},
   {id:'mangler feltene', akt:{steg:{}}, fb:false},
 ];
 for(const c of KILDER){
-  const {ctx,page,s}=await nySide(375,{akt:c.akt,billing:c.billing,bookinger:c.bookinger});
+  const {ctx,page,s}=await nySide(375,{akt:c.akt,billing:c.billing,bookinger:c.bookinger,oppsettLukket:c.oppsettLukket});
   const t=await tilstand(page);
   sjekk(t.fb===c.fb&&(!c.fb||t.steg),`${c.id}: seksjonen ${c.fb?'vises':'skjult'}`,JSON.stringify({fb:t.fb,steg:t.steg,inne:t.inne}));
   sjekk(!t.inne,`${c.id}: ingen «Første booking er inne.» uten å ha sett stegene`);

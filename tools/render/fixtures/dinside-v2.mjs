@@ -154,7 +154,7 @@ export async function installerDinSideMock(page, opts = {}) {
       return json(billing);
     }
     if (p === '/api/dashboard/din-side') {
-      if (billing.sidemal !== 'v2') return json({ error: 'Denne siden bruker den gamle malen (v1). Bruk de gamle rutene.', sidemal: 'v1' }, 409);
+      if (billing.sidemal === 'v1') return json({ error: 'Denne siden bruker den gamle malen (v1). Bruk de gamle rutene.', sidemal: 'v1' }, 409);
       if (metode === 'GET') return json({ sidemal: 'v2', ...dinSideShape(t), profil: { ...t.profil }, publisert_at: billing.publisert_at,
         valg: { aksenter: AKSENTER, fonter: FONTER, maks: MAKS } });
       if (opts.putForsinkelse) await new Promise(r => setTimeout(r, opts.putForsinkelse));
