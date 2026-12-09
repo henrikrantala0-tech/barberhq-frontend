@@ -44,6 +44,70 @@
   function trykk(){ h.classList.remove('tastatur'); }
   ['pointerdown','mousedown','touchstart'].forEach(function(t){ document.addEventListener(t,trykk,{capture:true,passive:true}); });
 })();
+/* Dialogfokus (09.12.2026): ÉN regel for alle ark og dialoger — også de som kommer til senere. En dialog er et element med
+   role=dialog/alertdialog eller data-dialog-rot (den ytterste, ikke en dialog inni en annen). Blir den synlig og koden ikke
+   har flyttet fokus inn selv, får dialogen fokus (tabindex=-1, ingen ring). Når den lukkes og fokus er borte (på <body>) eller
+   fortsatt står i den, går fokus tilbake til kontrollen som åpnet den: siste trykk / Enter / Mellomrom utenfor dialogen.
+   Ringen følger html.tastatur som all annen fokus: åpnet og lukket med trykk → ingen ring, med tastaturet → ring.
+   Før lå dette (eller ingenting) i hver åpne/lukke-funksjon; de fleste arkene ga ikke fokus tilbake, så tastatur og
+   skjermleser startet på toppen av siden etter hver dialog. Vakt: tools/render/dialoger.mjs. */
+(function(){
+  var ROT='[role=dialog],[role=alertdialog],[data-dialog-rot]';
+  var KONTROLL='button,a[href],input,select,textarea,summary,[role=button],[role=tab],[role=radio],[role=option],[role=switch],[tabindex]';
+  var sist=null, apne=[], sett=new Set(), mo=null;
+  function kontroll(t){ return t&&t.closest?t.closest(KONTROLL):null; }
+  document.addEventListener('pointerdown',function(e){ sist=kontroll(e.target); },true);
+  document.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ var k=kontroll(e.target); if(k)sist=k; } },true);
+  function synlig(el){ if(!el||!el.isConnected)return false; if(el.checkVisibility)return el.checkVisibility(); return el.getClientRects().length>0; }
+  function ytterst(el){ var p=el.parentElement; return !(p&&p.closest(ROT)); }
+  function finnRoter(node){
+    var r=[]; if(node.nodeType!==1)return r;
+    if(node.matches(ROT)){ if(ytterst(node))r.push(node); return r; }
+    [].forEach.call(node.querySelectorAll(ROT),function(el){ if(ytterst(el))r.push(el); });
+    return r;
+  }
+  // Velger som finner åpneren igjen hvis lista den sto i er tegnet på nytt mens dialogen var åpen (id, ellers klasse + data-id).
+  function velger(el){
+    if(!el)return null; var e=window.CSS&&CSS.escape?CSS.escape:function(x){return String(x).replace(/[^\w-]/g,"\\$&");};
+    if(el.id)return "#"+e(el.id);
+    var k=typeof el.className==="string"&&el.className.trim().split(/\s+/)[0];
+    if(k&&el.dataset&&el.dataset.id!=null)return el.tagName.toLowerCase()+"."+e(k)+"[data-id=\""+e(el.dataset.id)+"\"]";
+    return null;
+  }
+  function folg(rot){ if(sett.has(rot))return; sett.add(rot); mo.observe(rot,{attributes:true,attributeFilter:['class','hidden','style']}); }
+  function aapnet(rot){
+    var a=document.activeElement, opp=null;
+    if(sist&&sist.isConnected&&!rot.contains(sist))opp=sist;
+    else if(a&&a!==document.body&&!rot.contains(a))opp=a;
+    apne.push({rot:rot,opp:opp,sel:velger(opp)});
+    if(!rot.contains(document.activeElement)){
+      if(!rot.hasAttribute('tabindex'))rot.setAttribute('tabindex','-1');
+      rot.focus({preventScroll:true});
+    }
+  }
+  function lukket(post){
+    var a=document.activeElement;
+    if(a&&a!==document.body&&a.isConnected&&!post.rot.contains(a))return;   // koden har flyttet fokus selv (f.eks. til en ny dialog)
+    var m=post.opp; if(!(m&&m.isConnected)&&post.sel)m=document.querySelector(post.sel);   // åpneren tegnet på nytt → samme id / data-id
+    if(m&&synlig(m)&&!m.disabled)m.focus({preventScroll:true});
+  }
+  function sjekk(){
+    for(var i=apne.length-1;i>=0;i--){ var p=apne[i]; if(!synlig(p.rot)){ apne.splice(i,1); lukket(p); } }
+    sett.forEach(function(rot){ if(!rot.isConnected){ sett.delete(rot); return; }
+      if(synlig(rot)&&!apne.some(function(p){return p.rot===rot;}))aapnet(rot); });
+  }
+  function start(){
+    mo=new MutationObserver(function(liste){
+      liste.forEach(function(m){ if(m.type==='childList')[].forEach.call(m.addedNodes,function(n){ finnRoter(n).forEach(folg); }); });
+      sjekk();
+    });
+    mo.observe(document.body,{childList:true});
+    finnRoter(document.body).forEach(folg);
+    sjekk();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start); else start();
+  window.DialogFokus={sjekk:sjekk};
+})();
 </script>
 <style>
   :root{
@@ -245,6 +309,15 @@
   /* .pause-modal-close og .fokus-x er ute (03.12.2026): de er .lukk-x, alltid 44×44. .fokus-x mistet position:relative da
      utseendet flyttet til .lukk-x, og ::after dekket da en stor flate i fokusmodus og fanget trykk (f.eks. «Lys» i Din side). */
   .verv-btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
+  /* Dialoggjennomgangen (09.12.2026): samme usynlige ::after på kontrollene i ark og dialoger som var under 44 px —
+     avkrysningsradene (pauser, plakat/story), bryteren og «Svar»/«Rapporter» i anmeldelser, dato- og «+»-knappen i
+     kalenderen, telefonlenka i bookingdetaljer, knappene i beskjæring/verving (39 px), story-dagene og «Prøv igjen».
+     ⚠ Elementet MÅ ha position:relative (ellers forankres ::after til en forfar og fanger trykk utenfor — se .fokus-x over).
+     Utseendet er uendret; målt med elementFromPoint i tools/render/dialoger.mjs. */
+  .pm-check,.pk-check,.anm-tknapp,.bk-detail-phone,.cal-datebtn,.cal-add,.cal-mp-idag,.crop-btn-cancel,.crop-btn-save,.pk-seg,
+  :is([role=dialog],[data-dialog-rot]) .retry-lenke{position:relative}   /* .sw er allerede relative; flaten ligger på .sl (under) */
+  .pm-check::after,.pk-check::after,.anm-tknapp::after,.bk-detail-phone::after,.cal-datebtn::after,.cal-add::after,.cal-mp-idag::after,.crop-btn-cancel::after,.crop-btn-save::after,.pk-seg::after,
+  :is([role=dialog],[data-dialog-rot]) .retry-lenke::after,:is([role=dialog],[data-dialog-rot]) .sw .sl::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
 
   /* Hours */
   .day{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
@@ -444,7 +517,7 @@
   .at-bekr-knapper .btn,.at-bekr-knapper .btn-outline{flex:1;min-height:46px;font-size:14px}
   .at-bekr-knapper .btn:disabled{opacity:.4;cursor:default}
   .pause-modal-list{display:flex;flex-direction:column}
-  .pm-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;row-gap:8px;padding:11px 0;border-top:1px solid var(--line)}
+  .pm-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;row-gap:8px;padding:12px 0;border-top:1px solid var(--line)}   /* 12 (var 11): radene står 45 px fra hverandre, så avkrysningens 44 px-flate får plass (09.12.2026) */
   .pm-check{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0}
   .pm-check input{width:17px;height:17px;accent-color:var(--ink);cursor:pointer;flex-shrink:0}
   .pm-day{font-size:13.5px;font-weight:600}
@@ -3223,7 +3296,7 @@
   .story-dager-row{display:flex;gap:6px}
   .story-dager-row .pk-seg{flex:1;text-align:center;padding:9px 0}
   /* Lenke: to gjensidig utelukkende avkrysninger (.pk-check). Hjelpetekst innrykket under «Book her ↓». */
-  .story-lenke{display:flex;flex-direction:column;gap:10px}
+  .story-lenke{display:flex;flex-direction:column;gap:0}   /* avkrysningene er 44 px høye selv (.pk-check) — før gap 10 og 31 px mellom dem (09.12.2026) */
   .story-lenke .pk-check{margin-top:0}
   /* Deaktivert mens forhåndsvisningen lastes / ved feil — samme demping som .pk-seg:disabled. */
   .story-lenke .pk-check.av{opacity:.4;cursor:default}
@@ -3324,8 +3397,12 @@
   .pk-seg{appearance:none;font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);letter-spacing:-.01em}
   .pk-seg.on{background:#2563eb;color:#fff;border-color:#2563eb}
   .pk-seg:disabled{opacity:.4;cursor:default}
-  .pk-slider{flex:1;accent-color:#2563eb}
-  .pk-check{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--ink);cursor:pointer}
+  .pk-slider{flex:1;accent-color:#2563eb;padding:14px 0;margin:-14px 0}   /* 44 px treffhøyde, samme plass i raden (09.12.2026) */
+  /* 44 px høy etikett (09.12.2026): to avkrysninger under hverandre (QR-kode/Lenke, Book her/bio) sto 31–35 px fra hverandre,
+     så ingen av dem kunne få 44 px trykkflate. margin-top 14 → 3: teksten står omtrent der den sto under raden over. */
+  .pk-check{display:flex;align-items:center;gap:10px;margin-top:3px;min-height:44px;font-size:14px;color:var(--ink);cursor:pointer}
+  .pk-row:has(> .pk-slider){margin-top:19px}   /* 16 → 19: «Format»-knappenes 44 px-flate (.pk-seg::after) tok toppen av skyveknappens */
+  .pk-row + .pk-check{margin-top:14px}   /* rett under skyveknappen (44 px treffhøyde, se .pk-slider): ellers dekker avkrysningen bunnen av den */
   .pk-check.av{opacity:.4;cursor:default}
   .pk-check input{width:18px;height:18px;accent-color:#2563eb}
   .pk-actions{display:flex;gap:12px;margin-top:22px}
@@ -3353,7 +3430,7 @@
   }
 </style>
 <div class="cal-overlay" id="calOverlay" role="dialog" aria-modal="true" aria-label="Kalender" hidden></div>
-<div class="bk-detail-backdrop" id="bkDetailBackdrop" hidden></div>
+<div class="bk-detail-backdrop" id="bkDetailBackdrop" data-dialog-rot hidden></div>
 <!-- Pause-modal: én pause pr. dag, avkryssing pr. dag. Redigerer kun hours-state (breaks);
      persisteres av «Lagre arbeidstider» (PUT /hours {days,breaks}) — ingen egen auto-save. -->
 <div class="pause-modal-backdrop" id="pauseBackdrop" role="dialog" aria-modal="true" aria-label="Pauser" hidden>
@@ -5124,6 +5201,9 @@ function byggCal(){
   $("#calDateBtn").onclick=function(){toggleMonthpick();};
   $("#calDaystrip").addEventListener('click',function(e){var c=e.target.closest('.cal-chip');if(c)calGoto(Number(c.dataset.key));});
   ov.addEventListener('click',function(e){var bl=e.target.closest('.cal-block');if(bl)openDetalj(bl.dataset.id);});
+  // Blokkene er role=button + tabindex=0 (09.12.2026): Enter/Mellomrom åpner detaljflaten, som et klikk. Før kunne en time i
+  // kalenderen ikke nås med tastatur i det hele tatt, og fokus hadde ingen åpner å gå tilbake til når detaljflaten lukkes.
+  ov.addEventListener('keydown',function(e){if(e.key!=='Enter'&&e.key!==' ')return;var bl=e.target.closest&&e.target.closest('.cal-block');if(!bl||bl!==e.target)return;e.preventDefault();openDetalj(bl.dataset.id);});
   // INGEN sveip mellom dager (Henrik 03.12.2026): sveip-lytteren så bare på x, så et skrått sveip nedover i timene (≥ 50 px
   // sidelengs drift) byttet dag — «hopper en dag tilbake». Dagen byttes bare ved trykk i dagstripa eller i datovelgeren.
   ov.tabIndex=-1;
@@ -5180,7 +5260,7 @@ function renderGrid(){
       // bredde i % av kolonnen. >60 = i praksis full bredde → plass til «14:00–14:30». Smale,
       // overlappende blokker viser start alene (minstekravet), så tiden aldri brekker.
       var tid=timeOnly(o.b.start)+((o.w>60&&o.b.end)?'–'+timeOnly(o.b.end):'');
-      blocks+='<div class="cal-block'+ns+'" data-id="'+o.b.id+'" style="top:'+o.top+'px;height:'+o.h+'px;left:'+o.left+'%;width:calc('+o.w+'% - 3px);--blk:'+svcFarge(o.b.service_id)+'"><div class="blk-top"><span class="blk-name">'+esc(o.b.name)+'</span><span class="blk-time">'+tid+'</span></div>'+svc+'</div>';
+      blocks+='<div class="cal-block'+ns+'" data-id="'+o.b.id+'" role="button" tabindex="0" aria-label="'+esc(o.b.name+', '+timeOnly(o.b.start)+(o.b.end?'–'+timeOnly(o.b.end):''))+'" style="top:'+o.top+'px;height:'+o.h+'px;left:'+o.left+'%;width:calc('+o.w+'% - 3px);--blk:'+svcFarge(o.b.service_id)+'"><div class="blk-top"><span class="blk-name">'+esc(o.b.name)+'</span><span class="blk-time">'+tid+'</span></div>'+svc+'</div>';
     });
     cols+='<div class="cal-day'+(h.closed?' closed':'')+'" data-key="'+k+'">'+head+'<div class="cal-daybody" style="height:'+dayH+'px">'+lines+blocks+'</div></div>';
   });
@@ -6507,7 +6587,9 @@ window.Enkeltdager=(function(){
   function apneArk(){
     if(ark.classList.contains('inn'))return;
     ark.removeAttribute('inert'); ark.classList.add('inn');
-    if(!ro&&window.ResizeObserver){ ro=new ResizeObserver(maalArk); ro.observe(ark); }
+    // maalArk i neste frame, ikke i callbacken (09.12.2026): --ed-ark-h endrer høyden på <html>, som header-tilpasningens
+    // ResizeObserver følger — en endring på et grunnere nivå inne i en callback gir «ResizeObserver loop …» (WebKit, Tjenester).
+    if(!ro&&window.ResizeObserver){ ro=new ResizeObserver(function(){ requestAnimationFrame(maalArk); }); ro.observe(ark); }
     maalArk();
   }
   function lukkArk(){
@@ -9205,11 +9287,15 @@ function byggKopierbartLenkefelt(container,url,visUrl){
 // piksler mot feltets faktiske bredde. href/dataset.full røres ALDRI — kun visningsteksten.
 // CSS-ellipsen er sikkerhetsnett om selv domenet + minste slug er for bredt (veldig smal skjerm).
 function midtForkort(a){
-  var full=a.dataset.full||''; a.textContent=full;
-  if(!a.clientWidth) return;                 // skjult (fane ikke åpen) → RO måler på nytt når synlig
+  var full=a.dataset.full||'';
   // Headerlenka på mobil (Henrik 17.11): bare «/<slug>», ende-ellipse via CSS (ikke midt-ellipse). RO kjører på nytt
   // ved resize, så desktop/mobil bytter tekst selv. Kopieringen bruker alltid full URL (kopierLenke), ikke teksten.
-  if(a.closest('#headerLenke') && window.matchMedia && matchMedia('(max-width:719px)').matches){ var sk=full.indexOf('/'); a.textContent=sk>=0?full.slice(sk):full; return; }
+  // Settes DIREKTE og bare ved endring (09.12.2026): før ble teksten først satt til full URL og så tilbake til «/slug» ved
+  // hver måling — lenka er like bred som teksten på mobil, så den byttet bredde (129 → 76 px) hver gang.
+  if(a.closest('#headerLenke') && window.matchMedia && matchMedia('(max-width:719px)').matches){
+    var sk=full.indexOf('/'), t=sk>=0?full.slice(sk):full; if(a.textContent!==t)a.textContent=t; return; }
+  a.textContent=full;
+  if(!a.clientWidth) return;                 // skjult (fane ikke åpen) → RO måler på nytt når synlig
   if(a.scrollWidth<=a.clientWidth) return;   // får plass — ingen forkorting
   var i=full.indexOf('/');
   var pre = i>=0 ? full.slice(0,i+1) : '';   // «trybarberhq.com/» — beholdes alltid
@@ -9222,9 +9308,24 @@ function midtForkort(a){
 }
 // ResizeObserver, ikke ett engangs-kall: feltet kan være i en SKJULT fane når loadBilling
 // kjører (clientWidth=0), og bredden endres ved viewport-resize. RO fyrer i begge tilfeller.
-// Vår tekstendring rører scrollWidth, ikke clientWidth/border-box som RO ser → ingen løkke.
+// ÉN observer for alle lenkefelt, og teksten byttes i NESTE FRAME, aldri inne i callbacken (09.12.2026). Før het det her at
+// tekstbyttet «ikke rører border-box» — det gjør det på mobil (.header-lenke .pub-url er flex:0 1 auto, like bred som teksten).
+// Et observert element som endrer størrelse i sin egen callback gir «ResizeObserver loop completed with undelivered
+// notifications» når nettleseren ikke rekker en runde til — ustabilt i WebKit (tools/render/fokusring.mjs, ~2 av 11).
+// Målt med en instrumentert ResizeObserver: callbacken endret a.pub-url 129 → 76 px i hver eneste kjøring. Før ble det også
+// laget en NY observer hver gang lenkefeltet ble bygget.
+var _lenkeRO=null, _lenkeVent=new Set(), _lenkeRaf=0;
 function settLenketekst(a){
-  if(typeof ResizeObserver==='function'){ new ResizeObserver(function(){midtForkort(a);}).observe(a); }
+  if(typeof ResizeObserver==='function'){
+    if(!_lenkeRO)_lenkeRO=new ResizeObserver(function(oppf){
+      oppf.forEach(function(o){ _lenkeVent.add(o.target); });
+      if(!_lenkeRaf)_lenkeRaf=requestAnimationFrame(function(){
+        _lenkeRaf=0; var l=Array.from(_lenkeVent); _lenkeVent.clear();
+        l.forEach(function(x){ if(x.isConnected)midtForkort(x); else _lenkeRO.unobserve(x); });
+      });
+    });
+    _lenkeRO.observe(a);
+  }
   midtForkort(a);
 }
 // Kopi-ikoner (feather-stil, som resten av dashbordet). Bytter kun innhold i knappen —
@@ -10165,7 +10266,7 @@ function settPlakatVersjon(v){
   // sendes som plass.rect. Ikke-destruktivt: originalbildet røres aldri (kun et utsnitt-rektangel).
   function aapneBeskjaer(celle, bilde){
     if(typeof Cropper==='undefined') return; // biblioteket lastes globalt (lib/cropper.min.js) før denne IIFE-en
-    var lag=document.createElement('div'); lag.className='pk-crop';
+    var lag=document.createElement('div'); lag.className='pk-crop'; lag.setAttribute('role','dialog'); lag.setAttribute('aria-modal','true'); lag.setAttribute('aria-label','Beskjær bilde');
     var inner=document.createElement('div'); inner.className='pk-crop-inner';
     var topp=document.createElement('div'); topp.className='pk-crop-topp';
     var tittel=document.createElement('p'); tittel.className='pk-crop-tittel'; tittel.textContent='Beskjær bilde';
@@ -10239,7 +10340,7 @@ function settPlakatVersjon(v){
   function aapneBildevelger(celle){
     var g=galleriBilder();   // tomt galleri → velgeren åpner likevel, med bare Kamerarull-ruta (03.12.2026)
     var p=finn(PS.valgtId); if(!p) return;
-    var lag=document.createElement('div'); lag.className='pk-bildevelg';
+    var lag=document.createElement('div'); lag.className='pk-bildevelg'; lag.setAttribute('role','dialog'); lag.setAttribute('aria-modal','true'); lag.setAttribute('aria-label','Velg bilde');
     var inner=document.createElement('div'); inner.className='pk-bildevelg-inner';
     var topp=document.createElement('div'); topp.className='pk-crop-topp';
     var tittel=document.createElement('p'); tittel.className='pk-crop-tittel'; tittel.textContent='Velg bilde';

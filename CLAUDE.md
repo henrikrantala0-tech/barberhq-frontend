@@ -531,6 +531,15 @@ Hvordan systemet fungerer NÅ. Forløp/debugging-historikk ligger i git-historik
   `LUKK_X_SVG`. Gjelder alle ark og dialoger (Pauser, Legg til booking, tjenestearket, «Varierer»-bekreftelsen, «Meld fra», kalenderen,
   bookingdetaljer, fokusmodus, hjemskjerm-kortet, plakat/story og beskjæringen). Unntak med vilje: story-bannerets «Skjul» i kalenderen og
   ×-menyen på bildene (ikke lukkeknapper for ark). Vakt: `tools/render/lukk-x.mjs`.
+- **Fokus i ark og dialoger = `DialogFokus` i `<head>` (09.12.2026), ÉN mekanisme for alle — også nye.** En dialog er et element med
+  `role=dialog`/`alertdialog` eller `data-dialog-rot` (ytterste). Blir den synlig uten at koden har flyttet fokus inn: fokus på dialogen
+  (tabindex −1). Lukkes den og fokus står på `<body>` eller i den: fokus tilbake til kontrollen som åpnet den (siste trykk/Enter/Mellomrom
+  utenfor dialogen; tegnet på nytt → funnet via id eller klasse + `data-id`). Ringen følger `html.tastatur` som før. Nye ark trenger bare
+  rollen — ingen egen fokuskode. Kalenderblokkene er `role=button tabindex=0` (Enter/Mellomrom åpner detaljflaten).
+  **44 px uten å endre utseendet:** usynlig `::after` (≥ 44 × 44, sentrert) på små kontroller, MED `position:relative` på elementet (se
+  `.verv-btn::after`-blokka). Står kontrollene tettere enn 44 px, hjelper ikke `::after` (naboen ligger oppå) — da trengs luft (pause-
+  radene 12 px, `.pk-check` 44 px høy). Avventer: dagene i kalenderens datovelger (PLAN.md). Vakt: `tools/render/dialoger.mjs` (ekte åpner,
+  treff målt med `elementFromPoint`, fokus tilbake ved trykk og tastatur, WebKit for et utvalg; `BARE=navn,navn` for feilsøking).
 - **Piler og chevroner er ikoner, aldri tekst (27.11.2026).** ÉN definisjon: `site/no/ikoner.svg` (`<symbol>` pil-h / pil-v /
   chevron), brukt via `<svg class="ikon"><use href="ikoner.svg#…"></use></svg>` — fra JS med `ikonHtml(navn, kl)` (dinside-v2.js
   bruker den via `window.ikonHtml`). 16 px, strek 2, runde ender; `.m-ikon` på elementet gir 6 px og vertikal sentrering.

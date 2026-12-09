@@ -63,6 +63,8 @@ const DASHBORDREGLER = [
   [/dinside|din side|#design\b/i, DIN_SIDE],
   [/\bheader\b|topband|shopnavn/i, ['header-lenke']],   // \b: «headers» i apiFetch skal ikke telle
   [/anmeld|anmBackdrop|anm-/i, ['anmeldelser']],   // Vekst-raden og arket med anmeldelser (08.12.2026)
+  // Ark og dialoger: fokus inn/tilbake (DialogFokus), 44 px-treff, ingen ring ved trykk (09.12.2026)
+  [/DialogFokus|role="(alert)?dialog"|data-dialog-rot|Backdrop|pause-modal|Overlay|Modal|::after|tastatur/i, ['dialoger', 'fokusring']],
 ];
 
 // ── Hva pushes? ──
