@@ -3114,6 +3114,12 @@
   }
   .cal-mp-idag i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--info);margin-right:8px}
   /* ── Dagstripe ── */
+  /* Første henting feilet: bare feilen + «Prøv igjen» og lukkekrysset (calFeil). */
+  .cal-feil{flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+  .cal-feil[hidden]{display:none}
+  .cal-feil .wb-empty{font-size:15px;line-height:1.5}
+  .cal-overlay.har-feil :is(.cal-datebtn,.cal-add){visibility:hidden}
+  .cal-overlay.har-feil :is(.cal-daystrip,.cal-grid,.cal-monthpick){display:none}
   .cal-daystrip{display:flex;gap:7px;overflow-x:auto;padding:14px 16px;border-bottom:1px solid var(--line);flex-shrink:0;scrollbar-width:none}
   .cal-daystrip::-webkit-scrollbar{display:none}
   .cal-chip{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 11px;cursor:pointer;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;position:relative}
@@ -3604,7 +3610,7 @@
     <p class="ed-feil" id="edFeil" role="alert" hidden></p>
     <button type="button" class="btn ed-lagre" id="edLagre" disabled>Lagre</button>
   </div>
-  <div class="ed-adv" id="edAdvarsel" hidden>
+  <div class="ed-adv" id="edAdvarsel" data-bekreftelse hidden>
     <p class="ed-adv-h" id="edAdvH"></p>
     <div class="ed-adv-liste" id="edAdvListe"></div>
     <p class="ed-adv-s">Bookingene avlyses ikke automatisk.</p>
@@ -4613,12 +4619,34 @@ function oppdaterSkjoldFlater(){
 //   kappet). Rammefri scroll-beholder med fast max-height (dagens scroll-oppførsel). Dagsoverskriftene scroller med.
 var _upcoming=[];          // kommende (start > nå, 7 døgn frem, ikke avlyst) — også oppslagskilde for finnBooking
 var _bookingerKilde=[];   // siste /bookings-svar, rått — settUpcoming bygger I dag + Kommende + «i morgen» av det
+// ÉN henting av bookingene for hele dashbordet (Oversikt, kalenderen, 5-minutters-hentingen, forgrunn): aldri to kall
+// samtidig — et kall som alt er på vei, deles. → liste | null (HTTP-feil); kaster ved nettverksfeil.
+var _bookP=null, _bookHentetAt=0, _bookingerOk=false, _bookSig=null;
+function hentBookinger(){
+  if(_bookP) return _bookP;
+  _bookHentetAt=Date.now();
+  var p=apiFetch('/api/dashboard/bookings').then(function(r){ return (r&&r.ok)?r.json():null; });
+  _bookP=p; var ferdig=function(){ if(_bookP===p)_bookP=null; }; p.then(ferdig,ferdig);
+  return p;
+}
+// Stille oppfriskning (5-minutters-hentingen, forgrunn utenfor Oversikt): feil → det som står, blir stående; like data →
+// ingenting tegnes (åpne dager og scroll står).
+async function friskBookinger(){
+  var b; try{ b=await hentBookinger(); }catch(e){ return; }
+  if(b===null) return;
+  if(_bookingerOk && JSON.stringify(b)===_bookSig) return;
+  _bookingerOk=true; settUpcoming(b);
+}
 async function loadUpcoming(){
-  // M-8: api.bookings degraderer 4xx/5xx til [] selv, men en hard nettverksfeil kaster gjennom
+  // M-8: 4xx/5xx gir tom liste ved FØRSTE lasting (som før), men en hard nettverksfeil kaster gjennom
   // apiFetch → uten try/catch ble listene stående på «Laster …». Kast → synlig feil + retry (én knapp, i I dag).
+  // Feilet OPPFRISKNING (bookingene er alt lastet): det som står, blir stående — aldri tomt i stedet for gamle data.
   try{
-    settUpcoming(await api.bookings());
+    var b=await hentBookinger();
+    if(b===null){ if(_bookingerLastet) return; b=[]; } else _bookingerOk=true;
+    settUpcoming(b);
   }catch(e){
+    if(_bookingerLastet) return;
     feilMedRetry($("#idagInnhold"),'Klarte ikke å laste bookinger.',loadUpcoming);
     var ul=$("#upcomingList"); if(ul) ul.innerHTML='';   // boksen står i I dag → feilen + «Prøv igjen» står én gang (over)
     var ia=$("#idagAntall"); if(ia) ia.textContent='';
@@ -4627,7 +4655,8 @@ async function loadUpcoming(){
 // Delt av lastingen OG «Legg til booking» (ny booking legges inn lokalt, uten ny henting) → samme filtre.
 var _bookingerLastet=false;   // første /bookings-svar er tegnet (oversiktVist tegner ikke før)
 function settUpcoming(b){
-  _bookingerKilde=b||[]; _bookingerLastet=true;
+  _bookingerKilde=b||[]; _bookingerLastet=true; _bookSig=JSON.stringify(_bookingerKilde);
+  if(CAL.built){ calSettBookinger(); calTegnHvisEndret(); }   // kalenderen leser de samme bookingene (én kilde)
   var now=Date.now();
   var morgenKey=calNesteKey(osloTodayKey(),1);
   _morgenBookinger=_bookingerKilde.filter(function(x){return x.status!=='avlyst' && osloDayKey(x.start)===morgenKey;});
@@ -4862,16 +4891,68 @@ function animerHoyde(el,fra,til,ferdig){
 // hent=true (appen kom i forgrunnen): hent tallene OG bookingene på nytt først (loadOversikt venter på bookingene),
 // ellers står Nøkkeltall med gamle tall. loadOversikt viser valgt periode (_valgtYm: også en tidligere måned). Ved oppstart
 // og fanebytte henter loadOversikt alt allerede. Tegner bare når bookingene er lastet (ellers «Ingen bookinger» som blink).
-async function oversiktVist(hent){
+async function oversiktVist(){
   var ov=$("#oversikt"); if(!ov||!ov.classList.contains('active')||document.hidden||IS_DEMO) return;
   if(Date.now()-_sistSettKallAt<60000) return;
   _sistSettKallAt=Date.now();
-  if(hent) await loadOversikt({bareVedEndring:true});   // valgt periode (også tidligere måned); stolpene bare ved endrede tall
   var d=await api.oversiktSett();
   _sistSett=(d&&d.forrige)?Date.parse(d.forrige):null;
   if(_bookingerLastet) renderUpcoming();
 }
-document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') oversiktVist(true); });
+/* ---- FERSKE DATA (10.12.2026): ÉN mekanisme for «dataene er gamle» ----
+   Før hadde hver visning sin egen regel (fanebytte, første åpning, Oversikt-i-forgrunn), så hjemskjerm-appen — som lastes
+   sjelden på nytt — viste gårsdagens tall, og kalenderen hentet bookingene én gang per økt. Nå kaller alle utløserne
+   friskOpp(): appen i forgrunnen (visibilitychange + pageshow fra minnet), Oslo-datoen skifter (minutt-tikket), nettet er
+   tilbake. Den laster den AKTIVE fanen på nytt med de samme funksjonene som fanebytte (lastPanel), og kalenderen når den er
+   åpen. Maks én oppfriskning per 30 s; datoskifte går alltid gjennom. I tillegg hentes bookingene hvert 5. minutt mens
+   appen er synlig (telefon i stativ kommer aldri «tilbake i forgrunnen»); stoppet når den er skjult, og aldri samtidig med
+   en annen henting (hentBookinger deler kallet, og 30 s-dempingen gjelder). */
+var FRISK_MIN_MS=30000, BOOK_POLL_MS=5*60000;
+var _friskAt=0, _dagNokkel=null, _bookPoll=null;
+// Barberen holder på med noe i fanen (skriver i et felt, ulagrede endringer, åpent ark eller åpen bekreftelse) → fanen tegnes
+// ikke på nytt under hendene. En bekreftelse som står i selve siden (ikke i et ark) merkes med data-bekreftelse — nye også.
+function panelOpptatt(){
+  if(harUlagret()) return true;
+  var a=document.activeElement;
+  if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='radio') return true;
+  return Array.prototype.some.call(document.querySelectorAll('[role=dialog],[role=alertdialog],[data-dialog-rot],[data-bekreftelse]'),function(el){
+    return el.id!=='calOverlay'&&el.checkVisibility&&el.checkVisibility(); });
+}
+// Ny Oslo-dato siden sist: «I dag»/«I morgen», SMS-tilbudet, kalenderens vindu og «i dag» regnes om av det vi har, før det ferske kommer.
+function sjekkDato(){
+  var k=osloTodayKey(); if(_dagNokkel===null){ _dagNokkel=k; return false; }
+  if(k===_dagNokkel) return false;
+  var gammel=_dagNokkel; _dagNokkel=k;
+  _ledigeCache={};
+  settIdagDato();
+  if(CAL.built&&CAL.active===gammel) CAL.active=k;   // kalenderen sto på «i dag» → følger med til ny dag
+  if(_bookingerLastet) settUpcoming(_bookingerKilde);
+  return true;
+}
+function friskOpp(){
+  if(IS_DEMO||document.hidden) return;
+  var nyDag=sjekkDato();
+  if(!nyDag&&Date.now()-_friskAt<FRISK_MIN_MS) return;
+  _friskAt=Date.now();
+  var id=aktivtPanel();
+  if(id==='oversikt') lastPanel(id);                       // henter bookingene selv (loadOversikt → loadUpcoming)
+  else{
+    friskBookinger();
+    if(id&&id!=='design'&&!panelOpptatt()) lastPanel(id);  // Din side autolagrer og har ingen dagsdata
+  }
+  if(CAL.built&&CAL.open) calFetch(true);                  // arbeidstider, unntak og tjenester; bookingene kommer av kallet over
+}
+function bookPollStyr(){
+  if(document.hidden){ if(_bookPoll){ clearInterval(_bookPoll); _bookPoll=null; } return; }
+  if(!_bookPoll) _bookPoll=setInterval(function(){
+    if(IS_DEMO||document.hidden||Date.now()-_bookHentetAt<FRISK_MIN_MS) return;
+    friskBookinger();
+  },BOOK_POLL_MS);
+}
+document.addEventListener('visibilitychange',function(){ bookPollStyr(); if(document.visibilityState==='visible') friskOpp(); });
+window.addEventListener('pageshow',function(e){ if(e.persisted){ bookPollStyr(); friskOpp(); } });
+window.addEventListener('online',friskOpp);
+bookPollStyr();
 // Dagens dato i I DAG-etiketten: «I DAG · TIRSDAG 17. NOV» (Oslo; versaler via .ovs-etikett). Henrik 17.11 — datoen står
 // ikke lenger i headeren. Måneden kortes til tre bokstaver (som Kommende-overskriftene).
 function settIdagDato(){
@@ -4884,11 +4965,13 @@ function settIdagDato(){
 // nullstilt scroll-posisjonen), og bare når Oversikt er synlig og bookingene er lastet.
 setInterval(function(){
   if(document.hidden) return;
+  if(_dagNokkel!==null&&osloTodayKey()!==_dagNokkel) friskOpp();   // datoen skiftet mens appen sto framme
   settIdagDato();
   var o=document.getElementById('oversikt');
   if(o && o.classList.contains('active') && _bookingerKilde.length) renderUpcoming();   // en time som starter flytter seg fra I dag til Siste bookinger
 },60000);
 settIdagDato();
+setTimeout(sjekkDato,0);   // utgangspunktet for datoskifte (etter at resten av skriptet er lest)
 /* Beregn VISNINGS-status fra rå status + tid.
    Regel: passert tid + ikke eksplisitt no-show => "fullfort" automatisk.
    Kommende time => "booket". Eksplisitt noshow/venter overstyrer.
@@ -5092,17 +5175,30 @@ function hmMin(s){if(s==null)return null;var p=String(s).split(':');var m=(+p[0]
 function calNesteKey(k,n){var d=new Date(k);d.setDate(d.getDate()+n);d.setHours(0,0,0,0);return d.getTime();}
 function finnBooking(id){var f=function(a){return (a||[]).find(function(x){return String(x.id)===String(id);});};return f(CAL.alle)||f(_upcoming)||f(_bookingerKilde);}   // _bookingerKilde: Siste bookinger før kalenderen er åpnet
 
-async function calFetch(){
+// Henter kalenderens data. FØRSTE gang (CAL.built usann): → true når bookingene kom, false ellers (da vises feilen med
+// «Prøv igjen» — et feilet kall bufres ALDRI som «ingen bookinger»). Senere (hver åpning, forgrunn, datoskifte): oppfriskning
+// i bakgrunnen — det som feiler, beholder det den har, og kalenderen tegnes bare på nytt når noe er endret (calTegnHvisEndret).
+// utenBookinger: bookingene hentes av et annet kall i samme oppfriskning (friskOpp) og kommer inn via settUpcoming.
+async function calFetch(utenBookinger){
+  var stille=function(p){ return p.catch(function(){ return null; }); };
   // De fire kallene er uavhengige → parallelt (før etter hverandre: fire rundturer før kalenderen kunne tegnes).
   var svar=await Promise.all([
-    api.bookings(),                              // 30 bakover + alle framtidige
-    apiFetch('/api/dashboard/hours'),            // RÅ (ikke api.hours(), som tvinger NULL→09:00/17:00)
-    hentAvvik(),                                 // Enkeltdager-unntakene (dagTimer). Feil → ukedagstidene alene.
-    apiFetch('/api/dashboard/services')          // {hoved,tillegg}, sortert på sort
+    utenBookinger?null:stille(hentBookinger()),          // 30 bakover + alle framtidige
+    stille(apiFetch('/api/dashboard/hours')),            // RÅ (ikke api.hours(), som tvinger NULL→09:00/17:00)
+    hentAvvik(true),                                     // Enkeltdager-unntakene (dagTimer). Feil → ukedagstidene alene.
+    stille(apiFetch('/api/dashboard/services'))          // {hoved,tillegg}, sortert på sort
   ]);
   var bs=svar[0], hr=svar[1], sv=svar[3];
-  CAL.hours=(hr&&hr.ok)?await hr.json():[];        // {weekday(0=søn),is_closed,open_time,close_time}
-  var svj=(sv&&sv.ok)?await sv.json():{};
+  if(!CAL.built&&!bs&&!_bookingerOk) return false;       // ingen bookinger å vise og kallet feilet → feiltilstanden
+  if(hr&&hr.ok) CAL.hours=await hr.json();               // {weekday(0=søn),is_closed,open_time,close_time}
+  else if(!CAL.built) CAL.hours=[];
+  if(!(sv&&sv.ok)){
+    if(!CAL.built) CAL.svcIdx={};
+    CAL.built=true;
+    if(bs){ _bookingerOk=true; settUpcoming(bs); } else { calSettBookinger(); calTegnHvisEndret(); }
+    return true;
+  }
+  var svj=await sv.json();
   // KUN hovedtjenester gir posisjon/farge. Nøkkel = service_id (ikke navn); posisjon = indeks i
   // lista sortert på sort. sort-fallback 0: dagens deployede backend leverer allerede hoved i sort-
   // rekkefølge, og dette blir robust når GET /services tar med `sort` eksplisitt. En booking hvis
@@ -5111,7 +5207,15 @@ async function calFetch(){
   (svj.hoved||[]).slice()
     .sort(function(a,b){return (a.sort==null?0:a.sort)-(b.sort==null?0:b.sort);})
     .forEach(function(s,i){CAL.svcIdx[s.id]=i;});
-  var t0=new Date();t0.setHours(0,0,0,0);var today=t0.getTime();
+  CAL.built=true;
+  if(bs){ _bookingerOk=true; settUpcoming(bs); }   // → calSettBookinger + calTegnHvisEndret
+  else { calSettBookinger(); calTegnHvisEndret(); }
+  return true;
+}
+// Kalenderens vindu og bookinger av _bookingerKilde (samme liste som Oversikt). Vinduet regnes fra Oslo-dagen (før:
+// nettleserens tidssone), og på nytt ved hver henting → riktig også etter midnatt.
+function calSettBookinger(){
+  var bs=_bookingerKilde, today=osloTodayKey();
   CAL.minKey=calNesteKey(today,-14);
   CAL.maxKey=calNesteKey(today,(CONFIG.BOOKING_HORIZON||28));
   // Vinduet strekkes til den siste bookingen: barberen kan legge inn bookinger inntil ett år fram (langt
@@ -5122,7 +5226,19 @@ async function calFetch(){
                    // Behold hvis START- ELLER SLUTT-dagen er i vinduet, så en booking som krysser
                    // midnatt inn i en synlig dag ikke faller ut (halen splittes i dagSegmenter).
                    .filter(function(b){var ks=calDayKey(b.start),ke=b.end?calDayKey(b.end):ks;return (ks>=CAL.minKey&&ks<=CAL.maxKey)||(ke>=CAL.minKey&&ke<=CAL.maxKey);});
-  CAL.built=true;
+}
+// Åpen kalender tegnes på nytt BARE når noe den viser er endret (bookinger, arbeidstider, unntak, tjenestefarger, «i dag»).
+// Scroll-posisjonen i timene beholdes.
+function calSig(){ return JSON.stringify([osloTodayKey(),CAL.minKey,CAL.maxKey,CAL.hours,CAL.svcIdx,AVVIK.map,CAL.alle]); }
+function calTegnHvisEndret(){
+  if(!CAL.open||!CAL.dombuilt||CAL.feil) return;
+  var sig=calSig(); if(sig===CAL._sig) return;
+  CAL._sig=sig;
+  CAL.active=Math.max(CAL.minKey,Math.min(CAL.maxKey,CAL.active));
+  var sc=document.querySelector('#calOverlay .cal-scroll'), topp=sc?sc.scrollTop:0;
+  renderCal();
+  if(sc) sc.scrollTop=topp;
+  if(bkDetalj.openId&&!$("#bkDetailBackdrop").hidden) renderDetalj(bkDetalj.openId);   // åpen detaljflate følger de ferske dataene
 }
 // Del bookinger på Oslo-dagkant: en booking som krysser midnatt gir TO segmenter — startdagen fram
 // til 24:00 og neste dag fra 00:00 — begge med samme booking-id, så begge kan klikkes og åpner samme
@@ -5204,6 +5320,7 @@ function byggCal(){
     +'<button class="cal-add" id="calAdd" type="button" aria-label="Legg til booking" title="Legg til booking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="cal-add-txt">Legg til booking</span></button>'
     +'<button type="button" class="lukk-x cal-close" id="calClose" aria-label="Lukk">'+LUKK_X_SVG+'</button></div>'
     +'<div class="cal-monthpick" id="calMonthpick" hidden></div>'
+    +'<div class="cal-feil" id="calFeil" hidden></div>'
     +'<div class="cal-daystrip" id="calDaystrip"></div>'
     +'<div class="cal-grid"><div class="cal-scroll"><div class="cal-axis" id="calAxis"></div><div class="cal-days" id="calDays"></div></div></div>';
   $("#calClose").onclick=lukkKalender;
@@ -5360,19 +5477,38 @@ function renderMonthpick(){
   mp.querySelectorAll('[data-mpk]').forEach(function(b){if(b.disabled)return;b.onclick=function(){calGoto(Number(b.dataset.mpk));toggleMonthpick(true);};});
 }
 
+// Feilet den FØRSTE hentingen: kalenderen åpnes med feilen og «Prøv igjen» (samme komponent som I dag) i stedet for en
+// tom kalender som ser ut som «ingen bookinger». Bare lukkekrysset står igjen i topplinja.
+function calFeil(paa,mode){
+  var ov=$("#calOverlay"), f=$("#calFeil");
+  CAL.feil=!!paa; ov.classList.toggle('har-feil',!!paa); f.hidden=!paa;
+  if(paa) feilMedRetry(f,'Klarte ikke å laste bookinger.',function(){ f.innerHTML='<div class="wb-empty">Laster …</div>'; openKalender(mode); });
+  else f.innerHTML='';
+}
 async function openKalender(mode){
-  if(!CAL.built)await calFetch();
+  var harFraFor=CAL.built;
+  if(!CAL.built){
+    var ok=false; try{ ok=await calFetch(); }catch(e){ ok=false; }
+    if(!ok){
+      if(!CAL.dombuilt)byggCal();
+      calFeil(true,mode);
+      $("#calOverlay").hidden=false;CAL.open=true;document.body.style.overflow='hidden';$("#calOverlay").focus();
+      return;
+    }
+  }
   if(!CAL.dombuilt)byggCal();
+  calFeil(false);
   var todayKey=osloTodayKey();
   if(mode==='last-past'){var last=null;CAL.alle.forEach(function(b){var k=calDayKey(b.start);if(k<todayKey&&(last==null||k>last))last=k;});CAL.active=(last!=null)?last:calNesteKey(todayKey,-1);}
   else if(typeof mode==='number')CAL.active=mode;
   else CAL.active=todayKey; // 'today'/default
   CAL.active=Math.max(CAL.minKey,Math.min(CAL.maxKey,CAL.active));
-  renderCal();
+  renderCal(); CAL._sig=calSig();
   $("#calOverlay").hidden=false;CAL.open=true;document.body.style.overflow='hidden';$("#calOverlay").focus();
   startNaaTikk();   // nå-strek oppdateres hvert minutt mens kalenderen er åpen
+  if(harFraFor) calFetch();   // viser det den har med en gang, henter ferskt i bakgrunnen (tegner på nytt bare ved endring)
 }
-function lukkKalender(){$("#calOverlay").hidden=true;CAL.open=false;document.body.style.overflow='';toggleMonthpick(true);stopNaaTikk();}
+function lukkKalender(){$("#calOverlay").hidden=true;CAL.open=false;if(CAL.feil)calFeil(false);document.body.style.overflow='';toggleMonthpick(true);stopNaaTikk();}
 
 // ── Delt detaljflate ──
 function openDetalj(id){renderDetalj(id);$("#bkDetailBackdrop").hidden=false;if(typeof skjulLagtTil==='function')skjulLagtTil();}
@@ -6949,6 +7085,18 @@ function panelFromHash(){
   var h=(location.hash||'').replace(/^#/,'').toLowerCase();
   return HASH_TO_PANEL[h]||DEFAULT_PANEL;   // tom/ukjent → standardpanel
 }
+// Laster fanens data. Brukes av fanebyttet OG av friskOpp (appen i forgrunnen, datoskifte) — én liste over hva hver fane henter.
+function lastPanel(id){
+  if(id==="oversikt"){loadOversikt({bareVedEndring:true});loadAktivering();oversiktVist();}   // stolpene vokser bare opp ved endrede tall (Henrik 30.11)
+  if(id==="vekst"){loadVekst();loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();loadAnmeldelser();}
+  if(id==="abonnement"){loadSmsInnstillinger(); if(typeof lastKontoHentet==='function')lastKontoHentet(true);}   // Konto-bryteren deler sms_paaminnelse_enabled med Vekst; Vekst-kortet henter månedens tall
+  if(id==="tjenester"){ if(!_ulagret.svc)loadTjenester(); if(!_ulagret.timer)loadArbeidstider(); loadBookingInnst(); if(window.Enkeltdager)Enkeltdager.last(); }   // ulagret → behold det barberen har skrevet
+  // «Din side»: dinside-v2.js (venter på billing — se lastDinSide).
+  if(id==="design"){lastDinSide();}
+  // Konto (id fortsatt "abonnement"): SMS-loggen lastes ved fane-åpning. Billing lastes
+  // separat ved init + Stripe-retur, ikke her — derfor egen, ny gren.
+  if(id==="abonnement"){loadSmsLogg();}
+}
 function aktivtPanel(){
   var b=document.querySelector('.nav button[data-panel][aria-selected="true"]');
   return b?b.dataset.panel:null;
@@ -6973,15 +7121,7 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
   $("#"+id).classList.add("active");
   if(window.__syncBunnNav)window.__syncBunnNav();   // speil aktiv fane i bunn-nav (mobil)
-  if(id==="oversikt"){loadOversikt({bareVedEndring:true});loadAktivering();oversiktVist(false);}   // tilbake til fanen: stolpene vokser bare opp ved endrede tall (Henrik 30.11)
-  if(id==="vekst"){loadVekst();loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();loadAnmeldelser();}
-  if(id==="abonnement"){loadSmsInnstillinger(); if(typeof lastKontoHentet==='function')lastKontoHentet(true);}   // Konto-bryteren deler sms_paaminnelse_enabled med Vekst; Vekst-kortet henter månedens tall
-  if(id==="tjenester"){ if(!_ulagret.svc)loadTjenester(); if(!_ulagret.timer)loadArbeidstider(); loadBookingInnst(); if(window.Enkeltdager)Enkeltdager.last(); }   // ulagret → behold det barberen har skrevet
-  // «Din side»: dinside-v2.js (venter på billing — se lastDinSide).
-  if(id==="design"){lastDinSide();}
-  // Konto (id fortsatt "abonnement"): SMS-loggen lastes ved fane-åpning. Billing lastes
-  // separat ved init + Stripe-retur, ikke her — derfor egen, ny gren.
-  if(id==="abonnement"){loadSmsLogg();}
+  lastPanel(id);
   // Hold URL i synk med valgt fane (tilbake/fram virker). Samme verdi → ingen hashchange;
   // ny verdi → hashchange, men anvendHash finner panelet alt aktivt og gjør ingenting.
   if(PANEL_TO_HASH[id])location.hash=PANEL_TO_HASH[id];
@@ -8154,7 +8294,7 @@ $("#loyalOversikt").addEventListener('click',async function(e){
 // Bekreftelses-markup for Fjern: forklarer konsekvensen før handling.
 var _loyalFjernT;
 function loyalConfirmHtml(id,name){
-  return '<div class="kl-confirm"><span class="kl-confirm-txt">Kunden slutter å samle. Klippene beholdes.</span>'
+  return '<div class="kl-confirm" data-bekreftelse><span class="kl-confirm-txt">Kunden slutter å samle. Klippene beholdes.</span>'
     +'<span class="kl-confirm-act">'
       +'<button class="kl-fjern-ja" data-id="'+esc(String(id||''))+'" data-name="'+esc(name||'')+'">Fjern</button>'
       +'<button class="kl-fjern-nei" type="button">Avbryt</button>'
@@ -8182,7 +8322,7 @@ $("#tog-loyal").addEventListener('change',async function(){
     if(ready>0 || samler>0){
       visBryter(this);   // hold PÅ (dataset.verdi='1') til bekreftet — ingen .checked som fasit
       if(warn){ warn.hidden=false; warn.innerHTML='<p class="kl-warn-txt">'+loyalAvAdvarsel(ready,samler)+'</p>'
-        +'<div class="kl-warn-act"><button class="kl-off-ja" type="button">Slå av likevel</button><button class="kl-off-nei" type="button">Avbryt</button></div>'; }
+        +'<div class="kl-warn-act" data-bekreftelse><button class="kl-off-ja" type="button">Slå av likevel</button><button class="kl-off-nei" type="button">Avbryt</button></div>'; }
       return;
     }
   }
@@ -8250,7 +8390,7 @@ function loyalSettEndring(felt, verdi, selectEl, forrige){
     if(sw){ sw.hidden=false; sw.innerHTML='<p class="kl-warn-txt">'+loyalEndringTekst(samler)+'</p>'
       // Dashbordets knappestiler: Lagre = primær (.btn), Avbryt = sekundær/dempet (.btn-outline).
       // .kl-save-ja/-nei beholdes for delegasjonen; .btn/.btn-outline gir stilen.
-      +'<div class="kl-warn-act"><button class="btn kl-save-ja" type="button">Lagre</button><button class="btn-outline kl-save-nei" type="button">Avbryt</button></div>'; }
+      +'<div class="kl-warn-act" data-bekreftelse><button class="btn kl-save-ja" type="button">Lagre</button><button class="btn-outline kl-save-nei" type="button">Avbryt</button></div>'; }
     return;
   }
   if(sw)sw.hidden=true;
@@ -9483,7 +9623,7 @@ initTheme();
 initChartTouch(); // lag 2: koble pointer-events på #chartBars (én gang; overlever innerHTML-rebuild)
 loadProfil(); // fyller header-navn + profil-fane ved sideload
 loadOversikt();
-setTimeout(function(){ oversiktVist(false); },0);   // etter hash-rutingen: bare når Oversikt faktisk er fanen
+setTimeout(function(){ oversiktVist(); },0);   // etter hash-rutingen: bare når Oversikt faktisk er fanen
 loadAktivering(); // «Få din første booking»: har_bookingside_booking (reserve har_booking); vises først når billing sier live
 loadPayment(); // betalingsmetoder (Tjenester-fanen) fra innstillings-loaderen
 // Oversikt-nudgen (ferske no-shows) fylles av loadWinback — men FØRST etter at plan er kjent, så

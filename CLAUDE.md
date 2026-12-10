@@ -575,6 +575,24 @@ Hvordan systemet fungerer NÅ. Forløp/debugging-historikk ligger i git-historik
   tittelfeltet fikk annen bakgrunn enn bryterkolonnen. Render: `tools/render/vekst-kort.mjs`.
 - **Kundeside bygges fra `barbers`-raden** (ikke `orders.payload`): alt barbereren endrer (design, layout, font, adresse, bio, bilder, tjenester) når bookingsiden. Oppslag via `barbers.slug`, status-gating via `barbers.page_status`. `savedLayout` er skilt fra `design.layout` — Bilder-fanen leser alltid lagret DB-verdi.
 
+### Ferske data — ÉN mekanisme (10.12.2026)
+Hjemskjerm-appen lastes sjelden på nytt. Alt som sier «dataene er gamle» går gjennom `friskOpp()` i `dashboard.html`:
+- **Utløsere:** appen i forgrunnen (`visibilitychange` + `pageshow` fra minnet), Oslo-datoen skifter (minutt-tikket,
+  `sjekkDato`), nettet er tilbake (`online`). Maks én oppfriskning per 30 s (`FRISK_MIN_MS`); datoskifte går alltid gjennom.
+- **Hva som lastes:** den AKTIVE fanen via `lastPanel(id)` — samme liste som fanebyttet bruker (én kilde for «hva henter
+  fanen»). Ikke Din side (autolagrer, ingen dagsdata), og ikke en fane der barberen holder på (`panelOpptatt`: ulagrede felt,
+  fokus i et felt, åpent ark eller åpen bekreftelse — `[data-bekreftelse]`, som nye bekreftelser i selve siden også skal ha) — da hentes bare bookingene. Åpen kalender: `calFetch(true)`.
+- **Bookingene har ÉN henting:** `hentBookinger()` (deler et kall som alt er på vei → aldri to samtidig). `settUpcoming` mater
+  Oversikt OG kalenderen (`calSettBookinger`); `CAL.alle` er ikke lenger en egen kopi hentet én gang per økt. I tillegg
+  `friskBookinger()` hvert 5. minutt mens appen er synlig (`bookPollStyr`, stoppet når skjult, samme 30 s-demping); like data →
+  ingenting tegnes.
+- **Kalenderen:** hver åpning viser det den har og henter ferskt i bakgrunnen; tegnes på nytt bare når `calSig()` er endret
+  (scroll i timene beholdes). Vinduet (`minKey`/`maxKey`) regnes fra Oslo-dagen ved hver henting. Dagbytte henter fortsatt ingenting.
+- **Feil bufres aldri som tomt:** feilet oppfriskning beholder det som står. Feiler den FØRSTE hentingen, åpner kalenderen med
+  «Klarte ikke å laste bookinger. Prøv igjen» (`calFeil`, `.cal-overlay.har-feil`: bare feilen og lukkekrysset).
+- **Datoskifte:** `_ledigeCache` tømmes, «I dag»/«I morgen»/SMS-tilbudet regnes om, kalenderen som sto på i dag følger med.
+- Vakt: `node tools/render/ferske-data.mjs` (ny booking etter åpning, forgrunn, 5 minutter, 500, datoskifte 23:58 → 00:01, Vekst).
+
 ### Arbeidstider: modus + Enkeltdager (Tjenester & tider, 26.11.2026)
 Datoavvik i dashbordet (backend 089, `GET/PUT/DELETE /api/dashboard/date-overrides`). «Arbeidstider» = modusbryter →
 «Faste tider» (ukedagslista, «Lagre arbeidstider») → «Enkeltdager».
