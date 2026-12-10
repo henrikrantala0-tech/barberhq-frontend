@@ -4935,10 +4935,10 @@ function friskOpp(){
   if(!nyDag&&Date.now()-_friskAt<FRISK_MIN_MS) return;
   _friskAt=Date.now();
   var id=aktivtPanel();
-  if(id==='oversikt') lastPanel(id);                       // henter bookingene selv (loadOversikt → loadUpcoming)
+  if(id==='oversikt') lastPanel(id,true);                  // henter bookingene selv (loadOversikt → loadUpcoming)
   else{
     friskBookinger();
-    if(id&&id!=='design'&&!panelOpptatt()) lastPanel(id);  // Din side autolagrer og har ingen dagsdata
+    if(id&&id!=='design'&&!panelOpptatt()) lastPanel(id,true);  // Din side autolagrer og har ingen dagsdata
   }
   if(CAL.built&&CAL.open) calFetch(true);                  // arbeidstider, unntak og tjenester; bookingene kommer av kallet over
 }
@@ -6095,10 +6095,17 @@ function vekstVelg(i){
 })();
 
 
-async function loadVekst(){
+// bareVedEndring (friskOpp: appen i forgrunnen, datoskifte): like tall på samme dag → KPI og diagram røres ikke (stolpene
+// vokser ikke opp igjen og gull-glansen går videre), som Oversikt. Fanebytte tegner alltid, som før.
+var _vekstSig=null;
+async function loadVekst(opts){
   var stats=await api.statsDaily(); // EKTE /stats (months/record_customers_month/completed_all_time). Tom {daily:[]} ved feil → KPI 0 / tomt diagram, ingen krasj.
-  renderVekstKpi(stats);
-  renderMonthChart(stats);
+  var sig=JSON.stringify([osloTodayKey(),stats]);
+  if(!(opts&&opts.bareVedEndring===true&&sig===_vekstSig)){
+    _vekstSig=sig;
+    renderVekstKpi(stats);
+    renderMonthChart(stats);
+  }
   loadMomentum();       // basis + synlig → skjold på #momentumCard
   skjoldVekstFlater();   // basis → skjold på rebooking/vinn tilbake/verving-accordionene
 }
@@ -7086,9 +7093,9 @@ function panelFromHash(){
   return HASH_TO_PANEL[h]||DEFAULT_PANEL;   // tom/ukjent → standardpanel
 }
 // Laster fanens data. Brukes av fanebyttet OG av friskOpp (appen i forgrunnen, datoskifte) — én liste over hva hver fane henter.
-function lastPanel(id){
+function lastPanel(id,frisk){   // frisk: kalt av friskOpp → Vekst-diagrammet tegnes bare ved endrede tall
   if(id==="oversikt"){loadOversikt({bareVedEndring:true});loadAktivering();oversiktVist();}   // stolpene vokser bare opp ved endrede tall (Henrik 30.11)
-  if(id==="vekst"){loadVekst();loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();loadAnmeldelser();}
+  if(id==="vekst"){loadVekst(frisk?{bareVedEndring:true}:undefined);loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();loadAnmeldelser();}
   if(id==="abonnement"){loadSmsInnstillinger(); if(typeof lastKontoHentet==='function')lastKontoHentet(true);}   // Konto-bryteren deler sms_paaminnelse_enabled med Vekst; Vekst-kortet henter månedens tall
   if(id==="tjenester"){ if(!_ulagret.svc)loadTjenester(); if(!_ulagret.timer)loadArbeidstider(); loadBookingInnst(); if(window.Enkeltdager)Enkeltdager.last(); }   // ulagret → behold det barberen har skrevet
   // «Din side»: dinside-v2.js (venter på billing — se lastDinSide).

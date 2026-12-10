@@ -140,7 +140,10 @@ const B = '/api/dashboard/bookings';
   await page.evaluate(() => switchPanel('vekst')); await ro(page);
   await page.clock.fastForward(31000);
   const v0 = ant('/api/dashboard/winback'), b0 = ant(B);
+  await page.evaluate(() => { window.__trendBarn = document.getElementById('trend').firstElementChild; });
   await synlig(page, false); await synlig(page, true); await ro(page);
+  sjekk(await page.evaluate(() => !!window.__trendBarn && window.__trendBarn === document.getElementById('trend').firstElementChild && window.__trendBarn.isConnected),
+    '7 forgrunn på Vekst med like tall: diagrammet tegnes ikke på nytt (stolpene vokser ikke opp igjen)');
   sjekk(ant('/api/dashboard/winback') === v0 + 1, '7 forgrunn på Vekst: fanens data hentes på nytt', ant('/api/dashboard/winback') - v0);
   sjekk(ant(B) === b0 + 1, '7 … og bookingene (ett kall)', ant(B) - b0);
   // Åpen bekreftelse i selve siden (data-bekreftelse) = barberen holder på, som et åpent ark → fanen tegnes ikke på nytt.
