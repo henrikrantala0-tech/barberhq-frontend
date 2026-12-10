@@ -132,7 +132,7 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
     `loadProfil`/`_lagretProfil` (Konto → Navn). Vakt: `tools/render/v1-vakt.mjs` (statisk, ALLTID i for-push). Avsnittene
     om Design-fanen, preview, palett-konsistens, slots/bildevarsel og sjekklista lenger ned er HISTORIKK.
   - **v2 (ny, bak `barbers.sidemal='v2'` i backend):** ÉN fast mal. Fonten påvirker KUN sjappenavnet
-    (Inter ellers). Aksent blå `#0071E3` / gull `#B08C32` / rød `#B83A42` / egen; lys/mørk. Ingen layout,
+    (Inter ellers). Aksent blå `#0071E3` / gull `#B08C32` / rød `#C81E1E` / egen; lys/mørk. Ingen layout,
     ingen hero. «Din side» blir fire steg: Profil → Utseende → Bilder → Kontakt, «Se siden» hele veien.
     **Autolagring (Henrik 12.11.2026, erstatter «Lagre endringer gjør alt live»):** hver endring lagres med en
     gang (tekst etter ~1 s pause / når feltet forlates, telefon når feltet forlates, fargevelger når man slipper,

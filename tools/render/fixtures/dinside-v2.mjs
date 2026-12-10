@@ -35,7 +35,7 @@ export const FONTER = [
 // Josefin Sans og Jost som stand-ins (Bebas / Plus Jakarta), så de SÅ like ut i skjermbildene uten at noe var feil i prod.
 
 export const MAKS = { shop: 100, tagline: 60, address: 200, bio: 2000, om: 4000, bilder: { portrett: 1, hero: 1, galleri: 10 } };
-const AKSENTER = [{ key: 'blaa', hex: '#0071e3' }, { key: 'gull', hex: '#b08c32' }, { key: 'roed', hex: '#b83a42' }, { key: 'egen', hex: null }];
+const AKSENTER = [{ key: 'blaa', hex: '#0071e3' }, { key: 'gull', hex: '#b08c32' }, { key: 'roed', hex: '#c81e1e' }, { key: 'egen', hex: null }];
 
 export function startTilstand(o = {}) {
   return {
@@ -78,7 +78,7 @@ function valider(body, t) {
 
 function previewHtml(t, b) {
   const p = { ...t.profil, ...(b.profil || {}) }, u = { ...t.utseende, ...(b.utseende || {}) };
-  const hex = u.aksent === 'egen' ? (u.custom_accent || '#0071e3') : ({ blaa: '#0071e3', gull: '#b08c32', roed: '#b83a42' })[u.aksent] || '#0071e3';
+  const hex = u.aksent === 'egen' ? (u.custom_accent || '#0071e3') : ({ blaa: '#0071e3', gull: '#b08c32', roed: '#c81e1e' })[u.aksent] || '#0071e3';
   const mork = u.color_mode !== 'lys';
   const bg = mork ? '#0c0c0c' : '#fafafa', ink = mork ? '#f5f5f5' : '#171717', mut = mork ? '#a3a3a3' : '#626262', line = mork ? '#2a2a2a' : '#e3e3e3';
   const gal = t.bilder.filter(x => x.slot === 'galleri').length;
