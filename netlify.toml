@@ -140,18 +140,21 @@
   to = "https://api.trybarberhq.com/api/:splat"
   status = 200
   force = true
+  signed = "NETLIFY_PROXY_SIGN"
 
 [[redirects]]
   from = "/book/*"
   to = "https://api.trybarberhq.com/book/:splat"
   status = 200
   force = true
+  signed = "NETLIFY_PROXY_SIGN"
 
 [[redirects]]
   from = "/avmeld/*"
   to = "https://api.trybarberhq.com/avmeld/:splat"
   status = 200
   force = true
+  signed = "NETLIFY_PROXY_SIGN"
 
 # 3a2. Kortlenke-ruta → backend (avmeldRouter). /a/<token> er den korte handlingslenka i utsendte
 #      rebooking-SMS-er (GET viser + POST utfører). Uten denne treffer den Netlifys statiske 404 og
@@ -161,6 +164,7 @@
   to = "https://api.trybarberhq.com/a/:splat"
   status = 200
   force = true
+  signed = "NETLIFY_PROXY_SIGN"
 
 # 3a3. Vurderingssiden → backend (anmeld-side.js, GET /r/<token>). Lenka kunden får for å vurdere klippen. Uten denne treffer
 #      /r/<token> Netlifys statiske 404 og når aldri Railway — samme klasse som /a/*, /images/* og /verv/*. Må FØR /:slug.
@@ -169,6 +173,7 @@
   to = "https://api.trybarberhq.com/r/:splat"
   status = 200
   force = true
+  signed = "NETLIFY_PROXY_SIGN"
 
 # 3b. Bilde-råruta → backend. /api/dashboard/images returnerer url=/images/raw/<id> (flersegment),
 #     som IKKE fanges av /:slug (ett segment) og ikke har noen lokal fil → 404 på dashboard-origin.
@@ -179,6 +184,7 @@
   to = "https://api.trybarberhq.com/images/:splat"
   status = 200
   force = true
+  signed = "NETLIFY_PROXY_SIGN"
 
 # 3c. Kampanje-landingssider → backend. /verv/<slug> og /lojalitet/<slug> er nye offentlige backend-ruter;
 #     uten disse treffer de Netlifys 404 og når aldri Railway (samme klasse som /images/*-gapet). Må FØR
@@ -188,12 +194,14 @@
   to = "https://api.trybarberhq.com/verv/:splat"
   status = 200
   force = true
+  signed = "NETLIFY_PROXY_SIGN"
 
 [[redirects]]
   from = "/lojalitet/*"
   to = "https://api.trybarberhq.com/lojalitet/:splat"
   status = 200
   force = true
+  signed = "NETLIFY_PROXY_SIGN"
 
 # 4. Proxy: ett-segment-stier → backend (barbersider).
 #    :slug matcher kun ett segment — /no/priser (to segmenter) fanges aldri.
@@ -204,6 +212,7 @@
   to = "https://api.trybarberhq.com/:slug"
   status = 200
   force = false
+  signed = "NETLIFY_PROXY_SIGN"
 
 # 5. (noindex-headerne for sv/da/en er fjernet 03.12.2026 — mappene er slettet og 301-es til no/, seksjon 2b.)
 
