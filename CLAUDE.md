@@ -274,6 +274,12 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
 - Vakt: `node tools/render/funksjoner-v2.mjs` (steg, tekster, bilder lastet, aksentlagene, pin i synsfeltet, tomrom, CTA-skala,
   reduced-motion).
 
+- **Verving-demoen (`#dVe`) følger produktet (10.12.2026):** meldingen = dashbordets videresend-linje (`VERV_VIDERE`), lenka `?ref=<kode>`,
+  valgene = `#vervRecipient` med ledeteksten «Hvem får rabatt?», banneret = bookingsidens «Du er invitert — −N % velkomstrabatt på ditt
+  første klipp» (backend `referralBannerHtml`). «Hvem får rabatt?» + knappene står UNDER navnene (viewBox 460×280, 14.12.2026 — på
+  y 212 havnet ledeteksten på linje med «Deler lenken»/«Booker første time»). Vakt: `node tools/render/verving-demo.mjs` (statisk del: rød
+  når dashbordet endres uten demoen; nettleserdel 320/375: tekst inne i boblene/knappene, ingen overlapp).
+
 ## site/no/funksjoner.html — utjevning og ytelse (18.11.2026)
 - **Utjevning:** alle ScrollTrigger-scener har `scrub:0.6`. Kjernefunksjoner: `frame()` leser den UTJEVNEDE tidslinja
   (`tl.eventCallback('onUpdate', frame)`); Din side og J-kroken bruker proxy-tweens (`desP`, `reise`) som ScrollTrigger tar myk.

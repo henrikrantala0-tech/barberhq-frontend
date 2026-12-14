@@ -36,7 +36,7 @@ const KJENT_ROD = [];
 const DIN_SIDE = ['dinside-v2', 'dinside-v2-autolagring', 'dinside-topp', 'dinside-storrelse', 'bildeopplasting'];
 const FILREGLER = [
   [/^site\/no\/dinside-v2\.(js|css)$/, DIN_SIDE],
-  [/^site\/no\/funksjoner\.html$/, ['funksjoner-v2', 'funksjoner-ks', 'funksjoner-anker']],
+  [/^site\/no\/funksjoner\.html$/, ['funksjoner-v2', 'funksjoner-ks', 'funksjoner-anker', 'verving-demo']],
   // Forsiden (ny 08.12.2026): siden selv og filene i site/no/forside/. forside-klon holder dashbordklonen og bookingbildene i
   // seksjon 3 like produktet, så den går også når dashbordet, generatorene eller bookingfixturen endres.
   [/^site\/no\/(index\.html|forside\/)/, ['forside', 'forside-seksjon3', 'forside-hjorne', 'forside-avslutning', 'forside-klon', 'funksjoner-anker']],
@@ -58,7 +58,7 @@ const DASHBORDREGLER = [
   [/kalender|calOverlay|cal-|dagstrip|komIkke|kom-ikke/i, ['kalender-ytelse', 'kalender-dagstripe', 'kalender-tz-dst', 'kom-ikke', 'kalender-dagstrip', 'kalender-nastrek', 'ferske-data']],
   [/renderBarChart|chartBars|cbar|#trend|mlbl|stolpe/i, ['diagram-etiketter', 'grafstil', 'stolper-dybde']],   // x-akse-etikettene, grafstilene og entréen i Oversikt- og Vekst-grafene
   [/grafstil|gs-|glans/i, ['grafstil', 'konto-mobil']],   // Konto → Utseende → Grafstil og stolpenes stil/glød (04.12.2026)
-  [/vekst|stolpe|winback|verving|lojalitet|loyal/i, ['vekst-liste', 'grafstil', 'skjold', 'lojalitetsprogram', 'vekst-403-feilstate']],
+  [/vekst|stolpe|winback|verving|lojalitet|loyal/i, ['vekst-liste', 'grafstil', 'skjold', 'lojalitetsprogram', 'vekst-403-feilstate', 'verving-demo']],
   [/enkeltdager|edArk|arbeidstid|tjenest|services/i, ['enkeltdager', 'tjenester-liste']],
   [/dinside|din side|#design\b/i, DIN_SIDE],
   [/\bheader\b|topband|shopnavn/i, ['header-lenke']],   // \b: «headers» i apiFetch skal ikke telle
