@@ -87,6 +87,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 .ob-done p{color:#9a9a9a;font-size:15px;line-height:1.6;max-width:400px;margin:0 auto}
 .ob-done .chk.err{background:#241d10;border-color:#4a3c1c;color:#d9a441}
 .ob-err-msg{color:#e6e6e6;font-size:16px;line-height:1.6;max-width:400px;margin:0 auto 18px}
+.ob-err-msg .nobrk{white-space:nowrap}
 #obError .btn{font-size:15px;padding:14px 32px;margin-top:14px}
 .ob-hero{text-align:center;max-width:560px;margin:0 auto;padding:74px 24px 6px}
 .ob-hero .eyebrow{display:block;margin-bottom:16px}
@@ -273,6 +274,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
     <div class="chk err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="30" height="30"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12.5"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
     <p class="ob-err-msg" id="obErrorMsg"></p>
     <a class="btn btn-fill" href="/no/logg-inn.html" id="obErrorLink" style="display:none">Logg inn</a>
+    <a class="btn btn-fill" href="mailto:info@trybarberhq.com" id="obErrorEpost" style="display:none">info@trybarberhq.com</a>
   </div>
 </div>
 
@@ -297,6 +299,8 @@ var SUBMIT_ERR={
   // 409-fallback: backend sender egen tekst i { error }, brukes kun om den mangler. Matcher backendens
   // tekst som peker mot innlogging (409-grenen viser Logg inn-lenka, magisk lenke om passord mangler):
   duplikat:  'Denne e-posten er allerede registrert. Prøv å logge inn — har du ikke passord, be om magisk lenke.',
+  // 409 uten konto (ordre_venter): skjemaet fra denne e-posten er alt mottatt og siden bygges. Sier hva barberen gjør videre.
+  underArbeid: 'Vi har allerede fått et skjema fra denne e-posten, og siden din er under arbeid. Du får en e-post med lenke til dashbordet når den er klar. Har du ikke fått den om noen minutter, send oss en e-post.',
   // 429-fallback: rate-limit er MIDLERTIDIG. Ingen «prøv igjen nå» — be dem vente. Backendens egen
   // { error }-tekst (ofte med antall minutter) vises når den finnes; dette er bare nødteksten.
   rate:      'For mange forsøk på kort tid. Vent noen minutter før du sender skjemaet på nytt.'
@@ -540,8 +544,12 @@ async function submitFinal(){
       if(res.status===409){
         // Onboarding er IKKE idempotent — dedup-indeksen (orders.contact_email) svarer 409, og det finnes
         // ingen id/slug/sesjon å gjenopprette med. En retry gir bare nytt 409 → INGEN «prøv igjen».
-        // Terminal obError-skjerm med Logg inn-lenke (som email_taken). Vis backend-teksten.
-        visObError(serverFeil || SUBMIT_ERR.duplikat, true);
+        // Backend (orderDedup.js duplikatSvar) skiller to tilfeller på status:
+        //   har_konto    → kontoen finnes: backendens tekst + Logg inn-lenka.
+        //   ordre_venter → en ordre fra e-posten er under arbeid, ingen konto ennå: Logg inn ville vært en blindvei.
+        // Mangler status (ukjent svar), viser vi heller ingen Logg inn-lenke: lenka står bare når kontoen finnes.
+        if(eBody && eBody.status==='har_konto') visObError(serverFeil || SUBMIT_ERR.duplikat, true);
+        else visObError(SUBMIT_ERR.underArbeid, false, true);
         return;
       }
       // 429/5xx er retry-bare → tilbakestill knappen så skjemaet kan brukes igjen.
@@ -586,10 +594,15 @@ function visSubmitFeil(msg){
 }
 // #obError-skjermen (full swap): definitive tilstander uten retry-vei. visLogin=true kun ved
 // email_taken (konto finnes). Ingen automatisk re-POST herfra — knappen/skjemaet er byttet bort.
-function visObError(msg, visLogin){
+function visObError(msg, visLogin, visEpost){
   document.getElementById('obStep2').style.display='none';
-  document.getElementById('obErrorMsg').textContent=msg;
+  // «e-post…» brekker aldri ved bindestreken (som på logg-inn.html). DOM-noder, ikke innerHTML: teksten kan komme fra serveren.
+  var el=document.getElementById('obErrorMsg'); el.textContent='';
+  String(msg||'').split(/(e-post\w*)/).forEach(function(del,i){ if(!del)return;
+    if(i%2){ var sp=document.createElement('span'); sp.className='nobrk'; sp.textContent=del; el.appendChild(sp); }
+    else el.appendChild(document.createTextNode(del)); });
   document.getElementById('obErrorLink').style.display=visLogin?'':'none';
+  document.getElementById('obErrorEpost').style.display=visEpost?'':'none';
   document.getElementById('obError').style.display='block';
   window.scrollTo({top:0,behavior:'smooth'});
 }

@@ -234,7 +234,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
           <option>Annet</option>
         </select>
       </div>
-      <div class="field"><label for="c-msg">Melding</label><textarea id="c-msg" placeholder="Hva kan vi hjelpe deg med?"></textarea></div>
+      <div class="field"><label for="c-msg">Melding</label><textarea id="c-msg" maxlength="4000" placeholder="Hva kan vi hjelpe deg med?"></textarea></div>
       <button type="button" class="btn btn-fill" onclick="sendSupport()">Send melding</button>
       <p class="contact-err" id="contactErr"></p>
     </div>
@@ -261,6 +261,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 
 <script>
 var API_BASE='https://api.trybarberhq.com';
+var SUPPORT_TIMEOUT_MS=20000;   // backend svarer straks (Telegram/e-post går etter svaret); 20 s = noe henger
 async function sendSupport(){
   var n=document.getElementById('c-name'),e=document.getElementById('c-email'),m=document.getElementById('c-msg'),t=document.getElementById('c-topic');
   var bad=false;
@@ -271,21 +272,37 @@ async function sendSupport(){
   var err=document.getElementById('contactErr');
   err.style.display='none';
   btn.disabled=true;btn.textContent='Sender …';
+  // Tidsgrense: uten den kan knappen stå på «Sender …» for alltid når serveren eller nettet henger.
+  var ctrl=new AbortController(), timer=setTimeout(function(){ ctrl.abort(); }, SUPPORT_TIMEOUT_MS);
+  var feil=null;
   try {
     var r=await fetch(API_BASE+'/api/feedback',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({type:'support',name:n.value.trim(),email:e.value.trim(),topic:t.value,message:m.value.trim()})
+      body:JSON.stringify({type:'support',name:n.value.trim(),email:e.value.trim(),topic:t.value,message:m.value.trim()}),
+      signal:ctrl.signal
     });
-    if(!r.ok) throw new Error('HTTP '+r.status);
+    if(!r.ok){
+      // Backend (src/routes/feedback.js) sender en tekst ment for den som skriver i { error } (429 «For mange forsøk …»,
+      // 400 «Ugyldig e-postadresse.» o.l.). Vis den; mangler den, den faste teksten.
+      var d=null; try{ d=await r.json(); }catch(_){}
+      feil=(d && typeof d.error==='string' && d.error.trim()) ? d.error.trim() : null;
+      throw new Error('HTTP '+r.status);
+    }
     // Suksess KUN ved faktisk 2xx — ingen falsk kvittering lenger.
     document.getElementById('contactForm').style.display='none';
     document.getElementById('contactOk').style.display='block';
   } catch(ex){
     console.warn('support-innsending feilet',ex);
-    err.innerHTML='Noe gikk galt — vi fikk kanskje ikke meldingen. Prøv igjen, eller send oss en e-post direkte: <a href="mailto:info@trybarberhq.com">info@trybarberhq.com</a>.';
+    var hva = feil ? feil+' ' : (ex && ex.name==='AbortError' ? 'Det tok for lang tid å sende meldingen. ' : 'Noe gikk galt — vi fikk kanskje ikke meldingen. ');
+    // Backendens tekst sier selv hva som skjedde (og ofte «prøv igjen om litt») → bare e-postveien etter den.
+    err.textContent=hva+(feil ? 'Du kan også sende oss en e-post direkte: ' : 'Prøv igjen, eller send oss en e-post direkte: ');
+    var a=document.createElement('a'); a.href='mailto:info@trybarberhq.com'; a.textContent='info@trybarberhq.com';
+    err.appendChild(a); err.appendChild(document.createTextNode('.'));
     err.style.display='block';
-    btn.disabled=false;btn.textContent='Send melding';
+  } finally {
+    clearTimeout(timer);
+    if(document.getElementById('contactOk').style.display!=='block'){ btn.disabled=false; btn.textContent='Send melding'; }
   }
 }
 </script>

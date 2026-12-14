@@ -45,7 +45,9 @@ const FILREGLER = [
   [/^tools\/render\/fixtures\/v2-fasit\.mjs$/, ['forside-klon']],
   [/^site\/no\/ikoner\.svg$/, ['ikon-piler']],
   [/^site\/no\/bildesjekk\.js$/, ['bildeopplasting', 'plakat-editor', 'onboarding-grenser', ...DIN_SIDE]],   // felles bildesjekk (03.12.2026)
-  [/^site\/no\/kom-i-gang\.html$/, ['onboarding-grenser', 'overflow-kom-i-gang', 'bildeopplasting']],
+  [/^site\/no\/kom-i-gang\.html$/, ['onboarding-grenser', 'overflow-kom-i-gang', 'bildeopplasting', 'onboarding-409-support']],
+  [/^site\/no\/support\.html$/, ['onboarding-409-support']],
+  [/^site\/no\/logg-inn\.html$/, ['logg-inn-epost']],
   [/^netlify\.toml$/, ['sprak-301']],   // ruting/proxy: sv/da/en → no/, /no/ og /:slug (lokal netlify dev + mock-backend)
 ];
 const DASHBORDREGLER = [
