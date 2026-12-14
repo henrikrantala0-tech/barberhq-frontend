@@ -51,7 +51,7 @@ const FILREGLER = [
   [/^netlify\.toml$/, ['sprak-301']],   // ruting/proxy: sv/da/en → no/, /no/ og /:slug (lokal netlify dev + mock-backend)
 ];
 const DASHBORDREGLER = [
-  [/story|hqDel|ledige-timer/i, ['story-stress', 'lag-story', 'story-fullt']],
+  [/story|hqDel|ledige-timer|sv-dag|svTrykk/i, ['story-stress', 'lag-story', 'story-fullt', 'story-velg-dager']],   // story-velg-dager krever backend med «Velg dager» (origin/main etter backend-push)
   [/plakat|hqDel/i, ['plakat-editor']],
   [/apiFetch|tidsavbrudd/i, ['tidsavbrudd', 'komma-og-feilstater']],
   [/konto|abonnement|billing|sms-?pakke|kontoTilstand/i, ['konto-mobil', 'konto-prismodell', 'sms-pakker', 'konto-innstillinger', 'konto-vekst']],

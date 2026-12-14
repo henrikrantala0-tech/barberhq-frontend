@@ -3323,6 +3323,63 @@
     .story-layout{flex-direction:row;align-items:flex-start;justify-content:center;gap:40px;padding:32px 28px}
     .story-prev{width:300px}
   }
+  /* «Velg dager» (14.12.2026): barberen velger 1–3 datoer i en kalender i stedet for de neste 5–7 dagene. Kalenderen viser bare
+     dagene kunden kan booke (i dag … siste_bookbare fra /data); stengte og fulle dager er grå og overstreket og kan ikke velges.
+     På mobil står en liten forhåndsvisning til venstre og de valgte dagene til høyre, så storyen ses oppdatere seg mens man trykker. */
+  .story-modus{display:flex;gap:6px;width:100%;max-width:420px}
+  .story-modus[hidden]{display:none}
+  .story-modus .pk-seg{flex:1;text-align:center;padding:9px 0}
+  .story-prev-tom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--mut);font-size:13px;line-height:1.5;background:var(--surface)}
+  .story-prev-tom[hidden]{display:none}
+  .story-valgte{display:none;flex:1;min-width:0;flex-direction:column;gap:8px}
+  .story-overlay.velg .story-prev-col{display:flex;gap:14px;align-items:flex-start;width:100%;max-width:420px}
+  .story-overlay.velg .story-prev{width:134px}
+  .story-overlay.velg .story-valgte{display:flex}
+  @media(min-width:360px){ .story-overlay.velg .story-prev{width:170px} }
+  .sv-tittel{font-size:13px;font-weight:600;color:var(--ink)}
+  .sv-tom{margin:0;font-size:13px;color:var(--mut);line-height:1.45}
+  .sv-chip{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:0 4px 0 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line-2);font-size:13.5px;font-weight:600;color:var(--ink)}
+  .sv-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sv-chip button{flex:0 0 auto;width:34px;height:34px;border:0;background:transparent;color:var(--mut);font:inherit;font-size:18px;line-height:1;border-radius:8px;cursor:pointer}
+  @media(max-width:359px){ .sv-chip{padding-left:10px;font-size:13px} .sv-chip button{width:30px} .story-overlay.velg .story-prev-col{gap:12px} }
+  .sv-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sv-mnd{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+  .sv-pil{appearance:none;flex-shrink:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ov-seg-line);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;padding:0}
+  .sv-pil:disabled{opacity:.3;cursor:default}
+  .sv-pil svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sv-ukedager,.sv-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .sv-ukedager span{font-size:11px;font-weight:600;color:var(--mut);text-align:center;padding:8px 0 4px}
+  .sv-dag{appearance:none;height:46px;min-width:0;padding:0;border:0;background:transparent;font:inherit;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+  .sv-n{--d:38px;width:var(--d);height:var(--d);display:grid;place-items:center;border-radius:50%;font-size:14px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums;transition:background-color .15s ease}
+  @media(max-width:359px){ .sv-n{--d:34px} }
+  .sv-dag.ledig .sv-n{background:var(--ed-fyll-vanlig);color:var(--ed-tall-fylt)}
+  .sv-dag.ikke{cursor:default}
+  .sv-dag.ikke .sv-n{color:var(--mut-2);text-decoration:line-through;text-decoration-thickness:1px}
+  .sv-dag.idag .sv-n{box-shadow:inset 0 0 0 1.5px var(--ink-2)}
+  .sv-dag.valgt .sv-n{background:var(--ed-blaa);color:#fff;font-weight:600;box-shadow:none}
+  .sv-dag.tom{visibility:hidden;cursor:default}
+  .sv-dag.rist .sv-n{animation:svRist .3s}
+  @keyframes svRist{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  @media(prefers-reduced-motion:reduce){ .sv-dag.rist .sv-n{animation:none} .sv-n{transition:none} }
+  html.tastatur .sv-dag:focus{outline:none}
+  html.tastatur .sv-dag:focus .sv-n{outline:2px solid #4d8bff;outline-offset:2px}
+  .sv-forkl{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:12px;color:var(--mut)}
+  .sv-forkl span{display:inline-flex;align-items:center;gap:6px}
+  .sv-fk{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:600;font-style:normal;line-height:1}
+  .sv-fk-ledig{background:var(--ed-fyll-vanlig);color:var(--ed-tall-fylt)}
+  .sv-fk-valgt{background:var(--ed-blaa);color:#fff}
+  .sv-fk-ikke{color:var(--mut-2);text-decoration:line-through}
+  .sv-melding{margin:0;min-height:20px;font-size:13px;line-height:1.45;color:var(--mut)}
+  .sv-melding.viktig{color:var(--ink)}
+  .sv-grense{margin:0;font-size:12.5px;color:var(--mut);line-height:1.5}
+  @media(min-width:768px){
+    .story-layout{flex-wrap:wrap}
+    .story-modus{flex:0 0 100%;max-width:none;justify-content:center}
+    .story-modus .pk-seg{flex:0 0 200px}
+    .story-overlay.velg .story-prev-col{flex-direction:column;width:300px;max-width:none}
+    .story-overlay.velg .story-prev{width:300px}
+    .story-overlay.velg .story-valgte{width:100%}
+  }
   .plakat-overlay{position:fixed;inset:0;z-index:1000;background:var(--bg);display:none;flex-direction:column}
   .plakat-overlay.open{display:flex}
   body.plakat-lock{overflow:hidden}
@@ -10837,7 +10894,10 @@ window.hqDel = (function(){
   // Dagvelgeren: 5, 6, 7 med 5 som standard (Henrik 03.12.2026; var 4–7 med 4). Færre åpne dager enn MIN_DAGER → ett valg = antallet
   // som finnes (velgeren skjules, storyen lages med de dagene). Backend henter maks 7 åpne dager.
   var MIN_DAGER=5, MAKS_DAGER=7, STANDARD_DAGER=5;
-  var st={ dager:STANDARD_DAGER, lenke:'av' };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
+  var st={ dager:STANDARD_DAGER, lenke:'av', modus:'neste', valgt:[], ym:null };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
+  // «Velg dager» (14.12.2026): modus 'velg' = 1–3 datoer fra kalenderen (datoer=…). _kal = { iDag, siste, status:{dato:'aapen'|'full'|'stengt'} }
+  // fra /data (kalender, i_dag, siste_bookbare). Mangler feltene (eldre backend), vises ikke valget — bare de neste dagene som før.
+  var DATOER_MAKS=3, _kal=null;
   var _t=null, _maks=MAKS_DAGER;    // _maks = min(MAKS_DAGER, tilgjengelige_dager) fra /data — kapper dag-velgeren
   // Preview lastes via relativ BASE → iframen er SAME-ORIGIN med dashbordet (Netlify-proxyen serverer
   // backend på samme origin i prod). postMessage til iframen målrettes derfor til location.origin, ALDRI
@@ -10851,7 +10911,7 @@ window.hqDel = (function(){
   var DEL_VENT_MS=700;              // nytt bilde først når valgene har stått i ro så lenge (brukeren blar → ett bilde, ikke ett per trykk)
   var delKnapp=null, nedStatus=null, _klar=false;   // _klar = forhåndsvisningen er lastet uten feil
   function el(id){ return document.getElementById(id); }
-  function q(){ return 'dager='+st.dager+'&lenke='+encodeURIComponent(st.lenke); }
+  function q(){ return (st.modus==='velg' ? 'datoer='+st.valgt.join(',') : 'dager='+st.dager)+'&lenke='+encodeURIComponent(st.lenke); }
 
   // Story-HTML er fast 1080×1920 → skalér iframen ned til previewbredden (transform, visuelt).
   function skalerFrame(){ if(!frame||!prev) return; var w=prev.clientWidth; if(w>0) frame.style.transform='scale('+(w/1080)+')'; }
@@ -10891,14 +10951,20 @@ window.hqDel = (function(){
   var STORY_STENGT='Du har stengt alle de neste dagene.';
   // Feilsvaret er JSON i iframen (same-origin). 409 {kode:'ingen_ledige_tider'} er ikke en feil som går over
   // av å prøve igjen — si hvorfor i stedet.
+  // «Velg dager»: 400 betyr at en valgt dag ikke kan brukes lenger (f.eks. ble full etter at kalenderen ble hentet).
+  var STORY_VELG_FEIL='En av dagene du valgte har ikke ledige tider lenger. Lukk og åpne på nytt.';
   function storyFeilTekst(doc){
-    try{ var j=JSON.parse((doc&&doc.body&&doc.body.textContent)||''); if(j&&j.kode==='ingen_ledige_tider') return _apneDager===0?STORY_STENGT:STORY_FULLT; }catch(_){}
+    try{ var j=JSON.parse((doc&&doc.body&&doc.body.textContent)||''); if(j&&j.kode==='ingen_ledige_tider') return _apneDager===0?STORY_STENGT:STORY_FULLT;
+      if(j&&j.error&&st.modus==='velg') return STORY_VELG_FEIL; }catch(_){}
     return STORY_FEIL;
   }
   var _previewVakt=null;
   function lastPreview(){
     if(!frame) return;
-    if(feil) feil.style.display='none'; visLaster(true); settKlar(false);
+    clearTimeout(_velgT);
+    if(feil) feil.style.display='none';
+    if(st.modus==='velg' && !st.valgt.length){ visTom(true); return; }   // ingen dager valgt: ingen story å vise
+    visTom(false); visLaster(true); settKlar(false);
     frame.style.visibility='';   // vist igjen etter en tidligere feil
     clearTimeout(_previewVakt);
     _previewVakt=setTimeout(function(){ frame.onload=null; visFeil(STORY_FEIL); }, API_TIMEOUT_MS);
@@ -10916,7 +10982,7 @@ window.hqDel = (function(){
   // bakgrunnen via /render — blokkerer aldri.)
   // vent: ms før iOS-bildet hentes (0 når forhåndsvisningen nettopp er lastet, DEL_VENT_MS etter et valg).
   function sendApply(vent){
-    if(frame && frame.contentWindow){ try{ frame.contentWindow.postMessage({type:'ledige-timer-set', dager:st.dager, lenke:st.lenke}, STORY_ORIGIN); }catch(e){} }
+    if(frame && frame.contentWindow){ try{ frame.contentWindow.postMessage({type:'ledige-timer-set', dager:(st.modus==='velg'?st.valgt.length:st.dager), lenke:st.lenke}, STORY_ORIGIN); }catch(e){} }
     planleggDel(vent==null?DEL_VENT_MS:vent);
   }
   // Nytt valg → bildet for det forrige er utdatert: avbryt hentingen av det med en gang, og hent et nytt først når valgene
@@ -10938,6 +11004,12 @@ window.hqDel = (function(){
     return apiFetch(BASE+'/data?dager='+st.dager,{sameOrigin:true}).then(function(r){
       if(!r||!r.ok) return MAKS_DAGER;
       return r.json().then(function(d){ _apneDager=(d&&typeof d.apne_dager==='number')?d.apne_dager:null;
+        _kal=null;
+        if(d && Array.isArray(d.kalender) && d.kalender.length && /^\d{4}-\d{2}-\d{2}$/.test(d.i_dag||'') && /^\d{4}-\d{2}-\d{2}$/.test(d.siste_bookbare||'')){
+          var stat={}; d.kalender.forEach(function(k){ if(k&&k.dato) stat[k.dato]=k.status; });
+          _kal={ iDag:d.i_dag, siste:d.siste_bookbare, status:stat };
+          if(typeof d.datoer_maks==='number'&&d.datoer_maks>0) DATOER_MAKS=d.datoer_maks;
+        }
         var t=Number(d&&d.tilgjengelige_dager); return (t>0)?t:MAKS_DAGER; });
     }).catch(function(){ return MAKS_DAGER; });
   }
@@ -10963,7 +11035,8 @@ window.hqDel = (function(){
     var dager=[]; for(var dn=lo; dn<=hi; dn++) dager.push(dn);
     // M1-tillegg: bare ÉN gyldig verdi (1–3 åpne dager) → ingenting å velge → skjul «Antall dager» HELT.
     // st.dager ER allerede den verdien, så preview/render bruker riktig antall uten en død én-knapps-velger.
-    if(dager.length>1){
+    if(st.modus==='velg') kontr.appendChild(byggKalender());
+    else if(dager.length>1){
       var dBlk=document.createElement('div'); dBlk.className='story-block';
       var dLbl=document.createElement('span'); dLbl.className='pk-label'; dLbl.textContent='Antall dager'; dBlk.appendChild(dLbl);
       var dRow=document.createElement('div'); dRow.className='story-dager-row';
@@ -11033,6 +11106,113 @@ window.hqDel = (function(){
   // Del/last-ned-logikken bor nå i den DELTE window.hqDel (ÉN kilde, delt med plakat-editoren) —
   // knappen settes med hqDel.settKnapp i byggKontroller. forberedDel/ferskBlob (over) gir iOS-synkron share.
 
+  // ---- «Velg dager» ----
+  var UKEDAG_KORT=['Søn','Man','Tir','Ons','Tor','Fre','Lør'], UKEDAG_LANG=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'];
+  var MND_LANG=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
+  var modusEl=null, valgteEl=null, tomEl=null, kalEl=null, _velgT=null;
+  function svDato(ymd){ return new Date(ymd+'T12:00:00Z'); }
+  function svKort(ymd){ var d=svDato(ymd); return UKEDAG_KORT[d.getUTCDay()]+' '+d.getUTCDate()+'. '+MND_LANG[d.getUTCMonth()].slice(0,3); }
+  function svLang(ymd){ var d=svDato(ymd), u=UKEDAG_LANG[d.getUTCDay()]; return u.charAt(0).toUpperCase()+u.slice(1)+' '+d.getUTCDate()+'. '+MND_LANG[d.getUTCMonth()]; }
+  function svYm(ymd){ return ymd.slice(0,7); }
+  function svYmPluss(v,n){ var y=+v.slice(0,4), m=+v.slice(5,7)-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+String(m+1).padStart(2,'0'); }
+  function visTom(på){ if(!tomEl) return; tomEl.hidden=!på; if(på){ visLaster(false); if(frame){ frame.onload=null; frame.removeAttribute('src'); } settKlar(false); } }
+  // Valgene endret (velg/fjern en dag): tegn kalender + valgte på nytt og last forhåndsvisningen etter en kort pause, så raske
+  // trykk gir ett kall. Forhåndsvisningen er ren HTML (ingen Chromium på serveren), så en ny lasting per valg er billig.
+  function velgEndret(){
+    st.valgt.sort();   // storyen viser dagene i datorekkefølge, uansett rekkefølgen de ble valgt i
+    tegnKal(); tegnValgte();
+    clearTimeout(_velgT);
+    if(!st.valgt.length){ lastPreview(); return; }
+    visTom(false); visLaster(true); settKlar(false);
+    _velgT=setTimeout(lastPreview, 180);
+  }
+  function svMelding(t, viktig){ var m=kalEl&&kalEl.querySelector('.sv-melding'); if(!m) return; m.textContent=t||''; m.classList.toggle('viktig',!!viktig); }
+  function svRist(b){ b.classList.remove('rist'); void b.offsetWidth; b.classList.add('rist'); }
+  function svTrykk(e){
+    var b=e.currentTarget, ymd=b.dataset.ymd, s=_kal.status[ymd], i=st.valgt.indexOf(ymd);
+    if(s==='stengt'){ svRist(b); return svMelding(svLang(ymd)+' er du stengt. Den kan ikke være med på storyen.', true); }
+    if(s!=='aapen'){ svRist(b); return svMelding(svLang(ymd)+' har ingen ledige tider. Den kan ikke være med på storyen.', true); }
+    if(i>=0) st.valgt.splice(i,1);
+    else if(st.valgt.length>=DATOER_MAKS){ svRist(b); return svMelding('Du kan velge opptil '+DATOER_MAKS+' dager. Trykk på en valgt dag for å fjerne den.', true); }
+    else st.valgt.push(ymd);
+    svMelding(''); velgEndret();
+  }
+  // Bare dagene kunden kan booke (i dag … siste bookbare dag) tegnes; uker helt utenfor vinduet tegnes ikke, og månedene
+  // utenfor kan ikke blas til.
+  function tegnKal(){
+    if(!kalEl||!_kal) return;
+    var v=st.ym, forste=_kal.iDag, siste=_kal.siste;
+    kalEl.querySelector('.sv-mnd').textContent=MND_LANG[+v.slice(5,7)-1].replace(/^./,function(c){return c.toUpperCase();})+' '+v.slice(0,4);
+    kalEl.querySelector('.sv-forrige').disabled = v<=svYm(forste);
+    kalEl.querySelector('.sv-neste').disabled = v>=svYm(siste);
+    var dagerIMnd=new Date(Date.UTC(+v.slice(0,4), +v.slice(5,7), 0)).getUTCDate();
+    var fra=svYm(forste)===v ? +forste.slice(8) : 1, til=svYm(siste)===v ? +siste.slice(8) : dagerIMnd;
+    var forsteVist=fra-(svDato(v+'-'+String(fra).padStart(2,'0')).getUTCDay()+6)%7;   // mandagen i uka til første bookbare dag
+    var g=kalEl.querySelector('.sv-grid'); g.innerHTML='';
+    for(var d0=forsteVist; d0<1; d0++){ var t=document.createElement('span'); t.className='sv-dag tom'; t.setAttribute('aria-hidden','true'); g.appendChild(t); }
+    for(var d=Math.max(1,forsteVist); d<=til; d++){
+      var ymd=v+'-'+String(d).padStart(2,'0');
+      if(ymd<forste){ var t2=document.createElement('span'); t2.className='sv-dag tom'; t2.setAttribute('aria-hidden','true'); g.appendChild(t2); continue; }
+      var s=_kal.status[ymd]||'stengt', valgt=st.valgt.indexOf(ymd)>=0, b=document.createElement('button');
+      b.type='button'; b.dataset.ymd=ymd;
+      b.className='sv-dag '+(s==='aapen'?'ledig':'ikke')+(ymd===forste?' idag':'')+(valgt?' valgt':'');
+      if(s!=='aapen') b.setAttribute('aria-disabled','true');
+      b.setAttribute('aria-pressed', valgt?'true':'false');
+      b.setAttribute('aria-label', svLang(ymd)+(s==='stengt'?', stengt':s!=='aapen'?', ingen ledige tider':'')+(valgt?', valgt':''));
+      b.innerHTML='<span class="sv-n">'+d+'</span>';
+      b.addEventListener('click', svTrykk); g.appendChild(b);
+    }
+  }
+  function tegnValgte(){
+    if(!valgteEl) return; valgteEl.innerHTML='';
+    var h=document.createElement('span'); h.className='sv-tittel'; h.textContent=st.valgt.length?('Valgt ('+st.valgt.length+' av '+DATOER_MAKS+')'):'Ingen dager valgt'; valgteEl.appendChild(h);
+    if(!st.valgt.length){ var p=document.createElement('p'); p.className='sv-tom'; p.textContent='Trykk på dagene du vil ha med. De trenger ikke ligge etter hverandre.'; valgteEl.appendChild(p); return; }
+    st.valgt.forEach(function(ymd){
+      var c=document.createElement('div'); c.className='sv-chip';
+      var sp=document.createElement('span'); sp.textContent=svKort(ymd); c.appendChild(sp);
+      var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.setAttribute('aria-label','Fjern '+svLang(ymd));
+      x.addEventListener('click', function(){ st.valgt.splice(st.valgt.indexOf(ymd),1); svMelding(''); velgEndret(); });
+      c.appendChild(x); valgteEl.appendChild(c);
+    });
+  }
+  function byggKalender(){
+    var blk=document.createElement('div'); blk.className='story-block'; kalEl=blk;
+    var pil=function(kl, lbl, d){ return '<button type="button" class="sv-pil '+kl+'" aria-label="'+lbl+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg></button>'; };
+    var s=svDato(_kal.siste), grense=s.getUTCDate()+'. '+MND_LANG[s.getUTCMonth()]+(s.getUTCFullYear()!==svDato(_kal.iDag).getUTCFullYear()?' '+s.getUTCFullYear():'');
+    blk.innerHTML='<span class="pk-label">Velg opptil '+DATOER_MAKS+' dager</span>'
+      +'<div class="sv-head">'+pil('sv-forrige','Forrige måned','M15 6l-6 6 6 6')+'<span class="sv-mnd" aria-live="polite"></span>'+pil('sv-neste','Neste måned','M9 6l6 6-6 6')+'</div>'
+      +'<div><div class="sv-ukedager" aria-hidden="true"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="sv-grid"></div>'
+      +'<div class="sv-forkl"><span><i class="sv-fk sv-fk-ledig">8</i>Ledige tider</span><span><i class="sv-fk sv-fk-valgt">8</i>Valgt</span><span><i class="sv-fk sv-fk-ikke">8</i>Stengt eller fullt</span></div></div>'
+      +'<p class="sv-melding" role="status"></p>'
+      +'<p class="sv-grense">Kundene kan booke frem til '+grense+'. Dager etter det kan ikke velges.</p>';
+    blk.querySelector('.sv-forrige').addEventListener('click', function(){ st.ym=svYmPluss(st.ym,-1); tegnKal(); });
+    blk.querySelector('.sv-neste').addEventListener('click', function(){ st.ym=svYmPluss(st.ym,1); tegnKal(); });
+    tegnKal();
+    return blk;
+  }
+  function settModus(m){
+    st.modus=(m==='velg'&&_kal)?'velg':'neste';
+    ov.classList.toggle('velg', st.modus==='velg');
+    if(modusEl) [].forEach.call(modusEl.children,function(b){ var på=b.dataset.modus===st.modus; b.classList.toggle('on',på); b.setAttribute('aria-checked',på?'true':'false'); });
+    tegnValgte();
+    if(st.modus!=='velg'){ visTom(false); }
+    byggKontroller();
+    requestAnimationFrame(skalerFrame);
+    lastPreview();   // ny forhåndsvisning: superset-HTML for de neste dagene, eller de valgte datoene
+  }
+  function byggModus(){
+    if(modusEl) return;
+    modusEl=document.createElement('div'); modusEl.className='story-modus'; modusEl.setAttribute('role','radiogroup'); modusEl.setAttribute('aria-label','Hvilke dager');
+    [['neste','De neste dagene'],['velg','Velg dager']].forEach(function(x){
+      var b=document.createElement('button'); b.type='button'; b.className='pk-seg'; b.dataset.modus=x[0]; b.setAttribute('role','radio'); b.textContent=x[1];
+      b.addEventListener('click', function(){ if(st.modus!==x[0]) settModus(x[0]); });
+      modusEl.appendChild(b);
+    });
+    var lay=ov.querySelector('.story-layout'); lay.insertBefore(modusEl, lay.firstChild);
+    valgteEl=document.createElement('div'); valgteEl.className='story-valgte'; valgteEl.setAttribute('aria-live','polite');
+    ov.querySelector('.story-prev-col').appendChild(valgteEl);
+  }
+
   // ---- åpne/lukke ----
   function aapne(){
     if(!ov || ov.classList.contains('vis')) return;   // M3: re-entrancy — allerede åpen → ignorer dobbel-inngang
@@ -11043,12 +11223,14 @@ window.hqDel = (function(){
       _maks=Math.max(1,Math.min(MAKS_DAGER,m));   // M1: gulv 1 (ikke MIN_DAGER) → virker med 1–4 åpne dager
       var lo=Math.min(MIN_DAGER,_maks);
       st.dager=Math.min(_maks, Math.max(lo, st.dager)); // klamp inn i [lo,_maks] så ett valg alltid er markert
-      byggKontroller();                 // dag-velger kappet til _maks
-      requestAnimationFrame(skalerFrame);
-      lastPreview();                    // preview ÉN gang (5 dager/valgt, lenke av; backend velger tjeneste)
+      // «Velg dager»: valget vises bare når /data har kalenderen. Valgte datoer som ikke lenger kan bookes (passert, full, utenfor
+      // vinduet) tas ut, og kalenderen åpner på måneden til i dag.
+      if(_kal){ byggModus(); modusEl.hidden=false; st.valgt=st.valgt.filter(function(d){ return d>=_kal.iDag && d<=_kal.siste && _kal.status[d]==='aapen'; }); st.ym=svYm(_kal.iDag); }
+      else { if(modusEl) modusEl.hidden=true; st.modus='neste'; }
+      settModus(st.modus);              // bygger kontrollene og laster forhåndsvisningen ÉN gang (5 dager/valgt, lenke av; backend velger tjeneste)
     });
   }
-  function lukk(){ if(!ov)return; ov.classList.remove('vis'); document.body.classList.remove('story-open'); clearTimeout(_t); if(frame) frame.removeAttribute('src');
+  function lukk(){ if(!ov)return; ov.classList.remove('vis'); document.body.classList.remove('story-open'); clearTimeout(_t); clearTimeout(_velgT); if(frame) frame.removeAttribute('src');
     clearTimeout(_previewVakt); if(frame) frame.onload=null;
     hqDel.avbryt(delKnapp);                     // nedlasting/deling som pågår avbrytes — ingen nedlasting eller melding etter lukking
     settKlar(false);                            // avbryter også iOS-forhåndshentingen; M2: ingen gjenbruk av del-blob på tvers av lukk/åpne
@@ -11057,6 +11239,8 @@ window.hqDel = (function(){
   function init(){
     ov=el('storyOverlay'); if(!ov) return;
     frame=el('storyFrame'); prev=ov.querySelector('.story-prev'); laster=el('storyLaster'); feil=el('storyFeil'); kontr=el('storyKontroller');
+    tomEl=document.createElement('div'); tomEl.className='story-prev-tom'; tomEl.hidden=true; tomEl.textContent='Velg 1–3 dager i kalenderen, så ser du storyen her.';
+    if(prev) prev.appendChild(tomEl);
     // ÉN generator, flere innganger (ingen kopi): Vekst-kortet (#storyOpen) + «Lag story» ved «Neste ledige»
     // på Oversikt ([data-kl-story]) åpner SAMME aapne. Eksponert globalt så dynamiske innganger (kalender-
     // banneret i Commit 2) kan åpne den uten duplisering. aapne overlegger gjeldende fane (z-index 1000)

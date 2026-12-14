@@ -43,13 +43,21 @@ async function lib() {
   if (_lib) return _lib;
   const { ref, kode } = malKilde(); STORY_MAL_REF = ref;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bhq-story-mal-')), fil = path.join(dir, 'ledigeTimerStory.mjs');
+  // Relative ESM-importer i malen (f.eks. ./emoji.js fra 14.12.2026) hentes fra SAMME ref og legges ved siden av, så malen og
+  // hjelpefilene alltid er fra samme versjon. (require() av .cjs-filer pekes mot backend-mappa under.)
+  for (const [, rel] of kode.matchAll(/from '\.\/([\w-]+\.js)'/g)) {
+    const sti = 'barberhq-backend/src/lib/' + rel, rot = path.resolve(BACKEND, '..');
+    const innhold = ref === 'arbeidstreet' ? fs.readFileSync(path.join(BACKEND, 'src/lib', rel), 'utf8')
+      : execSync(`git show ${ref}:${sti}`, { cwd: rot, encoding: 'utf8', maxBuffer: 64e6, stdio: ['ignore', 'pipe', 'ignore'] });
+    fs.writeFileSync(path.join(dir, rel), innhold);
+  }
   fs.writeFileSync(fil, kode.split('createRequire(import.meta.url)').join('createRequire(' + JSON.stringify(pathToFileURL(path.join(BACKEND, 'src/lib/ledigeTimerStory.js')).href) + ')'));
   const story = await import(pathToFileURL(fil).href);
   const { buildPalette } = createRequire(import.meta.url)(path.join(BACKEND, 'fyll.cjs'));
   // = bygg.js fontOpts() (v1-grenen, den storyen bruker): TTF som base64
   const fonts = {};
   for (const [k, f] of [['fraunces', 'Fraunces.ttf'], ['inter', 'Inter.ttf'], ['grotesk', 'SpaceGrotesk.ttf'], ['jakarta', 'PlusJakartaSans.ttf'], ['bebas', 'BebasNeue.ttf'],
-                        ['oswald', 'Oswald.ttf'], ['josefin', 'JosefinSans.ttf'], ['jost', 'Jost.ttf']]) {
+                        ['oswald', 'Oswald.ttf'], ['josefin', 'JosefinSans.ttf'], ['jost', 'Jost.ttf']]) {   // finnes ikke → hoppes over (Josefin/Jost fjernes i backend)
     const fp = path.join(BACKEND, 'fonts', f); if (fs.existsSync(fp)) fonts[k] = `data:font/ttf;base64,${fs.readFileSync(fp).toString('base64')}`;
   }
   _lib = { ...story, buildPalette, fonts };
@@ -113,16 +121,27 @@ async function story(o) {
   const start = nu.toLocaleDateString('en-CA', { timeZone: TZ });
   const apne = L.velgAapneDager(kalender(o.scenario || 'vanlig', nu), MAKS_DAGER, start);
   const dagliste = L.byggDagliste(apne, TZ, STEG, VARIGHET);
-  return { L, nu, start, dagliste, apneDager: apne.length, end: apne.length ? apne[apne.length - 1].date : start };
+  const alleDager = kalender(o.scenario || 'vanlig', nu);   // hele vinduet (21 dager) = horisonten i mocken: i dag + 20
+  return { L, nu, start, dagliste, alleDager, apneDager: apne.length, end: apne.length ? apne[apne.length - 1].date : start };
+}
+// «Velg dager» (14.12.2026): datoer= som backend (parseDatoer + byggDagliste av de valgte). Malen uten parseDatoer (eldre backend-ref)
+// kjenner ikke datoer → { feil } (400), og /data har ingen kalender — dashbordet viser da bare de neste dagene.
+function velgte(L, alleDager, raa) {
+  if (!L.parseDatoer) return { feil: 'datoer støttes ikke av denne malen' };
+  const v = L.parseDatoer(raa, alleDager); if (v.feil) return v;
+  return { dagliste: L.byggDagliste(v.datoer.map(d => alleDager.find(x => x.date === d)), TZ, STEG, VARIGHET) };
 }
 export async function storyData(o = {}) {
-  const { L, nu, start, dagliste, apneDager } = await story(o);
+  const { L, nu, start, dagliste, alleDager, apneDager } = await story(o);
   const har = L.harLedigeTider(dagliste), n7 = L.nesteLedige(dagliste, start, 7);
-  return { tjenester: 1, tjeneste_id: 1, valgt_dager: Number(o.dager) || 4, har_ledige: har, apne_dager: apneDager, tilgjengelige_dager: har ? dagliste.length : 0,
+  const velg = L.datoStatusListe ? { kalender: L.datoStatusListe(alleDager), i_dag: start, siste_bookbare: alleDager[alleDager.length - 1].date, datoer_maks: 3 } : {};
+  return { ...velg, tjenester: 1, tjeneste_id: 1, valgt_dager: Number(o.dager) || 4, har_ledige: har, apne_dager: apneDager, tilgjengelige_dager: har ? dagliste.length : 0,
     oppdatert: L.oppdatertTekst(nu, TZ), dager: har ? dagliste.map(d => ({ dato: d.dato, overskrift: d.overskrift, tekst: d.tekst })) : [], neste_ledige: n7.neste, apne_dager_7: n7.apne };
 }
 export async function storyHtml(o = {}, q = {}) {
-  const { L, nu, dagliste, end } = await story(o);
+  const st = await story(o), { L, nu, end } = st;
+  let dagliste = st.dagliste, modus = 'neste';
+  if (q.datoer !== undefined) { const v = velgte(L, st.alleDager, q.datoer); if (v.feil) return { feil: v.feil }; dagliste = v.dagliste; modus = 'datoer'; }
   let dager = parseInt(q.dager, 10); if (!Number.isFinite(dager)) dager = 4; dager = Math.max(1, Math.min(MAKS_DAGER, dager));
   const lenke = ['av', 'sticker', 'bio'].includes(q.lenke) ? q.lenke : 'av';
   const palett = L.buildPalette(o.palette || 'klassisk', o.color_mode || 'mork', o.custom_accent || null);
@@ -134,8 +153,9 @@ export async function storyHtml(o = {}, q = {}) {
     lenke, dager, fonts: L.fonts, palett, steg: STEG, oppdatert: L.oppdatertTekst(nu, TZ), allowedOrigins: o.origins || [],
     undertekst: dagliste.length && L.periodeUndertekst ? L.periodeUndertekst(dagliste[0].dato, end, TZ, nu) : '',
     nMon: L.mandagFor ? L.mandagFor(nu.toLocaleDateString('en-CA', { timeZone: TZ })) : '',
+    modus,
   }).replace(/__CSP_NONCE__/g, '');
-  return { html, dager, lenke, dagliste, har: L.harLedigeTider(dagliste), harValgte: L.harLedigeTider(dagliste.slice(0, dager)) };
+  return { html, dager, lenke, dagliste, har: L.harLedigeTider(dagliste), harValgte: L.harLedigeTider(modus === 'datoer' ? dagliste : dagliste.slice(0, dager)) };
 }
 // = renderHtmlToPng (backend): ingen ekstra venting ut over fonts.ready. ventFit:true venter i tillegg på fit-scriptet (sammenligning).
 export async function renderPng(browser, html, { ventFit = false } = {}) {
@@ -166,6 +186,7 @@ export async function installerStoryMock(page, o = {}) {
     const INGEN = { error: 'Ingen ledige tider de neste dagene — ingen story å lage.', kode: 'ingen_ledige_tider' };
     if (hva === 'data') return ferdig(json(await storyData({ ...o, dager: q.dager })));
     const h = await storyHtml({ ...o, origins: o.origins || [u.origin] }, q);
+    if (h.feil) return ferdig(json({ error: h.feil }, 400));
     if (hva === 'preview') return ferdig(h.har ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'cache-control': 'no-store' }, body: h.html }) : json(INGEN, 409));
     if (hva === 'render') {
       if (!h.harValgte) return ferdig(json(INGEN, 409));
