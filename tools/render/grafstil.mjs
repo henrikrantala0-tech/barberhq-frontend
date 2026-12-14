@@ -212,6 +212,13 @@ for (const stil of ['gradient', 'kontur', 'enkel']) for (const tema of ['dark', 
   const { ctx, page, errs } = await aapne({ bredde, tema, grafstil:stil, stats:UKER7 }); await vekst(page);
   const tag = `${stil} ${tema === 'light' ? 'lys' : 'mørk'} ${bredde} Vekst-uker`, vk = await page.evaluate(LES, '#trend'), m = await page.evaluate(LES_UKE);
   stilSjekk(tag, stil, tema, vk, 'vk');
+  // Henrik 14.12.2026: en uke med 1 kunde forsvant nesten. Fargeovergangen på inneværende uke følger stolpens EGEN høyde (ikke
+  // grafens), og uttoningen nederst dekker høyst halve stolpen — på alle stolpene i Vekst.
+  const lav = await page.evaluate(() => { const a = document.querySelector('#trend .stolpe.gs-aktiv'), alle = [...document.querySelectorAll('#trend .stolpe:not(.null)')];
+    return { str: a ? getComputedStyle(a).backgroundSize : null, fade: alle.map(e => getComputedStyle(e).getPropertyValue('--gs-fade-lag')) }; });
+  if (stil !== 'enkel') sjekk(`${tag}: fargeovergangen på inneværende uke følger stolpens egen høyde`, lav.str === '100% 100%', lav.str);
+  sjekk(`${tag}: uttoningen nederst dekker høyst halve stolpen`, // stolper med aksent-fade (avsluttede i Gradient, alle i Enkel) har bevisst ingen
+    (stil === 'enkel' || lav.fade.some(f => f.trim() !== 'none')) && lav.fade.filter(f => f.trim() !== 'none').every(f => /transparent min\(22px, ?50%\)/.test(f)), lav.fade.join(' | '));
   sjekk(`${tag}: «Kunder per uke», 7 stolper U45–U51, tallene = besøk per uke`, m.h === 'Kunder per uke' && m.sub === 'Siste 7 uker.' && JSON.stringify(m.lbl) === JSON.stringify(e7.map(w => 'U' + w.uke))
     && JSON.stringify(m.tall) === JSON.stringify(e7.map(w => String(w.c))), JSON.stringify(m));
   const best = Math.max(...e7.map(w => w.c));

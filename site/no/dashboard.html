@@ -1226,7 +1226,12 @@
   :is(#chartBars,#trend) .stolpe:not(.null)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background-image:var(--gs-fade-lag,none),var(--gs-3d-lag,none)}
   /* Vekst: en subtil fade mot bakgrunnen nederst på alle stolpene (også gullet), så bunnen ikke slutter brått. Stolpene som alt har
      aksent-fade (historikken i Gradient, alle i Enkel) får den ikke — ellers ble fadén dobbel. */
-  #trend .stolpe:not(.null){--gs-fade-lag:linear-gradient(to top,color-mix(in srgb,var(--bg) 55%,transparent) 0,transparent 22px)}
+  /* Uttoningen dekker aldri mer enn halve stolpen (Henrik 14.12.2026): på en lav stolpe (1 kunde = 7 px) dekket 22 px hele stolpen,
+     så den nesten forsvant. */
+  #trend .stolpe:not(.null){--gs-fade-lag:linear-gradient(to top,color-mix(in srgb,var(--bg) 55%,transparent) 0,transparent min(22px,50%))}
+  /* «Kunder per uke»: fargeovergangen på inneværende uke følger STOLPENS egen høyde, ikke grafens (Henrik 14.12.2026) — en uke med
+     1 kunde fikk ellers bare den mørkeste bunnen av overgangen. «Kunder per måned» beholder toppen = beste måned i visningen. */
+  html:not([data-grafstil="enkel"]) #trend.uker .stolpe.gs-aktiv{background-size:100% 100%}
   html[data-grafstil="gradient"] #trend .stolpe.gs-avs,html[data-grafstil="enkel"] #trend .stolpe:not(.rekord){--gs-fade-lag:none}
   /* Svak 3D (Henrik 04.12.2026, valgt): litt lysere midte, litt mørkere kanter — i Gradient (gradientstolpene og aksentstolpene i
      Vekst-historikken) og Enkel (alle stolpene), Oversikt og Vekst. Ikke Kontur, ikke gullet (har satin). Fadén nederst står som før. */
@@ -5964,6 +5969,7 @@ function renderMonthChart(stats){
   var max=5; slots.forEach(function(ym){ max=Math.max(max,vekstVerdi(byYm[ym])); });
   // Diagramhøyde dobles på brede viewports (≥900px); skalaen er nullbasert, så forskjellen forstørres proporsjonalt.
   var MAXH=(window.innerWidth>=900)?240:120;
+  el.classList.remove('uker');
   el.style.setProperty('--graf-h', MAXH+'px');          // toppen av gradienten = beste måned i visningen
   el.style.setProperty('--graf-full', (MAXH+20)+'px');  // skillelinjene = hele grafen
   _vekstKol=slots.map(function(ym,idx){
@@ -5996,8 +6002,8 @@ function renderMonthChart(stats){
 // uke med data, regnet fra /stats daily[] (count = besøk, som months[].klipp; new = nye). «Hel måned» = avsluttet måned ETTER den
 // første måneden med data (den første er nesten alltid påbegynt midt i). Ukevisningen varer da høyst ~13 uker, og daily[] (90
 // dager) dekker alltid de 12 som vises. Maks 8 uker under 720 px (etikett «U48» på hver stolpe), 12 ellers; den eldste faller ut.
-// Samme stilregler som månedene: inneværende uke aktiv (ingen toppkant, spor opp til beste uke), toppen av gradienten = beste uke
-// i visningen, INGEN gull. Første uke (ingenting å sammenligne med): bare den aktive stolpen, uten spor. Ingen data: en tom aktiv
+// Samme stilregler som månedene: inneværende uke aktiv (ingen toppkant, spor opp til beste uke), men fargeovergangen følger stolpens
+// egen høyde (Henrik 14.12.2026 — før: toppen = beste uke, så en lav uke fikk bare den mørke bunnen), INGEN gull. Første uke (ingenting å sammenligne med): bare den aktive stolpen, uten spor. Ingen data: en tom aktiv
 // stolpe + «Her kommer kundene dine, uke for uke.». Datoene regnes på Oslo-dagnøkler i UTC (ingen sommertidsfeil).
 function vekstHeleMnd(months){
   if(!months || !months.length) return 0;
@@ -6050,7 +6056,8 @@ function renderUkeChart(stats){
   el.hidden=false;
   var MAXH=(window.innerWidth>=900)?240:120, max=5;   // gulv 5 som i månedene: én kunde fyller ikke hele høyden
   u.forEach(function(w){ max=Math.max(max,w.c); });
-  el.style.setProperty('--graf-h', MAXH+'px');          // toppen av gradienten = beste uke i visningen
+  el.style.setProperty('--graf-h', MAXH+'px');          // grafens høyde (beste uke); fargeovergangen på inneværende uke følger likevel stolpen (#trend.uker)
+  el.classList.add('uker');
   el.style.setProperty('--graf-full', (MAXH+20)+'px');
   _vekstKol=u.map(function(w,idx){ return { start:w.start, c:w.c, nye:w.nye, tom:!!w.tom, naa:idx===u.length-1, forrige:idx>0?u[idx-1]:null }; });
   el.innerHTML=_vekstKol.map(function(k,idx){
@@ -6063,7 +6070,7 @@ function renderUkeChart(stats){
     return '<div class="mcol'+(k.naa?' gs-na':'')+'" data-i="'+idx+'"><div class="mspor" style="height:'+(Math.max(h, medSpor?MAXH:0)+20)+'px">'
       +(medSpor?grafSpor(MAXH):'')
       +'<div class="mval" style="bottom:'+(h+6)+'px">'+k.c+'</div>'
-      +grafStolpe({ hoyde:h, klasse:'mbar', aktiv:k.naa, glod:k.naa?gsGlodFarger(h/MAXH):null })
+      +grafStolpe({ hoyde:h, klasse:'mbar', aktiv:k.naa, glod:k.naa?gsGlodFarger(1):null })   // gløden = toppfargen (overgangen følger stolpen)
       +'</div>'+lbl+'</div>';
   }).join("");
   stolpeEntre(el);
