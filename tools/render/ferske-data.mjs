@@ -12,6 +12,10 @@
 //      «Prøv igjen» henter på nytt. Skjermbilder 320/375: .render-ut/ferske-data/TESTDATA-kalender-feil-<bredde>.png
 //   6) Datoskifte (23:58 → 00:01 Oslo): datoen i I DAG, «I morgen» → «I dag», kalenderens «i dag» og valgt dag følger med,
 //      og tallene hentes på nytt.
+//   5a) Oversikt: en 500 ved første lasting viser samme feil («Prøv igjen»), aldri «Ingen bookinger», og «Siste bookinger» er skjult.
+//       5b) «Prøv igjen» som lykkes viser bookingene og «Siste bookinger» igjen.
+//       Skjermbilder: TESTDATA-oversikt-feil-<bredde>.png
+//   8) Vinn tilbake-datoen (wbMonthDay) regnes i Oslo-tid.
 //   7) Forgrunn på Vekst henter fanens data på nytt; ikke mens barberen skriver i et felt eller har en åpen bekreftelse.
 // Alt under /api/** er mocket; ingen request mot prod; pageerror feiler vakta.
 import http from 'node:http';
@@ -43,9 +47,9 @@ const rapport = []; let feil = 0;
 const sjekk = (ok, navn, detalj = '') => { rapport.push((ok ? 'OK   ' : 'FEIL ') + navn + (ok ? '' : ' — ' + String(detalj).slice(0, 260))); if (!ok) feil++; };
 
 // tilstand: { bookinger:[], bookStatus:200 } — endres av testen underveis (serveren «får» nye bookinger).
-async function nySide(naa, tilstand, bredde = 375) {
+async function nySide(naa, tilstand, bredde = 375, tz = 'Europe/Oslo') {
   const ctx = await browser.newContext({ viewport: { width: bredde, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
-    reducedMotion: 'reduce', timezoneId: 'Europe/Oslo', colorScheme: 'dark' });
+    reducedMotion: 'reduce', timezoneId: tz, colorScheme: 'dark' });
   const page = await ctx.newPage();
   await page.clock.install({ time: naa });
   const errs = [], api = []; page.on('pageerror', e => errs.push(e.message));
@@ -66,7 +70,8 @@ async function nySide(naa, tilstand, bredde = 375) {
     if (p === '/api/dashboard/story/ledige-timer/data') return J({ tjenester: 1, har_ledige: true, apne_dager: 4, tilgjengelige_dager: 4, dager: [] });
     return J(/images|recent|referrals|winback|customers|anmeldelser/.test(p) ? [] : {}); });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => typeof _bookingerLastet !== 'undefined' && _bookingerLastet, null, { timeout: 15000 });
+  // Lastet ELLER feilet med «Prøv igjen» i I dag (første henting kan være satt til å feile).
+  await page.waitForFunction(() => (typeof _bookingerLastet !== 'undefined' && _bookingerLastet) || !!document.querySelector('#idagInnhold .retry-lenke'), null, { timeout: 15000 });
   await page.waitForTimeout(600);
   const ant = sti => api.filter(x => x === 'GET ' + sti).length;
   return { ctx, page, errs, api, ant };
@@ -175,6 +180,16 @@ const B = '/api/dashboard/bookings';
 for (const bredde of [320, 375]) {
   const t = { bookStatus: 500, bookinger: [booking('Jonas Berg', '2026-12-10T11:00:00Z')] };
   const { ctx, page, errs } = await nySide(new Date('2026-12-10T09:00:00Z'), t, bredde);
+  // 5a) Oversikt: en 500 ved FØRSTE lasting er en feil, ikke «Ingen bookinger».
+  const o = await page.evaluate(() => { const el = document.getElementById('idagInnhold'), k = el.querySelector('.retry-lenke'), kr = k && k.getBoundingClientRect();
+    return { tekst: el.textContent.trim(), alt: document.getElementById('ovsIdag').textContent, knappInne: kr ? kr.left >= 0 && kr.right <= innerWidth : false,
+      overflow: document.documentElement.scrollWidth - innerWidth }; });
+  sjekk(/Klarte ikke å laste bookinger\.\s*Prøv igjen/.test(o.tekst), `5 @${bredde} Oversikt: 500 ved første lasting viser feilen`, JSON.stringify(o));
+  sjekk(!/Ingen bookinger/.test(o.alt), `5 @${bredde} Oversikt: … og ikke «Ingen bookinger»`, o.alt);
+  sjekk(o.knappInne && o.overflow <= 0, `5 @${bredde} Oversikt: «Prøv igjen» innenfor skjermen, ingen overflow`, JSON.stringify(o));
+  // Siste bookinger skjules helt ved feil (Henrik 14.12.2026): feilen i I dag er nok, ingen tom overskrift.
+  sjekk(await page.evaluate(() => !document.getElementById('ovsSiste').checkVisibility()), `5 @${bredde} Oversikt: «Siste bookinger» er skjult når hentingen feilet`);
+  await page.screenshot({ path: path.join(UT, `TESTDATA-oversikt-feil-${bredde}.png`) });
   await aapneKal(page);
   const f = await page.evaluate(() => { const el = document.getElementById('calFeil'), r = el.getBoundingClientRect(), k = el.querySelector('.retry-lenke'), kr = k && k.getBoundingClientRect();
     const syn = s => { const e = document.querySelector(s); return !!e && e.checkVisibility({ checkVisibilityCSS: true }); };
@@ -188,8 +203,8 @@ for (const bredde of [320, 375]) {
   await page.evaluate(() => document.querySelector('#calFeil .retry-lenke').click()); await ro(page);
   sjekk(/Jonas Berg/.test(await kalTekst(page)) && await page.evaluate(() => document.getElementById('calFeil').hidden && document.getElementById('calDaystrip').checkVisibility()),
     `5 @${bredde} «Prøv igjen» henter og viser kalenderen`, await kalTekst(page));
-  // lukket med feilen stående → neste åpning prøver på nytt
   await lukkKal(page);
+  sjekk(/Jonas Berg/.test(await ovsTekst(page)), `5 @${bredde} Oversikt får bookingene av samme henting`, await ovsTekst(page));
   sjekk(errs.length === 0, `5 @${bredde} ingen JS-feil`, errs.join(' · '));
   await ctx.close();
 }
@@ -215,6 +230,29 @@ for (const bredde of [320, 375]) {
   sjekk(/Morgen Kunde/.test(await idagTekst(page)), '6 «I morgen»-bookingen står nå i «I dag»', await idagTekst(page));
   sjekk(ant('/api/dashboard/stats') === s0 + 1 && ant(B) === b0 + 1, '6 datoskifte: tallene og bookingene hentes én gang', `stats +${ant('/api/dashboard/stats') - s0}, bookings +${ant(B) - b0}`);
   sjekk(errs.length === 0, '6 ingen JS-feil', errs.join(' · '));
+  await ctx.close();
+}
+
+// ── 5b: «Prøv igjen» på Oversikt ───────────────────────────────────────────────────────────────────────
+{
+  const t = { bookStatus: 500, bookinger: [booking('Jonas Berg', '2026-12-10T11:00:00Z'), booking('Eldre Kunde', '2026-12-09T11:00:00Z')] };
+  const { ctx, page, errs } = await nySide(new Date('2026-12-10T09:00:00Z'), t);
+  sjekk(await page.evaluate(() => !document.getElementById('ovsSiste').checkVisibility()), '5b «Siste bookinger» skjult mens hentingen har feilet');
+  t.bookStatus = 200;
+  await page.evaluate(() => document.querySelector('#idagInnhold .retry-lenke').click()); await ro(page);
+  sjekk(/Jonas Berg/.test(await ovsTekst(page)), '5b Oversikt: «Prøv igjen» henter og viser bookingene', await ovsTekst(page));
+  sjekk(await page.evaluate(() => document.getElementById('ovsSiste').checkVisibility() && /Eldre Kunde/.test(document.getElementById('sisteListe').textContent)),
+    '5b … og «Siste bookinger» kommer tilbake med gårsdagens booking', await page.evaluate(() => document.getElementById('ovsSiste').outerHTML.slice(0, 200)));
+  sjekk(errs.length === 0, '5b ingen JS-feil', errs.join(' · '));
+  await ctx.close();
+}
+
+// ── 8: Vinn tilbake-datoen regnes i Oslo-tid (nettleseren står i New York) ─────────────────────────────
+{
+  const t = { bookStatus: 200, bookinger: [] };
+  const { ctx, page } = await nySide(new Date('2026-12-10T09:00:00Z'), t, 375, 'America/New_York');
+  const d = await page.evaluate(() => wbMonthDay('2026-12-10T23:30:00Z').replace(/&nbsp;/g, ' '));   // 11. des 00:30 i Oslo, 10. des 18:30 i New York
+  sjekk(d === '11. desember', '8 Vinn tilbake: datoen er Oslo-datoen (11. desember), ikke nettleserens (10.)', d);
   await ctx.close();
 }
 

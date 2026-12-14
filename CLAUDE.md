@@ -594,7 +594,9 @@ Hjemskjerm-appen lastes sjelden på nytt. Alt som sier «dataene er gamle» går
   ingenting tegnes.
 - **Kalenderen:** hver åpning viser det den har og henter ferskt i bakgrunnen; tegnes på nytt bare når `calSig()` er endret
   (scroll i timene beholdes). Vinduet (`minKey`/`maxKey`) regnes fra Oslo-dagen ved hver henting. Dagbytte henter fortsatt ingenting.
-- **Feil bufres aldri som tomt:** feilet oppfriskning beholder det som står. Feiler den FØRSTE hentingen, åpner kalenderen med
+- **Feil bufres aldri som tomt:** feilet oppfriskning beholder det som står. Feiler den FØRSTE hentingen (nettverk ELLER 4xx/5xx),
+  viser «I dag» på Oversikt «Klarte ikke å laste bookinger. Prøv igjen» — aldri «Ingen bookinger» — «Siste bookinger» er skjult
+  til bookingene er lastet (`oppdaterOversiktSeksjoner` krever `_bookingerLastet`; Henrik 14.12.2026), og kalenderen åpner med
   «Klarte ikke å laste bookinger. Prøv igjen» (`calFeil`, `.cal-overlay.har-feil`: bare feilen og lukkekrysset).
 - **Datoskifte:** `_ledigeCache` tømmes, «I dag»/«I morgen»/SMS-tilbudet regnes om, kalenderen som sto på i dag følger med.
 - Vakt: `node tools/render/ferske-data.mjs` (ny booking etter åpning, forgrunn, 5 minutter, 500, datoskifte 23:58 → 00:01, Vekst).

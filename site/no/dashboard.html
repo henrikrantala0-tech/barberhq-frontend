@@ -4638,12 +4638,13 @@ async function friskBookinger(){
   _bookingerOk=true; settUpcoming(b);
 }
 async function loadUpcoming(){
-  // M-8: 4xx/5xx gir tom liste ved FØRSTE lasting (som før), men en hard nettverksfeil kaster gjennom
-  // apiFetch → uten try/catch ble listene stående på «Laster …». Kast → synlig feil + retry (én knapp, i I dag).
+  // M-8: en hard nettverksfeil kaster gjennom apiFetch → uten try/catch ble listene stående på «Laster …». Kast → synlig
+  // feil + retry (én knapp, i I dag). 4xx/5xx går samme vei: aldri «Ingen bookinger» når kallet feilet.
   // Feilet OPPFRISKNING (bookingene er alt lastet): det som står, blir stående — aldri tomt i stedet for gamle data.
   try{
     var b=await hentBookinger();
-    if(b===null){ if(_bookingerLastet) return; b=[]; } else _bookingerOk=true;
+    if(b===null) throw new Error('bookings');   // 4xx/5xx = feil, ikke «ingen bookinger» (10.12.2026) → samme vei som nettverksfeil
+    _bookingerOk=true;
     settUpcoming(b);
   }catch(e){
     if(_bookingerLastet) return;
@@ -8473,7 +8474,7 @@ async function loadWinback(){
 function updateWbSignals(n){
   var badge=$("#wbBadge"); if(badge){ badge.textContent=n; badge.hidden=!(n>0); }
 }
-function wbMonthDay(iso){ if(!iso)return'–'; var d=new Date(iso); return d.getDate()+'.&nbsp;'+MONTHS[d.getMonth()]; } // «14. juli»
+function wbMonthDay(iso){ if(!iso)return'–'; var p=osloParts(iso); return p.d+'.&nbsp;'+MONTHS[p.mo-1]; } // «14. juli» — Oslo-dato, ikke nettleserens tidssone
 function wbNoShowCtx(c){                     // «no-show i dag» / «no-show i går» / «no-show 14. juli»
   if(c.days_since===0)return'no-show i dag';
   if(c.days_since===1)return'no-show i går';
@@ -9808,8 +9809,9 @@ function oppdaterOversiktSeksjoner(){
   var ov=$("#oversikt"); if(!ov) return;
   var tall=$("#ovsTall"); if(tall) tall.hidden = (_ovsFullforte===0);
   // Siste bookinger: når det finnes passerte timer i vinduet, eller barberen har historikk (da står «Ingen bookinger de
-  // siste 30 dagene.»). Ny barber uten noe → skjult, som Nøkkeltall.
-  var siste=$("#ovsSiste"); if(siste) siste.hidden = !(_sisteAntall>0 || _ovsFullforte>0);
+  // siste 30 dagene.»). Ny barber uten noe → skjult, som Nøkkeltall. Bare når bookingene er LASTET: feilet første henting →
+  // skjult (feilen + «Prøv igjen» står i I dag, Henrik 14.12.2026); «Prøv igjen» som lykkes → settUpcoming → vises.
+  var siste=$("#ovsSiste"); if(siste) siste.hidden = !(_bookingerLastet && (_sisteAntall>0 || _ovsFullforte>0));
   var sek=[].filter.call(ov.children,function(x){ return x.classList.contains('ovs-sek') && !x.hidden; });
   sek.forEach(function(x,i){ x.classList.toggle('ovs-sek-sist', i===sek.length-1); });
 }
