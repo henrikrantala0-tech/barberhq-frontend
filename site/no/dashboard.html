@@ -10967,26 +10967,39 @@ window.hqDel = (function(){
   // av å prøve igjen — si hvorfor i stedet.
   // «Velg dager»: 400 betyr at en valgt dag ikke kan brukes lenger (f.eks. ble full etter at kalenderen ble hentet).
   var STORY_VELG_FEIL='En av dagene du valgte har ikke ledige tider lenger. Lukk og åpne på nytt.';
+  // Iframen gir ingen HTTP-status. Backends 400 for datoer= har bare { error } (samme form som en 500), så «Velg dager» kan ikke
+  // skille dem på svaret alene — se velgFeilTekst. 409 ingen_ledige_tider: i «Velg dager» er det de valgte dagene som er fulle.
   function storyFeilTekst(doc){
-    try{ var j=JSON.parse((doc&&doc.body&&doc.body.textContent)||''); if(j&&j.kode==='ingen_ledige_tider') return _apneDager===0?STORY_STENGT:STORY_FULLT;
-      if(j&&j.error&&st.modus==='velg') return STORY_VELG_FEIL; }catch(_){}
+    try{ var j=JSON.parse((doc&&doc.body&&doc.body.textContent)||''); if(j&&j.kode==='ingen_ledige_tider') return st.modus==='velg'?STORY_VELG_FEIL:(_apneDager===0?STORY_STENGT:STORY_FULLT); }catch(_){}
     return STORY_FEIL;
   }
-  var _previewVakt=null;
+  // «Velg dager» feilet: /data validerer datoer= likt med /preview (backend), så statusen derfra skiller «en dag kan ikke brukes
+  // lenger» (400) fra en serverfeil (500 o.l. → den vanlige teksten). Før fikk også en 500 «… har ikke ledige tider lenger» (15.12.2026).
+  function velgFeilTekst(){
+    return apiFetch(BASE+'/data?'+q(),{sameOrigin:true}).then(function(r){ return (r&&r.status===400)?STORY_VELG_FEIL:STORY_FEIL; },function(){ return STORY_FEIL; });
+  }
+  var _previewVakt=null, _previewNr=0;   // _previewNr: et svar for et eldre valg (brukeren har valgt på nytt) tegnes aldri
   function lastPreview(){
     if(!frame) return;
     clearTimeout(_velgT);
+    clearTimeout(_previewVakt);   // også når ingen dager er valgt: en gammel tidsgrense skal ikke sette feilen senere (15.12.2026)
+    var nr=++_previewNr;
     if(feil) feil.style.display='none';
     if(st.modus==='velg' && !st.valgt.length){ visTom(true); return; }   // ingen dager valgt: ingen story å vise
     visTom(false); visLaster(true); settKlar(false);
     frame.style.visibility='';   // vist igjen etter en tidligere feil
-    clearTimeout(_previewVakt);
     _previewVakt=setTimeout(function(){ frame.onload=null; visFeil(STORY_FEIL); }, API_TIMEOUT_MS);
     frame.onload=function(){
       clearTimeout(_previewVakt);
       var ok=false, doc=null;
       try{ doc=frame.contentDocument; ok=!!(doc && doc.getElementById('days')); }catch(e){}
-      if(!ok){ visFeil(storyFeilTekst(doc)); return; }
+      if(!ok){
+        var tekst=storyFeilTekst(doc);
+        if(st.modus!=='velg' || tekst!==STORY_FEIL){ visFeil(tekst); return; }
+        frame.style.visibility='hidden';   // spinneren står mens statusen hentes; iframen holder rått JSON
+        velgFeilTekst().then(function(t){ if(nr===_previewNr && ov.classList.contains('vis')) visFeil(t); });
+        return;
+      }
       visLaster(false); settKlar(true); sendApply(0);   // sendApply dekker race: bytter brukeren før load, rettes utsnittet her
     };
     frame.src=BASE+'/preview?'+q();
@@ -11013,19 +11026,21 @@ window.hqDel = (function(){
   // apne_dager fra samme svar (backend 11f7f2f): 0 = alle dager stengt → 409-teksten sier det, ikke «Fullt».
   // null = ukjent (feil / eldre backend) → «Fullt»-teksten som før.
   var _apneDager=null;
+  // _kalFeil: /data feilet → «Velg dager» viser «Klarte ikke å hente kalenderen» + «Prøv igjen», aldri kalenderen fra en tidligere
+  // åpning (15.12.2026: _kal ble stående, og gamle dager kunne velges). Svar uten kalender (eldre backend) er ingen feil: da skjules valget.
+  var _kalFeil=false;
   function hentMaksDager(){
-    _apneDager=null;
+    _apneDager=null; _kal=null; _kalFeil=false;
     return apiFetch(BASE+'/data?dager='+st.dager,{sameOrigin:true}).then(function(r){
-      if(!r||!r.ok) return MAKS_DAGER;
+      if(!r||!r.ok){ _kalFeil=true; return MAKS_DAGER; }
       return r.json().then(function(d){ _apneDager=(d&&typeof d.apne_dager==='number')?d.apne_dager:null;
-        _kal=null;
         if(d && Array.isArray(d.kalender) && d.kalender.length && /^\d{4}-\d{2}-\d{2}$/.test(d.i_dag||'') && /^\d{4}-\d{2}-\d{2}$/.test(d.siste_bookbare||'')){
           var stat={}; d.kalender.forEach(function(k){ if(k&&k.dato) stat[k.dato]=k.status; });
           _kal={ iDag:d.i_dag, siste:d.siste_bookbare, status:stat };
           if(typeof d.datoer_maks==='number'&&d.datoer_maks>0) DATOER_MAKS=d.datoer_maks;
         }
         var t=Number(d&&d.tilgjengelige_dager); return (t>0)?t:MAKS_DAGER; });
-    }).catch(function(){ return MAKS_DAGER; });
+    }).catch(function(){ _kal=null; _kalFeil=true; return MAKS_DAGER; });
   }
 
   // «X av Y dager fikk plass» er FJERNET (Henrik 03.12.2026). Den nye malen (backend 8dce427) tegner alltid alle valgte dager
@@ -11049,7 +11064,7 @@ window.hqDel = (function(){
     var dager=[]; for(var dn=lo; dn<=hi; dn++) dager.push(dn);
     // M1-tillegg: bare ÉN gyldig verdi (1–3 åpne dager) → ingenting å velge → skjul «Antall dager» HELT.
     // st.dager ER allerede den verdien, så preview/render bruker riktig antall uten en død én-knapps-velger.
-    if(st.modus==='velg') kontr.appendChild(byggKalender());
+    if(st.modus==='velg') kontr.appendChild(_kal ? byggKalender() : byggKalFeil());
     else if(dager.length>1){
       var dBlk=document.createElement('div'); dBlk.className='story-block';
       var dLbl=document.createElement('span'); dLbl.className='pk-label'; dLbl.textContent='Antall dager'; dBlk.appendChild(dLbl);
@@ -11204,8 +11219,19 @@ window.hqDel = (function(){
     tegnKal();
     return blk;
   }
+  // /data feilet: feilen og «Prøv igjen» i stedet for kalenderen. Prøv igjen henter /data på nytt og bygger skjermen som ved åpning.
+  function byggKalFeil(){
+    var blk=document.createElement('div'); blk.className='story-block'; kalEl=null;
+    blk.innerHTML='<span class="pk-label">Velg opptil '+DATOER_MAKS+' dager</span>'
+      +'<p class="sv-melding viktig" role="alert">Klarte ikke å hente kalenderen. <button type="button" class="retry-lenke">Prøv igjen</button></p>';
+    blk.querySelector('.retry-lenke').addEventListener('click', function(){
+      var b=this; b.disabled=true; b.textContent='Henter …'; visLaster(true);
+      hentMaksDager().then(function(m){ if(ov.classList.contains('vis')) etterData(m); });
+    });
+    return blk;
+  }
   function settModus(m){
-    st.modus=(m==='velg'&&_kal)?'velg':'neste';
+    st.modus=(m==='velg'&&(_kal||_kalFeil))?'velg':'neste';
     ov.classList.toggle('velg', st.modus==='velg');
     if(modusEl) [].forEach.call(modusEl.children,function(b){ var på=b.dataset.modus===st.modus; b.classList.toggle('on',på); b.setAttribute('aria-checked',på?'true':'false'); });
     tegnValgte();
@@ -11234,15 +11260,21 @@ window.hqDel = (function(){
     visLaster(true);                    // spinner mens /data henter tilgjengelige_dager (ÉN gang)
     hentMaksDager().then(function(m){
       if(!ov.classList.contains('vis')) return;   // M3: lukket før /data kom → ikke bygg/last i en lukket overlay
+      etterData(m);
+    });
+  }
+  // /data er hentet (ved åpning, eller «Prøv igjen» etter at den feilet): kapp dagvelgeren, vis/skjul «Velg dager», bygg og last.
+  function etterData(m){
       _maks=Math.max(1,Math.min(MAKS_DAGER,m));   // M1: gulv 1 (ikke MIN_DAGER) → virker med 1–4 åpne dager
       var lo=Math.min(MIN_DAGER,_maks);
       st.dager=Math.min(_maks, Math.max(lo, st.dager)); // klamp inn i [lo,_maks] så ett valg alltid er markert
-      // «Velg dager»: valget vises bare når /data har kalenderen. Valgte datoer som ikke lenger kan bookes (passert, full, utenfor
-      // vinduet) tas ut, og kalenderen åpner på måneden til i dag.
+      // «Velg dager»: valget vises når /data har kalenderen, eller når /data feilet (da med feilen + «Prøv igjen»). Valgte datoer som
+      // ikke lenger kan bookes (passert, full, utenfor vinduet) tas ut, og kalenderen åpner på måneden til i dag. Uten kalender er
+      // ingen dager valgt — de gamle kan ikke sjekkes.
       if(_kal){ byggModus(); modusEl.hidden=false; st.valgt=st.valgt.filter(function(d){ return d>=_kal.iDag && d<=_kal.siste && _kal.status[d]==='aapen'; }); st.ym=svYm(_kal.iDag); }
+      else if(_kalFeil){ byggModus(); modusEl.hidden=false; st.valgt=[]; }
       else { if(modusEl) modusEl.hidden=true; st.modus='neste'; }
       settModus(st.modus);              // bygger kontrollene og laster forhåndsvisningen ÉN gang (5 dager/valgt, lenke av; backend velger tjeneste)
-    });
   }
   function lukk(){ if(!ov)return; ov.classList.remove('vis'); document.body.classList.remove('story-open'); clearTimeout(_t); clearTimeout(_velgT); if(frame) frame.removeAttribute('src');
     clearTimeout(_previewVakt); if(frame) frame.onload=null;

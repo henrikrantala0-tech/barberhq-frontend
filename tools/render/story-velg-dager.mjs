@@ -36,13 +36,14 @@ const APNE = fasit.kalender.filter(k => k.status === 'aapen').map(k => k.dato);
 const STENGT = fasit.kalender.find(k => k.status === 'stengt').dato, FULL = fasit.kalender.find(k => k.status === 'full').dato;
 console.log(`mal: ${STORY_MAL_REF} · i dag ${fasit.i_dag} · siste bookbare ${fasit.siste_bookbare} · ${APNE.length} åpne, stengt ${STENGT}, full ${FULL}`);
 
-async function apne({ bredde = 375, tema = 'dark', utenKalender = false } = {}) {
+async function apne({ bredde = 375, tema = 'dark', utenKalender = false, story = {}, klokke = false } = {}) {
   const ctx = await br.newContext({ viewport: { width: bredde, height: bredde >= 768 ? 900 : 800 }, deviceScaleFactor: 2, acceptDownloads: true });
   await ctx.addInitScript(t => { try { localStorage.setItem('bhq-theme', t); } catch (_) {} }, tema);
   const page = await ctx.newPage(); const errs = [];
+  if (klokke) await page.clock.install();   // tidsgrensen (15 s) spoles fram i stedet for å ventes på
   page.on('pageerror', e => { if (!KJENT_JS.test(e.message)) errs.push(e.message); });
   const kall = []; page.on('request', r => { if (/\/story\/ledige-timer\/(preview|render)/.test(r.url())) kall.push(r.url()); });
-  await installerDinSideMock(page, { story: { scenario: 'vanlig' } });
+  await installerDinSideMock(page, { story: { scenario: 'vanlig', ...story } });
   if (utenKalender) await page.route(u => new URL(u).pathname.endsWith('/story/ledige-timer/data'), async route => {   // eldre backend: ingen kalender i /data
     const d = await storyData({ scenario: 'vanlig' }); delete d.kalender; delete d.i_dag; delete d.siste_bookbare;
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
@@ -140,6 +141,77 @@ const klikkDag = async (page, ymd) => {   // blar til riktig måned og trykker p
   sjekk(!(await page.isVisible('.story-modus')), 'uten kalender i /data vises ikke «Velg dager»');
   sjekk(await page.isVisible('.story-dager-row'), 'uten kalender i /data: «Antall dager» som før');
   sjekk(errs.length === 0, 'eldre backend: ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+// ── 4. Feiltilstander (15.12.2026), 375 mørk ──
+const feilTekst = (page) => page.evaluate(() => { const f = document.getElementById('storyFeil'); return f.style.display === 'flex' ? f.textContent : null; });
+const VELG_FEIL = /har ikke ledige tider lenger/, VANLIG_FEIL = /Kunne ikke lage forhåndsvisningen/;
+// 4a: serverfeil (500) på forhåndsvisningen i «Velg dager» → den vanlige feilen, ikke «… har ikke ledige tider lenger»
+{
+  const { ctx, page, errs } = await apne({ story: { feil: { preview: 500 } } });
+  await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(200);
+  await klikkDag(page, APNE[1]);
+  await page.waitForFunction(() => document.getElementById('storyFeil').style.display === 'flex', null, { timeout: 15000 });
+  const t = await feilTekst(page);
+  sjekk(VANLIG_FEIL.test(t) && !VELG_FEIL.test(t), '4a 500 i «Velg dager»: den vanlige feilen, ikke at dagen er full', t);
+  await page.screenshot({ path: `${OUT}/g-feil-500-375-mork.png` });
+  sjekk(errs.length === 0, '4a ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+// 4b: en valgt dag kan ikke brukes lenger (400 fra backend på datoer=) → «… har ikke ledige tider lenger»
+{
+  const { ctx, page, errs } = await apne();
+  await page.route(u => { const x = new URL(u); return /\/story\/ledige-timer\/(preview|data)$/.test(x.pathname) && x.searchParams.has('datoer'); },
+    r => r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: `${APNE[1]} har ingen ledige tider.` }) }));
+  await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(200);
+  await klikkDag(page, APNE[1]);
+  await page.waitForFunction(() => document.getElementById('storyFeil').style.display === 'flex', null, { timeout: 15000 });
+  sjekk(VELG_FEIL.test(await feilTekst(page)), '4b 400 på en valgt dag: «En av dagene du valgte har ikke ledige tider lenger»', await feilTekst(page));
+  sjekk(errs.length === 0, '4b ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+// 4c: /data feiler ved åpning → «Velg dager» viser feilen + «Prøv igjen», ingen dager kan velges; «Prøv igjen» henter kalenderen
+{
+  let dataFeil = true;
+  const { ctx, page, errs } = await apne();
+  await page.click('#storyX');
+  await page.route(u => new URL(u).pathname.endsWith('/story/ledige-timer/data'), r => dataFeil ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"x"}' }) : r.fallback());
+  await page.click('#storyOpen'); await page.waitForFunction(() => document.getElementById('storyLaster').style.display === 'none', null, { timeout: 30000 });
+  await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(200);
+  sjekk(await page.isVisible('.story-kontroller .retry-lenke') && /Klarte ikke å hente kalenderen/.test(await page.textContent('#storyKontroller')),
+    '4c /data feilet: «Klarte ikke å hente kalenderen» + «Prøv igjen»', await page.textContent('#storyKontroller'));
+  sjekk((await page.$$('.sv-dag[data-ymd]')).length === 0, '4c /data feilet: ingen dager å velge (heller ikke fra forrige åpning)');
+  await page.screenshot({ path: `${OUT}/h-kalender-feil-375-mork.png` });
+  dataFeil = false;
+  await page.click('.story-kontroller .retry-lenke');
+  await page.waitForSelector('.sv-dag[data-ymd]', { timeout: 15000 });
+  sjekk(await page.$eval('.story-modus .pk-seg.on', b => b.dataset.modus) === 'velg' && !(await page.$('.story-kontroller .retry-lenke')),
+    '4c «Prøv igjen»: kalenderen kommer, «Velg dager» står valgt');
+  sjekk(errs.length === 0, '4c ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+// 4d: /data feiler ved ANDRE åpning, med en dag valgt fra første → feilen, ingen gammel kalender og ingen gamle valg
+{
+  const { ctx, page, errs } = await apne();
+  await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(200);
+  await klikkDag(page, APNE[1]); await ventPreview(page);
+  await page.click('#storyX');
+  await page.route(u => new URL(u).pathname.endsWith('/story/ledige-timer/data'), r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"x"}' }));
+  await page.click('#storyOpen'); await page.waitForTimeout(800);
+  sjekk(await page.isVisible('.story-kontroller .retry-lenke') && (await page.$$('.sv-dag[data-ymd]')).length === 0 && (await chips(page)).length === 0,
+    '4d /data feilet ved andre åpning: feilen, ingen kalender og ingen gamle valg', JSON.stringify(await chips(page)));
+  sjekk(errs.length === 0, '4d ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+// 4e: gammel tidsgrense — «De neste dagene» laster (tregt), barberen bytter til «Velg dager» uten dager: ingen feil 15 s senere
+{
+  const { ctx, page, errs } = await apne({ klokke: true, story: { forsinkelse: { preview: 1500 } } });
+  await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(100);
+  await page.click('.story-modus .pk-seg[data-modus="neste"]'); await page.waitForTimeout(100);
+  await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(100);
+  await page.clock.runFor(16000); await page.waitForTimeout(200);
+  sjekk(await feilTekst(page) === null && await page.isVisible('.story-prev-tom'), '4e ingen dager valgt: en gammel tidsgrense setter ingen feil etterpå', await feilTekst(page));
+  sjekk(errs.length === 0, '4e ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
 // ── 3. Skjermbilder av flyten: 320 og 375, lys og mørk (+ PC) — og ingen overflyt ──

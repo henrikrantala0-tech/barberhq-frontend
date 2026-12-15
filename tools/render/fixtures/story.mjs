@@ -184,7 +184,10 @@ export async function installerStoryMock(page, o = {}) {
     if (feil[hva]) return ferdig(route.fulfill({ status: feil[hva], contentType: 'application/json', body: JSON.stringify({ error: 'Noe gikk galt' }) }));
     const json = (b, st = 200) => route.fulfill({ status: st, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(b) });
     const INGEN = { error: 'Ingen ledige tider de neste dagene — ingen story å lage.', kode: 'ingen_ledige_tider' };
-    if (hva === 'data') return ferdig(json(await storyData({ ...o, dager: q.dager })));
+    if (hva === 'data') {   // som backend: datoer= valideres også her (samme 400 som /preview og /render)
+      if (q.datoer !== undefined) { const v = velgte(await lib(), (await story(o)).alleDager, q.datoer); if (v.feil) return ferdig(json({ error: v.feil }, 400)); }
+      return ferdig(json(await storyData({ ...o, dager: q.dager })));
+    }
     const h = await storyHtml({ ...o, origins: o.origins || [u.origin] }, q);
     if (h.feil) return ferdig(json({ error: h.feil }, 400));
     if (hva === 'preview') return ferdig(h.har ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'cache-control': 'no-store' }, body: h.html }) : json(INGEN, 409));
