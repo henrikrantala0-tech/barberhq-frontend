@@ -3377,6 +3377,37 @@
   .sv-melding{margin:0;min-height:20px;font-size:13px;line-height:1.45;color:var(--mut)}
   .sv-melding.viktig{color:var(--ink)}
   .sv-grense{margin:0;font-size:12.5px;color:var(--mut);line-height:1.5}
+  /* «Borte» (15.12.2026): perioden første–siste dag i samme kalender. Endene er «valgt» (blå), dagene mellom ligger på et blått bånd
+     (::before bak tallet, så båndet går sammenhengende fra celle til celle). Stengte dager kan velges: dempet tall, ingen overstreking. */
+  .sv-dag{position:relative}
+  .sv-dag.periode::before,.sv-dag.p-start::before,.sv-dag.p-slutt::before{content:"";position:absolute;top:4px;bottom:4px;left:0;right:0;background:color-mix(in srgb,var(--ed-blaa) 20%,transparent);pointer-events:none}
+  .sv-dag.p-start::before{left:50%}
+  .sv-dag.p-slutt::before{right:50%}
+  .sv-dag.p-start.p-slutt::before{display:none}
+  .sv-dag .sv-n{position:relative}
+  .sv-dag.b-stengt .sv-n{color:var(--mut-2)}
+  /* Perioden (Henrik 15.12.2026): første og siste dag er ALLTID hvitt tall på blå bunn — også en stengt dag (før: grått, uleselig).
+     Dagene mellom: lesbart tall på båndet — åpne beholder den grønne fyllingen med --ink, stengte --ink-2 (ikke --mut-2). */
+  .sv-dag.valgt.b-stengt .sv-n,.sv-dag.valgt.ledig .sv-n{background:var(--ed-blaa);color:#fff}
+  .sv-dag.periode .sv-n{color:var(--ink)}
+  .sv-dag.periode.b-stengt .sv-n{color:var(--ink-2)}
+  .story-modus .pk-seg{white-space:nowrap;min-width:0}
+  @media(max-width:359px){ .story-modus{gap:4px} .story-modus .pk-seg{font-size:12.5px} }
+  .story-overlay.velg .story-prev-tom{font-size:12.5px}
+  .bt-info{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .bt-info[hidden]{display:none}
+  .bt-info p{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink)}
+  .bt-info p.mut{color:var(--mut)}
+  .bt-info p.ok{color:var(--ok,#35d07a)}
+  .bt-info p.feil{color:var(--bad)}
+  .bt-info .btn{align-self:flex-start;min-height:44px;padding:0 20px}
+  .st-tittel-rad{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+  .st-tittel-tekst{font-size:15px;font-weight:600;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .st-tittel-tekst.std{color:var(--ink-2)}
+  .st-tittel-felt{display:flex;flex-direction:column}
+  .st-tittel-felt .fld{margin-bottom:10px;max-width:none}
+  .st-tittel-felt input{font-size:16px}
+  .st-tittel-felt .btn{align-self:flex-start;min-height:44px;padding:0 22px}
   @media(min-width:768px){
     /* Radene pakkes øverst (align-content) med samme luft som på mobil (22 px) mellom knappene og innholdet. Uten align-content
        ble resten av høyden delt mellom knapperaden og innholdet: 78–117 px tomrom på 1280 (Henrik 15.12.2026). */
@@ -10908,10 +10939,11 @@ window.hqDel = (function(){
   // Dagvelgeren: 5, 6, 7 med 5 som standard (Henrik 03.12.2026; var 4–7 med 4). Færre åpne dager enn MIN_DAGER → ett valg = antallet
   // som finnes (velgeren skjules, storyen lages med de dagene). Backend henter maks 7 åpne dager.
   var MIN_DAGER=5, MAKS_DAGER=7, STANDARD_DAGER=5;
-  var st={ dager:STANDARD_DAGER, lenke:'av', modus:'neste', valgt:[], ym:null };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
+  var st={ dager:STANDARD_DAGER, lenke:'av', modus:'neste', valgt:[], ym:null,
+    borte:{ fra:null, til:null }, tittel:{ neste:'', velg:'', borte:'' }, tittelApen:false };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
   // «Velg dager» (14.12.2026): modus 'velg' = 1–3 datoer fra kalenderen (datoer=…). _kal = { iDag, siste, status:{dato:'aapen'|'full'|'stengt'} }
   // fra /data (kalender, i_dag, siste_bookbare). Mangler feltene (eldre backend), vises ikke valget — bare de neste dagene som før.
-  var DATOER_MAKS=3, _kal=null;
+  var DATOER_MAKS=3, _kal=null, TITTEL_MAKS=20;   // TITTEL_MAKS = backend TITTEL_MAKS_TEGN (tittel_maks_tegn i /data)
   var _t=null, _maks=MAKS_DAGER;    // _maks = min(MAKS_DAGER, tilgjengelige_dager) fra /data — kapper dag-velgeren
   // Preview lastes via relativ BASE → iframen er SAME-ORIGIN med dashbordet (Netlify-proxyen serverer
   // backend på samme origin i prod). postMessage til iframen målrettes derfor til location.origin, ALDRI
@@ -10925,7 +10957,13 @@ window.hqDel = (function(){
   var DEL_VENT_MS=700;              // nytt bilde først når valgene har stått i ro så lenge (brukeren blar → ett bilde, ikke ett per trykk)
   var delKnapp=null, nedStatus=null, _klar=false;   // _klar = forhåndsvisningen er lastet uten feil
   function el(id){ return document.getElementById(id); }
-  function q(){ return (st.modus==='velg' ? 'datoer='+st.valgt.join(',') : 'dager='+st.dager)+'&lenke='+encodeURIComponent(st.lenke); }
+  // «Borte» (15.12.2026, backend bq-borte): borte_fra=YYYY-MM-DD&borte_til=YYYY-MM-DD (aldri sammen med datoer=).
+  // tittel= (backend parseTittel, maks tittel_maks_tegn, ingen emoji) sendes bare når barberen har skrevet en; tom = standardtittelen.
+  function q(){
+    var m=st.modus, s = m==='velg' ? 'datoer='+st.valgt.join(',') : m==='borte' ? 'borte_fra='+st.borte.fra+'&borte_til='+st.borte.til : 'dager='+st.dager;
+    if(st.tittel[m]) s+='&tittel='+encodeURIComponent(st.tittel[m]);
+    return s+'&lenke='+encodeURIComponent(st.lenke);
+  }
 
   // Story-HTML er fast 1080×1920 → skalér iframen ned til previewbredden (transform, visuelt).
   function skalerFrame(){ if(!frame||!prev) return; var w=prev.clientWidth; if(w>0) frame.style.transform='scale('+(w/1080)+')'; }
@@ -10970,7 +11008,9 @@ window.hqDel = (function(){
   // Iframen gir ingen HTTP-status. Backends 400 for datoer= har bare { error } (samme form som en 500), så «Velg dager» kan ikke
   // skille dem på svaret alene — se velgFeilTekst. 409 ingen_ledige_tider: i «Velg dager» er det de valgte dagene som er fulle.
   function storyFeilTekst(doc){
-    try{ var j=JSON.parse((doc&&doc.body&&doc.body.textContent)||''); if(j&&j.kode==='ingen_ledige_tider') return st.modus==='velg'?STORY_VELG_FEIL:(_apneDager===0?STORY_STENGT:STORY_FULLT); }catch(_){}
+    try{ var j=JSON.parse((doc&&doc.body&&doc.body.textContent)||'');
+      if(j && st.modus==='borte' && typeof j.error==='string' && j.error) return j.error;   // «Borte»: backend 400 har norsk tekst — vis den
+      if(j&&j.kode==='ingen_ledige_tider') return st.modus==='velg'?STORY_VELG_FEIL:(_apneDager===0?STORY_STENGT:STORY_FULLT); }catch(_){}
     return STORY_FEIL;
   }
   // «Velg dager» feilet: /data validerer datoer= likt med /preview (backend), så statusen derfra skiller «en dag kan ikke brukes
@@ -10985,7 +11025,7 @@ window.hqDel = (function(){
     clearTimeout(_previewVakt);   // også når ingen dager er valgt: en gammel tidsgrense skal ikke sette feilen senere (15.12.2026)
     var nr=++_previewNr;
     if(feil) feil.style.display='none';
-    if(st.modus==='velg' && !st.valgt.length){ visTom(true); return; }   // ingen dager valgt: ingen story å vise
+    if((st.modus==='velg' && !st.valgt.length) || (st.modus==='borte' && !borteKomplett())){ visTom(true); return; }   // ingen dager valgt: ingen story å vise
     visTom(false); visLaster(true); settKlar(false);
     frame.style.visibility='';   // vist igjen etter en tidligere feil
     _previewVakt=setTimeout(function(){ frame.onload=null; visFeil(STORY_FEIL); }, API_TIMEOUT_MS);
@@ -11034,6 +11074,10 @@ window.hqDel = (function(){
     return apiFetch(BASE+'/data?dager='+st.dager,{sameOrigin:true}).then(function(r){
       if(!r||!r.ok){ _kalFeil=true; return MAKS_DAGER; }
       return r.json().then(function(d){ _apneDager=(d&&typeof d.apne_dager==='number')?d.apne_dager:null;
+        if(d && typeof d.tittel_maks_tegn==='number' && d.tittel_maks_tegn>0) TITTEL_MAKS=d.tittel_maks_tegn;
+        if(d && typeof d.borte_maks_periode==='number' && d.borte_maks_periode>0) BORTE_GRENSE.maksPeriode=d.borte_maks_periode;
+        if(d && /^\d{4}-\d{2}-\d{2}$/.test(d.borte_siste_fra||'')) BORTE_GRENSE.sisteFra=d.borte_siste_fra;
+        if(d && typeof d.borte_standardtittel==='string' && d.borte_standardtittel) STD_TITTEL.borte=d.borte_standardtittel;
         if(d && Array.isArray(d.kalender) && d.kalender.length && /^\d{4}-\d{2}-\d{2}$/.test(d.i_dag||'') && /^\d{4}-\d{2}-\d{2}$/.test(d.siste_bookbare||'')){
           var stat={}; d.kalender.forEach(function(k){ if(k&&k.dato) stat[k.dato]=k.status; });
           _kal={ iDag:d.i_dag, siste:d.siste_bookbare, status:stat };
@@ -11064,7 +11108,9 @@ window.hqDel = (function(){
     var dager=[]; for(var dn=lo; dn<=hi; dn++) dager.push(dn);
     // M1-tillegg: bare ÉN gyldig verdi (1–3 åpne dager) → ingenting å velge → skjul «Antall dager» HELT.
     // st.dager ER allerede den verdien, så preview/render bruker riktig antall uten en død én-knapps-velger.
-    if(st.modus==='velg') kontr.appendChild(_kal ? byggKalender() : byggKalFeil());
+    kontr.appendChild(byggTittel());
+    if(st.modus==='velg') kontr.appendChild(_kal ? byggKalender() : byggKalFeil('Velg opptil '+DATOER_MAKS+' dager'));
+    else if(st.modus==='borte') kontr.appendChild(_kal ? byggBorte() : byggKalFeil('Velg første og siste dag'));
     else if(dager.length>1){
       var dBlk=document.createElement('div'); dBlk.className='story-block';
       var dLbl=document.createElement('span'); dLbl.className='pk-label'; dLbl.textContent='Antall dager'; dBlk.appendChild(dLbl);
@@ -11144,7 +11190,10 @@ window.hqDel = (function(){
   function svLang(ymd){ var d=svDato(ymd), u=UKEDAG_LANG[d.getUTCDay()]; return u.charAt(0).toUpperCase()+u.slice(1)+' '+d.getUTCDate()+'. '+MND_LANG[d.getUTCMonth()]; }
   function svYm(ymd){ return ymd.slice(0,7); }
   function svYmPluss(v,n){ var y=+v.slice(0,4), m=+v.slice(5,7)-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+String(m+1).padStart(2,'0'); }
-  function visTom(på){ if(!tomEl) return; tomEl.hidden=!på; if(på){ visLaster(false); if(frame){ frame.onload=null; frame.removeAttribute('src'); } settKlar(false); } }
+  function visTom(på){ if(!tomEl) return; tomEl.hidden=!på;
+    if(på) tomEl.textContent = st.modus!=='borte' ? 'Velg 1–3 dager i kalenderen, så ser du storyen her.'
+      : st.borte.fra ? 'Trykk på siste dag du er borte. Samme dag igjen gir én dag.' : 'Velg første og siste dag du er borte, så ser du storyen her.';
+    if(på){ visLaster(false); if(frame){ frame.onload=null; frame.removeAttribute('src'); } settKlar(false); } }
   // Valgene endret (velg/fjern en dag): tegn kalender + valgte på nytt og last forhåndsvisningen etter en kort pause, så raske
   // trykk gir ett kall. Forhåndsvisningen er ren HTML (ingen Chromium på serveren), så en ny lasting per valg er billig.
   function velgEndret(){
@@ -11194,6 +11243,7 @@ window.hqDel = (function(){
   }
   function tegnValgte(){
     if(!valgteEl) return; valgteEl.innerHTML='';
+    if(st.modus==='borte'){ tegnBorteValgt(); return; }
     var h=document.createElement('span'); h.className='sv-tittel'; h.textContent=st.valgt.length?('Valgt ('+st.valgt.length+' av '+DATOER_MAKS+')'):'Ingen dager valgt'; valgteEl.appendChild(h);
     if(!st.valgt.length){ var p=document.createElement('p'); p.className='sv-tom'; p.textContent='Trykk på dagene du vil ha med. De trenger ikke ligge etter hverandre.'; valgteEl.appendChild(p); return; }
     st.valgt.forEach(function(ymd){
@@ -11220,9 +11270,9 @@ window.hqDel = (function(){
     return blk;
   }
   // /data feilet: feilen og «Prøv igjen» i stedet for kalenderen. Prøv igjen henter /data på nytt og bygger skjermen som ved åpning.
-  function byggKalFeil(){
-    var blk=document.createElement('div'); blk.className='story-block'; kalEl=null;
-    blk.innerHTML='<span class="pk-label">Velg opptil '+DATOER_MAKS+' dager</span>'
+  function byggKalFeil(etikett){
+    var blk=document.createElement('div'); blk.className='story-block'; kalEl=null; borteEl=null;
+    blk.innerHTML='<span class="pk-label">'+etikett+'</span>'
       +'<p class="sv-melding viktig" role="alert">Klarte ikke å hente kalenderen. <button type="button" class="retry-lenke">Prøv igjen</button></p>';
     blk.querySelector('.retry-lenke').addEventListener('click', function(){
       var b=this; b.disabled=true; b.textContent='Henter …'; visLaster(true);
@@ -11230,12 +11280,235 @@ window.hqDel = (function(){
     });
     return blk;
   }
+  // ---- Tittel (alle tre valgene, 15.12.2026) ----
+  // Rad med dagens tittel + «Rediger tittel» → dashbordets vanlige felt (.fld + .fld-teller «12 / 20») og «Ferdig». Tomt felt =
+  // standardtittelen. Ingen emoji (fjernes mens man skriver). Én tittel per valg: «Jeg er borte» skal ikke følge med til «Ledige timer».
+  var STD_TITTEL={ neste:'Ledige timer', velg:'Ledige timer', borte:'Jeg er borte' }, tittelEl=null;
+  var EMOJI=/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}‍︎️⃣]/gu;
+  function utenEmoji(s){ return String(s||'').replace(EMOJI,''); }
+  function byggTittel(){
+    var blk=document.createElement('div'); blk.className='story-block'; tittelEl=blk; tegnTittel(); return blk;
+  }
+  function tegnTittel(){
+    var blk=tittelEl; if(!blk) return; var m=st.modus, egen=st.tittel[m];
+    blk.innerHTML='<span class="pk-label" id="stTittelEt">Tittel</span>';
+    if(!st.tittelApen){
+      var rad=document.createElement('div'); rad.className='st-tittel-rad';
+      var t=document.createElement('span'); t.className='st-tittel-tekst'+(egen?'':' std'); t.textContent=egen||STD_TITTEL[m];
+      var b=document.createElement('button'); b.type='button'; b.className='kl-story'; b.textContent='Rediger tittel';
+      b.addEventListener('click', function(){ st.tittelApen=true; tegnTittel(); var i=blk.querySelector('input'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } });
+      rad.appendChild(t); rad.appendChild(b); blk.appendChild(rad); return;
+    }
+    var felt=document.createElement('div'); felt.className='st-tittel-felt';
+    felt.innerHTML='<div class="fld"><input type="text" id="stTittel" autocomplete="off" enterkeyhint="done" aria-labelledby="stTittelEt" aria-describedby="stTittelTeller">'
+      +'<span class="fld-teller" id="stTittelTeller" aria-live="polite"></span></div><button type="button" class="btn">Ferdig</button>';
+    var inp=felt.querySelector('input'), tel=felt.querySelector('.fld-teller');
+    inp.maxLength=TITTEL_MAKS; inp.placeholder=STD_TITTEL[m]; inp.value=egen;
+    var teller=function(){ var n=[...inp.value].length; tel.textContent=n+' / '+TITTEL_MAKS; tel.classList.toggle('full', n>=TITTEL_MAKS); };
+    inp.addEventListener('input', function(){ var v=utenEmoji(inp.value); if(v!==inp.value){ var p=inp.selectionStart-(inp.value.length-v.length); inp.value=v; try{ inp.setSelectionRange(p,p); }catch(_){} } teller(); });
+    var ferdig=function(){
+      var v=utenEmoji(inp.value).replace(/\s+/g,' ').trim(), endret=v!==st.tittel[m];
+      st.tittel[m]=v; st.tittelApen=false; tegnTittel();
+      var b=blk.querySelector('.kl-story'); if(b) b.focus();
+      if(endret) lastPreview();   // ny tittel = ny forhåndsvisning (tittel= i spørringen)
+    };
+    inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); ferdig(); } });
+    felt.querySelector('.btn').addEventListener('click', ferdig);
+    teller(); blk.appendChild(felt);
+  }
+
+  // ---- «Borte» (15.12.2026) ----
+  // Barberen velger første og siste dag i én kalender: 1. trykk = første dag, 2. trykk = siste (samme dag = én dag; tidligere dag
+  // = de byttes), et nytt trykk etter en hel periode starter på nytt. Passerte dager tegnes ikke; stengte KAN velges (man er jo
+  // borte), og dager etter bookingvinduet også (backend parseBorte: første dag høyst borte_siste_fra, perioden høyst
+  // borte_maks_periode dager).
+  // Backend-kontrakt (bq-borte): borte_fra/borte_til på /data, /preview og /render (ikke datoer=). /data gir borte: { dato_tekst,
+  // aapne_datoer, bookinger_i_perioden, dager[{dato,aapen,i_horisont,bookinger}] } for perioden — det er DEN som sier hva som står
+  // åpent. Kalenderens fargelegging før en periode er valgt: /data-kalenderen i bookingvinduet, arbeidstidene (/hours) + Enkeltdager
+  // (AVVIK) etter det — samme regel som backend (lastAapningstider: ukedag + datoavvik).
+  // «Steng dagene»: PUT /date-overrides { dates: aapne_datoer, closed:true, dry_run:true } → berørte bookinger; har noen time,
+  // bekrefter barberen først; så det samme uten dry_run. Bookinger slettes/avlyses aldri — teksten sier at kundene beholder timen.
+  var borteEl=null, _borteTimer=null, _borteData=null, _borteStengt=null, _borteStenger=false, _borteFeil='', _borteBekreft=null;
+  var BORTE_GRENSE={ maksPeriode:92, sisteFra:null, standard:'Jeg er borte' };   // fra /data (borte_maks_periode, borte_siste_fra, borte_standardtittel)
+  function ymdPluss(ymd,n){ var d=svDato(ymd); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+  function borteKomplett(){ return !!(st.borte.fra && st.borte.til); }
+  function borteSig(){ return st.borte.fra+'|'+st.borte.til; }
+  // Siste dag kalenderen viser: siste mulige første dag + lengste periode.
+  function borteSiste(){ var f=BORTE_GRENSE.sisteFra || (_kal ? ymdPluss(_kal.iDag,365) : null); return f ? ymdPluss(f, BORTE_GRENSE.maksPeriode-1) : null; }
+  // Arbeidstidene hentes første gang «Borte» velges (bare til fargeleggingen). Feiler det, er dagene etter vinduet ufarget.
+  function borteForbered(){
+    if(_borteTimer) return;
+    _borteTimer={ hours:null };
+    Promise.all([ apiFetch('/api/dashboard/hours').then(function(r){ return r&&r.ok ? r.json() : null; }).catch(function(){ return null; }), hentAvvik() ])
+      .then(function(s){ _borteTimer.hours=Array.isArray(s[0]) ? s[0] : null; if(st.modus==='borte' && ov.classList.contains('vis')) tegnBorte(); });
+  }
+  function borteApen(ymd){
+    var d=_borteData && _borteData.sig===borteSig() && _borteData.dager[ymd]; if(d) return d.aapen;   // backend for den valgte perioden
+    if(_kal && _kal.status[ymd]!==undefined) return _kal.status[ymd]!=='stengt';
+    if(_kal && ymd<=_kal.siste) return false;
+    var av=AVVIK.map[ymd]; if(av) return !av.closed;
+    var h=_borteTimer&&_borteTimer.hours; if(!h) return false;
+    var row=h.find(function(x){ return Number(x.weekday)===svDato(ymd).getUTCDay(); });
+    return !!(row && !row.is_closed);
+  }
+  function mndKort(ymd){ return MND_LANG[+ymd.slice(5,7)-1].slice(0,3); }
+  // «28. des» / «28.–30. des» / «31. des – 2. jan»
+  function borteSpenn(fra,til){
+    if(fra===til) return +fra.slice(8)+'. '+mndKort(fra);
+    if(fra.slice(0,7)===til.slice(0,7)) return +fra.slice(8)+'.–'+(+til.slice(8))+'. '+mndKort(til);
+    return +fra.slice(8)+'. '+mndKort(fra)+' – '+(+til.slice(8))+'. '+mndKort(til);
+  }
+  // Datoene som tekst (Henrik 15.12.2026): på rad → «28.–30. des»; ellers hver for seg → «28., 30. og 31. des», «31. des og 2. jan».
+  function borteDatoListe(dager){
+    if(!dager.length) return '';
+    var paaRad=dager.every(function(d,i){ return i===0 || ymdPluss(dager[i-1],1)===d; });
+    if(paaRad) return borteSpenn(dager[0], dager[dager.length-1]);
+    var deler=dager.map(function(d,i){ var neste=dager[i+1]; return +d.slice(8)+'.'+((!neste || neste.slice(0,7)!==d.slice(0,7)) ? ' '+mndKort(d) : ''); });
+    return deler.slice(0,-1).join(', ')+' og '+deler[deler.length-1];
+  }
+  function borteTrykk(e){
+    var ymd=e.currentTarget.dataset.ymd, b=st.borte;
+    if(!b.fra || b.til){ b.fra=ymd; b.til=null; }            // første trykk, eller ny periode etter en hel
+    else if(ymd<b.fra){ b.til=b.fra; b.fra=ymd; }            // tidligere dag: den blir første
+    else b.til=ymd;                                           // samme dag = én dag
+    _borteStengt=null; _borteFeil=''; _borteBekreft=null;
+    borteEndret();
+  }
+  function borteEndret(){
+    tegnBorte(); tegnValgte(); tegnBorteInfo();
+    clearTimeout(_velgT);
+    if(!borteKomplett()){ lastPreview(); return; }
+    visTom(false); visLaster(true); settKlar(false);
+    _velgT=setTimeout(lastPreview, 180);
+    hentBorteData();
+  }
+  // /data for perioden: åpne datoer, bookinger, datoteksten — eller backendens 400-tekst (f.eks. «Perioden kan være høyst 92 dager.»).
+  function hentBorteData(){
+    if(!borteKomplett()) return;
+    var sig=borteSig();
+    if(_borteData && _borteData.sig===sig && !_borteData.feil) return;
+    _borteData={ sig:sig, laster:true, dager:{} };
+    apiFetch(BASE+'/data?borte_fra='+st.borte.fra+'&borte_til='+st.borte.til,{sameOrigin:true}).then(function(r){
+      if(!r) throw 0;
+      return r.json().catch(function(){ return null; }).then(function(j){
+        if(borteSig()!==sig) return;
+        if(r.status===400 && j && typeof j.error==='string'){ _borteData={ sig:sig, feil:j.error, dager:{} }; return; }
+        if(!r.ok || !j || !j.borte) throw 0;
+        var dg={}; (j.borte.dager||[]).forEach(function(d){ if(d&&d.dato) dg[d.dato]=d; });
+        _borteData={ sig:sig, dager:dg, aapne:Array.isArray(j.borte.aapne_datoer)?j.borte.aapne_datoer:[], bookinger:Number(j.borte.bookinger_i_perioden)||0, datoTekst:j.borte.dato_tekst||'' };
+      });
+    }).catch(function(){ if(borteSig()===sig) _borteData={ sig:sig, feil:'Klarte ikke å hente dagene i perioden.', proevIgjen:true, dager:{} }; })
+      .then(function(){ if(st.modus==='borte' && borteSig()===sig){ tegnBorte(); tegnBorteInfo(); } });
+  }
+  function tegnBorte(){
+    if(!borteEl||!_kal) return;
+    var v=st.ym, forste=_kal.iDag, siste=borteSiste(), b=st.borte;
+    borteEl.querySelector('.sv-mnd').textContent=MND_LANG[+v.slice(5,7)-1].replace(/^./,function(c){return c.toUpperCase();})+' '+v.slice(0,4);
+    borteEl.querySelector('.sv-forrige').disabled = v<=svYm(forste);
+    borteEl.querySelector('.sv-neste').disabled = v>=svYm(siste);
+    var dagerIMnd=new Date(Date.UTC(+v.slice(0,4), +v.slice(5,7), 0)).getUTCDate();
+    var fra=svYm(forste)===v ? +forste.slice(8) : 1, til=svYm(siste)===v ? +siste.slice(8) : dagerIMnd;
+    var forsteVist=fra-(svDato(v+'-'+String(fra).padStart(2,'0')).getUTCDay()+6)%7;
+    var g=borteEl.querySelector('.sv-grid'); g.innerHTML='';
+    for(var d0=forsteVist; d0<1; d0++){ var t=document.createElement('span'); t.className='sv-dag tom'; t.setAttribute('aria-hidden','true'); g.appendChild(t); }
+    for(var d=Math.max(1,forsteVist); d<=til; d++){
+      var ymd=v+'-'+String(d).padStart(2,'0');
+      if(ymd<forste){ var t2=document.createElement('span'); t2.className='sv-dag tom'; t2.setAttribute('aria-hidden','true'); g.appendChild(t2); continue; }
+      var apen=borteApen(ymd), ende=(ymd===b.fra||ymd===b.til), inni=!!(b.fra && b.til && ymd>b.fra && ymd<b.til);
+      var k='sv-dag '+(apen?'ledig':'b-stengt')+(ymd===forste?' idag':'')+(ende?' valgt':'');
+      if(b.til && b.fra!==b.til){ if(ymd===b.fra) k+=' p-start'; else if(ymd===b.til) k+=' p-slutt'; else if(inni) k+=' periode'; }
+      var btn=document.createElement('button'); btn.type='button'; btn.dataset.ymd=ymd; btn.className=k;
+      btn.setAttribute('aria-pressed', (ende||inni)?'true':'false');
+      btn.setAttribute('aria-label', svLang(ymd)+(apen?', åpen for booking':', stengt')+(ymd===b.fra?(b.til&&b.til!==b.fra?', første dag':', valgt'):ymd===b.til?', siste dag':inni?', i perioden':''));
+      btn.innerHTML='<span class="sv-n">'+d+'</span>';
+      btn.addEventListener('click', borteTrykk); g.appendChild(btn);
+    }
+  }
+  function tegnBorteValgt(){
+    var b=st.borte, h=document.createElement('span'); h.className='sv-tittel';
+    h.textContent=borteKomplett() ? 'Borte' : b.fra ? 'Første dag valgt' : 'Ingen dager valgt'; valgteEl.appendChild(h);
+    if(!b.fra){ var p=document.createElement('p'); p.className='sv-tom'; p.textContent='Trykk på første og siste dag du er borte.'; valgteEl.appendChild(p); return; }
+    var c=document.createElement('div'); c.className='sv-chip';
+    var sp=document.createElement('span'); sp.textContent=borteKomplett() ? borteSpenn(b.fra,b.til) : borteSpenn(b.fra,b.fra)+' – …'; c.appendChild(sp);
+    var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.setAttribute('aria-label','Fjern perioden');
+    x.addEventListener('click', function(){ st.borte={fra:null,til:null}; _borteStengt=null; _borteFeil=''; _borteBekreft=null; borteEndret(); });
+    c.appendChild(x); valgteEl.appendChild(c);
+    if(!borteKomplett()){ var p2=document.createElement('p'); p2.className='sv-tom'; p2.textContent='Trykk på siste dag. Samme dag igjen gir én dag.'; valgteEl.appendChild(p2); }
+  }
+  function kunderTekst(n){ return n===1 ? '1 kunde har' : n+' kunder har'; }
+  function tegnBorteInfo(){
+    var box=borteEl&&borteEl.querySelector('.bt-info'); if(!box) return;
+    box.innerHTML=''; box.hidden=!borteKomplett(); if(box.hidden) return;
+    var sig=borteSig(), bd=_borteData&&_borteData.sig===sig ? _borteData : null;
+    var p=function(t,kl){ var e=document.createElement('p'); if(kl) e.className=kl; e.textContent=t; box.appendChild(e); return e; };
+    var knapp=function(t,kl,fn,av){ var b=document.createElement('button'); b.type='button'; b.className=kl; b.textContent=t; b.disabled=!!av; b.addEventListener('click',fn); return b; };
+    if(!bd || bd.laster){ p('Henter dagene …','mut'); return; }
+    if(bd.feil){
+      var e=p(bd.feil+(bd.proevIgjen?' ':''),'feil'); e.setAttribute('role','alert');
+      if(bd.proevIgjen) e.appendChild(knapp('Prøv igjen','retry-lenke',function(){ _borteData=null; tegnBorteInfo(); hentBorteData(); }));
+      return;
+    }
+    var apne=bd.aapne;
+    // Hele perioden når alt er stengt (Henrik 15.12.2026): også dager som var stengt fra før. Rett etter stenging grønt; var alt
+    // stengt allerede da perioden ble valgt, samme tekst i dempet grå og ingen «Steng dagene».
+    var helePerioden=borteSpenn(st.borte.fra, st.borte.til)+' er stengt for booking.';
+    if(_borteStengt===sig) p(helePerioden,'ok');
+    else if(apne.length) p(borteDatoListe(apne)+(apne.length===1?' står åpen for booking.':' står åpne for booking.'));
+    else p(helePerioden,'mut');
+    if(bd.bookinger>0 && !_borteBekreft) p(kunderTekst(bd.bookinger)+' time i perioden. De beholder timen sin.');
+    if(_borteBekreft){   // dry_run fant bookinger: barberen bekrefter før noe stenges
+      var bk=_borteBekreft;
+      p(kunderTekst(bk.berorte)+' time på dagene du stenger. Timene slettes ikke: kundene beholder timen sin. Bare nye bookinger stoppes.');
+      var rad=document.createElement('div'); rad.className='up-knapper';
+      rad.appendChild(knapp(_borteStenger?'Stenger …':'Steng dagene','btn',function(){ stengBorte(bk.dager, sig, true); },_borteStenger));
+      rad.appendChild(knapp('Avbryt','btn-outline',function(){ _borteBekreft=null; tegnBorteInfo(); },_borteStenger));
+      box.appendChild(rad);
+    } else if(apne.length && _borteStengt!==sig){
+      box.appendChild(knapp(_borteStenger?'Stenger …':'Steng dagene','btn',function(){ stengBorte(apne, sig, false); },_borteStenger));
+    }
+    if(_borteFeil) p(_borteFeil,'feil').setAttribute('role','alert');
+  }
+  // bekreftet=false: dry_run først. Berørte bookinger → bekreftelse; ingen → stenges med en gang (barberen har trykket).
+  function stengBorte(dager, sig, bekreftet){
+    if(_borteStenger) return;
+    _borteStenger=true; _borteFeil=''; tegnBorteInfo();
+    var put=function(dry){ return apiFetch('/api/dashboard/date-overrides',{ method:'PUT', body:JSON.stringify(dry ? { dates:dager, closed:true, dry_run:true } : { dates:dager, closed:true }) })
+      .then(function(r){ if(!r||!r.ok) throw 0; return r.json().catch(function(){ return {}; }); }); };
+    (bekreftet ? Promise.resolve(null) : put(true)).then(function(dry){
+      if(borteSig()!==sig) return 'avbrutt';
+      var n=dry && Array.isArray(dry.berorte) ? dry.berorte.length : 0;
+      if(dry && n>0){ _borteBekreft={ dager:dager, berorte:n }; return 'bekreft'; }
+      return put(false).then(function(){
+        dager.forEach(function(d){ if(_kal && _kal.status[d]!==undefined) _kal.status[d]='stengt'; AVVIK.map[d]={closed:true,open_time:null,close_time:null}; });
+        if(_borteData && _borteData.sig===sig){ dager.forEach(function(d){ if(_borteData.dager[d]) _borteData.dager[d].aapen=false; }); _borteData.aapne=[]; }
+        hentAvvik(true);              // Tjenester & tider (Enkeltdager) og bookingkalenderen ser stengingen
+        _borteStengt=sig; _borteBekreft=null;
+      });
+    }).catch(function(){ _borteFeil='Klarte ikke å stenge dagene. Prøv igjen.'; })
+      .then(function(){ _borteStenger=false; if(st.modus==='borte'){ tegnBorte(); tegnBorteInfo(); } });
+  }
+  function byggBorte(){
+    var blk=document.createElement('div'); blk.className='story-block'; borteEl=blk;
+    var pil=function(kl, lbl, d){ return '<button type="button" class="sv-pil '+kl+'" aria-label="'+lbl+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg></button>'; };
+    blk.innerHTML='<span class="pk-label">Velg første og siste dag</span>'
+      +'<div class="sv-head">'+pil('sv-forrige','Forrige måned','M15 6l-6 6 6 6')+'<span class="sv-mnd" aria-live="polite"></span>'+pil('sv-neste','Neste måned','M9 6l6 6-6 6')+'</div>'
+      +'<div><div class="sv-ukedager" aria-hidden="true"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="sv-grid"></div>'
+      +'<div class="sv-forkl"><span><i class="sv-fk sv-fk-ledig">8</i>Åpen for booking</span><span><i class="sv-fk sv-fk-valgt">8</i>Valgt</span><span><i class="sv-fk" style="color:var(--mut-2)">8</i>Stengt</span></div></div>'
+      +'<div class="bt-info" hidden></div>';
+    blk.querySelector('.sv-forrige').addEventListener('click', function(){ st.ym=svYmPluss(st.ym,-1); tegnBorte(); });
+    blk.querySelector('.sv-neste').addEventListener('click', function(){ st.ym=svYmPluss(st.ym,1); tegnBorte(); });
+    tegnBorte(); tegnBorteInfo(); if(borteKomplett()) hentBorteData();
+    return blk;
+  }
   function settModus(m){
-    st.modus=(m==='velg'&&(_kal||_kalFeil))?'velg':'neste';
-    ov.classList.toggle('velg', st.modus==='velg');
+    st.modus=((m==='velg'||m==='borte')&&(_kal||_kalFeil))?m:'neste';
+    st.tittelApen=false;
+    ov.classList.toggle('velg', st.modus!=='neste');   // samme oppsett (liten forhåndsvisning + valgte ved siden av) i «Velg dager» og «Borte»
+    ov.classList.toggle('borte', st.modus==='borte');
+    if(st.modus==='borte') borteForbered();
     if(modusEl) [].forEach.call(modusEl.children,function(b){ var på=b.dataset.modus===st.modus; b.classList.toggle('on',på); b.setAttribute('aria-checked',på?'true':'false'); });
     tegnValgte();
-    if(st.modus!=='velg'){ visTom(false); }
+    if(st.modus==='neste'){ visTom(false); }
     byggKontroller();
     requestAnimationFrame(skalerFrame);
     lastPreview();   // ny forhåndsvisning: superset-HTML for de neste dagene, eller de valgte datoene
@@ -11243,7 +11516,7 @@ window.hqDel = (function(){
   function byggModus(){
     if(modusEl) return;
     modusEl=document.createElement('div'); modusEl.className='story-modus'; modusEl.setAttribute('role','radiogroup'); modusEl.setAttribute('aria-label','Hvilke dager');
-    [['neste','De neste dagene'],['velg','Velg dager']].forEach(function(x){
+    [['neste','Neste dager'],['velg','Velg dager'],['borte','Borte']].forEach(function(x){
       var b=document.createElement('button'); b.type='button'; b.className='pk-seg'; b.dataset.modus=x[0]; b.setAttribute('role','radio'); b.textContent=x[1];
       b.addEventListener('click', function(){ if(st.modus!==x[0]) settModus(x[0]); });
       modusEl.appendChild(b);
@@ -11258,6 +11531,7 @@ window.hqDel = (function(){
     if(!ov || ov.classList.contains('vis')) return;   // M3: re-entrancy — allerede åpen → ignorer dobbel-inngang
     document.body.classList.add('story-open'); ov.classList.add('vis');
     visLaster(true);                    // spinner mens /data henter tilgjengelige_dager (ÉN gang)
+    _borteTimer=null; _borteData=null; _borteStengt=null; _borteFeil=''; _borteBekreft=null;   // «Borte»: arbeidstider og perioden hentes på nytt
     hentMaksDager().then(function(m){
       if(!ov.classList.contains('vis')) return;   // M3: lukket før /data kom → ikke bygg/last i en lukket overlay
       etterData(m);
@@ -11271,7 +11545,8 @@ window.hqDel = (function(){
       // «Velg dager»: valget vises når /data har kalenderen, eller når /data feilet (da med feilen + «Prøv igjen»). Valgte datoer som
       // ikke lenger kan bookes (passert, full, utenfor vinduet) tas ut, og kalenderen åpner på måneden til i dag. Uten kalender er
       // ingen dager valgt — de gamle kan ikke sjekkes.
-      if(_kal){ byggModus(); modusEl.hidden=false; st.valgt=st.valgt.filter(function(d){ return d>=_kal.iDag && d<=_kal.siste && _kal.status[d]==='aapen'; }); st.ym=svYm(_kal.iDag); }
+      if(_kal){ byggModus(); modusEl.hidden=false; st.valgt=st.valgt.filter(function(d){ return d>=_kal.iDag && d<=_kal.siste && _kal.status[d]==='aapen'; }); st.ym=svYm(_kal.iDag);
+        if(st.borte.fra && st.borte.fra<_kal.iDag) st.borte={ fra:null, til:null }; }   // «Borte» som har startet: velg på nytt
       else if(_kalFeil){ byggModus(); modusEl.hidden=false; st.valgt=[]; }
       else { if(modusEl) modusEl.hidden=true; st.modus='neste'; }
       settModus(st.modus);              // bygger kontrollene og laster forhåndsvisningen ÉN gang (5 dager/valgt, lenke av; backend velger tjeneste)

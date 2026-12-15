@@ -22,7 +22,9 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import os from 'node:os';
 
-const BACKEND = path.resolve(import.meta.dirname, '../../../../barberhq-backend/barberhq-backend');
+// STORY_BACKEND=<sti til backend-mappa> (nivået med src/) bruker en annen backend-kopi, f.eks. et arbeidstre som C:/Users/henri/Desktop/bq-borte/barberhq-backend
+// sammen med STORY_MAL_REF=arbeidstreet (ucommittet backend som ennå ikke er på main).
+const BACKEND = process.env.STORY_BACKEND ? path.resolve(process.env.STORY_BACKEND) : path.resolve(import.meta.dirname, '../../../../barberhq-backend/barberhq-backend');
 // Malen hentes fra backendens main (det som går i prod) via git show — IKKE fra arbeidstreet, der backend-økta kan ha et
 // halvferdig malforslag (03.12.2026: ucommittet omskriving av ledigeTimerStory.js brøt fixturen). origin/main først, så main,
 // så HEAD; finnes ingen av dem, arbeidstreet. Malen lastes fra en midlertidig fil; dens require() (den nye malen henter
@@ -131,17 +133,43 @@ function velgte(L, alleDager, raa) {
   const v = L.parseDatoer(raa, alleDager); if (v.feil) return v;
   return { dagliste: L.byggDagliste(v.datoer.map(d => alleDager.find(x => x.date === d)), TZ, STEG, VARIGHET) };
 }
+const datoPluss = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+// = backend bortePeriode (bq-borte): per dato åpen (åpningstid: mockens kalender i vinduet, søndag stengt etter det; o.borteStengt
+// er stengt av «Steng dagene»), i_horisont, bookinger (o.borteBookinger { dato: antall }).
+export async function bortePeriode(o, q) {
+  const s = await story(o), L = s.L;
+  const b = L.parseBorte(q.borte_fra, q.borte_til, s.start); if (b.feil) return b;
+  const stengt = new Set(o.borteStengt || []), bk = o.borteBookinger || {}, siste = s.alleDager[s.alleDager.length - 1].date;
+  const dager = L.borteDatoer(b.fra, b.til).map(dato => { const k = s.alleDager.find(x => x.date === dato);
+    const aapen = !stengt.has(dato) && (k ? k.status !== 'closed' : new Date(dato + 'T12:00:00Z').getUTCDay() !== 0);
+    return { dato, aapen, i_horisont: dato <= siste, bookinger: bk[dato] || 0 }; });
+  return { borte: { fra: b.fra, til: b.til, dato_tekst: L.borteDatoTekst(b.fra, b.til), antall_dager: dager.length, dager,
+    aapne_datoer: dager.filter(d => d.aapen).map(d => d.dato), bookinger_i_perioden: dager.reduce((a, d) => a + d.bookinger, 0) } };
+}
 export async function storyData(o = {}) {
   const { L, nu, start, dagliste, alleDager, apneDager } = await story(o);
   const har = L.harLedigeTider(dagliste), n7 = L.nesteLedige(dagliste, start, 7);
   const velg = L.datoStatusListe ? { kalender: L.datoStatusListe(alleDager), i_dag: start, siste_bookbare: alleDager[alleDager.length - 1].date, datoer_maks: 3 } : {};
-  return { ...velg, tjenester: 1, tjeneste_id: 1, valgt_dager: Number(o.dager) || 4, har_ledige: har, apne_dager: apneDager, tilgjengelige_dager: har ? dagliste.length : 0,
+  const grenser = L.parseBorte ? { tittel_maks_tegn: 20, borte_standardtittel: L.BORTE_STANDARDTITTEL, borte_maks_dager: L.BORTE_MAKS_DAGER,
+    borte_maks_periode: L.BORTE_MAKS_PERIODE, borte_siste_fra: datoPluss(start, L.BORTE_MAKS_FRAM) } : {};
+  return { ...velg, ...grenser, borte: o.borteSvar || null, tjenester: 1, tjeneste_id: 1, valgt_dager: Number(o.dager) || 4, har_ledige: har, apne_dager: apneDager, tilgjengelige_dager: har ? dagliste.length : 0,
     oppdatert: L.oppdatertTekst(nu, TZ), dager: har ? dagliste.map(d => ({ dato: d.dato, overskrift: d.overskrift, tekst: d.tekst })) : [], neste_ledige: n7.neste, apne_dager_7: n7.apne };
 }
 export async function storyHtml(o = {}, q = {}) {
   const st = await story(o), { L, nu, end } = st;
   let dagliste = st.dagliste, modus = 'neste';
   if (q.datoer !== undefined) { const v = velgte(L, st.alleDager, q.datoer); if (v.feil) return { feil: v.feil }; dagliste = v.dagliste; modus = 'datoer'; }
+  // «Borte» (15.12.2026, backend bq-borte): borte_fra/borte_til → parseBorte + borteDager (de siste dagene med ledige tider før
+  // første borte-dag) som backend storyValg. Krever backend med parseBorte (STORY_BACKEND=…bq-borte… + STORY_MAL_REF=arbeidstreet).
+  let borte = null;
+  if (q.borte_fra !== undefined) {
+    if (!L.parseBorte) return { feil: 'borte støttes ikke av denne backenden' };
+    if (q.datoer !== undefined) return { feil: 'Velg enten datoer eller borte, ikke begge.' };
+    const b = L.parseBorte(q.borte_fra, q.borte_til, st.start); if (b.feil) return { feil: b.feil };
+    dagliste = L.byggDagliste(L.borteDager(st.alleDager, b.fra), TZ, STEG, VARIGHET); modus = 'borte'; borte = b;
+  }
+  let tittel = '';
+  if (q.tittel !== undefined && L.parseTittel) { const t = L.parseTittel(q.tittel); if (t.feil) return { feil: t.feil }; tittel = t.tittel; }
   let dager = parseInt(q.dager, 10); if (!Number.isFinite(dager)) dager = 4; dager = Math.max(1, Math.min(MAKS_DAGER, dager));
   const lenke = ['av', 'sticker', 'bio'].includes(q.lenke) ? q.lenke : 'av';
   const palett = L.buildPalette(o.palette || 'klassisk', o.color_mode || 'mork', o.custom_accent || null);
@@ -153,9 +181,11 @@ export async function storyHtml(o = {}, q = {}) {
     lenke, dager, fonts: L.fonts, palett, steg: STEG, oppdatert: L.oppdatertTekst(nu, TZ), allowedOrigins: o.origins || [],
     undertekst: dagliste.length && L.periodeUndertekst ? L.periodeUndertekst(dagliste[0].dato, end, TZ, nu) : '',
     nMon: L.mandagFor ? L.mandagFor(nu.toLocaleDateString('en-CA', { timeZone: TZ })) : '',
-    modus,
+    modus, tittel, borte,
   }).replace(/__CSP_NONCE__/g, '');
-  return { html, dager, lenke, dagliste, har: L.harLedigeTider(dagliste), harValgte: L.harLedigeTider(modus === 'datoer' ? dagliste : dagliste.slice(0, dager)) };
+  // Borte har alltid en story (ingen ledige dager før → «Fullt før det»), så 409-regelen gjelder ikke der.
+  const harB = modus === 'borte';
+  return { html, dager, lenke, dagliste, har: harB || L.harLedigeTider(dagliste), harValgte: harB || L.harLedigeTider(modus === 'datoer' ? dagliste : dagliste.slice(0, dager)) };
 }
 // = renderHtmlToPng (backend): ingen ekstra venting ut over fonts.ready. ventFit:true venter i tillegg på fit-scriptet (sammenligning).
 export async function renderPng(browser, html, { ventFit = false } = {}) {
@@ -174,16 +204,28 @@ export async function renderPng(browser, html, { ventFit = false } = {}) {
 export async function installerStoryMock(page, o = {}) {
   const s = { kall: [], renderMs: [], fit: [], o };
   const feil = o.feil || {}, forsinkelse = o.forsinkelse || {};
-  await page.route(u => { const x = new URL(u); return x.pathname.startsWith('/api/dashboard/story/ledige-timer/') || x.pathname === '/api/dashboard/ledige/laget'; }, async route => {
+  await page.route(u => { const x = new URL(u); return x.pathname.startsWith('/api/dashboard/story/ledige-timer/') || x.pathname === '/api/dashboard/ledige/laget' || (x.pathname === '/api/dashboard/date-overrides' && o.borteMock); }, async route => {
     const req = route.request(), u = new URL(req.url()), sti = u.pathname, t0 = Date.now(), q = Object.fromEntries(u.searchParams);
     const hva = sti.split('/').pop();
     const ferdig = r => { s.kall.push({ sti: req.method() + ' ' + sti + (u.search || ''), ms: Date.now() - t0 }); return r; };
+    if (sti === '/api/dashboard/date-overrides') {   // bare med o.borteMock (Borte-vaktene)
+      if (req.method() !== 'PUT') return ferdig(route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ overrides: (o.borteStengt || []).map(date => ({ date, closed: true })) }) }));
+      const b = JSON.parse(req.postData() || '{}'); s.puts = (s.puts || []).concat([b]);
+      if (o.feil && o.feil.steng && !b.dry_run) return ferdig(route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"x"}' }));
+      const berorte = []; (b.dates || []).forEach(d => { for (let i = 0; i < ((o.borteBookinger || {})[d] || 0); i++) berorte.push({ id: d + i, dato: d, name: 'Kunde ' + (i + 1) }); });
+      if (!b.dry_run) o.borteStengt = [...new Set([...(o.borteStengt || []), ...(b.dates || [])])];
+      return ferdig(route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, lagret: b.dry_run ? 0 : (b.dates || []).length, berorte }) }));
+    }
     if (sti === '/api/dashboard/ledige/laget') return ferdig(route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
     if (forsinkelse[hva]) await new Promise(r => setTimeout(r, forsinkelse[hva]));
     if (feil[hva] === 'nett') return ferdig(route.abort('failed'));
     if (feil[hva]) return ferdig(route.fulfill({ status: feil[hva], contentType: 'application/json', body: JSON.stringify({ error: 'Noe gikk galt' }) }));
     const json = (b, st = 200) => route.fulfill({ status: st, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(b) });
     const INGEN = { error: 'Ingen ledige tider de neste dagene — ingen story å lage.', kode: 'ingen_ledige_tider' };
+    if (hva === 'data' && q.borte_fra !== undefined) {   // «Borte»: perioden (eller backendens 400-tekst)
+      const b = await bortePeriode(o, q); if (b.feil) return ferdig(json({ error: b.feil }, 400));
+      return ferdig(json({ ...(await storyData({ ...o, dager: q.dager })), borte: b.borte }));
+    }
     if (hva === 'data') {   // som backend: datoer= valideres også her (samme 400 som /preview og /render)
       if (q.datoer !== undefined) { const v = velgte(await lib(), (await story(o)).alleDager, q.datoer); if (v.feil) return ferdig(json({ error: v.feil }, 400)); }
       return ferdig(json(await storyData({ ...o, dager: q.dager })));

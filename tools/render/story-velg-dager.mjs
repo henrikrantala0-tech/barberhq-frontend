@@ -75,7 +75,7 @@ const klikkDag = async (page, ymd) => {   // blar til riktig måned og trykker p
 {
   const { ctx, page, errs, kall } = await apne();
   const knapper = await page.$$eval('.story-modus .pk-seg', b => b.map(x => ({ t: x.textContent, on: x.classList.contains('on') })));
-  sjekk(knapper.length === 2 && knapper[0].on && !knapper[1].on, 'valget «De neste dagene» / «Velg dager», de neste dagene valgt først', JSON.stringify(knapper));
+  sjekk(knapper.map(k => k.t).join('|') === 'Neste dager|Velg dager|Borte' && knapper[0].on && !knapper[1].on && !knapper[2].on, 'valgene «Neste dager» / «Velg dager» / «Borte», «Neste dager» valgt først', JSON.stringify(knapper));
   sjekk(/dager=5/.test(kall.at(-1) || ''), 'de neste dagene: forhåndsvisning med dager=5', kall.at(-1));
   await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(250);
   sjekk(await page.isVisible('.story-prev-tom'), 'ingen dager valgt: forklaring i forhåndsvisningen');
