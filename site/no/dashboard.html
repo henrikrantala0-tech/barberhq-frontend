@@ -479,6 +479,13 @@
   .ed-lagre[hidden],.ed-pause[hidden],.ed-chips[hidden]{display:none}   /* author display slår UA [hidden] */
   .ed-feil{margin:12px 0 0;font-size:13px;color:var(--bad);line-height:1.5}
   .ed-feil[hidden]{display:none}
+  /* «Til» før eller lik «Fra» (15.12.2026): forklaringen rett under feltene — før ble «Lagre» bare grå. Samme tekst i Enkeltdager
+     og Faste tider (TID_FEIL). */
+  .tid-feil{margin:8px 0 0;font-size:13px;color:var(--bad);line-height:1.45}
+  .tid-feil[hidden]{display:none}
+  #hoursList .tid-feil{margin:0;padding:0 18px 12px}
+  @media(max-width:480px){ #hoursList .tid-feil{padding:0 12px 10px} }
+  @media(max-width:360px){ #hoursList .tid-feil{padding:0 6px 10px} }
   .ed-adv-h{margin:0 0 6px;font-size:14px;font-weight:600}
   .ed-adv-liste{max-height:34vh;overflow-y:auto}
   .ed-adv-rad{display:flex;align-items:baseline;gap:10px;padding:10px 0;font-size:13.5px}
@@ -3699,6 +3706,7 @@
         <!-- «Vanlige tider» (dager med ulike faste tider): står i stedet for feltene. Trykk → tilbake til klokkeslett. -->
         <button type="button" class="ed-vanlige" id="edVanlige">Vanlige tider</button>
       </div>
+      <p class="tid-feil" id="edTidFeil" role="alert" hidden></p>
       <div class="ed-chips" id="edChips" hidden></div>
       <div class="ed-pause" id="edPause" hidden></div>
     </div>
@@ -6817,6 +6825,9 @@ window.Enkeltdager=(function(){
     var b=el('edLagre'), n=sortertValg().length;
     b.textContent=n===1?'Lagre':'Lagre '+n+' dager';
     b.disabled=ED.opptatt||!ED.valg||(ED.valg==='apen'&&!ED.vanlige&&!(fra.value&&til.value&&fra.value<til.value));
+    // Begge feltene fylt, men Til ikke etter Fra → si hvorfor «Lagre» er av (tomme felt: ingen tekst).
+    var tf=el('edTidFeil'), galt=ED.valg==='apen'&&!ED.vanlige&&!!fra.value&&!!til.value&&!(fra.value<til.value);
+    tf.textContent=galt?TID_FEIL:''; tf.hidden=!galt;
   }
   function visFeil(tekst,igjen){
     var f=el('edFeil');
@@ -7108,13 +7119,23 @@ function pauseUnderHTML(h){
   if(!harPause(h))return '';
   return `<div class="pause-under"><span class="pu-txt">${pauseTekst(h.breaks[0])}</span></div>`;
 }
+// «Til» før eller lik «Fra» (15.12.2026): samme tekst rett under feltene i Faste tider og Enkeltdager. Før ble «Lagre» i
+// Enkeltdager bare grå, og Faste tider sendte tidene til backend og fikk feilen tilbake under knappen.
+var TID_FEIL='Slutt må være etter start. Jobber du forbi midnatt, velg 23:59.';
+function dagTidGalt(h){ return !!(h&&h.on&&h.start&&h.end&&!(h.start<h.end)); }
+// Feilteksten for én dag + «Lagre arbeidstider» av så lenge en åpen dag har slutt før/lik start.
+function oppdaterTidFeil(){
+  $("#hoursList").querySelectorAll('.day-wrap').forEach((w,i)=>{ const p=w.querySelector('.tid-feil'); if(p) p.hidden=!dagTidGalt(hours[i]); });
+  const b=$("#saveHours"); if(b && b.textContent!=="Lagrer …") b.disabled=hours.some(dagTidGalt);
+}
 function renderHoursList(){
   $("#hoursList").innerHTML=hours.map((h,i)=>`<div class="day-wrap"><div class="day"><span class="dn">${DAYS[h.day]}</span>`
     +`<label class="sw"><input type="checkbox" data-i="${i}" ${h.on?"checked":""}><span class="sl"></span></label>`
-    +`<input type="time" value="${h.start}" data-i="${i}" data-f="start" ${h.on?"":"disabled"}>`
+    +`<input type="time" value="${h.start}" data-i="${i}" data-f="start" aria-describedby="tidFeil${i}" ${h.on?"":"disabled"}>`
     +`<span class="to">til</span>`
-    +`<input type="time" value="${h.end}" data-i="${i}" data-f="end" ${h.on?"":"disabled"}>`
-    +`</div>`+pauseUnderHTML(h)+`</div>`).join("");
+    +`<input type="time" value="${h.end}" data-i="${i}" data-f="end" aria-describedby="tidFeil${i}" ${h.on?"":"disabled"}>`
+    +`</div><p class="tid-feil" id="tidFeil${i}" role="alert"${dagTidGalt(h)?"":" hidden"}>${TID_FEIL}</p>`+pauseUnderHTML(h)+`</div>`).join("");
+  oppdaterTidFeil();
   centerPauseTexts();
   const b=$("#pauseBtn"); if(b)b.textContent=hours.some(harPause)?'Endre pauser':'Legg til pause';
 }
@@ -7396,6 +7417,7 @@ $("#hoursList").addEventListener("input",e=>{const i=+e.target.dataset.i; if(isN
     centerPauseTexts();
   }
   else if(e.target.dataset.f){ hours[i][e.target.dataset.f]=e.target.value; }   // kun state — ingen re-render (bevarer fokus)
+  oppdaterTidFeil();
 });
 // Pause-modal: knapp åpner; avkryssing pr. dag legger til/fjerner pause; felt redigerer.
 // Ingen egen lagring — «Ferdig»/lukk re-rendrer hovedvisningen, «Lagre arbeidstider» persisterer.
@@ -7407,7 +7429,7 @@ $("#pauseModalList").addEventListener("change",e=>{const i=+e.target.dataset.pm;
   if(e.target.type==="checkbox"){hours[i].breaks=e.target.checked?[standardPause(hours[i].start,hours[i].end)]:[]; renderPauseModal();}
   else if(e.target.dataset.pmf){hours[i].breaks=hours[i].breaks||[]; if(!hours[i].breaks[0])hours[i].breaks[0]={start:'',end:''}; hours[i].breaks[0][e.target.dataset.pmf]=e.target.value;}});
 $("#saveHours").addEventListener("click",async()=>{const btn=$("#saveHours");btn.disabled=true;btn.textContent="Lagrer …";$("#hoursErr").textContent="";
-  const res=await api.saveHours(hours);btn.disabled=false;btn.textContent="Lagre arbeidstider";
+  const res=await api.saveHours(hours);btn.disabled=false;btn.textContent="Lagre arbeidstider";oppdaterTidFeil();
   if(res.ok){await loadArbeidstider();/* refetch: ufullstendige pauser (start uten slutt) droppes i payloaden (api.saveHours) men blir stående lokalt → speil backend, som saveSvc/savePay. Ellers viser pause-modalen en fantompause til full reload. */ const s=$("#hoursSaved");s.classList.add("show");setTimeout(()=>s.classList.remove("show"),1800);}
   else if(res.error){$("#hoursErr").textContent=res.error;}});   // 409 booking-kollisjon / 400 validering — ordrett
 
