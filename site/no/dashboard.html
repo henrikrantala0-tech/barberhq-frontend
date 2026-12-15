@@ -479,10 +479,11 @@
   .ed-lagre[hidden],.ed-pause[hidden],.ed-chips[hidden]{display:none}   /* author display slår UA [hidden] */
   .ed-feil{margin:12px 0 0;font-size:13px;color:var(--bad);line-height:1.5}
   .ed-feil[hidden]{display:none}
-  /* «Til» før eller lik «Fra» (15.12.2026): forklaringen rett under feltene — før ble «Lagre» bare grå. Samme tekst i Enkeltdager
-     og Faste tider (TID_FEIL). */
+  /* Linja rett under tidsfeltene i Faste tider og Enkeltdager (15.12.2026): rød feil når tidene ikke kan lagres (tidFeilTekst),
+     dempet «Slutter 01:00 neste dag / natt til onsdag» når arbeidstiden går forbi midnatt. */
   .tid-feil{margin:8px 0 0;font-size:13px;color:var(--bad);line-height:1.45}
   .tid-feil[hidden]{display:none}
+  .tid-feil.natt{color:var(--mut)}   /* «Slutter 01:00 neste dag» — gyldig, bare en opplysning */
   #hoursList .tid-feil{margin:0;padding:0 18px 12px}
   @media(max-width:480px){ #hoursList .tid-feil{padding:0 12px 10px} }
   @media(max-width:360px){ #hoursList .tid-feil{padding:0 6px 10px} }
@@ -3173,6 +3174,13 @@
   .cal-story-x{flex:0 0 auto;appearance:none;border:0;background:transparent;cursor:pointer;color:var(--mut);font-size:15px;line-height:1;padding:0 9px}
   .cal-story-x:hover{color:var(--ink)}
   .cal-hourline{position:absolute;left:0;right:0;border-top:1px solid var(--line);pointer-events:none}
+  /* Arbeidstid forbi midnatt (15.12.2026): midnatt i kolonnen til arbeidsdagen — kraftigere strek og «Natt til onsdag» over den.
+     Timene etter streken hører til kvelden før. */
+  .cal-midnatt{position:absolute;left:0;right:0;border-top:1px dashed var(--ink-2);pointer-events:none;z-index:1}
+  .cal-midnatt span{position:absolute;right:6px;top:-17px;font-size:11px;font-weight:600;color:var(--ink-2);background:var(--bg);padding:0 4px;border-radius:4px;white-space:nowrap}
+  .natt-merke{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:500;color:var(--mut);white-space:nowrap}
+  .idag-svc.natt-merke{display:block;margin-left:0;font-size:13px}
+  .siste-linje .natt-merke:first-child{margin-left:0}
   /* Halvtimeslinje: samme tidsrom-logikk som timelinja, men svakere (lavere opasitet). */
   .cal-halfline{position:absolute;left:0;right:0;border-top:1px solid var(--line);opacity:.4;pointer-events:none}
   /* Nå-strek (Google-stil): horisontal #4d8bff over hele kolonnen + prikk i venstre ende. Ligger
@@ -3234,6 +3242,9 @@
   /* Klokkeslett smalt, tjenesten får resten. Valgene viser bare navnet — varigheten står i linja under. */
   .bkn-to{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px}
   .bkn-under{font-size:12px;color:var(--mut);line-height:1.45;margin:-7px 0 14px;letter-spacing:-.01em}
+  /* «Natt til onsdag 30. desember» under klokkeslettet (15.12.2026): et klokkeslett før dagskiftet er natten etter valgt dato. */
+  .bkn-natt{font-size:13px;font-weight:600;color:var(--ink-2);margin:6px 0 0;line-height:1.4;white-space:nowrap}   /* én linje: går inn under tjenestefeltet (tomt der) */
+  .bkn-natt[hidden]{display:none}
   .bkn input::placeholder{color:var(--mut)}
   /* Klokkeslett: native <input type=time> (trykk åpner telefonens egen velger — hjulet på iPhone), men et tomt
      felt viser en dempet «00:00» i stedet for nettleserens «--:--»/tomme boks. 00:00 er BARE visning: value er
@@ -3600,7 +3611,7 @@
       <div class="bkn-kal" id="bkNyKal" hidden></div>
       <div class="bkn-dag" id="bkNyDag" aria-live="polite"></div>
       <div class="bkn-to">
-        <div class="fld"><label for="bkNyTid">Klokkeslett</label><div class="bkn-tidfelt tom"><input type="time" id="bkNyTid" required><span class="bkn-tid-ph" aria-hidden="true">00:00</span></div></div>
+        <div class="fld"><label for="bkNyTid">Klokkeslett</label><div class="bkn-tidfelt tom"><input type="time" id="bkNyTid" required aria-describedby="bkNyNatt"><span class="bkn-tid-ph" aria-hidden="true">00:00</span></div><p class="bkn-natt" id="bkNyNatt" aria-live="polite" hidden></p></div>
         <div class="fld"><label for="bkNySvc">Tjeneste</label><select class="kl-select" id="bkNySvc" required></select></div>
       </div>
       <p class="bkn-under" id="bkNyUnder" aria-live="polite" hidden></p>
@@ -4803,9 +4814,10 @@ function tMinTekst(min){
 function upDagOverskrift(k){ var d=new Date(k); return DAYS[(d.getDay()+6)%7]+' '+d.getDate()+'. '+MONTHS[d.getMonth()].slice(0,3); }
 function renderIdag(){
   var host=$("#idagInnhold"), ant=$("#idagAntall"); if(!host) return;
-  var now=Date.now(), today=osloTodayKey();
-  // Bøtt på OSLO-kalenderdato (osloDayKey), ikke nettleser-lokal midnatt (H1) — samme definisjon som Kommende.
-  var idag=_bookingerKilde.filter(function(x){return x.status!=='avlyst' && osloDayKey(x.start)===today;});
+  var now=Date.now(), today=arbeidsIdagKey();
+  settIdagDato();   // datoen i I DAG følger arbeidsdagen (om natta kan den avhenge av bookingene, som nettopp kom)
+  // Bøtt på ARBEIDSDAG (bkDag: backend arbeidsdag, ellers Oslo-dato) — en natt-time hører til kvelden før (15.12.2026).
+  var idag=_bookingerKilde.filter(function(x){return x.status!=='avlyst' && bkDag(x)===today;});
   var igjen=idag.filter(function(x){return new Date(x.start).getTime()>now;})
                 .sort(function(a,c){return new Date(a.start)-new Date(c.start);});
   if(ant) ant.textContent=igjen.length+' igjen';
@@ -4819,20 +4831,20 @@ function renderIdag(){
   var svc=[b.service?esc(b.service):'', varighet].filter(Boolean).join(' · ');
   host.innerHTML='<div class="idag-neste" data-bk="'+esc(String(b.id))+'">'
       +'<span class="idag-tid">'+timeOnly(b.start)+'</span>'
-      +'<div class="idag-hvem"><span class="idag-navn">'+esc(b.name)+nyMerke(b)+discountPill(b)+'</span>'+(svc?'<span class="idag-svc">'+svc+'</span>':'')+'</div>'
+      +'<div class="idag-hvem"><span class="idag-navn">'+esc(b.name)+nyMerke(b)+discountPill(b)+'</span>'+(svc?'<span class="idag-svc">'+svc+'</span>':'')+(bkNatt(b)?'<span class="idag-svc natt-merke">'+esc(nattTil(osloDayKey(b.start)).replace(/^./,function(c){return c.toUpperCase();}))+'</span>':'')+'</div>'
     +'</div>'
     +'<p class="idag-om">Neste kunde · om '+tMinTekst(Math.ceil((start-now)/60000))+'</p>';
 }
 function renderUpcoming(){
   renderIdag();
-  var today=osloTodayKey();
-  var kommende=_upcoming.filter(function(x){return osloDayKey(x.start)>today;});
+  var today=arbeidsIdagKey(), kalIdag=osloTodayKey();
+  var kommende=_upcoming.filter(function(x){return bkDag(x)>today;});
   var byKey={}, keys=[];
-  kommende.slice(0,20).forEach(function(x){var k=osloDayKey(x.start); if(!byKey[k]){byKey[k]=[];keys.push(k);} byKey[k].push(x);});
+  kommende.slice(0,20).forEach(function(x){var k=bkDag(x); if(!byKey[k]){byKey[k]=[];keys.push(k);} byKey[k].push(x);});
   var host=$("#upcomingList"); if(!host) return;
   var gammel=$("#komBoks"), topp=gammel?gammel.scrollTop:0, ledige=komLedigeHtml();   // ny tegning beholder scroll-posisjonen
   var grupper=(_idagRest.length?'<div class="kom-gruppe"><p class="kom-dag">Senere i dag</p>'+_idagRest.map(function(b){ return komRad(b,true); }).join('')+'</div>':'')
-    +keys.map(function(k){ return '<div class="kom-gruppe"><p class="kom-dag">'+(k===calNesteKey(today,1)?'I morgen':upDagOverskrift(k))+'</p>'+byKey[k].map(komRad).join('')+'</div>'; }).join('');
+    +keys.map(function(k){ return '<div class="kom-gruppe"><p class="kom-dag">'+(k===calNesteKey(kalIdag,1)?'I morgen':upDagOverskrift(k))+'</p>'+byKey[k].map(komRad).join('')+'</div>'; }).join('');
   if(grupper){
     if(!keys.length) grupper+='<p class="kom-tom">Ingen bookinger de neste 7 dagene.</p>';
     host.innerHTML='<div class="kom-ramme"><div class="kom-rull"><div class="kom-boks" id="komBoks" tabindex="0" aria-label="Senere i dag og de neste dagene">'+grupper+'</div></div>'
@@ -4843,8 +4855,8 @@ function renderUpcoming(){
 }
 // Rad i Kommende: klokkeslett · navn (+ «Ny»/rabatt) · tjeneste høyrestilt. Hele raden er knappen → detaljflaten (data-bk).
 function komRad(b,idag){
-  return '<div class="up-row kom-rad'+(idag===true?' idag':'')+'" data-bk="'+esc(String(b.id))+'" role="button" tabindex="0" aria-label="'+esc(timeOnly(b.start)+' '+b.name+(b.service?', '+b.service:''))+'">'
-    +'<span class="up-time">'+timeOnly(b.start)+'</span><span class="up-name">'+esc(b.name)+nyMerke(b)+discountPill(b)+'</span><span class="up-svc">'+esc(b.service||'')+'</span></div>';
+  return '<div class="up-row kom-rad'+(idag===true?' idag':'')+'" data-bk="'+esc(String(b.id))+'" role="button" tabindex="0" aria-label="'+esc(timeOnly(b.start)+(bkNatt(b)?' '+nattTil(osloDayKey(b.start)):'')+' '+b.name+(b.service?', '+b.service:''))+'">'
+    +'<span class="up-time">'+timeOnly(b.start)+'</span><span class="up-name">'+esc(b.name)+nyMerke(b)+discountPill(b)+nattMerke(b)+'</span><span class="up-svc">'+esc(b.service||'')+'</span></div>';
 }
 // Fade i bunnen av en scroll-boks (Kommende + Siste): borte når man er nede.
 function fadeVedBunn(boks,ramme){
@@ -4903,7 +4915,7 @@ function sisteRad(b){
       +' aria-label="'+esc(timeOnly(b.start)+' '+b.name+(b.service?', '+b.service:'')+(pris?', '+pris:'')+(ki?', kom ikke':''))+'">'
     +'<span class="up-time">'+timeOnly(b.start)+'</span>'
     +'<div class="siste-hvem"><span class="up-name">'+esc(b.name)+'</span>'
-      +'<span class="siste-linje">'+(b.service?'<span class="up-svc">'+esc(b.service)+'</span>':'')+'</span></div>'
+      +'<span class="siste-linje">'+(b.service?'<span class="up-svc">'+esc(b.service)+'</span>':'')+nattMerke(b)+'</span></div>'
     +'<span class="siste-pris'+(over&&!ki?' fullfort':'')+'">'+pris+'</span>'
     +'</div>';
 }
@@ -4914,7 +4926,7 @@ function renderSiste(){
   var host=$("#sisteListe"); if(!host) return;
   // Hele kalenderdager: /bookings har «nå − 30 døgn», så den eldste dagen er bare delvis med → droppes (ellers for lavt antall/sum).
   var forst=osloDayKey(new Date(Date.now()-30*864e5));
-  var liste=_bookingerKilde.filter(function(b){ return kanMarkeresKomIkke(b) && osloDayKey(b.start)>forst; })
+  var liste=_bookingerKilde.filter(function(b){ return kanMarkeresKomIkke(b) && bkDag(b)>forst; })
     .sort(function(a,c){return new Date(c.start)-new Date(a.start);});
   _sisteAntall=liste.length; oppdaterOversiktSeksjoner();
   if(!liste.length){ _sisteSig=''; host.innerHTML='<p class="siste-tom">Ingen bookinger de siste 30 dagene.</p>'; return; }
@@ -4925,7 +4937,7 @@ function renderSiste(){
   if(sig===_sisteSig&&host.querySelector('.siste-ramme')) return;
   _sisteSig=sig;
   var byKey={}, keys=[];
-  liste.forEach(function(x){var k=osloDayKey(x.start); if(!byKey[k]){byKey[k]=[];keys.push(k);} byKey[k].push(x);});
+  liste.forEach(function(x){var k=bkDag(x); if(!byKey[k]){byKey[k]=[];keys.push(k);} byKey[k].push(x);});   // arbeidsdag: natt-timen under kvelden før
   _sisteDagRader=byKey;
   // De 3 siste dagene med bookinger fullt. Resten bak pila (tegnes første gang pila åpnes).
   var fulle=Math.min(SISTE_FULLE_DAGER,keys.length);
@@ -5061,8 +5073,7 @@ bookPollStyr();
 // ikke lenger i headeren. Måneden kortes til tre bokstaver (som Kommende-overskriftene).
 function settIdagDato(){
   var el=$("#idagDato"); if(!el) return;
-  var p={}; new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Oslo',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value;});
-  var d=new Date(+p.year,+p.month-1,+p.day);
+  var d=new Date(arbeidsIdagKey());   // arbeidsdagen: om natta fortsatt i går når den gikk forbi midnatt (se arbeidsIdagKey)
   el.textContent=' · '+DAYS[(d.getDay()+6)%7]+' '+d.getDate()+'. '+MONTHS[d.getMonth()].slice(0,3);
 }
 // Minutt-tikk: nedtellingen og datoen i I dag. Bare I dag tegnes på nytt (ikke Kommende — det ville
@@ -5262,7 +5273,7 @@ function calMin(iso){var p=osloParts(iso);return p.h*60+p.mi;}
 // ÉN tid→px-funksjon delt av blokker, time-/halvtimeslinjer OG nå-streken — ingen dobbel matte som kan drifte.
 function minToPx(min,yMin){return (min-yMin)*PX_PER_MIN;}
 // ÉN tid→tekst for BÅDE heltime- og halvtimeetikettene (HH:MM). Hierarki via CSS, ikke via format.
-function fmtTid(min){return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');}
+function fmtTid(min){min=((min%1440)+1440)%1440;return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');}   // etter 24:00: 00:00, 01:00 … (natt)
 // «Nå» og «i dag» beregnes i BARBERENS tidssone (Europe/Oslo) — via SAMME osloParts som blokkene, så
 // nå-streken (osloNowMin) og blokkene (calMin) deler ÉN Oslo-veggklokke-kilde og kan ALDRI drifte fra
 // hverandre på et sommertid-overgangsdøgn (M6): osloTodayKey === calDayKey(nå), osloNowMin === calMin(nå),
@@ -5280,6 +5291,49 @@ function osloNowMin(){var p=osloParts(new Date());return p.h*60+p.mi;}
 function calHeadText(key){if(key===osloTodayKey())return 'I dag';var d=new Date(key);return DAYS[(d.getDay()+6)%7]+' '+d.getDate()+'. '+MONTHS[d.getMonth()].slice(0,3);}
 function hmMin(s){if(s==null)return null;var p=String(s).split(':');var m=(+p[0])*60+(+p[1]);return isNaN(m)?null:m;}
 function calNesteKey(k,n){var d=new Date(k);d.setDate(d.getDate()+n);d.setHours(0,0,0,0);return d.getTime();}
+// ── Arbeidstid forbi midnatt (Henrik 15.12.2026) ─────────────────────────────────────────────────────────────────────────
+// DAGSKILLE («HH:MM») = når en ny arbeidsdag starter. Grensen står BARE i backend: GET /api/dashboard/dagskille → { dagskille }
+// (også i /bookings/dag) — aldri et klokkeslett her. null (kallet feilet / eldre backend) → Til før Fra er ugyldig og alt er som før.
+// En arbeidstid går forbi midnatt når Til er før Fra og senest dagskillet; den gjelder da natten etter. Hvilken arbeidsdag en time
+// hører til, og om den er en natt-time, sier backend (`arbeidsdag`, `natt: true` på hver booking). Mangler feltene: timens egen
+// Oslo-dato, ingen natt — frontend regner det aldri ut selv.
+var DAGSKILLE=null;
+function settDagskille(v){ var ny=(typeof v==='string'&&/^\d{2}:\d{2}/.test(v))?v.slice(0,5):null; if(ny===DAGSKILLE) return; DAGSKILLE=ny;
+  // Kommer dagskillet etter at noe er tegnet (tregt kall), tegnes det som avhenger av det på nytt: Faste tider (fra state, så det
+  // barberen har skrevet står), et åpent Enkeltdager-ark, et åpent «Legg til booking» og Oversikt. Feiler kallet, er DAGSKILLE null:
+  // Til før Fra er ugyldig — som før støtten kom, aldri et gjettet klokkeslett.
+  if(typeof renderHoursList==='function' && Array.isArray(hours) && hours.length && $("#hoursList .day-wrap")) renderHoursList();
+  if(window.Enkeltdager&&Enkeltdager.dagskilleEndret) Enkeltdager.dagskilleEndret();
+  var bn=$("#bkNyBackdrop"); if(bn&&!bn.hidden&&typeof sjekkNy==='function') sjekkNy();
+  if(_bookingerLastet) renderUpcoming(); }
+function dagskilleMin(){ return DAGSKILLE?hmMin(DAGSKILLE):null; }
+// Hentes én gang ved oppstart. Feil → null (som en backend uten støtte: Til før Fra er ugyldig).
+function hentDagskille(){ apiFetch('/api/dashboard/dagskille').then(function(r){ return r&&r.ok?r.json():null; }).then(function(d){ if(d) settDagskille(d.dagskille); }).catch(function(){}); }
+hentDagskille();
+function forbiMidnatt(o,c){ var s=dagskilleMin(); return s!=null&&!!o&&!!c&&c<o&&hmMin(c)<=s; }
+function tidGyldig(o,c){ return !!o&&!!c&&(o<c||forbiMidnatt(o,c)); }
+function bkDag(b){ var a=b&&b.arbeidsdag; if(typeof a==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(a)){ var p=a.split('-'); return new Date(+p[0],+p[1]-1,+p[2]).getTime(); } return osloDayKey(b.start); }
+function bkNatt(b){ return !!(b&&b.natt===true); }   // backend: timen ligger etter midnatt, men hører til kvelden før
+function nattTil(k){ var d=new Date(k); return 'natt til '+DAYS[(d.getDay()+6)%7].toLowerCase(); }   // k = kalenderdatoen timen ligger på
+function nattMerke(b){ return bkNatt(b)?'<span class="natt-merke">'+nattTil(osloDayKey(b.start))+'</span>':''; }
+// Arbeidstiden en dato (nøkkel) har: Enkeltdager først, så ukedagen. Ukedagstidene hentes ved behov (bare om natta, se under).
+var _nattHours=null, _nattP=null;
+function arbeidstidFor(k){
+  var av=AVVIK.map[edYmd(new Date(k))]; if(av) return av.closed?null:{open:av.open_time,close:av.close_time};
+  var h=(CAL.hours&&CAL.hours.length)?CAL.hours:_nattHours; if(!h){ hentNattTider(); return null; }
+  var row=h.find(function(x){ return Number(x.weekday)===new Date(k).getDay(); });
+  return row&&!row.is_closed?{open:String(row.open_time||'').slice(0,5),close:String(row.close_time||'').slice(0,5)}:null;
+}
+function hentNattTider(){ if(_nattP) return; _nattP=Promise.all([apiFetch('/api/dashboard/hours').then(function(r){ return r&&r.ok?r.json():null; }).catch(function(){ return null; }), hentAvvik()])
+  .then(function(s){ _nattHours=Array.isArray(s[0])?s[0]:[]; if(_bookingerLastet){ settIdagDato(); renderUpcoming(); } }); }
+// «I dag» på Oversikt (Henrik 15.12.2026): før dagskiftet er det fortsatt i går når arbeidstiden i går gikk forbi midnatt, eller når
+// en natt-time fra i går ikke er over. For alle andre skifter dagen ved midnatt, som før.
+function arbeidsIdagKey(){
+  var idag=osloTodayKey(), s=dagskilleMin(); if(s==null||osloNowMin()>=s) return idag;
+  var igaar=calNesteKey(idag,-1), naa=Date.now();
+  if((_bookingerKilde||[]).some(function(b){ return b.status!=='avlyst'&&bkNatt(b)&&bkDag(b)===igaar&&new Date(b.end||b.start).getTime()>naa; })) return igaar;
+  var t=arbeidstidFor(igaar); return (t&&forbiMidnatt(t.open,t.close))?igaar:idag;
+}
 function finnBooking(id){var f=function(a){return (a||[]).find(function(x){return String(x.id)===String(id);});};return f(CAL.alle)||f(_upcoming)||f(_bookingerKilde);}   // _bookingerKilde: Siste bookinger før kalenderen er åpnet
 
 // Henter kalenderens data. FØRSTE gang (CAL.built usann): → true når bookingene kom, false ellers (da vises feilen med
@@ -5364,9 +5418,17 @@ function byggSegIndeks(){
   var idx={};
   function legg(k,o){ (idx[k]||(idx[k]=[])).push(o); }
   (CAL.alle||[]).forEach(function(b){
+    var ad=bkDag(b), kd=calDayKey(b.start);
+    if(ad<kd){   // natt-time (arbeidstid forbi midnatt, 15.12.2026): på arbeidsdagen, etter 24:00
+      var dS=Math.round((kd-ad)/864e5)*1440, ns=calMin(b.start)+dS;
+      var ne=b.end?calMin(b.end)+Math.round((calDayKey(b.end)-ad)/864e5)*1440:ns;
+      legg(ad,{b:b,segStart:ns,segEnd:ne,natt:true}); return;
+    }
     var ks=calDayKey(b.start), ms=calMin(b.start);
     var hasEnd=!!b.end, ke=hasEnd?calDayKey(b.end):ks, me=hasEnd?calMin(b.end):ms;
     if(!hasEnd||ke<=ks){ legg(ks,{b:b,segStart:ms,segEnd:me}); return; }                   // samme dag
+    var t0=dagTimer(ks);
+    if(!t0.closed&&t0.close>1440&&Math.round((ke-ks)/864e5)===1&&me<=t0.close-1440){ legg(ks,{b:b,segStart:ms,segEnd:me+1440}); return; }   // innenfor nattarbeidstiden
     legg(ks,{b:b,segStart:ms,segEnd:1440,cont:'ned'});                                      // startdag → 24:00
     if(me>0) legg(ke,{b:b,segStart:0,segEnd:me,cont:'opp'});                                // sluttdag 00:00 → slutt
     for(var k=calNesteKey(ks,1);k<ke;k=calNesteKey(k,1)) legg(k,{b:b,segStart:0,segEnd:1440,cont:'begge'});   // hel mellomdag
@@ -5377,10 +5439,12 @@ function byggSegIndeks(){
 function dagTimer(key){   // → {closed} | {open,close} i minutter. getDay() 0=søn matcher /hours weekday.
   // Enkeltdager (datoavvik) overstyrer ukedagen: samme AVVIK-kart som Tjenester & tider tegner fra.
   var av=AVVIK.map[edYmd(new Date(key))];
-  if(av){ if(av.closed)return{closed:true}; var ao=hmMin(av.open_time), ac=hmMin(av.close_time); if(ao!=null&&ac!=null&&ac>ao)return{closed:false,open:ao,close:ac}; }
+  if(av){ if(av.closed)return{closed:true}; var ao=hmMin(av.open_time), ac=hmMin(av.close_time); if(ao!=null&&ac!=null&&ac>ao)return{closed:false,open:ao,close:ac};
+    if(ao!=null&&ac!=null&&forbiMidnatt(av.open_time,av.close_time))return{closed:false,open:ao,close:ac+1440}; }
   var row=CAL.hours.find(function(h){return Number(h.weekday)===new Date(key).getDay();});
   if(row&&row.is_closed)return{closed:true};
   var o=row?hmMin(row.open_time):null, c=row?hmMin(row.close_time):null;
+  if(o!=null&&c!=null&&c<o&&forbiMidnatt(String(row.open_time).slice(0,5),String(row.close_time).slice(0,5)))return{closed:false,open:o,close:c+1440};   // forbi midnatt
   if(o==null||c==null||c<=o)return{closed:false,open:CAL_HFALL[0],close:CAL_HFALL[1]}; // ubundet → 08–20-ramme
   return{closed:false,open:o,close:c};
 }
@@ -5487,6 +5551,7 @@ function renderGrid(){
     if(h.closed&&!segs.length){cols+='<div class="cal-day closed" data-key="'+k+'">'+head+'<div class="cal-daybody" style="height:'+dayH+'px"><div class="cal-closed">Stengt</div></div></div>';return;}
     // Time- + halvtimeslinjer fra SAMME tidsrom (y.min..y.max) via minToPx — halvlinja svakere (.cal-halfline).
     var lines='';for(var mm=y.min;mm<y.max;mm+=60){lines+='<div class="cal-hourline" style="top:'+minToPx(mm,y.min)+'px"></div>';var half=mm+30;if(half<y.max)lines+='<div class="cal-halfline" style="top:'+minToPx(half,y.min)+'px"></div>';}
+    if(y.max>1440&&y.min<1440) lines+='<div class="cal-midnatt" style="top:'+minToPx(1440,y.min)+'px"><span>'+nattTil(calNesteKey(k,1)).replace(/^./,function(c){return c.toUpperCase();})+'</span></div>';
     var blocks='';
     if(h.closed) head=head.replace('</div>',' <span class="cal-head-stengt">· Stengt</span></div>');   // merket i dagoverskriften: kolliderer aldri med blokkene
     if(!segs.length)blocks='<div class="cal-empty">Ingen bookinger</div>';
@@ -5537,7 +5602,11 @@ async function oppdaterKalenderBannere(keys){
 }
 // Nå-strek: kun når i dag (Oslo) er blant synlige kolonner OG nå ligger innenfor vist tidsrom.
 function tegnNaaStrek(keys,y){
-  var nowMin=osloNowMin();
+  var nowMin=osloNowMin(), igaar=calNesteKey(osloTodayKey(),-1), ni=keys.indexOf(igaar);
+  if(ni>=0&&y.max>1440&&nowMin+1440<=y.max&&dagTimer(igaar).close>1440){   // natta til i dag hører til i går (forbi midnatt)
+    var nc=$("#calDays").children[ni], nb=nc&&nc.querySelector('.cal-daybody');
+    if(nb){ var ne=document.createElement('div'); ne.className='cal-now'; ne.style.top=minToPx(nowMin+1440,y.min)+'px'; ne.innerHTML='<span class="cal-now-dot"></span>'; nb.appendChild(ne); }
+  }
   if(nowMin<y.min||nowMin>y.max)return;              // nå utenfor vist tidsrom → ingen strek, ingen feil
   var idx=keys.indexOf(osloTodayKey());if(idx<0)return;
   var col=$("#calDays").children[idx];if(!col)return;
@@ -5627,7 +5696,7 @@ function renderDetalj(id){
   var st=effectiveStatus(b),tagC='b',tagT='Booket';
   if(b.status==='avlyst'){tagC='avlyst';tagT='Avbestilt';}
   else if(st==='noshow'){tagC='komikke';tagT='Kom ikke';}else if(st==='fullfort'){tagC='f';tagT='Fullført';}else if(st==='venter'){tagC='v';tagT='Venter';}
-  var tid=dayHead(new Date(calDayKey(b.start)))+' · '+timeOnly(b.start)+(b.end?'–'+timeOnly(b.end):'');
+  var tid=dayHead(new Date(bkDag(b)))+' · '+timeOnly(b.start)+(b.end?'–'+timeOnly(b.end):'')+(bkNatt(b)?' · '+nattTil(calDayKey(b.start)):'');
   // Tillegg: egen rad (ikke slått inn i Tjeneste), så hovedtjenesten — som styrer blokkfargen —
   // står ren. Robust mot både strenger og {name}-objekter. Raden vises kun når det finnes tillegg.
   var tillegg=(b.addons||[]).map(function(a){return typeof a==='string'?a:(a&&a.name)||'';}).filter(Boolean);
@@ -5714,13 +5783,23 @@ function bknRader(){
   return ut.sort(function(a,c){return (a.s-c.s)||(a.type==='p'?1:-1);});
 }
 function bknTidsrom(r){return r.type==='p'?bknVis(r.fra)+'–'+bknVis(r.til):timeOnly(r.b.start)+(r.b.end?'–'+timeOnly(r.b.end):'');}
+// Arbeidstid forbi midnatt (Henrik 15.12.2026): et klokkeslett før dagskiftet (DAGSKILLE fra backend) er ALLTID natten etter valgt
+// dato — også når barberen vanligvis stenger før midnatt. Unntak: dagens arbeidstid starter selv før dagskiftet (tidlig start) — da
+// er det den morgenen, som før. Uten dagskifte fra backend: alltid valgt dato.
+function bknStartDato(dato,tid){
+  if(!dato||!tid||!DAGSKILLE||!(tid<DAGSKILLE)) return dato;
+  var a=BKNY.dag&&BKNY.dato===dato?BKNY.dag.aapningstid:null, o=a&&(a.open||a.open_time);
+  if(o&&!(a.stengt===true||a.is_closed===true)&&bknErHm(o)&&bknVis(o)<DAGSKILLE) return dato;   // starter før dagskiftet → samme dag
+  return edPluss(dato,1);
+}
 function bknValgt(){   // det barberen har fylt inn nå
   var dato=$("#bkNyDato").value, tid=$("#bkNyTid").value, sid=$("#bkNySvc").value;
   var svc=(BKNY.tjenester||[]).find(function(s){return String(s.id)===sid;})||null;
   var datoOk=!!dato&&dato>=bknIdag()&&dato<=bknMaks();
-  var s=(datoOk&&tid)?osloTilMs(dato,tid):null;
+  var startDato=bknStartDato(dato,tid);   // = dato, eller dagen etter når tiden er natten etter
+  var s=(datoOk&&tid)?osloTilMs(startDato,tid):null;
   var e=(s!=null&&svc)?s+svc.min*60000:null;
-  return {dato:dato,tid:tid,svc:svc,datoOk:datoOk,s:s,e:e,navn:$("#bkNyNavn").value.trim(),tlf:$("#bkNyTlf").value.trim()};
+  return {dato:dato,startDato:startDato,natt:startDato!==dato,tid:tid,svc:svc,datoOk:datoOk,s:s,e:e,navn:$("#bkNyNavn").value.trim(),tlf:$("#bkNyTlf").value.trim()};
 }
 function bknKollisjon(v){   // første tatte booking som overlapper [s,e) — halvåpent som tstzrange i backend
   if(v.e==null||!BKNY.dag||BKNY.dato!==v.dato)return null;
@@ -5749,6 +5828,8 @@ function tegnNyDag(tilstand){
 function sjekkNy(){
   bknTidVisning();
   var v=bknValgt(), kol=bknKollisjon(v), under=$("#bkNyUnder"), df=$("#bkNyDatoFeil");
+  var nl=$("#bkNyNatt"), nt=(v.natt&&v.datoOk)?'Natt til '+bknDatoLang(v.startDato).replace(/^./,function(c){return c.toLowerCase();}):'';
+  nl.textContent=nt; nl.hidden=!nt;
   var datoTekst=(v.dato&&!v.datoOk)?'Velg en dato fra i dag og inntil ett år fram.':'';
   df.textContent=datoTekst; df.hidden=!datoTekst;
   var tekst='', feil=false;
@@ -5780,6 +5861,7 @@ async function hentNyDag(dato,stille){
   if(tok!==BKNY.token)return;        // en nyere dato er valgt i mellomtiden — dette svaret er utdatert
   if(r===null)return;                // 401 → apiFetch sender til logg-inn
   if(!d||!Array.isArray(d.bookinger)){ if(!stille||!BKNY.dag) tegnNyDag('feil'); sjekkNy(); return; }
+  if(d.dagskille) settDagskille(d.dagskille);
   BKNY.dag=d; bknFlettKonflikt(); tegnNyDag(); sjekkNy();
 }
 // 409-bookingen kan mangle i dagsvaret (hentet før den kom) — legg den inn så lista og overlapp-linja viser den.
@@ -5857,7 +5939,7 @@ async function lagreNyBooking(e){
   if(e)e.preventDefault();
   var knapp=$("#bkNyLagre"); if(knapp.disabled)return;
   var v=bknValgt();
-  var body={dato:v.dato,klokkeslett:v.tid,service_id:v.svc.id,customer_name:v.navn};
+  var body={dato:v.startDato,klokkeslett:v.tid,service_id:v.svc.id,customer_name:v.navn};   // natt: den faktiske datoen (dagen etter)
   if(v.tlf)body.customer_phone=v.tlf;
   BKNY.lagrer=true; knapp.textContent='Lagrer …'; visNyFeil(''); sjekkNy();
   var okt=BKNY.okt, r,j=null, feilTekst='';
@@ -5886,7 +5968,7 @@ async function lagreNyBooking(e){
 function visTlfFeil(t){var f=$("#bkNyTlfFeil");f.textContent=t||'';f.hidden=!t;}
 // Etter lagring: inn i kalenderen og Kommende med en gang (ingen ny henting), modalen lukkes, kort bekreftelse.
 function nyBookingLagret(b,smsLinje,annenOkt){
-  var key=calDayKey(b.start);
+  var key=bkDag(b);   // arbeidsdagen: en natt-time åpner kvelden før i kalenderen
   if(CAL.built&&b.status!=='avlyst'){
     CAL.alle=CAL.alle.filter(function(x){return String(x.id)!==String(b.id);}).concat([b]);
     CAL.maxKey=Math.max(CAL.maxKey,calDayKey(b.end||b.start));
@@ -6824,10 +6906,12 @@ window.Enkeltdager=(function(){
   function tegnLagreKnapp(){
     var b=el('edLagre'), n=sortertValg().length;
     b.textContent=n===1?'Lagre':'Lagre '+n+' dager';
-    b.disabled=ED.opptatt||!ED.valg||(ED.valg==='apen'&&!ED.vanlige&&!(fra.value&&til.value&&fra.value<til.value));
-    // Begge feltene fylt, men Til ikke etter Fra → si hvorfor «Lagre» er av (tomme felt: ingen tekst).
-    var tf=el('edTidFeil'), galt=ED.valg==='apen'&&!ED.vanlige&&!!fra.value&&!!til.value&&!(fra.value<til.value);
-    tf.textContent=galt?TID_FEIL:''; tf.hidden=!galt;
+    b.disabled=ED.opptatt||!ED.valg||(ED.valg==='apen'&&!ED.vanlige&&!tidGyldig(fra.value,til.value));
+    // Begge feltene fylt: ugyldig → si hvorfor «Lagre» er av (rødt); forbi midnatt → «Slutter 01:00 natt til onsdag» (én dag) /
+    // «… neste dag» (flere), dempet. Tomme felt: ingen tekst.
+    var tf=el('edTidFeil'), apen=ED.valg==='apen'&&!ED.vanlige&&!!fra.value&&!!til.value, galt=apen&&!tidGyldig(fra.value,til.value), natt=apen&&!galt&&forbiMidnatt(fra.value,til.value);
+    var dager=sortertValg(), tekst=galt?tidFeilTekst():natt?'Slutter '+til.value+' '+(dager.length===1?nattTil(edDato(edPluss(dager[0],1)).getTime()):'neste dag'):'';
+    tf.textContent=tekst; tf.hidden=!tekst; tf.classList.toggle('natt',natt); if(galt) tf.setAttribute('role','alert'); else tf.removeAttribute('role');
   }
   function visFeil(tekst,igjen){
     var f=el('edFeil');
@@ -6875,7 +6959,7 @@ window.Enkeltdager=(function(){
     if(!r)return {ok:false,error:''};
     var j=await r.json().catch(function(){return null;});
     if(r.ok&&j)return {ok:true,data:j};
-    return {ok:false,error:(j&&j.error)||('Kunne ikke lagre (feil '+r.status+'). Prøv igjen.')};
+    return {ok:false,avvist:r.status>=400&&r.status<500&&!!(j&&j.error),error:(j&&j.error)||('Kunne ikke lagre (feil '+r.status+'). Prøv igjen.')};
   }
   function kropp(h){ return h.closed?{closed:true}:{closed:false,open_time:h.open,close_time:h.close}; }
   // Lagreregel per dato (Henrik 26.11): blir resultatet likt ukedagens faste tider (samme tider, eller Stengt på stengt
@@ -6906,6 +6990,9 @@ window.Enkeltdager=(function(){
         plan.put.length?kall('PUT',Object.assign({dates:plan.put,dry_run:true},kropp(h))):null,
         plan.del.length?kall('DELETE',{dates:plan.del,dry_run:true}):null
       ].filter(Boolean));
+      // Backend avviser tidene (400 { error }, f.eks. arbeidstid forbi dagskillet): teksten vises som den er, uten «Prøv igjen».
+      var avvist=svar.find(function(s){ return !s.ok&&s.avvist; });
+      if(avvist){ settOpptatt(false); visFeil(avvist.error); return; }
       if(svar.some(function(s){return !s.ok||!Array.isArray(s.data.berorte);}))throw 0;
       var sett={}; berorte=[];
       svar.forEach(function(s){ s.data.berorte.forEach(function(b){ if(!sett[b.id]){ sett[b.id]=1; berorte.push(b); } }); });
@@ -7108,6 +7195,8 @@ window.Enkeltdager=(function(){
     last:last,
     fasteEndret:function(){ if(!alleStengt())MODUS.lokal=null; tegnModus(); if(ED.klar)tegnAlt(); else tegn(); },
     horisontEndret:function(){ if(ED.klar){ oppdaterCeller(); tegnHorisont(); } },
+    // Dagskillet kom (sent) fra backend: åpent ark regner gyldighet og «Slutter … natt til …» på nytt.
+    dagskilleEndret:function(){ if(ED.valgt&&ED.valgt.size) tegnLagreKnapp(); },
     forlat:function(){ nullstill(); lukkArk(); if(ED.angre)skjulToast(); if(ED.klar){ oppdaterCeller(); tegnListe(); } }
   };
 })();
@@ -7119,13 +7208,26 @@ function pauseUnderHTML(h){
   if(!harPause(h))return '';
   return `<div class="pause-under"><span class="pu-txt">${pauseTekst(h.breaks[0])}</span></div>`;
 }
-// «Til» før eller lik «Fra» (15.12.2026): samme tekst rett under feltene i Faste tider og Enkeltdager. Før ble «Lagre» i
-// Enkeltdager bare grå, og Faste tider sendte tidene til backend og fikk feilen tilbake under knappen.
-var TID_FEIL='Slutt må være etter start. Jobber du forbi midnatt, velg 23:59.';
-function dagTidGalt(h){ return !!(h&&h.on&&h.start&&h.end&&!(h.start<h.end)); }
-// Feilteksten for én dag + «Lagre arbeidstider» av så lenge en åpen dag har slutt før/lik start.
+// Arbeidstid forbi midnatt (Henrik 15.12.2026): Til før Fra og senest dagskiftet (backend, DAGSKILLE) er gyldig — da står
+// «Slutter 01:00 neste dag» dempet under feltene. Ellers er «Lagre» av, med TID_FEIL i rødt. Uten dagskifte fra backend: bare Til
+// etter Fra er gyldig, som før. Samme regel (tidGyldig/forbiMidnatt) og samme tekst i Enkeltdager.
+function tidFeilTekst(){ return DAGSKILLE ? 'Slutt må være etter start, eller senest '+DAGSKILLE+' neste dag.' : 'Slutt må være etter start.'; }
+var PAUSE_FEIL='En pause kan ikke gå over midnatt.';   // pauser OVER midnatt støttes ikke (Henrik 15.12.2026); i nattdelen går det (backend pauseInnenfor)
+// Ugyldig: slutt før/lik start — pausen går over midnatt. En pause helt i nattdelen (etter midnatt) er gyldig, som i backend
+// (dagskille.js pauseInnenfor); om den ligger innenfor arbeidstiden, sjekker backend og sier fra under «Lagre arbeidstider».
+function pauseGalt(h){ var p=h&&h.on&&h.breaks&&h.breaks[0]; return !!(p&&p.start&&p.end&&!(p.start<p.end)); }
+function dagTidGalt(h){ return !!(h&&h.on&&((h.start&&h.end&&!tidGyldig(h.start,h.end))||pauseGalt(h))); }
+// Linja under én dag: feil (rød) eller «Slutter 01:00 neste dag» (dempet), ellers skjult.
+function dagTidLinje(h){
+  if(h&&h.on&&h.start&&h.end&&!tidGyldig(h.start,h.end)) return {t:tidFeilTekst(),feil:true};
+  if(pauseGalt(h)) return {t:PAUSE_FEIL,feil:true};
+  if(h&&h.on&&forbiMidnatt(h.start,h.end)) return {t:'Slutter '+h.end+' neste dag',feil:false};
+  return null;
+}
+// Linja for hver dag + «Lagre arbeidstider» av så lenge en åpen dag har ugyldige tider.
 function oppdaterTidFeil(){
-  $("#hoursList").querySelectorAll('.day-wrap').forEach((w,i)=>{ const p=w.querySelector('.tid-feil'); if(p) p.hidden=!dagTidGalt(hours[i]); });
+  $("#hoursList").querySelectorAll('.day-wrap').forEach((w,i)=>{ const p=w.querySelector('.tid-feil'); if(!p) return; const l=dagTidLinje(hours[i]);
+    p.hidden=!l; p.textContent=l?l.t:''; p.classList.toggle('natt',!!l&&!l.feil); if(l&&l.feil) p.setAttribute('role','alert'); else p.removeAttribute('role'); });
   const b=$("#saveHours"); if(b && b.textContent!=="Lagrer …") b.disabled=hours.some(dagTidGalt);
 }
 function renderHoursList(){
@@ -7134,7 +7236,7 @@ function renderHoursList(){
     +`<input type="time" value="${h.start}" data-i="${i}" data-f="start" aria-describedby="tidFeil${i}" ${h.on?"":"disabled"}>`
     +`<span class="to">til</span>`
     +`<input type="time" value="${h.end}" data-i="${i}" data-f="end" aria-describedby="tidFeil${i}" ${h.on?"":"disabled"}>`
-    +`</div><p class="tid-feil" id="tidFeil${i}" role="alert"${dagTidGalt(h)?"":" hidden"}>${TID_FEIL}</p>`+pauseUnderHTML(h)+`</div>`).join("");
+    +`</div><p class="tid-feil" id="tidFeil${i}" hidden></p>`+pauseUnderHTML(h)+`</div>`).join("");
   oppdaterTidFeil();
   centerPauseTexts();
   const b=$("#pauseBtn"); if(b)b.textContent=hours.some(harPause)?'Endre pauser':'Legg til pause';
@@ -7165,6 +7267,7 @@ function closePauseModal(){$("#pauseBackdrop").hidden=true;document.body.style.o
 // Standard ny pause: 30 min klemt inn i dagens [open,close] — alltid gyldig, ingen valideringsfeil.
 function standardPause(open,close){
   var o=hmMin(open), c=hmMin(close);
+  if(o!=null&&c!=null&&forbiMidnatt(open,close)) c=1439;               // forbi midnatt: pausen legges før midnatt (23:59)
   if(o==null||c==null||c-o<10)return{start:open||'',end:close||''};   // degenerert dag → bruk grensene
   var start=Math.max(o,Math.min(720,c-30)), end=Math.min(start+30,c);  // 720 = 12:00
   var m2=function(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};

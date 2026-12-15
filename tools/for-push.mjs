@@ -51,6 +51,8 @@ const FILREGLER = [
   [/^netlify\.toml$/, ['sprak-301']],   // ruting/proxy: sv/da/en → no/, /no/ og /:slug (lokal netlify dev + mock-backend)
 ];
 const DASHBORDREGLER = [
+  // Arbeidstid forbi midnatt (15.12.2026): dagskillet, arbeidsdag/natt på bookingene og alt som tegnes av dem.
+  [/DAGSKILLE|dagskille|bkDag|bkNatt|nattTil|natt-merke|forbiMidnatt|tidGyldig|arbeidsIdag|bknStartDato|cal-midnatt|tid-feil|dagTimer|byggSegIndeks/, ['midnatt']],
   [/story|hqDel|ledige-timer|sv-dag|svTrykk/i, ['story-stress', 'lag-story', 'story-fullt', 'story-velg-dager']],   // story-velg-dager krever backend med «Velg dager» (origin/main etter backend-push)
   [/plakat|hqDel/i, ['plakat-editor']],
   [/apiFetch|tidsavbrudd/i, ['tidsavbrudd', 'komma-og-feilstater']],
