@@ -16,6 +16,7 @@
 //       5b) «Prøv igjen» som lykkes viser bookingene og «Siste bookinger» igjen.
 //       Skjermbilder: TESTDATA-oversikt-feil-<bredde>.png
 //   8) Vinn tilbake-datoen (wbMonthDay) regnes i Oslo-tid.
+//   8b) Ugyldig dato fra backend: osloParts kaster ikke, datoen/klokkeslettet vises som «–», de andre bookingene vises.
 //   7) Forgrunn på Vekst henter fanens data på nytt; ikke mens barberen skriver i et felt eller har en åpen bekreftelse.
 // Alt under /api/** er mocket; ingen request mot prod; pageerror feiler vakta.
 import http from 'node:http';
@@ -253,6 +254,23 @@ for (const bredde of [320, 375]) {
   const { ctx, page } = await nySide(new Date('2026-12-10T09:00:00Z'), t, 375, 'America/New_York');
   const d = await page.evaluate(() => wbMonthDay('2026-12-10T23:30:00Z').replace(/&nbsp;/g, ' '));   // 11. des 00:30 i Oslo, 10. des 18:30 i New York
   sjekk(d === '11. desember', '8 Vinn tilbake: datoen er Oslo-datoen (11. desember), ikke nettleserens (10.)', d);
+  await ctx.close();
+}
+
+// ── 8b: ugyldig dato fra backend → «–», aldri RangeError (osloParts, 15.12.2026) ──────────────────────────
+// Før kastet osloParts (formatToParts på Invalid Date) og tok med seg hele lista som ble tegnet.
+{
+  const ugyldig = { ...booking('Ugyldig Dato', '2026-12-10T12:00:00Z'), start: 'ikke-en-dato', end: 'ikke-en-dato' };
+  const t = { bookStatus: 200, bookinger: [booking('Jonas Berg', '2026-12-10T11:00:00Z'), ugyldig] };
+  const { ctx, page, errs } = await nySide(new Date('2026-12-10T09:00:00Z'), t);
+  const v = await page.evaluate(() => ({ wb: wbMonthDay('ikke-en-dato'), tid: timeOnly('ikke-en-dato'), tom: wbMonthDay(''),
+    parts: (() => { try { return osloParts('ikke-en-dato').ugyldig === true; } catch (e) { return 'kastet: ' + e.message; } })() }));
+  sjekk(v.parts === true, '8b osloParts kaster ikke på en ugyldig dato', v.parts);
+  sjekk(v.wb === '–' && v.tid === '–' && v.tom === '–', '8b ugyldig dato vises som «–» (Vinn tilbake-datoen og klokkeslettet)', JSON.stringify(v));
+  sjekk(/Jonas Berg/.test(await ovsTekst(page)), '8b en booking med ugyldig dato i lista: de andre bookingene vises likevel', await ovsTekst(page));
+  await aapneKal(page);
+  sjekk(/Jonas Berg/.test(await kalTekst(page)), '8b … også i kalenderen', await kalTekst(page));
+  sjekk(errs.length === 0, '8b ingen JS-feil', errs.join(' · '));
   await ctx.close();
 }
 

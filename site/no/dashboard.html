@@ -5059,7 +5059,7 @@ function emptyHTML(t){return `<div class="empty"><i>○</i><p>${t}</p></div>`}
 // at et sommertid-døgn i nettleser-sona er 23/25t.
 function dayHead(d){var t=osloTodayKey();var dd=new Date(d);dd.setHours(0,0,0,0);var diff=Math.round((dd.getTime()-t)/86400000);if(diff===0)return "I dag";if(diff===1)return "I morgen";if(diff===-1)return "I går";return DAYS[(dd.getDay()+6)%7].slice(0,3).toUpperCase()+" "+dd.getDate()+". "+MONTHS[dd.getMonth()].slice(0,3).toUpperCase();}
 // Klokkeslett i Oslo-veggklokke (delt av kalenderblokker, Kommende-lista og detaljflaten).
-function timeOnly(iso){var p=osloParts(iso);return String(p.h).padStart(2,"0")+":"+String(p.mi).padStart(2,"0");}
+function timeOnly(iso){var p=osloParts(iso);if(p.ugyldig)return'–';return String(p.h).padStart(2,"0")+":"+String(p.mi).padStart(2,"0");}
 // «Siste bookinger» FJERNET fra Oversikt 14.09 — kalenderen eier historikk. rowHTML2/loadBookinger/
 // renderBookinger + #ovsWbNudge slettet med seksjonen (no-show-oppfølging lever i Vekst › Vinn tilbake).
 
@@ -5210,7 +5210,10 @@ function svcFarge(serviceId){
 // ÉN formatter, laget første gang den trengs. Før ble en ny Intl.DateTimeFormat laget per kall: kalenderen gjorde ~24 000
 // slike per dagbytte (hver brikke i dagstripa gikk gjennom alle bookingene), ~7,7 s på en iPhone-profil med 4× CPU-throttle.
 var _osloFmt=null;
-function osloParts(iso){if(!_osloFmt)_osloFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});var p={};_osloFmt.formatToParts(new Date(iso)).forEach(function(x){if(x.type!=='literal')p[x.type]=x.value;});return{y:+p.year,mo:+p.month,d:+p.day,h:+p.hour,mi:+p.minute};}
+// Ugyldig dato (søppel fra backend) → formatToParts kaster RangeError og tok med seg hele lista som tegnes. I stedet: NaN-felt +
+// ugyldig:true; visningene (timeOnly, wbMonthDay) skriver «–», dagnøklene blir NaN og treffer ingen dag (15.12.2026).
+var OSLO_UGYLDIG={y:NaN,mo:NaN,d:NaN,h:NaN,mi:NaN,ugyldig:true};
+function osloParts(iso){if(!_osloFmt)_osloFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});var t=new Date(iso);if(isNaN(t.getTime()))return OSLO_UGYLDIG;var p={};_osloFmt.formatToParts(t).forEach(function(x){if(x.type!=='literal')p[x.type]=x.value;});return{y:+p.year,mo:+p.month,d:+p.day,h:+p.hour,mi:+p.minute};}
 // Dag-nøkkel = Oslo-datoens lokal-midnatt-ms (samme form som osloTodayKey → direkte sammenlignbar).
 function calDayKey(iso){var p=osloParts(iso);return new Date(p.y,p.mo-1,p.d).getTime();}
 // Minutter siden Oslo-midnatt (veggklokke) → posisjon på tidsaksen, som selv er veggklokke.
@@ -5284,7 +5287,9 @@ function calSettBookinger(){
   // Vinduet strekkes til den siste bookingen: barberen kan legge inn bookinger inntil ett år fram (langt
   // forbi kundenes horisont), og horisonten kan være kortet ned etter at kunder booket. Uten dette falt de
   // ut av CAL.alle, og calGoto klampet dagen så de aldri kunne vises.
-  (bs||[]).forEach(function(b){ if(b.status!=='avlyst') CAL.maxKey=Math.max(CAL.maxKey,calDayKey(b.end||b.start)); });
+  // Ugyldig dato (NaN-nøkkel) hoppes over: Math.max med NaN gjorde hele vinduet NaN, og kalenderen åpnet ikke (15.12.2026).
+  // Bookingen selv faller ut av filteret under (NaN er aldri i vinduet) — den har ingen dag å stå på.
+  (bs||[]).forEach(function(b){ var k=calDayKey(b.end||b.start); if(b.status!=='avlyst' && !isNaN(k)) CAL.maxKey=Math.max(CAL.maxKey,k); });
   CAL.alle=(bs||[]).filter(function(b){return b.status!=='avlyst';})   // avlyste vises ikke (og telles ikke)
                    // Behold hvis START- ELLER SLUTT-dagen er i vinduet, så en booking som krysser
                    // midnatt inn i en synlig dag ikke faller ut (halen splittes i dagSegmenter).
@@ -8538,7 +8543,7 @@ async function loadWinback(){
 function updateWbSignals(n){
   var badge=$("#wbBadge"); if(badge){ badge.textContent=n; badge.hidden=!(n>0); }
 }
-function wbMonthDay(iso){ if(!iso)return'–'; var p=osloParts(iso); return p.d+'.&nbsp;'+MONTHS[p.mo-1]; } // «14. juli» — Oslo-dato, ikke nettleserens tidssone
+function wbMonthDay(iso){ if(!iso)return'–'; var p=osloParts(iso); if(p.ugyldig)return'–'; return p.d+'.&nbsp;'+MONTHS[p.mo-1]; } // «14. juli» — Oslo-dato, ikke nettleserens tidssone
 function wbNoShowCtx(c){                     // «no-show i dag» / «no-show i går» / «no-show 14. juli»
   if(c.days_since===0)return'no-show i dag';
   if(c.days_since===1)return'no-show i går';
