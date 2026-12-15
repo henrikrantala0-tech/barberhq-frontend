@@ -44,7 +44,7 @@ window.bhqS3Booking = {
   "8-kvittering": {
    "fil": "booking-8-kvittering.webp",
    "h": 806,
-   "kb": 36.5
+   "kb": 38.9
   }
  },
  "felt": {
@@ -108,5 +108,5 @@ window.bhqS3Booking = {
    "service": "svc-skinfade"
   }
  ],
- "kbTotalt": 356.3
+ "kbTotalt": 358.7
 };
