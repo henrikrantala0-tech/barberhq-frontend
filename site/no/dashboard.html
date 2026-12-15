@@ -3378,7 +3378,9 @@
   .sv-melding.viktig{color:var(--ink)}
   .sv-grense{margin:0;font-size:12.5px;color:var(--mut);line-height:1.5}
   @media(min-width:768px){
-    .story-layout{flex-wrap:wrap}
+    /* Radene pakkes øverst (align-content) med samme luft som på mobil (22 px) mellom knappene og innholdet. Uten align-content
+       ble resten av høyden delt mellom knapperaden og innholdet: 78–117 px tomrom på 1280 (Henrik 15.12.2026). */
+    .story-layout{flex-wrap:wrap;align-content:flex-start;row-gap:22px}
     .story-modus{flex:0 0 100%;max-width:none;justify-content:center}
     .story-modus .pk-seg{flex:0 0 200px}
     .story-overlay.velg .story-prev-col{flex-direction:column;width:300px;max-width:none}
