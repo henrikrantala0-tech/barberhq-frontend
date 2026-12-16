@@ -4798,6 +4798,9 @@ function discountPill(b){
 // «Ny siden sist» (steg 2): liten blå «Ny» etter navnet på en booking fra bookingsiden laget etter forrige gang barberen så Oversikt. Bookinger barberen
 // la inn selv (kilde 'manuell') får ingen prikk. _sistSett = null (aldri sett / ikke hentet / feil) → ingen prikker.
 var _sistSett=null, _sistSettKallAt=0;
+// Sesjonen bekreftet (16.12.2026): skrivende kall ved oppstart venter til /profile har svart OK. Før gikk POST /oversikt/sett ut
+// samtidig med /profile, altså også uinnlogget (før 401 sendte til logg-inn). _sesjonSjekket løses når første loadProfil er ferdig.
+var _sesjonOk=false, _sesjonSjekketFn, _sesjonSjekket=new Promise(function(r){ _sesjonSjekketFn=r; });
 function erNyBooking(b){
   if(_sistSett==null||!b||b.kilde==='manuell'||!b.created_at) return false;
   var t=Date.parse(b.created_at); return !isNaN(t)&&t>_sistSett;
@@ -5009,6 +5012,7 @@ function animerHoyde(el,fra,til,ferdig){
 // og fanebytte henter loadOversikt alt allerede. Tegner bare når bookingene er lastet (ellers «Ingen bookinger» som blink).
 async function oversiktVist(){
   var ov=$("#oversikt"); if(!ov||!ov.classList.contains('active')||document.hidden||IS_DEMO) return;
+  if(!_sesjonOk){ await _sesjonSjekket; if(!_sesjonOk) return; }   // aldri et skrivekall før sesjonen er bekreftet
   if(Date.now()-_sistSettKallAt<60000) return;
   _sistSettKallAt=Date.now();
   var d=await api.oversiktSett();
@@ -7607,10 +7611,14 @@ $("#themeGrid").addEventListener("keydown",function(e){
 var INNLOGGING_KODE_KEY='bhq-innlogging-kode';   // samme nøkkel som KODE_KEY i logg-inn.html
 function glemInnloggingKode(){ try{ localStorage.removeItem(INNLOGGING_KODE_KEY); }catch(e){} }
 async function loadProfil(){
+  try{ await loadProfilInnhold(); } finally { _sesjonSjekketFn(); }   // _sesjonOk settes bare av et OK-svar (under)
+}
+async function loadProfilInnhold(){
   let r;
   try{ r=await apiFetch('/api/dashboard/profile'); }catch(e){ settHeaderNavn(''); _grafstilKlarFn(); return; }   // nettverksfeil: ikke la skjelettet stå
   if(!r){ _grafstilKlarFn(); return; }
   if(!r.ok){ settHeaderNavn(''); _grafstilKlarFn(); return; }
+  _sesjonOk=true;
   const p=await r.json();
   // Grafstil (barbers.grafstil). Mangler feltet (eldre backend): Gradient, og Konto-raden står skjult — ingen lokal reserve.
   if(typeof p.grafstil==='string'){ _grafstilLagret=GRAFSTILER.indexOf(p.grafstil)>=0?p.grafstil:'gradient'; settGrafstil(_grafstilLagret); }
