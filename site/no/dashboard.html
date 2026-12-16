@@ -743,6 +743,12 @@
   .tj-besk-lenke[hidden]{display:none}
   @media(hover:hover){ .tj-besk-lenke:hover{color:var(--ink)} }
   /* «+ Legg til …»: ren venstrestilt tekstknapp i aksentblått, skjult mens legg til-skjemaet i samme liste er åpent. */
+  /* «Prisene er endret» (felles endringslinje, 16.12.2026): én rad under hovedtjenestene, hårlinje som lista, knappen som «Lag story» på Oversikt. */
+  .endring-linje{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 0;margin-top:6px;border-top:1px solid var(--tt-hair)}   /* ingen strek under: skillelinja til Tillegg følger rett etter */
+  .endring-linje[hidden]{display:none}
+  .endring-tekst{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .endring-t{font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+  .endring-u{font-size:13px;color:var(--mut);line-height:1.45}
   .tj-legg{appearance:none;display:block;height:44px;margin-top:4px;padding:0;background:none;border:0;font:inherit;font-size:15px;font-weight:600;color:var(--info);text-align:left;letter-spacing:-.01em;cursor:pointer}
   .tj-legg[hidden]{display:none}
   .tj-legg:disabled{opacity:.4;cursor:default}
@@ -7500,6 +7506,7 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
   if(window.DinSideV2&&DinSideV2.fangBytte(t))return;   // v2: ulagrede endringer på Din side → dialog, bytte stoppet
   if(id!=="design"&&window.DinSideV2)DinSideV2.forlat();
   if(id!=="tjenester"&&window.Enkeltdager)Enkeltdager.forlat();
+  if(id!=="tjenester")skjulEndringLinjer();   // «Prisene er endret» forsvinner når barberen går ut av fanen
   document.querySelectorAll(".nav button").forEach(x=>x.setAttribute("aria-selected","false"));
   t.setAttribute("aria-selected","true");
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
@@ -9130,7 +9137,7 @@ async function tjLagre(e){
   var r=tjValider(a), nokler=Object.keys(r.feil);
   if(nokler.length){ nokler.forEach(function(k){ tjFeil(k,r.feil[k]); }); $(TJ_FELT[nokler[0]]).focus(); return; }
   if(IS_DEMO){ tjFeil('_','Ikke tilgjengelig i forhåndsvisning.'); return; }
-  var kand, idx;
+  var kand, idx, forPris=(l!=='p'&&a.i>=0)?Number(tjArr(l)[a.i].price)||0:null;   // pris før lagring (bare eksisterende rad)
   if(l==='p'){ kand=payMethods.slice(); if(a.i<0)kand.push(r.verdi); else kand[a.i]=r.verdi; idx=a.i<0?kand.length-1:a.i; }
   else{ kand={h:hoved.slice(),t:tillegg.slice()}; var arr=kand[l]; if(a.i<0)arr.push(r.verdi); else arr[a.i]=r.verdi; idx=a.i<0?arr.length-1:a.i;
     if(!kand.h.length){ tjFeil('_','Du må ha minst én hovedtjeneste før du kan lagre.'); return; } }
@@ -9144,6 +9151,7 @@ async function tjLagre(e){
   if(sammeArk) tjLukk();
   tjVisLagret(l,idx); tjRender(l);
   if(l!=='p'){ if(typeof oppdaterKontoRoi==='function')oppdaterKontoRoi(); }   // tjeneste-haken (≥1 med pris) og ROI-linja kan ha endret seg
+  if(forPris!==null && forPris!==(Number(r.verdi.price)||0)) visEndringLinje('priser');   // bare ny PRIS — ikke navn, varighet eller ny tjeneste
 }
 (function(){
   $("#tjArkLukk").addEventListener('click',tjLukk);
@@ -9157,6 +9165,30 @@ async function tjLagre(e){
   });
   $("#tjArkBeskLenke").addEventListener('click',function(){ tjBeskVis(true); $("#tjArkBeskFelt").focus(); });
 })();
+
+/* ---- «Si fra til kundene»-linja (16.12.2026) ----
+   ÉN felles del: etter en lagret endring som kundene bør få vite om, står en linje med tittel, forklaring og «Lag story» som
+   åpner Lag story på riktig Info-kort. Bare PRISER er slått på nå (ENDRING_LINJER); åpningstider, betaling og adresse kan få
+   hver sin oppføring med samme form senere (Info-kortene heter det samme). Vises bare på publisert side (page_status live),
+   forsvinner når den er brukt og når barberen går ut av fanen (fanebyttet kaller skjulEndringLinjer). Ingen lagring. */
+var ENDRING_LINJER={
+  priser:{ tittel:'Prisene er endret', tekst:'Si fra til kundene med en story.', anker:'#addHoved',
+    aapne:function(){ if(window.aapneStory) window.aapneStory({ type:'info', kort:'priser', nye:true }); } }
+};
+function visEndringLinje(k){
+  var c=ENDRING_LINJER[k]; if(!c || !(_billing && _billing.page_status==='live')) return;
+  var el=document.getElementById('endring-'+k);
+  if(!el){
+    var a=$(c.anker); if(!a) return;
+    el=document.createElement('div'); el.className='endring-linje'; el.id='endring-'+k; el.setAttribute('role','status');
+    el.innerHTML='<div class="endring-tekst"><span class="endring-t"></span><span class="endring-u"></span></div><button type="button" class="kl-story endring-knapp">Lag story</button>';
+    el.querySelector('.endring-t').textContent=c.tittel; el.querySelector('.endring-u').textContent=c.tekst;
+    el.querySelector('.endring-knapp').addEventListener('click', function(){ skjulEndringLinjer(k); c.aapne(); });
+    a.parentNode.insertBefore(el, a.nextSibling);
+  }
+  el.hidden=false;
+}
+function skjulEndringLinjer(k){ Object.keys(ENDRING_LINJER).forEach(function(n){ if(k&&n!==k) return; var el=document.getElementById('endring-'+n); if(el) el.hidden=true; }); }
 
 /* ---- Lista ---- */
 async function tjSlett(l,i){
