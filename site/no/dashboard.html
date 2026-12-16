@@ -1372,6 +1372,19 @@
   .ovs-etikett{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);line-height:1.3}
   .ovs-etikett-alene{margin-bottom:14px}
   .ovs-hode-tall{font-size:12.5px;color:var(--mut);white-space:nowrap}
+  /* «Før du drar» (16.12.2026): samme rader og streker som resten av Oversikt (.up-row), ingen ramme, ingen farge. */
+  .fdd-skjul{position:relative;font-size:12.5px;min-height:24px}
+  .fdd-skjul::after{content:"";position:absolute;left:-12px;right:-12px;top:-10px;bottom:-10px}   /* 44 px trykkflate */
+  .fdd-tekst{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--mut)}
+  .fdd-rad{cursor:default;gap:12px}
+  .fdd-navn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .fdd-navn .up-name{color:var(--ink)}
+  .fdd-sist{font-size:12.5px;color:var(--mut)}
+  .fdd-send{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+  .fdd-sendt{flex-shrink:0;font-size:13px;color:var(--mut);padding:0 14px}
+  .fdd-rad.sendt .up-name{color:var(--mut)}
+  .fdd-mer{display:block;width:100%;height:44px;margin-top:4px;border-top:1px solid var(--ov-hair)}
+  .fdd-vekst{appearance:none;border:0;background:none;padding:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--info);cursor:pointer;min-height:44px}
   .ovs-hode-tall:empty{display:none}
   /* Segmentert periodevelger — brukt av Nøkkeltall (#segs) og Arbeidstider-modusen. Valgt =
      nøytral flate (--ov-seg-sel), ALDRI blå fyll. Knappene er 36px; ::after strekker trykkflaten til 46px
@@ -2311,6 +2324,16 @@
         </ol>
       </div>
       <p class="fb-inne" id="fbInne" role="status" hidden><svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg>Første booking er inne.</p>
+    </section>
+
+    <!-- «Før du drar» (16.12.2026, gren for-du-drar). Rammefri seksjon under I DAG: når backend sier at en Borte-periode er aktiv
+         (barberen har delt/lastet ned en Borte-story eller stengt dagene), kundene som pleier å klippe seg omtrent nå og ikke har
+         booket. Vekst: navn + «Send melding» (sms: med ferdig tekst). Gratis: bare antallet (≥ 3) + «Se hvem med Vekst» — ingen
+         navn i siden. Borte når skjult, når lista er tom og fra dagen barberen drar. tegnForDuDrar. [oversettelse: sv/da/en] -->
+    <section class="ovs-sek" id="forDuDrar" hidden aria-labelledby="fddH">
+      <div class="ovs-sek-hode"><h2 class="ovs-etikett" id="fddH">Før du drar</h2><button type="button" class="lnk-quiet fdd-skjul" id="fddSkjul">Skjul</button></div>
+      <p class="fdd-tekst" id="fddTekst"></p>
+      <div id="fddListe"></div>
     </section>
 
 
@@ -7325,7 +7348,7 @@ function panelFromHash(){
 }
 // Laster fanens data. Brukes av fanebyttet OG av friskOpp (appen i forgrunnen, datoskifte) — én liste over hva hver fane henter.
 function lastPanel(id,frisk){   // frisk: kalt av friskOpp → Vekst-diagrammet tegnes bare ved endrede tall
-  if(id==="oversikt"){loadOversikt({bareVedEndring:true});loadAktivering();oversiktVist();}   // stolpene vokser bare opp ved endrede tall (Henrik 30.11)
+  if(id==="oversikt"){loadOversikt({bareVedEndring:true});loadAktivering();oversiktVist();loadForDuDrar();}   // stolpene vokser bare opp ved endrede tall (Henrik 30.11)
   if(id==="vekst"){loadVekst(frisk?{bareVedEndring:true}:undefined);loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();loadAnmeldelser();}
   if(id==="abonnement"){loadSmsInnstillinger(); if(typeof lastKontoHentet==='function')lastKontoHentet(true);}   // Konto-bryteren deler sms_paaminnelse_enabled med Vekst; Vekst-kortet henter månedens tall
   if(id==="tjenester"){ if(!_ulagret.svc)loadTjenester(); if(!_ulagret.timer)loadArbeidstider(); loadBookingInnst(); if(window.Enkeltdager)Enkeltdager.last(); }   // ulagret → behold det barberen har skrevet
@@ -9871,7 +9894,7 @@ loadAktivering(); // «Få din første booking»: har_bookingside_booking (reser
 loadPayment(); // betalingsmetoder (Tjenester-fanen) fra innstillings-loaderen
 // Oversikt-nudgen (ferske no-shows) fylles av loadWinback — men FØRST etter at plan er kjent, så
 // erBasis()-guarden virker og basis ikke henter kundedata ved sideload (init-race lukket).
-loadBilling().then(applyBillingReturn).finally(function(){ loadWinback(); }); // abonnementsstatus → retur-flagg → nudge
+loadBilling().then(applyBillingReturn).finally(function(){ loadWinback(); loadForDuDrar(); });   // «Før du drar»: planen må være kjent // abonnementsstatus → retur-flagg → nudge
 anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel). Stripe-retur over
               // kjører async etterpå og kan overstyre til Konto — det er tilsiktet.
 
@@ -10049,6 +10072,91 @@ function oppdaterOversiktSeksjoner(){
   var siste=$("#ovsSiste"); if(siste) siste.hidden = !(_bookingerLastet && (_sisteAntall>0 || _ovsFullforte>0));
   var sek=[].filter.call(ov.children,function(x){ return x.classList.contains('ovs-sek') && !x.hidden; });
   sek.forEach(function(x,i){ x.classList.toggle('ovs-sek-sist', i===sek.length-1); });
+}
+
+/* ---- «Før du drar» (16.12.2026, gren for-du-drar) ----
+   Backend-kontrakten (docs/kontrakt-info-og-for-du-drar.md på backend-grenen info-story) fantes ikke da dette ble bygget. ANTATT
+   (samlet i tools/render/fixtures/for-du-drar.mjs):
+     GET  /api/dashboard/for-du-drar  → { aktiv, fra, til, skjult?, antall, kunder?:[{ customer_id, navn, fornavn?, telefon|null,
+                                          uker_siden, sendt? }] }   (Gratis: kunder sendes ikke — antallet holder)
+     POST /api/dashboard/for-du-drar/borte {hendelse:'story'|'stengt', fra, til}   (Lag story → Borte: delt/lastet ned, «Steng dagene»)
+     POST /api/dashboard/for-du-drar/sendt {customer_id}  ·  POST /api/dashboard/for-du-drar/skjul {fra, til}
+   «Send melding» åpner Meldinger med ferdig tekst (sms:). Vinn tilbake har i dag bare tel:-lenka, så det finnes ingen ferdig
+   kontaktvei å gjenbruke ennå — rettes når backend sier hva det skal være. */
+var _fdd=null, _fddVisAlle=false, FDD_MAKS=5, FDD_GRATIS_MIN=3;
+var FDD_MND=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
+function fddKort(ymd){ return +ymd.slice(8)+'. '+FDD_MND[+ymd.slice(5,7)-1].slice(0,3); }
+function fddSpenn(fra,til){   // «27.–30. des» / «31. des – 2. jan» / «27. des» (som Borte-storyen)
+  if(fra===til) return fddKort(fra);
+  if(fra.slice(0,7)===til.slice(0,7)) return +fra.slice(8)+'.–'+fddKort(til);
+  return fddKort(fra)+' – '+fddKort(til);
+}
+function fddMelding(c,d){   // «Hei Jonas! Jeg er borte fra 27. til 30. desember. Vil du ha klipp før det, kan du booke her: <lenka>»
+  var lang=function(y){ return +y.slice(8)+'. '+FDD_MND[+y.slice(5,7)-1]; };
+  var periode = d.fra===d.til ? lang(d.til) : 'fra '+(d.fra.slice(0,7)===d.til.slice(0,7) ? +d.fra.slice(8)+'.' : lang(d.fra))+' til '+lang(d.til);
+  var navn=String(c.fornavn||c.navn||'').trim().split(/\s+/)[0];
+  var lenke=CONFIG.SITE_BASE.replace(/^https?:\/\//,'')+'/'+(CONFIG.BARBER_SLUG||'');
+  return 'Hei'+(navn?' '+navn:'')+'! Jeg er borte '+periode+'. Vil du ha klipp før det, kan du booke her: '+lenke;
+}
+function fddSmsHref(tel,tekst){ var ios=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&(navigator.maxTouchPoints||0)>1);
+  return 'sms:'+tel+(ios?'&':'?')+'body='+encodeURIComponent(tekst); }
+async function loadForDuDrar(){
+  if(billingUkjent()) return;                      // planen avgjør hva som vises (Gratis: aldri navn) — lastes etter billing
+  var r, d=null;
+  try{ r=await apiFetch('/api/dashboard/for-du-drar'); if(r&&r.ok) d=await r.json(); }catch(e){ d=null; }
+  if(r===null) return;                             // 401 → logg-inn
+  _fdd=(d&&typeof d==='object')?d:null;            // feil → ingen seksjon (aldri en påstand uten dekning)
+  tegnForDuDrar();
+}
+function tegnForDuDrar(){
+  var sek=$("#forDuDrar"); if(!sek) return;
+  var d=_fdd, gratis=erBasis(), idag=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'});   // «ÅÅÅÅ-MM-DD» (osloTodayKey er et tidsstempel)
+  var kunder=(!gratis && d && Array.isArray(d.kunder)) ? d.kunder : [];
+  var antall=gratis ? (Number(d&&d.antall)||0) : kunder.length;
+  var gyldig=!!(d && d.aktiv && /^\d{4}-\d{2}-\d{2}$/.test(d.fra||'') && /^\d{4}-\d{2}-\d{2}$/.test(d.til||'') && !d.skjult && idag<d.fra);   // borte fra dagen han drar
+  var vis=gyldig && (gratis ? antall>=FDD_GRATIS_MIN : kunder.length>0);
+  sek.hidden=!vis; var liste=$("#fddListe"), tekst=$("#fddTekst");
+  if(!vis){ liste.innerHTML=''; tekst.textContent=''; oppdaterOversiktSeksjoner(); return; }
+  var spenn=fddSpenn(d.fra,d.til);
+  if(gratis){
+    tekst.textContent='Du er borte '+spenn+'. '+antall+' kunder pleier å klippe seg omtrent nå og har ikke booket.';
+    liste.innerHTML='<button type="button" class="fdd-vekst" id="fddVekst">Se hvem med Vekst</button>';
+  } else {
+    tekst.textContent='Du er borte '+spenn+'. Disse pleier å klippe seg omtrent nå og har ikke booket.';
+    var vises=_fddVisAlle ? kunder : kunder.slice(0,FDD_MAKS);
+    liste.innerHTML=vises.map(function(c,i){
+      var u=Number(c.uker_siden), sist=Number.isFinite(u)&&u>0 ? (u===1?'1 uke siden sist':u+' uker siden sist') : '';
+      var hoyre = c.sendt ? '<span class="fdd-sendt">Sendt</span>'
+        : c.telefon ? '<a class="kl-story fdd-send" data-i="'+i+'" href="'+esc(fddSmsHref(c.telefon, fddMelding(c,d)))+'">Send melding</a>' : '';
+      return '<div class="up-row fdd-rad'+(c.sendt?' sendt':'')+'"><div class="fdd-navn"><span class="up-name">'+esc(c.navn||'–')+'</span>'
+        +(sist?'<span class="fdd-sist">'+sist+'</span>':'')+'</div>'+hoyre+'</div>';
+    }).join('')+(kunder.length>FDD_MAKS && !_fddVisAlle ? '<button type="button" class="up-knapp fdd-mer" id="fddMer">Vis alle '+kunder.length+'</button>' : '');
+  }
+  oppdaterOversiktSeksjoner();
+}
+(function(){
+  var sek=$("#forDuDrar"); if(!sek) return;
+  sek.addEventListener('click',function(e){
+    var send=e.target.closest('.fdd-send');
+    if(send && _fdd && Array.isArray(_fdd.kunder)){
+      var c=_fdd.kunder[+send.dataset.i]; if(!c) return;
+      c.sendt=true;
+      try{ apiFetch('/api/dashboard/for-du-drar/sendt',{method:'POST',body:JSON.stringify({customer_id:c.customer_id})}).catch(function(){}); }catch(_){}
+      setTimeout(tegnForDuDrar,0);   // etter at lenka har åpnet Meldinger (raden byttes ikke ut midt i trykket)
+      return;
+    }
+    if(e.target.closest('#fddMer')){ _fddVisAlle=true; tegnForDuDrar(); return; }
+    if(e.target.closest('#fddVekst')){ aapneKontoSeksjon('kontoVekst'); return; }
+    if(e.target.closest('#fddSkjul') && _fdd){
+      _fdd.skjult=true; tegnForDuDrar();
+      try{ apiFetch('/api/dashboard/for-du-drar/skjul',{method:'POST',body:JSON.stringify({fra:_fdd.fra,til:_fdd.til})}).catch(function(){}); }catch(_){}
+    }
+  });
+})();
+// Lag story → Borte: delt/lastet ned eller «Steng dagene» → si fra til backend, og hent «Før du drar» på nytt.
+function meldBorteBrukt(hendelse, fra, til){
+  try{ apiFetch('/api/dashboard/for-du-drar/borte',{method:'POST',body:JSON.stringify({hendelse:hendelse,fra:fra,til:til})})
+    .then(function(){ loadForDuDrar(); }).catch(function(){}); }catch(_){}
 }
 (function(){
   var kort=$("#forsteBooking"); if(!kort)return;
@@ -11281,7 +11389,7 @@ window.hqDel = (function(){
     nedStatus=document.createElement('p'); nedStatus.className='story-status'; nedStatus.setAttribute('role','status'); nedStatus.hidden=true; kontr.appendChild(nedStatus);
     var handl=document.createElement('div'); handl.className='pk-actions';
     delKnapp=document.createElement('button'); delKnapp.type='button'; delKnapp.className='btn-outline';
-    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, filnavn:'ledige-timer.png', toast:toast, onSuksess:meldLaget,
+    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, filnavn:'ledige-timer.png', toast:toast, onSuksess:function(){ meldLaget(); if(st.modus==='borte' && borteKomplett()) meldBorteBrukt('story', st.borte.fra, st.borte.til); },
       avbrytbar:true, status:function(t){ nedStatus.textContent=t; nedStatus.hidden=!t; }, etter:oppdaterDelKnapp });
     var hqKlikk=delKnapp.onclick;
     delKnapp.onclick=function(){ if(IOS_DEL && !delKnapp._vent && _del.feil && _del.sig===q()){ forberedDel(true); return; } hqKlikk(); };   // «Prøv igjen»
@@ -11629,6 +11737,7 @@ window.hqDel = (function(){
         if(_borteData && _borteData.sig===sig){ dager.forEach(function(d){ if(_borteData.dager[d]) _borteData.dager[d].aapen=false; }); _borteData.aapne=[]; }
         hentAvvik(true);              // Tjenester & tider (Enkeltdager) og bookingkalenderen ser stengingen
         _borteStengt=sig; _borteBekreft=null;
+        meldBorteBrukt('stengt', st.borte.fra, st.borte.til);   // «Før du drar» på Oversikt
       });
     }).catch(function(){ _borteFeil='Klarte ikke å stenge dagene. Prøv igjen.'; })
       .then(function(){ _borteStenger=false; if(st.modus==='borte'){ tegnBorte(); tegnBorteInfo(); } });
