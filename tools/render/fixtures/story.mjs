@@ -55,7 +55,9 @@ async function lib() {
   }
   fs.writeFileSync(fil, kode.split('createRequire(import.meta.url)').join('createRequire(' + JSON.stringify(pathToFileURL(path.join(BACKEND, 'src/lib/ledigeTimerStory.js')).href) + ')'));
   const story = await import(pathToFileURL(fil).href);
-  const { buildPalette } = createRequire(import.meta.url)(path.join(BACKEND, 'fyll.cjs'));
+  // buildPalette bor i src/lib/palett.cjs fra backend f1281b7 (15.12.2026, v1 fjernet); eldre backend: fyll.cjs.
+  const palettFil = fs.existsSync(path.join(BACKEND, 'src/lib/palett.cjs')) ? path.join(BACKEND, 'src/lib/palett.cjs') : path.join(BACKEND, 'fyll.cjs');
+  const { buildPalette } = createRequire(import.meta.url)(palettFil);
   // = bygg.js fontOpts() (v1-grenen, den storyen bruker): TTF som base64
   const fonts = {};
   for (const [k, f] of [['fraunces', 'Fraunces.ttf'], ['inter', 'Inter.ttf'], ['grotesk', 'SpaceGrotesk.ttf'], ['jakarta', 'PlusJakartaSans.ttf'], ['bebas', 'BebasNeue.ttf'],

@@ -56,7 +56,8 @@ async function apne({ bredde = 375, tema = 'dark', utenKalender = false, story =
 }
 const ventPreview = (page) => page.waitForFunction(() => document.getElementById('storyLaster').style.display === 'none'
   && (() => { try { return !!document.getElementById('storyFrame').contentDocument.querySelector('#days'); } catch (_) { return false; } })(), null, { timeout: 30000 });
-const iframeKol = (page) => page.evaluate(() => document.getElementById('storyFrame').contentDocument.querySelectorAll('.dager .kol').length);
+// Antall dager i storyen: kolonner (.kol), eller én linje per dag (.brad) når dagene har få tider (backend 6259587, 15.12.2026).
+const iframeKol = (page) => page.evaluate(() => document.getElementById('storyFrame').contentDocument.querySelectorAll('.dager .kol, .blist .brad').length);
 const chips = (page) => page.$$eval('.story-valgte .sv-chip span', e => e.map(x => x.textContent));
 const melding = (page) => page.$eval('.sv-melding', e => e.textContent);
 const tilForsteMnd = async (page) => { while (!(await page.$eval(".sv-forrige", b => b.disabled))) await page.click(".sv-forrige"); };
@@ -128,7 +129,7 @@ const klikkDag = async (page, ymd) => {   // blar til riktig måned og trykker p
   sjekk(r.length > forRender && new RegExp(`datoer=${tre.join(',')}`).test(decodeURIComponent(r.at(-1))), 'Del: /render med de valgte datoene', r.at(-1));
   // × fjerner
   await page.click('.sv-chip button'); await ventPreview(page);
-  sjekk((await chips(page)).length === 2 && await iframeKol(page) === 2, '× fjerner en dag, og storyen følger');
+  sjekk((await chips(page)).length === 2 && await iframeKol(page) === 2, '× fjerner en dag, og storyen følger', JSON.stringify({ chips: await chips(page), kol: await iframeKol(page) }));
   // Tilbake til de neste dagene
   await page.click('.story-modus .pk-seg[data-modus="neste"]'); await ventPreview(page);
   sjekk(/dager=5/.test(kall.at(-1)) && await page.isVisible('.story-dager-row'), 'tilbake til «De neste dagene»: dager=5 og «Antall dager»', kall.at(-1));
