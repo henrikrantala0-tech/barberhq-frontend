@@ -227,6 +227,27 @@ const VELG_FEIL = /har ikke ledige tider lenger/, VANLIG_FEIL = /Kunne ikke lage
   sjekk(errs.length === 0, '4e ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
+// ── 6. Nytt valg mens forhåndsvisningen lastes (16.12.2026): den eldre lastingen skal ikke skjule spinneren og vise forrige valg som om
+// det var det nye. Deterministisk med falsk klokke: A lastes (svar etter 400 ms ekte tid), B trykkes før A er inne, og B sin lasting
+// (180 ms pause = klokka) venter til testen spoler. Mens den venter, lander A i ekte tid — da skal spinneren fortsatt stå.
+{
+  const { ctx, page, errs, kall } = await apne({ klokke: true, story: { forsinkelse: { preview: 400 } } });
+  await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(300);
+  await page.clock.pauseAt(new Date(Date.now() + 2000));   // install() lar klokka gå; nå står den til testen spoler
+  const [A, B] = [APNE[1], APNE[2]];
+  await klikkDag(page, A); await page.clock.runFor(200);   // A sin lasting har startet; svaret kommer om 400 ms (ekte tid)
+  await klikkDag(page, B);                                 // B sin lasting står i klokka (180 ms)
+  const tilstand = () => page.evaluate(() => { const f = document.getElementById('storyFrame');
+    return { laster: document.getElementById('storyLaster').style.display, onload: typeof f.onload, src: decodeURIComponent(f.getAttribute('src') || '').replace(/^.*\?/, '') }; });
+  const etterB = await tilstand();
+  await page.waitForTimeout(1500);                         // ekte tid: A er inne og ferdig lastet; B har ikke startet
+  const etterA = await tilstand();
+  sjekk(etterA.laster !== 'none', '6 nytt valg mens forrige lastes: spinneren står til den nye er inne (ikke forrige valg som om det var nytt)', JSON.stringify({ etterB, etterA }));
+  await page.clock.resume(); await ventPreview(page);
+  sjekk(new RegExp(`datoer=${[A, B].sort().join(',')}(&|$)`).test(decodeURIComponent(kall.at(-1))) && await iframeKol(page) === 2, '6 til slutt: storyen for A + B', kall.at(-1));
+  sjekk(errs.length === 0, '6 ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
 // ── 3. Skjermbilder av flyten: 320 og 375, lys og mørk (+ PC) — og ingen overflyt ──
 for (const bredde of [320, 375, 1280]) for (const tema of (bredde === 1280 ? ['dark'] : ['light', 'dark'])) {
   const { ctx, page, errs } = await apne({ bredde, tema });

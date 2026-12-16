@@ -11334,8 +11334,14 @@ window.hqDel = (function(){
     tegnKal(); tegnValgte();
     clearTimeout(_velgT);
     if(!st.valgt.length){ lastPreview(); return; }
-    visTom(false); visLaster(true); settKlar(false);
+    nyttValg();
     _velgT=setTimeout(lastPreview, 180);
+  }
+  // Et nytt valg gjør forhåndsvisningen som lastes UTDATERT (16.12.2026): uten dette skjulte den eldre lastingen spinneren når den
+  // kom inn i de 180 ms før den nye startet, og storyen for forrige valg sto et øyeblikk som om den var den nye (Del på, gammelt bilde).
+  function nyttValg(){
+    if(frame) frame.onload=null; clearTimeout(_previewVakt); _previewNr++;
+    visTom(false); visLaster(true); settKlar(false);
   }
   function svMelding(t, viktig){ var m=kalEl&&kalEl.querySelector('.sv-melding'); if(!m) return; m.textContent=t||''; m.classList.toggle('viktig',!!viktig); }
   function svRist(b){ b.classList.remove('rist'); void b.offsetWidth; b.classList.add('rist'); }
@@ -11516,7 +11522,7 @@ window.hqDel = (function(){
     tegnBorte(); tegnValgte(); tegnBorteInfo();
     clearTimeout(_velgT);
     if(!borteKomplett()){ lastPreview(); return; }
-    visTom(false); visLaster(true); settKlar(false);
+    nyttValg();
     _velgT=setTimeout(lastPreview, 180);
     hentBorteData();
   }
