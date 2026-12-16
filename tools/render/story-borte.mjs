@@ -16,7 +16,7 @@
 // backendens 400-tekst vises; tittel: «Rediger tittel» → felt med teller, emoji fjernes, «Ferdig» → tittel= i forespørselen, tomt =
 // standardtittelen og ingen tittel=, egen tittel per valg; Del → /render med borte_fra/borte_til; ingen overflyt; ingen JS-feil; ingen prod.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { installerDinSideMock } from './fixtures/dinside-v2.mjs';
 import { storyData, STORY_MAL_REF } from './fixtures/story.mjs';
 
@@ -45,11 +45,23 @@ const kort = ymd => +ymd.slice(8) + '. ' + MND[+ymd.slice(5, 7) - 1];
 console.log(`backend: ${process.env.STORY_BACKEND || 'barberhq-backend'} (${STORY_MAL_REF}) · i dag ${IDAG} · mandag ${MAN} · søndag ${SØN}`);
 
 const HOURS = [0, 1, 2, 3, 4, 5, 6].map(wd => ({ weekday: wd, is_closed: wd === 0, open_time: '10:00', close_time: '18:00', breaks: [] }));
-async function apne({ bredde = 375, tema = 'dark', story = {} } = {}) {
-  const ctx = await br.newContext({ viewport: { width: bredde, height: bredde >= 768 ? 900 : 800 }, deviceScaleFactor: 2, acceptDownloads: true });
+let wk = null;   // WebKit (iPhone-motoren) startes bare for angre-delen (seksjon 7)
+async function apne({ bredde = 375, tema = 'dark', story = {}, motor = 'chromium' } = {}) {
+  const nett = motor === 'webkit' ? (wk ||= await webkit.launch()) : br;
+  const ctx = await nett.newContext({ viewport: { width: bredde, height: bredde >= 768 ? 900 : 800 }, deviceScaleFactor: 2, acceptDownloads: true });
   await ctx.addInitScript(t => { try { localStorage.setItem('bhq-theme', t); } catch (_) {} }, tema);
   const page = await ctx.newPage(); const errs = [], kall = [];   // prod: installerDinSideMock fanger ALT mot api.trybarberhq.com
-  page.on('pageerror', e => { if (!KJENT_JS.test(e.message)) errs.push(e.message); });
+  // Kjent backend-feil (Utsatt i PLAN.md): storyen i iframen kaller document.fonts.load(''). Chromium: «Could not resolve '' as a font»
+  // (KJENT_JS). WebKit sier bare «The string did not match the expected pattern.» — for generelt til å godta på tekst, så kallene telles
+  // i alle rammer (init-skriptet), og bare SÅ MANGE slike feil godtas. Flere = en ekte feil (16.12.2026).
+  await ctx.addInitScript(() => { const fs = typeof FontFaceSet !== 'undefined' && FontFaceSet.prototype; if (!fs || fs.__telt) return; const o = fs.load; fs.__telt = true;
+    fs.load = function (f, ...a) { if (f === '') try { top.__tomFontLoad = (top.__tomFontLoad || 0) + 1; } catch (_) {} return o.call(this, f, ...a); }; });
+  let wkFont = 0;
+  page.on('pageerror', async e => {
+    if (KJENT_JS.test(e.message)) return;
+    if (/^(SyntaxError: )?The string did not match the expected pattern\.$/.test(e.message) && ++wkFont <= await page.evaluate(() => window.__tomFontLoad || 0).catch(() => 0)) return;
+    errs.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(0, 3).join(' / '));   // stakken: WebKit-feil sier lite alene
+  });
   page.on('request', r => { const u = r.url(); if (/\/story\/ledige-timer\/(preview|render|data)/.test(u)) kall.push(decodeURIComponent(u)); });
   const m = await installerDinSideMock(page, { story: { scenario: 'vanlig', borteMock: true, ...story } });
   await page.route(u => new URL(u).pathname === '/api/dashboard/hours', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(HOURS) }));
@@ -227,9 +239,9 @@ const tomTilstand = async (page, t) => {
   sjekk(s.tom && !s.info && !s.steng && !s.src && s.tittel === 'Ingen dager valgt' && s.del && (await merket(page)).length === 0,
     `${t}: alt fjernet — ingen blå dager, ingen forhåndsvisning, ingen «Steng dagene», som når Borte åpnes`, JSON.stringify({ ...s, merket: await merket(page) }));
 };
-for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light']]) {
-  const T = `7 ${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, fil = n => `${OUT}/${n}-${bredde}-${tema === 'light' ? 'lys' : 'mork'}.png`;
-  const { ctx, page, errs, kall } = await apne({ bredde, tema, story: { borteBookinger: { [MAN]: 1 } } });
+for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light'], [375, 'dark', 'webkit']]) {
+  const T = `7 ${motor === 'webkit' ? 'WebKit ' : ''}${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, fil = n => `${OUT}/${n}-${motor === 'webkit' ? 'webkit-' : ''}${bredde}-${tema === 'light' ? 'lys' : 'mork'}.png`;
+  const { ctx, page, errs, kall } = await apne({ bredde, tema, motor, story: { borteBookinger: { [MAN]: 1 } } });
   await tilBorte(page);
   const blaa = await tokenFarge(page, '--ed-blaa', 'backgroundColor');
   // Punkt 1a: én dag valgt → samme dag igjen fjerner alt
@@ -284,6 +296,6 @@ for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375
   sjekk(errs.length === 0, `${T}: ingen JS-feil`, errs.join(' | '));
   await ctx.close();
 }
-await br.close(); server.close();
+await br.close(); if (wk) await wk.close(); server.close();
 console.log(feil ? `✗ ${feil} feil (${ok} ok)` : `✓ Alle ${ok} sjekker besto.`);
 process.exit(feil ? 1 : 0);

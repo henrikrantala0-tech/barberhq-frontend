@@ -205,6 +205,11 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
   alene til slutt (`ALENE`). `--vis` lister vaktene uten å kjøre, `--med a,b` legger til. `KJENT_ROD` (røde fra før, tas ikke
   med) skal være tom — en vakt som blir rød uten at endringen har skyld, rettes til å teste det som finnes nå, eller slettes.
   Grunn: `e08d3a6` ble pushet uten `bunn-nav` og la 96 px tom luft over bunnmenyen på publisert Din side i prod.
+  **WebKit-vaktene går i Docker (16.12.2026):** vakter som importerer `webkit` fra playwright kjøres hele i
+  `mcr.microsoft.com/playwright:v<versjon i node_modules>-jammy` (Linux, Europe/Oslo, backend montert skrivebeskyttet, `node_modules`
+  i volumet `bhq-fe-nm`). Smart App Control blokkerer filer i Playwrights WebKit på Windows, og dommen skifter fra dag til dag
+  (16.12: `WebKit2.dll`). **Docker Desktop må kjøre**, ellers blir de vaktene røde. Én vakt for hånd: se `dockerArg` i `for-push.mjs`.
+  Vakter med testdata laget av klokka låser tidssonen selv (`process.env.TZ` + `timezoneId`), se `dialoger.mjs`.
 - **CSS-vakt før commit som rører CSS:** kjør `node tools/render/css-syntaks.mjs` (alle CSS-filer under `site/` + `<style>` i
   `site/no/*.html`). Nettleseren melder ALDRI fra om en løs `}` — den hopper stille over neste regel. Skjedde i `f8ec896`: en
   rest etter et maskinelt bytte tok stilen fra ingressen i Din side. Vakta feiler ved løs `}`, `{` som ikke lukkes, og kommentar/

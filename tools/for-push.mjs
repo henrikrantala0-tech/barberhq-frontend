@@ -19,9 +19,15 @@
 //               en endret fixture → alle vaktene som importerer den
 //   DASHBORD    endrede linjer i site/no/dashboard.html leses: ord som story/hqDel, plakat, apiFetch, Konto/abonnement/sms,
 //               Oversikt, kalender, Vekst, Tjenester/arbeidstid, Din side → vaktene for den fanen
+// WEBKIT (16.12.2026): vakter som importerer webkit fra playwright kjøres HELE i Playwrights Linux-image (samme versjon som
+//   node_modules/playwright), fordi Smart App Control på Windows blokkerer filer i WebKit-bygget og dommen skifter fra dag til dag
+//   (CodeIntegrity 3033/3077: jxl_cms.dll 26.11, Playwright.exe 02.12, libGLESv2.dll 07.12, WebKitGPUProcess.exe 13.12, WebKit2.dll
+//   16.12). node_modules for Linux ligger i Docker-volumet bhq-fe-nm (npm ci bare når package-lock.json er endret), backend monteres
+//   skrivebeskyttet ved siden av (fixturenes relative sti), og containeren går på Europe/Oslo. Kjører ikke Docker Desktop, blir
+//   disse vaktene RØDE med beskjed — de hoppes aldri over.
 // KJENT_ROD: vakter som var røde FØR tas ikke med automatisk (de ville sperret hver push uten at endringen har skyld). Skal
 // være tom: en slik vakt rettes til å teste det som finnes nå, eller slettes hvis det den testet er borte.
-import { execSync, spawn } from 'node:child_process';
+import { execSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs'; import path from 'node:path';
 
 const REPO = path.resolve(import.meta.dirname, '..');
@@ -100,11 +106,28 @@ for (const v of valgt.keys()) if (v !== 'check-nav' && !fs.existsSync(path.join(
 console.log(`Push: ${commits ? commits.split('\n').length + ' commit(s)' : 'ingen commits'} · ${filer.length} filer endret mot ${base}`);
 console.log(commits.split('\n').map(l => '  ' + l).join('\n'));
 console.log(`\nVakter (${valgt.size}):`); for (const [v, g] of valgt) console.log(`  ${v.padEnd(26)} ${g}`);
+if (!commits && !BARE_VIS) { console.log('\nIngenting å pushe.'); process.exit(0); }
+
+// ── WebKit-vaktene: Docker ──
+const WEBKIT = new Set([...valgt.keys()].filter(v => v !== 'check-nav' &&
+  /import\s*\{[^}]*\bwebkit\b[^}]*\}\s*from\s*'playwright'/.test(fs.readFileSync(path.join(REPO, 'tools/render', v + '.mjs'), 'utf8'))));
+const PW = JSON.parse(fs.readFileSync(path.join(REPO, 'node_modules/playwright/package.json'), 'utf8')).version;
+const BILDE = `mcr.microsoft.com/playwright:v${PW}-jammy`, BACKEND = path.resolve(REPO, '../barberhq-backend');
+const DOCKER = { ok: true, feil: '' };
+const WT = path.resolve(REPO, '../barberhq-frontend-for-push');
+const dockerArg = navn => ['run', '--rm', '--init', '--ipc=host', ...(navn ? ['--name', navn] : []),
+  '-e', 'TZ=Europe/Oslo', '-e', 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1',
+  // safe.directory for det monterte backend-repoet (eies av en annen bruker i containeren; story-fixturen leser malen med git show).
+  // Som miljøvariabler: «git config --global» i /work feiler, for arbeidstreets .git-fil peker på en Windows-sti.
+  '-e', 'GIT_CONFIG_COUNT=1', '-e', 'GIT_CONFIG_KEY_0=safe.directory', '-e', 'GIT_CONFIG_VALUE_0=*',
+  // Arbeidstreet på /bhq/work og node_modules-volumet ÉTT nivå over (/bhq/node_modules): arbeidstreets node_modules er en
+  // Windows-junction, og et volum montert oppå den havnet et annet sted (playwright ble ikke funnet). Node leter oppover og
+  // finner /bhq/node_modules. Backend på /bhq/barberhq-backend = fixturenes relative sti (../../../../barberhq-backend).
+  '-v', `${WT}:/bhq/work`, '-v', 'bhq-fe-nm:/bhq/node_modules', '-v', `${BACKEND}:/bhq/barberhq-backend:ro`, '-w', '/bhq/work', BILDE];
+if (WEBKIT.size) console.log(`\nI Docker (${BILDE}): ${[...WEBKIT].join(', ')}`);
 if (BARE_VIS) process.exit(0);
-if (!commits) { console.log('\nIngenting å pushe.'); process.exit(0); }
 
 // ── Arbeidstre av HEAD ──
-const WT = path.resolve(REPO, '../barberhq-frontend-for-push');
 const rydd = () => {   // stille: før start finnes det som regel ikke noe arbeidstre å fjerne
   try { if (fs.existsSync(path.join(WT, 'node_modules'))) fs.rmSync(path.join(WT, 'node_modules')); } catch (_) {}
   if (fs.existsSync(WT)) try { execSync(`git worktree remove --force "${WT}"`, { cwd: REPO, stdio: 'ignore' }); } catch (_) {}
@@ -112,12 +135,32 @@ const rydd = () => {   // stille: før start finnes det som regel ikke noe arbei
 rydd();
 git(`worktree add --detach "${WT}" HEAD`);
 fs.symlinkSync(path.join(REPO, 'node_modules'), path.join(WT, 'node_modules'), 'junction');
+if (WEBKIT.size) {
+  try { execSync('docker info --format "{{.ServerVersion}}"', { stdio: 'pipe' }); }
+  catch (_) { DOCKER.ok = false; DOCKER.feil = 'Docker Desktop kjører ikke. Start den og kjør for-push på nytt.'; }
+  if (DOCKER.ok && !fs.existsSync(path.join(BACKEND, '.git'))) { DOCKER.ok = false; DOCKER.feil = `fant ikke backend-repoet på ${BACKEND}.`; }
+  if (DOCKER.ok) {   // node_modules for Linux i volumet: npm ci bare når package-lock.json er endret siden sist
+    const r = spawnSync('docker', [...dockerArg(null), 'bash', '-c',
+      'cmp -s package-lock.json ../node_modules/.bhq-lock || { cp package.json package-lock.json .. && cd .. && npm ci --no-audit --no-fund && cp package-lock.json node_modules/.bhq-lock; }'],
+      { encoding: 'utf8', timeout: 10 * 60 * 1000 });
+    if (r.status !== 0) { DOCKER.ok = false; DOCKER.feil = 'npm ci i containeren feilet: ' + String(r.stderr || r.error || '').slice(-400); }
+  }
+}
 
 const kjor = v => new Promise(res => {
   const fil = v === 'check-nav' ? 'tools/check-nav.mjs' : `tools/render/${v}.mjs`, t0 = Date.now();
-  const p = spawn(process.execPath, [fil], { cwd: WT, stdio: ['ignore', 'pipe', 'pipe'] }); let ut = '';
+  if (WEBKIT.has(v) && !DOCKER.ok) return res({ v, kode: 1, ms: 0, ut: `FEIL: ${v} bruker WebKit og kjøres i Docker, men ${DOCKER.feil}` });
+  const navn = `bhq-forpush-${v}-${process.pid}`;
+  const p = WEBKIT.has(v)
+    ? spawn('docker', [...dockerArg(navn), 'node', fil], { stdio: ['ignore', 'pipe', 'pipe'] })
+    : spawn(process.execPath, [fil], { cwd: WT, stdio: ['ignore', 'pipe', 'pipe'] });
+  let ut = '';
   p.stdout.on('data', d => ut += d); p.stderr.on('data', d => ut += d);
-  const vakt = setTimeout(() => { ut += '\n[tidsavbrudd 10 min]'; p.kill(); }, 10 * 60 * 1000);
+  const vakt = setTimeout(() => {
+    ut += '\n[tidsavbrudd 10 min]';
+    if (WEBKIT.has(v)) try { execSync(`docker kill ${navn}`, { stdio: 'ignore' }); } catch (_) {}
+    p.kill();
+  }, 10 * 60 * 1000);
   p.on('close', kode => { clearTimeout(vakt); res({ v, kode, ms: Date.now() - t0, ut }); });
 });
 // Parallelt: PARALLELL vakter om gangen (de lengste først, så køen pakkes tett). Vaktene starter hver sin server på port 0 og

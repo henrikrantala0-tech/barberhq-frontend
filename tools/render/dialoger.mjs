@@ -29,6 +29,9 @@ await new Promise(r => server.listen(0, r));
 const PORT = server.address().port;
 
 // ── Mock-data (TESTDATA) ──
+// Tidssonen er låst (16.12.2026): testbookingene lages med setHours, og dashbordet regner i Europe/Oslo. I en Linux-container (UTC)
+// havnet «i dag kl. 23» på morgendagen i Oslo, og kalenderen i «bookingdetaljer» fikk ingen blokk. Node og nettleseren går nå begge på Oslo-tid.
+process.env.TZ = 'Europe/Oslo';
 const NAA = new Date();
 const iDag = (t, m) => { const d = new Date(NAA); d.setHours(t, m, 0, 0); return d.toISOString(); };
 const sidenDager = (n, t) => { const d = new Date(NAA); d.setDate(d.getDate() - n); d.setHours(t, 0, 0, 0); return d.toISOString(); };
@@ -171,7 +174,7 @@ const DIALOGER = [
 ];
 
 async function side(browser, motor, bredde, dlg) {
-  const ctx = await browser.newContext({ viewport: { width: bredde, height: 760 }, deviceScaleFactor: 2, isMobile: motor === 'chromium', hasTouch: true });
+  const ctx = await browser.newContext({ viewport: { width: bredde, height: 760 }, deviceScaleFactor: 2, isMobile: motor === 'chromium', hasTouch: true, timezoneId: 'Europe/Oslo' });
   await ctx.addInitScript(() => { try { localStorage.setItem('bhq-theme', 'dark'); sessionStorage.removeItem('bhq-plakat'); } catch (_) {} });
   const page = await ctx.newPage(); const errs = [], ut = [];
   page.on('pageerror', e => errs.push(e.message));

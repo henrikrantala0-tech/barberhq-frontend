@@ -13,7 +13,7 @@
 // dager=5 igjen; ingen valgt → ingen forhåndsvisning og Del av; eldre backend (ingen kalender i /data) → bare de neste dagene;
 // ingen horisontal overflyt på 320/375; ingen JS-feil; ANGRE (5): valgt dato igjen fjerner bare den, ny kan velges med en gang, siste fjernet → tomt og ingen deling (også ved sent svar).
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { installerDinSideMock } from './fixtures/dinside-v2.mjs';
 import { storyData, STORY_MAL_REF } from './fixtures/story.mjs';
 
@@ -36,12 +36,24 @@ const APNE = fasit.kalender.filter(k => k.status === 'aapen').map(k => k.dato);
 const STENGT = fasit.kalender.find(k => k.status === 'stengt').dato, FULL = fasit.kalender.find(k => k.status === 'full').dato;
 console.log(`mal: ${STORY_MAL_REF} · i dag ${fasit.i_dag} · siste bookbare ${fasit.siste_bookbare} · ${APNE.length} åpne, stengt ${STENGT}, full ${FULL}`);
 
-async function apne({ bredde = 375, tema = 'dark', utenKalender = false, story = {}, klokke = false } = {}) {
-  const ctx = await br.newContext({ viewport: { width: bredde, height: bredde >= 768 ? 900 : 800 }, deviceScaleFactor: 2, acceptDownloads: true });
+let wk = null;   // WebKit (iPhone-motoren) startes bare for angre-delen (seksjon 5)
+async function apne({ bredde = 375, tema = 'dark', utenKalender = false, story = {}, klokke = false, motor = 'chromium' } = {}) {
+  const nett = motor === 'webkit' ? (wk ||= await webkit.launch()) : br;
+  const ctx = await nett.newContext({ viewport: { width: bredde, height: bredde >= 768 ? 900 : 800 }, deviceScaleFactor: 2, acceptDownloads: true });
   await ctx.addInitScript(t => { try { localStorage.setItem('bhq-theme', t); } catch (_) {} }, tema);
   const page = await ctx.newPage(); const errs = [];
   if (klokke) await page.clock.install();   // tidsgrensen (15 s) spoles fram i stedet for å ventes på
-  page.on('pageerror', e => { if (!KJENT_JS.test(e.message)) errs.push(e.message); });
+  // Kjent backend-feil (Utsatt i PLAN.md): storyen i iframen kaller document.fonts.load(''). Chromium: «Could not resolve '' as a font»
+  // (KJENT_JS). WebKit sier bare «The string did not match the expected pattern.» — for generelt til å godta på tekst, så kallene telles
+  // i alle rammer (init-skriptet), og bare SÅ MANGE slike feil godtas. Flere = en ekte feil (16.12.2026).
+  await ctx.addInitScript(() => { const fs = typeof FontFaceSet !== 'undefined' && FontFaceSet.prototype; if (!fs || fs.__telt) return; const o = fs.load; fs.__telt = true;
+    fs.load = function (f, ...a) { if (f === '') try { top.__tomFontLoad = (top.__tomFontLoad || 0) + 1; } catch (_) {} return o.call(this, f, ...a); }; });
+  let wkFont = 0;
+  page.on('pageerror', async e => {
+    if (KJENT_JS.test(e.message)) return;
+    if (/^(SyntaxError: )?The string did not match the expected pattern\.$/.test(e.message) && ++wkFont <= await page.evaluate(() => window.__tomFontLoad || 0).catch(() => 0)) return;
+    errs.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(0, 3).join(' / '));   // stakken: WebKit-feil sier lite alene
+  });
   const kall = []; page.on('request', r => { if (/\/story\/ledige-timer\/(preview|render)/.test(r.url())) kall.push(r.url()); });
   await installerDinSideMock(page, { story: { scenario: 'vanlig', ...story } });
   if (utenKalender) await page.route(u => new URL(u).pathname.endsWith('/story/ledige-timer/data'), async route => {   // eldre backend: ingen kalender i /data
@@ -239,9 +251,9 @@ const merketV = page => page.$$eval('.sv-grid .sv-dag[data-ymd]', bs => bs.filte
 const ariaV = page => page.$$eval('.sv-grid .sv-dag[data-ymd]', bs => bs.filter(b => (b.getAttribute('aria-pressed') === 'true') !== b.classList.contains('valgt')).map(b => b.dataset.ymd));
 const tokenBlaa = page => page.evaluate(() => { const x = document.createElement('span'); x.style.backgroundColor = 'var(--ed-blaa)'; document.querySelector('.story-overlay').appendChild(x); const c = getComputedStyle(x).backgroundColor; x.remove(); return c; });
 const srcV = page => page.evaluate(() => decodeURIComponent(document.getElementById('storyFrame').getAttribute('src') || ''));
-for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light']]) {
-  const T = `5 ${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, fil = s => `${OUT}/${s}-${bredde}-${tema === 'light' ? 'lys' : 'mork'}.png`;
-  const { ctx, page, errs, kall } = await apne({ bredde, tema });
+for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light'], [375, 'dark', 'webkit']]) {
+  const T = `5 ${motor === 'webkit' ? 'WebKit ' : ''}${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, fil = s => `${OUT}/${s}-${motor === 'webkit' ? 'webkit-' : ''}${bredde}-${tema === 'light' ? 'lys' : 'mork'}.png`;
+  const { ctx, page, errs, kall } = await apne({ bredde, tema, motor });
   await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(200);
   const blaa = await tokenBlaa(page);
   const sen = APNE.filter(d => d.slice(0, 7) !== APNE[0].slice(0, 7))[0] || APNE.at(-1), midt = APNE[Math.floor(APNE.length / 2)], ny = APNE.find(d => ![APNE[1], midt, sen].includes(d));
@@ -277,6 +289,6 @@ for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375
   sjekk(errs.length === 0, `${T}: ingen JS-feil`, errs.join(' | '));
   await ctx.close();
 }
-await br.close(); server.close();
+await br.close(); if (wk) await wk.close(); server.close();
 console.log(feil ? `✗ ${feil} feil (${ok} ok)` : `✓ Alle ${ok} sjekker besto.`);
 process.exit(feil ? 1 : 0);
