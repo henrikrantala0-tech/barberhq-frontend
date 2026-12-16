@@ -7,8 +7,9 @@
 // egne funksjoner (parseBorte, borteDager, borteDatoer, borteDatoTekst, fillLedigeTimerStory modus 'borte') på testdata. Krever en
 // backend med parseBorte; uten den feiler vakta med en tydelig melding (før backend er på main: STORY_BACKEND + arbeidstreet).
 //
-// Sjekker: tre knapper på én linje (320/375/1280); ingen valgt → ingen forhåndsvisning, Del av; første trykk = første dag, samme dag
-// igjen = én dag (borte_fra=borte_til), nytt trykk starter på nytt, tidligere dag byttes til første; båndet (p-start/periode/p-slutt);
+// Sjekker: tre knapper på én linje (320/375/1280); ingen valgt → ingen forhåndsvisning, Del av; første trykk = én dag
+// (borte_fra=borte_til), neste = siste dag, nytt trykk etter en periode starter på nytt, tidligere dag byttes til første; ANGRE (7):
+// startdatoen igjen fjerner alt (også med sluttdato), sluttdatoen igjen bare den, sent svar tegnes ikke, aria-pressed følger; båndet (p-start/periode/p-slutt);
 // passerte dager tegnes ikke, stengte kan velges; «28.–31. des står åpne for booking.» og «26., 28., 29. og 30. des …» når dagene ikke er
 // på rad; bookinger i perioden («De beholder timen sin»); «Steng dagene»: dry_run først med aapne_datoer, bekreftelse når noen har time
 // (Avbryt stenger ingenting), så det samme uten dry_run; uten bookinger stenges det ved første trykk; feilet stenging → melding;
@@ -65,8 +66,8 @@ const dag = async (page, ymd) => {
   await page.click(`.sv-dag[data-ymd="${ymd}"]`); await page.waitForTimeout(60);
 };
 const ventPreview = page => page.waitForFunction(() => document.getElementById('storyLaster').style.display === 'none'
-  && (() => { try { return !!document.getElementById('storyFrame').contentDocument.getElementById('days'); } catch (_) { return false; } })(), null, { timeout: 30000 });
-const ventInfo = page => page.waitForFunction(() => { const b = document.querySelector('.bt-info'); return b && !b.hidden && !/Henter/.test(b.textContent); }, null, { timeout: 15000 });
+  && (() => { try { return !!document.getElementById('storyFrame').contentDocument.getElementById('days'); } catch (_) { return false; } })(), null, { timeout: 30000 }).catch(() => null);   // ikke kast: sjekken etterpå melder feilen
+const ventInfo = page => page.waitForFunction(() => { const b = document.querySelector('.bt-info'); return b && !b.hidden && !/Henter/.test(b.textContent); }, null, { timeout: 15000 }).catch(() => null);
 const info = page => page.evaluate(() => document.querySelector('.bt-info')?.innerText.replace(/\s+/g, ' ').trim());
 const src = page => page.evaluate(() => decodeURIComponent(document.getElementById('storyFrame').getAttribute('src') || ''));
 const klasser = (page, ymd) => page.$eval(`.sv-dag[data-ymd="${ymd}"]`, b => b.className);
@@ -80,15 +81,13 @@ const klasser = (page, ymd) => page.$eval(`.sv-dag[data-ymd="${ymd}"]`, b => b.c
   const forKall = kall.length;
   sjekk(await page.isVisible('.story-prev-tom') && await page.$eval('#storyKontroller .pk-actions button', b => b.disabled), 'ingen dager valgt: forklaring i forhåndsvisningen, Del av');
   sjekk(!(await page.$(`.sv-dag[data-ymd="${pluss(IDAG, -1)}"]`)) && !!(await page.$(`.sv-dag[data-ymd="${IDAG}"]`)), 'passerte dager tegnes ikke; i dag kan velges');
-  // Første trykk, samme dag igjen = én dag
-  await dag(page, MAN);
-  sjekk(/Første dag valgt/.test(await page.textContent('.story-valgte')) && await page.isVisible('.story-prev-tom') && kall.length === forKall,
-    'første trykk: «Første dag valgt», ingen forhåndsvisning ennå');
+  // Ett trykk = én dag (16.12.2026); neste trykk = siste dag; et trykk etter en hel periode starter på nytt; tidligere dag byttes
   await dag(page, MAN); await ventPreview(page);
-  sjekk((await src(page)).includes(`borte_fra=${MAN}&borte_til=${MAN}`), 'samme dag to ganger: én dag (borte_fra = borte_til)', await src(page));
-  // Nytt trykk starter på nytt; tidligere dag byttes til første
-  await dag(page, TOR);
-  sjekk(/Første dag valgt/.test(await page.textContent('.story-valgte')), 'nytt trykk etter en hel periode starter på nytt');
+  sjekk((await src(page)).includes(`borte_fra=${MAN}&borte_til=${MAN}`) && kall.length > forKall, 'ett trykk: én dag borte (borte_fra = borte_til), forhåndsvisning', await src(page));
+  await dag(page, ONS); await ventPreview(page);
+  sjekk((await src(page)).includes(`borte_fra=${MAN}&borte_til=${ONS}`), 'neste trykk: siste dag', await src(page));
+  await dag(page, TOR); await ventPreview(page);
+  sjekk((await src(page)).includes(`borte_fra=${TOR}&borte_til=${TOR}`), 'trykk på en annen dato etter en hel periode: ny periode (én dag)', await src(page));
   await dag(page, LØR); await ventPreview(page);
   sjekk((await src(page)).includes(`borte_fra=${LØR}&borte_til=${TOR}`), 'tidligere dag: den blir første (byttes)', await src(page));
   sjekk(/p-start/.test(await klasser(page, LØR)) && /periode/.test(await klasser(page, MAN)) && /p-slutt/.test(await klasser(page, TOR)), 'perioden markeres (start, bånd, slutt)');
@@ -146,7 +145,7 @@ const klasser = (page, ymd) => page.$eval(`.sv-dag[data-ymd="${ymd}"]`, b => b.c
   sjekk(/står åpne/.test(await info(page)) && !!(await page.$('.bt-info .btn:not([disabled])')), 'stenging feiler: melding, dagene står åpne, knappen kan trykkes igjen', await info(page));
   await page.route(u => { const x = new URL(u); return x.pathname.endsWith('/story/ledige-timer/data') && x.searchParams.has('borte_fra'); },
     r => r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'Perioden kan være høyst 92 dager.' }) }));
-  await dag(page, ONS); await dag(page, ONS); await ventInfo(page);
+  await dag(page, ONS); await ventInfo(page);
   sjekk(/Perioden kan være høyst 92 dager\./.test(await info(page)), 'backendens 400-tekst vises', await info(page));
   await page.screenshot({ path: `${OUT}/d-400-375-mork.png` });
   sjekk(errs.length === 0, '3 ingen JS-feil', errs.join(' | '));
@@ -184,14 +183,14 @@ for (const tema of ['dark', 'light']) {
   const { ctx, page, errs } = await apne({ tema });
   await tilBorte(page);
   // Søndagen alene: stengt fra før → hele perioden i dempet grå, ingen «Steng dagene»
-  await dag(page, SØN); await dag(page, SØN); await ventInfo(page);
-  sjekk(await page.$eval('.bt-info p', p => p.className) === 'mut' && (await info(page)) === spenn(SØN, SØN) + ' er stengt for booking.' && !(await page.$('.bt-info .btn')),
+  await dag(page, SØN); await ventInfo(page);
+  sjekk(await page.$eval('.bt-info p', p => p.className).catch(() => null) === 'mut' && (await info(page)) === spenn(SØN, SØN) + ' er stengt for booking.' && !(await page.$('.bt-info .btn')),
     `${tema}: alt stengt fra før — «${spenn(SØN, SØN)} er stengt for booking.» dempet, ingen «Steng dagene»`, await info(page));
   const hvit = 'rgb(255, 255, 255)', blaa = await tokenFarge(page, '--ed-blaa', 'backgroundColor');
   let f = await farger(page, SØN);
   sjekk(f.farge === hvit && f.bunn === blaa, `${tema}: stengt dag alene i perioden: hvitt tall på blå bunn`, JSON.stringify(f));
   // Søndag som første dag (stengt), onsdag som siste; mandag (åpen) mellom
-  await dag(page, SØN); await dag(page, ONS); await ventInfo(page);
+  await dag(page, ONS); await ventInfo(page);
   f = await farger(page, SØN); sjekk(f.farge === hvit && f.bunn === blaa, `${tema}: stengt første dag: hvitt tall på blå bunn`, JSON.stringify(f));
   f = await farger(page, ONS); sjekk(f.farge === hvit && f.bunn === blaa, `${tema}: siste dag: hvitt tall på blå bunn`, JSON.stringify(f));
   f = await farger(page, MAN); sjekk(f.farge === await tokenFarge(page, '--ink'), `${tema}: åpen dag mellom: tallet i --ink`, JSON.stringify(f));
@@ -212,6 +211,77 @@ for (const [bredde, tema] of [[320, 'dark'], [375, 'light'], [1280, 'dark']]) {
   sjekk(sw <= bredde, `${bredde} ${tema}: ingen horisontal overflyt`, sw);
   await page.screenshot({ path: `${OUT}/f-periode-${bredde}-${tema === 'light' ? 'lys' : 'mork'}.png` });
   sjekk(errs.length === 0, `${bredde} ${tema}: ingen JS-feil`, errs.join(' | '));
+  await ctx.close();
+}
+// ── 7. Angre (16.12.2026): startdatoen igjen fjerner alt, sluttdatoen igjen fjerner bare den; sent svar; aria; 320/375 × mørk/lys ──
+// Bildene: g-start-valgt / h-start-fjernet / i-periode / j-slutt-fjernet -<bredde>-<tema>.
+const blaaBunn = (page, ymd) => page.$eval(`.sv-dag[data-ymd="${ymd}"] .sv-n`, n => getComputedStyle(n).backgroundColor);
+const merket = page => page.$$eval('.sv-grid .sv-dag[data-ymd]', bs => bs.filter(b => /\b(valgt|periode|p-start|p-slutt)\b/.test(b.className)).map(b => b.dataset.ymd));
+const ariaFolger = page => page.$$eval('.sv-grid .sv-dag[data-ymd]', bs => bs.filter(b => (b.getAttribute('aria-pressed') === 'true') !== /\b(valgt|periode)\b/.test(b.className)).map(b => b.dataset.ymd));
+const tomTilstand = async (page, t) => {
+  const s = await page.evaluate(() => ({
+    tom: !document.querySelector('.story-prev-tom').hidden, info: !document.querySelector('.bt-info').hidden,
+    steng: [...document.querySelectorAll('.bt-info .btn')].some(b => b.checkVisibility()),
+    src: document.getElementById('storyFrame').getAttribute('src'), tittel: document.querySelector('.story-valgte .sv-tittel')?.textContent,
+    del: document.querySelector('#storyKontroller .pk-actions button').disabled }));
+  sjekk(s.tom && !s.info && !s.steng && !s.src && s.tittel === 'Ingen dager valgt' && s.del && (await merket(page)).length === 0,
+    `${t}: alt fjernet — ingen blå dager, ingen forhåndsvisning, ingen «Steng dagene», som når Borte åpnes`, JSON.stringify({ ...s, merket: await merket(page) }));
+};
+for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light']]) {
+  const T = `7 ${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, fil = n => `${OUT}/${n}-${bredde}-${tema === 'light' ? 'lys' : 'mork'}.png`;
+  const { ctx, page, errs, kall } = await apne({ bredde, tema, story: { borteBookinger: { [MAN]: 1 } } });
+  await tilBorte(page);
+  const blaa = await tokenFarge(page, '--ed-blaa', 'backgroundColor');
+  // Punkt 1a: én dag valgt → samme dag igjen fjerner alt
+  await dag(page, MAN); await ventPreview(page); await ventInfo(page);
+  sjekk((await merket(page)).join() === MAN && (await ariaFolger(page)).length === 0, `${T}: ett trykk — startdatoen blå, aria-pressed følger`, await merket(page));
+  await page.screenshot({ path: fil('g-start-valgt') });
+  await page.click(`.sv-dag[data-ymd="${MAN}"]`); await page.waitForTimeout(250);   // musa står fortsatt over dagen (hover), knappen har fått fokus
+  await tomTilstand(page, `${T} punkt 1 (bare startdato)`);
+  sjekk(await blaaBunn(page, MAN) !== blaa && (await ariaFolger(page)).length === 0
+    && await page.$eval(`.sv-dag[data-ymd="${MAN}"]`, b => b.getAttribute('aria-pressed') === 'false' && !/valgt|første dag/.test(b.getAttribute('aria-label'))),
+    `${T}: fjernet startdato er ikke blå (hover + fokus), aria-pressed=false, ingen «valgt» i aria-label`, await blaaBunn(page, MAN));
+  await page.screenshot({ path: fil('h-start-fjernet') });
+  // Punkt 1b: periode valgt → startdatoen igjen fjerner hele perioden
+  await dag(page, MAN); await dag(page, TOR); await ventPreview(page); await ventInfo(page);
+  sjekk((await src(page)).includes(`borte_fra=${MAN}&borte_til=${TOR}`) && (await ariaFolger(page)).length === 0, `${T}: periode valgt, aria-pressed følger båndet`, await src(page));
+  await page.screenshot({ path: fil('i-periode') });
+  await dag(page, MAN); await page.waitForTimeout(250);
+  await tomTilstand(page, `${T} punkt 1 (med sluttdato)`);
+  // Punkt 2: sluttdatoen igjen fjerner bare den
+  await dag(page, MAN); await dag(page, TOR); await ventPreview(page); await ventInfo(page);
+  await dag(page, TOR); await ventPreview(page); await ventInfo(page);
+  sjekk((await merket(page)).join() === MAN && /\bvalgt\b/.test(await klasser(page, MAN)) && !/p-start/.test(await klasser(page, MAN)) && await blaaBunn(page, TOR) !== blaa
+    && (await ariaFolger(page)).length === 0, `${T} punkt 2: sluttdatoen fjernet, startdatoen står (én dag), aria følger`, JSON.stringify({ merket: await merket(page), man: await klasser(page, MAN) }));
+  sjekk((await src(page)).includes(`borte_fra=${MAN}&borte_til=${MAN}`) && (await info(page)).startsWith(kort(MAN) + ' står åpen for booking.') && /1 kunde har time/.test(await info(page)),
+    `${T} punkt 2: forhåndsvisning og tekst for startdagen alene`, `${await src(page)} · ${await info(page)}`);
+  await page.screenshot({ path: fil('j-slutt-fjernet') });
+  // Punkt 3: én dag + senere dag = periode; periode + annen dato = ny periode
+  await dag(page, ONS); await ventPreview(page);
+  sjekk((await src(page)).includes(`borte_fra=${MAN}&borte_til=${ONS}`), `${T} punkt 3: neste trykk setter sluttdato`, await src(page));
+  await dag(page, pluss(MAN, 1)); await ventPreview(page);
+  sjekk((await src(page)).includes(`borte_fra=${pluss(MAN, 1)}&borte_til=${pluss(MAN, 1)}`) && (await merket(page)).join() === pluss(MAN, 1),
+    `${T} punkt 3: trykk på en annen dato i en periode starter en ny (én dag)`, await src(page));
+  await dag(page, pluss(MAN, 1)); await page.waitForTimeout(250);
+  // Sent svar: /data og /preview for perioden kommer først etter at valget er angret
+  if (bredde === 375 && tema === 'dark') {
+    const sen = u => { const x = new URL(u); return /\/story\/ledige-timer\/(data|preview)$/.test(x.pathname) && x.searchParams.has('borte_fra'); };
+    await page.route(sen, async r => { await new Promise(res => setTimeout(res, 1500)); await r.fallback().catch(() => {}); });
+    const forKall = kall.length;
+    await dag(page, MAN); await page.waitForTimeout(400);
+    sjekk(kall.slice(forKall).some(u => /\/preview/.test(u)) && kall.slice(forKall).some(u => /\/data/.test(u)), `${T} sent svar: /data og /preview er sendt før angringen`, kall.slice(forKall).join(' | '));
+    await dag(page, MAN); await page.waitForTimeout(2500);
+    await tomTilstand(page, `${T} sent svar (startdato fjernet)`);
+    sjekk(await page.evaluate(() => { try { return !document.getElementById('storyFrame').contentDocument.getElementById('days'); } catch (_) { return true; } }),
+      `${T} sent svar: den gamle storyen lastes ikke inn i forhåndsvisningen`);
+    // Sluttdato fjernet mens svaret for perioden er på vei: teksten gjelder startdagen alene
+    await dag(page, MAN); await dag(page, TOR); await page.waitForTimeout(400); await dag(page, TOR);
+    await page.waitForTimeout(3500); await ventInfo(page);
+    sjekk((await info(page)).startsWith(kort(MAN) + ' står åpen for booking.') && (await src(page)).includes(`borte_fra=${MAN}&borte_til=${MAN}`) && (await merket(page)).join() === MAN,
+      `${T} sent svar: periodens svar overskriver ikke startdagen alene`, `${await src(page)} · ${await info(page)}`);
+    await page.unroute(sen);
+  }
+  sjekk(errs.length === 0, `${T}: ingen JS-feil`, errs.join(' | '));
   await ctx.close();
 }
 await br.close(); server.close();

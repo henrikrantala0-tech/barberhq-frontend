@@ -11,7 +11,7 @@
 // og forklares med én linje; 1 dag → forhåndsvisning med 1 kolonne og datoer= i forespørselen; 3 dager valgt i «feil» rekkefølge,
 // spredt over to måneder → sortert; en 4. dag avvises; × fjerner; Del henter /render med datoene; tilbake til de neste dagene gir
 // dager=5 igjen; ingen valgt → ingen forhåndsvisning og Del av; eldre backend (ingen kalender i /data) → bare de neste dagene;
-// ingen horisontal overflyt på 320/375; ingen JS-feil.
+// ingen horisontal overflyt på 320/375; ingen JS-feil; ANGRE (5): valgt dato igjen fjerner bare den, ny kan velges med en gang, siste fjernet → tomt og ingen deling (også ved sent svar).
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { chromium } from 'playwright';
 import { installerDinSideMock } from './fixtures/dinside-v2.mjs';
@@ -230,6 +230,51 @@ for (const bredde of [320, 375, 1280]) for (const tema of (bredde === 1280 ? ['d
   const sw = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('.story-layout').scrollWidth));
   sjekk(sw <= bredde, `${bredde} ${tema}: ingen horisontal overflyt`, sw);
   sjekk(errs.length === 0, `${bredde} ${tema}: ingen JS-feil`, errs.join(' | '));
+  await ctx.close();
+}
+// ── 5. Angre (16.12.2026): trykk på en valgt dato i kalenderen fjerner bare den; med tre valgt kan en ny velges med en gang; den siste
+// fjernet → som når «Velg dager» åpnes, og den gamle storyen kan ikke deles (heller ikke når svaret kommer sent). 320/375 × mørk/lys.
+// Bildene: k-tre-valgt / l-en-fjernet / m-alle-fjernet -<bredde>-<tema>.
+const merketV = page => page.$$eval('.sv-grid .sv-dag[data-ymd]', bs => bs.filter(b => b.classList.contains('valgt')).map(b => b.dataset.ymd));
+const ariaV = page => page.$$eval('.sv-grid .sv-dag[data-ymd]', bs => bs.filter(b => (b.getAttribute('aria-pressed') === 'true') !== b.classList.contains('valgt')).map(b => b.dataset.ymd));
+const tokenBlaa = page => page.evaluate(() => { const x = document.createElement('span'); x.style.backgroundColor = 'var(--ed-blaa)'; document.querySelector('.story-overlay').appendChild(x); const c = getComputedStyle(x).backgroundColor; x.remove(); return c; });
+const srcV = page => page.evaluate(() => decodeURIComponent(document.getElementById('storyFrame').getAttribute('src') || ''));
+for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light']]) {
+  const T = `5 ${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, fil = s => `${OUT}/${s}-${bredde}-${tema === 'light' ? 'lys' : 'mork'}.png`;
+  const { ctx, page, errs, kall } = await apne({ bredde, tema });
+  await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(200);
+  const blaa = await tokenBlaa(page);
+  const sen = APNE.filter(d => d.slice(0, 7) !== APNE[0].slice(0, 7))[0] || APNE.at(-1), midt = APNE[Math.floor(APNE.length / 2)], ny = APNE.find(d => ![APNE[1], midt, sen].includes(d));
+  await klikkDag(page, APNE[1]); await klikkDag(page, midt); await klikkDag(page, sen); await ventPreview(page);
+  await tilForsteMnd(page); await page.screenshot({ path: fil('k-tre-valgt') });
+  // Punkt 2: trykk på en valgt dato i kalenderen fjerner bare den
+  await klikkDag(page, midt); await ventPreview(page);
+  const bunnMidt = await page.$eval(`.sv-dag[data-ymd="${midt}"] .sv-n`, n => getComputedStyle(n).backgroundColor);
+  sjekk(!(await merketV(page)).includes(midt) && bunnMidt !== blaa && (await chips(page)).length === 2 && (await ariaV(page)).length === 0
+    && await page.$eval(`.sv-dag[data-ymd="${midt}"]`, b => b.getAttribute('aria-pressed') === 'false' && !/valgt/.test(b.getAttribute('aria-label'))),
+    `${T} punkt 2: valgt dato trykket igjen er fjernet — ikke blå (hover/fokus), aria-pressed=false, to igjen`, JSON.stringify({ merket: await merketV(page), bunnMidt }));
+  sjekk(new RegExp(`datoer=${[APNE[1], sen].sort().join(',')}(&|$)`).test(await srcV(page)) && await iframeKol(page) === 2, `${T} punkt 2: storyen oppdateres (de to andre)`, await srcV(page));
+  await tilForsteMnd(page); await page.screenshot({ path: fil('l-en-fjernet') });
+  // Punkt 3: en ny dato kan velges med en gang
+  await klikkDag(page, ny); await ventPreview(page);
+  sjekk((await chips(page)).length === 3 && !/opptil/.test(await melding(page)) && new RegExp(`datoer=${[APNE[1], sen, ny].sort().join(',')}(&|$)`).test(await srcV(page)),
+    `${T} punkt 3: etter én fjernet kan en ny velges med en gang`, `${await melding(page)} · ${await srcV(page)}`);
+  // Punkt 4: alle fjernet (siste med sent svar) → som ved åpning, ingenting å dele
+  await klikkDag(page, ny); await klikkDag(page, APNE[1]); await ventPreview(page);
+  const senV = u => { const x = new URL(u); return /\/story\/ledige-timer\/(preview|render|data)$/.test(x.pathname) && x.searchParams.has('datoer'); };
+  await page.route(senV, async r => { await new Promise(res => setTimeout(res, 1500)); await r.fallback().catch(() => {}); });
+  await klikkDag(page, sen); await page.waitForTimeout(2500);
+  const s = await page.evaluate(() => ({ tom: !document.querySelector('.story-prev-tom').hidden, src: document.getElementById('storyFrame').getAttribute('src'),
+    tittel: document.querySelector('.story-valgte .sv-tittel')?.textContent, del: document.querySelector('#storyKontroller .pk-actions button').disabled,
+    story: (() => { try { return !!document.getElementById('storyFrame').contentDocument.getElementById('days'); } catch (_) { return false; } })() }));
+  sjekk(s.tom && !s.src && !s.story && s.tittel === 'Ingen dager valgt' && s.del && (await merketV(page)).length === 0 && (await chips(page)).length === 0,
+    `${T} punkt 4: siste dato fjernet — som når «Velg dager» åpnes, ingen story, Del av`, JSON.stringify(s));
+  await tilForsteMnd(page); await page.screenshot({ path: fil('m-alle-fjernet') });   // før Del-trykket (det ruller arket)
+  const forDel = kall.filter(u => /\/render/.test(u)).length;
+  await page.click('#storyKontroller .pk-actions button', { force: true }).catch(() => {}); await page.waitForTimeout(400);
+  sjekk(kall.filter(u => /\/render/.test(u)).length === forDel, `${T} punkt 4: den gamle storyen kan ikke deles`);
+  await page.unroute(senV);
+  sjekk(errs.length === 0, `${T}: ingen JS-feil`, errs.join(' | '));
   await ctx.close();
 }
 await br.close(); server.close();

@@ -11317,7 +11317,7 @@ window.hqDel = (function(){
   function svYmPluss(v,n){ var y=+v.slice(0,4), m=+v.slice(5,7)-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+String(m+1).padStart(2,'0'); }
   function visTom(på){ if(!tomEl) return; tomEl.hidden=!på;
     if(på) tomEl.textContent = st.modus!=='borte' ? 'Velg 1–3 dager i kalenderen, så ser du storyen her.'
-      : st.borte.fra ? 'Trykk på siste dag du er borte. Samme dag igjen gir én dag.' : 'Velg første og siste dag du er borte, så ser du storyen her.';
+      : 'Velg dagene du er borte, så ser du storyen her.';
     if(på){ visLaster(false); if(frame){ frame.onload=null; frame.removeAttribute('src'); } settKlar(false); } }
   // Valgene endret (velg/fjern en dag): tegn kalender + valgte på nytt og last forhåndsvisningen etter en kort pause, så raske
   // trykk gir ett kall. Forhåndsvisningen er ren HTML (ingen Chromium på serveren), så en ny lasting per valg er billig.
@@ -11443,8 +11443,8 @@ window.hqDel = (function(){
   }
 
   // ---- «Borte» (15.12.2026) ----
-  // Barberen velger første og siste dag i én kalender: 1. trykk = første dag, 2. trykk = siste (samme dag = én dag; tidligere dag
-  // = de byttes), et nytt trykk etter en hel periode starter på nytt. Passerte dager tegnes ikke; stengte KAN velges (man er jo
+  // Barberen velger første og siste dag i én kalender: 1. trykk = én dag, 2. trykk = siste (tidligere dag = de byttes), et nytt trykk
+  // etter en hel periode starter på nytt; valgt start-/sluttdato igjen angrer (se borteTrykk). Passerte dager tegnes ikke; stengte KAN velges (man er jo
   // borte), og dager etter bookingvinduet også (backend parseBorte: første dag høyst borte_siste_fra, perioden høyst
   // borte_maks_periode dager).
   // Backend-kontrakt (bq-borte): borte_fra/borte_til på /data, /preview og /render (ikke datoer=). /data gir borte: { dato_tekst,
@@ -11491,11 +11491,16 @@ window.hqDel = (function(){
     var deler=dager.map(function(d,i){ var neste=dager[i+1]; return +d.slice(8)+'.'+((!neste || neste.slice(0,7)!==d.slice(0,7)) ? ' '+mndKort(d) : ''); });
     return deler.slice(0,-1).join(', ')+' og '+deler[deler.length-1];
   }
+  // Trykk (Henrik 16.12.2026): ett trykk = én dag borte (fra = til); neste trykk setter siste dag (tidligere dag: de byttes); når en
+  // periode er valgt, starter en annen dato en ny. Startdatoen igjen fjerner HELE valget (også med en sluttdato); sluttdatoen igjen
+  // fjerner bare den, så startdagen står igjen som én dag. Et svar for det gamle valget tegnes aldri (borteSig / _previewNr).
   function borteTrykk(e){
     var ymd=e.currentTarget.dataset.ymd, b=st.borte;
-    if(!b.fra || b.til){ b.fra=ymd; b.til=null; }            // første trykk, eller ny periode etter en hel
-    else if(ymd<b.fra){ b.til=b.fra; b.fra=ymd; }            // tidligere dag: den blir første
-    else b.til=ymd;                                           // samme dag = én dag
+    if(ymd===b.fra){ b.fra=null; b.til=null; }                          // startdatoen: alt bort
+    else if(b.fra && b.til!==b.fra && ymd===b.til) b.til=b.fra;          // sluttdatoen: bare den bort
+    else if(!b.fra || b.til!==b.fra){ b.fra=ymd; b.til=ymd; }            // første trykk, eller ny periode etter en hel
+    else if(ymd<b.fra){ b.til=b.fra; b.fra=ymd; }                        // tidligere dag: den blir første
+    else b.til=ymd;
     _borteStengt=null; _borteFeil=''; _borteBekreft=null;
     borteEndret();
   }
@@ -11534,7 +11539,8 @@ window.hqDel = (function(){
     var dagerIMnd=new Date(Date.UTC(+v.slice(0,4), +v.slice(5,7), 0)).getUTCDate();
     var fra=svYm(forste)===v ? +forste.slice(8) : 1, til=svYm(siste)===v ? +siste.slice(8) : dagerIMnd;
     var forsteVist=fra-(svDato(v+'-'+String(fra).padStart(2,'0')).getUTCDay()+6)%7;
-    var g=borteEl.querySelector('.sv-grid'); g.innerHTML='';
+    var g=borteEl.querySelector('.sv-grid'), a=document.activeElement, fokusYmd=(a && g.contains(a) && a.dataset) ? a.dataset.ymd : null;   // tastatur: fokus blir på dagen
+    g.innerHTML='';
     for(var d0=forsteVist; d0<1; d0++){ var t=document.createElement('span'); t.className='sv-dag tom'; t.setAttribute('aria-hidden','true'); g.appendChild(t); }
     for(var d=Math.max(1,forsteVist); d<=til; d++){
       var ymd=v+'-'+String(d).padStart(2,'0');
@@ -11548,17 +11554,18 @@ window.hqDel = (function(){
       btn.innerHTML='<span class="sv-n">'+d+'</span>';
       btn.addEventListener('click', borteTrykk); g.appendChild(btn);
     }
+    if(fokusYmd){ var fb=g.querySelector('.sv-dag[data-ymd="'+fokusYmd+'"]'); if(fb) fb.focus({preventScroll:true}); }
   }
   function tegnBorteValgt(){
     var b=st.borte, h=document.createElement('span'); h.className='sv-tittel';
-    h.textContent=borteKomplett() ? 'Borte' : b.fra ? 'Første dag valgt' : 'Ingen dager valgt'; valgteEl.appendChild(h);
-    if(!b.fra){ var p=document.createElement('p'); p.className='sv-tom'; p.textContent='Trykk på første og siste dag du er borte.'; valgteEl.appendChild(p); return; }
+    h.textContent=borteKomplett() ? 'Borte' : 'Ingen dager valgt'; valgteEl.appendChild(h);
+    if(!borteKomplett()){ var p=document.createElement('p'); p.className='sv-tom'; p.textContent='Trykk på første dag du er borte.'; valgteEl.appendChild(p); return; }
     var c=document.createElement('div'); c.className='sv-chip';
-    var sp=document.createElement('span'); sp.textContent=borteKomplett() ? borteSpenn(b.fra,b.til) : borteSpenn(b.fra,b.fra)+' – …'; c.appendChild(sp);
+    var sp=document.createElement('span'); sp.textContent=borteSpenn(b.fra,b.til); c.appendChild(sp);
     var x=document.createElement('button'); x.type='button'; x.textContent='×'; x.setAttribute('aria-label','Fjern perioden');
     x.addEventListener('click', function(){ st.borte={fra:null,til:null}; _borteStengt=null; _borteFeil=''; _borteBekreft=null; borteEndret(); });
     c.appendChild(x); valgteEl.appendChild(c);
-    if(!borteKomplett()){ var p2=document.createElement('p'); p2.className='sv-tom'; p2.textContent='Trykk på siste dag. Samme dag igjen gir én dag.'; valgteEl.appendChild(p2); }
+    if(b.fra===b.til){ var p2=document.createElement('p'); p2.className='sv-tom'; p2.textContent='Borte flere dager? Trykk på siste dag.'; valgteEl.appendChild(p2); }
   }
   function kunderTekst(n){ return n===1 ? '1 kunde har' : n+' kunder har'; }
   function tegnBorteInfo(){
