@@ -308,6 +308,8 @@ for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'],
     const f = await page.evaluate(() => { const q = document.querySelector('#fddArk .pause-modal').getBoundingClientRect(), k = [...document.querySelectorAll('.fdd-ark-knapper button')].map(b => b.getBoundingClientRect());
       return { innenfor: q.left >= 0 && q.right <= innerWidth + 1 && q.bottom <= innerHeight + 1, knapper: k.map(x => Math.round(x.height)), font: getComputedStyle(document.getElementById('fddArkTekst')).fontSize }; });
     sjekk(f.innenfor && f.knapper.every(h => h >= 44) && f.font === '16px', `${T} arket: innenfor skjermen, knappene ≥ 44 px, feltet 16 px (ingen iOS-zoom)`, JSON.stringify(f));
+    const luft = await page.evaluate(() => { const t = document.getElementById('fddArkTekst'), e = document.getElementById('fddArkEtter'); return Math.round(e.getBoundingClientRect().top - t.getBoundingClientRect().bottom) + '/' + (t.scrollHeight - t.clientHeight); });
+    sjekk(luft === '4/0', `${T} arket: feltet er like høyt som teksten (ingen tom linje før lenka, ingenting klippet)`, luft);
     await page.mouse.move(0, 0); { const fil = `${OUT}/${n('2-ark')}.png`; await page.screenshot({ path: fil }); bilder.push({ fil, tekst: `Arket «Endre» (${T})` }); }
     if (motor === 'webkit') {   // WebKit: skriv og lagre
       await page.fill('#fddArkTekst', 'Jeg tar juleferie. Book før jeg drar:'); await page.click('#fddArkLagre'); await page.waitForTimeout(500);
