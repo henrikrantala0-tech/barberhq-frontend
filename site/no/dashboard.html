@@ -125,9 +125,6 @@
        mindre kontrast. ~2,9:1 mot #fff (rett under 3:1-veiledningen; akseptert for en liten
        prikk der teksten bærer meningen, i bytte mot en gulere tone). */
     --warn:#bf9000;
-    /* «N uker siden sist» i «Før du drar» (17.12.2026): gul 4–5 uker, oransje 6–7, rød (--bad) fra 8. Bare tallet farges. Tekstfarger:
-       ≥ 4,5:1 mot --bg i begge temaene (lys: 5,1 / 4,8 / 6,3 · mørk: 11,2 / 7,1 / 7,1), målt av tools/render/for-du-drar.mjs. */
-    --uke-gul:#8a6500;--uke-oransje:#b45309;
     /* Tjeneste-posisjon 5 (lilla) og 6 (lyseblå) i kalenderblokkene. Mørkere på lys tema. */
     --violet:#7c4dd6;--sky:#2b93c9;
     /* Oversikt-redesign (17.11.2026): hårlinjer, segmentvelger, knappramme, 0-stolpe og Hentet inn-stripa.
@@ -627,7 +624,6 @@
     --line:#242424;--line-2:#363636;
     --good:#3ecf7e;--good-bg:#10241a;--bad:#ff6b5e;--bad-bg:#2c1512;--info:#4d8bff;--info-bg:#11203b;
     --warn:#f5d93a;   /* sitron-/løvetann-gul for påminnelse-prikk; ~14:1 på mørk --surface/#0a0a0a */
-    --uke-gul:#e3c04d;--uke-oransje:#e0844a;   /* «N uker siden sist» (se lys); oransjen er den SMS-loggen og kalenderen alt bruker */
     --violet:#b18cf0;--sky:#5cc4f0;   /* tjeneste-posisjon 5/6, lysere på mørk tema */
     --ov-hair:#1a1a1a;
     --svc-lys:#ababab;   /* tjeneste under hvitt navn (I dag-radene): mellom --mut og --ink-2; 8,6:1 på #0a0a0a */
@@ -1394,7 +1390,11 @@
   .fdd-navn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
   .fdd-navn .up-name{color:var(--ink)}
   .fdd-sist{font-size:12.5px;color:var(--mut)}
-  /* Bare tallet i «N uker siden sist» har farge: gul 4–5 uker, oransje 6–7, rød fra 8. Under 4: ingen. Resten av linja er dempet. */
+  /* Bare tallet i «N uker siden sist» har farge: gul 4–5 uker, oransje 6–7, rød (--bad) fra 8. Under 4: ingen. Resten av linja er dempet.
+     Tekstfarger med kontrast ≥ 4,5:1 mot --bg i begge temaene (lys: 5,1 / 4,8 / 6,3 · mørk: 11,2 / 7,1 / 7,1), målt av
+     tools/render/for-du-drar.mjs. Den mørke oransjen er den SMS-loggen og kalenderen alt bruker. Tokenene bor på seksjonen (brukes bare her). */
+  #forDuDrar{--uke-gul:#8a6500;--uke-oransje:#b45309}
+  html[data-theme="dark"] #forDuDrar{--uke-gul:#e3c04d;--uke-oransje:#e0844a}
   .fdd-u-gul{color:var(--uke-gul)}
   .fdd-u-oransje{color:var(--uke-oransje)}
   .fdd-u-rod{color:var(--bad)}

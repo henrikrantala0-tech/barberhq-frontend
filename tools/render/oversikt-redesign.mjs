@@ -188,7 +188,7 @@ for (const t of Object.keys(TILSTANDER).filter(k => !KUN || k===KUN)) for (const
       komDager: qa('#upcomingList .kom-dag').map(e=>e.innerText),
       komDagStil: (()=>{ const e=q('#upcomingList .kom-dag'); const c=getComputedStyle(e); return [c.fontSize,c.fontWeight,c.textTransform,c.color].join(' '); })(),
       komNavn: qa('#upcomingList .kom-rad:not(.idag) .up-name').map(e=>e.textContent),
-      etiketter: qa('#oversikt .ovs-etikett').map(e=>e.innerText),
+      etiketter: qa('#oversikt .ovs-etikett').filter(e=>e.checkVisibility()).map(e=>e.innerText),   // bare seksjonene som vises («Før du drar» er skjult uten Borte-periode)
       etikettStil: (()=>{ const e=q('#ovsIdagH'); const c=getComputedStyle(e); return [c.fontSize,c.fontWeight,c.letterSpacing,c.color].join(' '); })(),
       segValgtBg: cs(valgt,'backgroundColor'), segValgtFarge: cs(valgt,'color'),
       segHoyde: q('#segs').getBoundingClientRect().height,

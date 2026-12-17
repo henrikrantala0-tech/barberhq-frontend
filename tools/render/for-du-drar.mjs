@@ -60,7 +60,8 @@ const deler = page => page.evaluate(() => { const s = document.getElementById('f
     sendt: s.querySelector('.fdd-sendt-linje:not(.fdd-ko):not(.fdd-ikke)')?.textContent || '', ko: s.querySelector('.fdd-ko')?.textContent || '', ikke: s.querySelector('.fdd-ikke')?.textContent || '', skjult: s.classList.contains('fdd-skjult'), hoyde: Math.round(s.getBoundingClientRect().height),
     sammeLinje: Math.abs(g('fddH').getBoundingClientRect().top - g('fddSkjul').getBoundingClientRect().top) <= 8 }; });
 const rader = page => page.$$eval('#forDuDrar .fdd-rad', r => r.map(x => ({ id: x.dataset.id, navn: x.querySelector('.up-name').textContent, sist: x.querySelector('.fdd-sist')?.textContent || '', valgt: x.getAttribute('aria-checked') === 'true' })));
-const farge = (page, v) => page.evaluate(v => { const x = document.createElement('span'); x.style.color = `var(${v})`; document.body.appendChild(x); const c = getComputedStyle(x).color; x.remove(); return c; }, v);
+const farge = (page, v) => page.evaluate(v => { const x = document.createElement('span'); x.style.color = `var(${v})`; document.getElementById('forDuDrar').appendChild(x);   // --uke-* bor på seksjonen
+  const c = getComputedStyle(x).color; x.remove(); return c; }, v);
 const sender = m => m.poster.filter(p => p.sti === '/send');
 const hentPaaNytt = async page => { await page.evaluate(() => { switchPanel('vekst'); switchPanel('oversikt'); }); await page.waitForTimeout(500); };   // fanebytte → lastPanel('oversikt') → loadForDuDrar
 const bilder = [];
