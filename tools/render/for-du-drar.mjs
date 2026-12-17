@@ -139,7 +139,10 @@ async function bilde(page, navn, tekst) {
   sjekk(s.length === 1 && s[0].metode === 'POST' && JSON.stringify(s[0].body) === JSON.stringify({ customer_ids: ventet }), '«Send»: POST /send { customer_ids } ÉN gang, med de seks valgte (ikke den som ble tatt ut)', JSON.stringify(s));
   d = await deler(page); r = await rader(page);
   sjekk(d.sendt === `Sendt til 6 kunder ${DM}` && await page.$eval('#forDuDrar .fdd-sendt-linje:not(.fdd-ko):not(.fdd-ikke)', (p, mut) => getComputedStyle(p).color === mut, MUT), `etterpå: «Sendt til 6 kunder ${DM}», dempet`, d.sendt);
-  sjekk(r.length === 1 && r[0].navn === FDD_NAVN[4] && !r[0].valgt && d.knapp === 'Ingen er valgt' && d.av, 'den som ble tatt ut står igjen, fortsatt ikke valgt — knappen er av til noen velges', JSON.stringify({ r, knapp: d.knapp }));
+  sjekk(r.length === 1 && r[0].navn === FDD_NAVN[4] && !r[0].valgt && d.knapp === 'Velg hvem som skal få SMS' && d.av, 'den som ble tatt ut står igjen, fortsatt ikke valgt — knappen sier «Velg hvem som skal få SMS» og er av', JSON.stringify({ r, knapp: d.knapp }));
+  const graa = await page.$eval('#fddSend', b => { const c = getComputedStyle(b); return { opacity: c.opacity, peker: c.cursor, h: Math.round(b.getBoundingClientRect().height) }; });
+  await page.$eval('#fddSend', b => b.click()); await page.waitForTimeout(100);   // et trykk gjør ingenting
+  sjekk(graa.opacity === '0.4' && graa.peker === 'default' && graa.h >= 46 && !(await deler(page)).spm && sender(m).length === 1, 'ingen valgt: knappen er grå (dashbordets .btn:disabled) og ikke trykkbar — ingen bekreftelse, ingenting sendes', JSON.stringify(graa));
   await trykk('#forDuDrar .fdd-rad'); await trykk('#fddSend'); await page.waitForTimeout(150);
   sjekk((await deler(page)).spm === 'Sende SMS til 1 kunde nå?', 'entall: «Sende SMS til 1 kunde nå?»', (await deler(page)).spm);
   sjekk(errs.length === 0 && prod().length === 0, '1 ingen JS-feil, ingen kall mot prod', errs.concat(prod()).join(' | '));
@@ -399,7 +402,14 @@ for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'],
   await bilde(page, n('1-liste'), `1 Alle valgt (${T})`);
   await trykk('#forDuDrar .fdd-rad >> nth=2'); await page.waitForTimeout(150);
   await bilde(page, n('2-en-ute'), `2 Én kunde tatt ut (${T})`);
-  await trykk('#forDuDrar .fdd-rad >> nth=2'); await trykk('#fddSend'); await page.waitForTimeout(200);
+  await trykk('#forDuDrar .fdd-rad >> nth=2');
+  for (let i = 0; i < 7; i++) await trykk(`#forDuDrar .fdd-rad >> nth=${i}`);   // alle tatt ut
+  await page.waitForTimeout(150);
+  sjekk((await deler(page)).knapp === 'Velg hvem som skal få SMS' && (await deler(page)).av, `${T}: ingen valgt → «Velg hvem som skal få SMS», av`);
+  await innenfor('ingen valgt');
+  await bilde(page, n('2b-ingen'), `2b Ingen valgt (${T})`);
+  for (let i = 0; i < 7; i++) await trykk(`#forDuDrar .fdd-rad >> nth=${i}`);   // alle inn igjen
+  await trykk('#fddSend'); await page.waitForTimeout(200);
   await innenfor('bekreftelsen');
   await bilde(page, n('3-bekreft'), `3 Bekreftelsen (${T})`);
   await trykk('#forDuDrar [data-fdd="ja"]'); await page.waitForTimeout(700);
@@ -416,7 +426,7 @@ for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'],
 }
 // Arket: én rad per tilstand, kolonnene 320 mørk · 320 lys · 375 mørk · 375 lys
 const KOL = ['320-mork', '320-lys', '375-mork', '375-lys'];
-const tilArk = ['1-liste', '2-en-ute', '3-bekreft', '4-sendt', '5-nye', '6-skjult'].flatMap(s => KOL.map(k => bilder.find(b => b.fil.endsWith(`${s}-${k}.png`)))).filter(Boolean);
+const tilArk = ['1-liste', '2-en-ute', '2b-ingen', '3-bekreft', '4-sendt', '5-nye', '6-skjult'].flatMap(s => KOL.map(k => bilder.find(b => b.fil.endsWith(`${s}-${k}.png`)))).filter(Boolean);
 console.log('ark: ' + await lagArk(br, { tittel: 'Oversikt — «Før du drar»: BarberHQ sender SMS-en (320/375, mørk/lys)', bilder: tilArk, ut: `${OUT}/ARK-for-du-drar.png`, kolonner: 4,
   merknad: 'TESTDATA — mocket API, ingen prod-data og ingen SMS sendt. Kolonnene: 320 mørk · 320 lys · 375 mørk · 375 lys.' }));
 await br.close(); if (wk) await wk.close(); server.close();

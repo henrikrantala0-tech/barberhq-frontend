@@ -669,7 +669,7 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
   som har sagt ja til SMS (`status:'klar'`; navn + «9 uker siden sist», og « · pleier hver 10.» når backend gir kundens eget intervall — `eget_intervall_uker`, dempet. Bare TALLET i «N uker» har farge: 4–5 uker gul (`--uke-gul`), 6–7 oransje (`--uke-oransje`), 8+ rød (`--bad`), under 4 ingen; ≥ 4,5:1 i begge temaene. Tokenene bor på `#forDuDrar`, ikke i `:root` —
   `:root` kopieres inn i forsidens dashbordklon). Alle er valgt; trykk på en rad tar kunden ut (`_fddUt`, huskes i økta; raden er
   en knapp med `role=checkbox`, rund hake til høyre i stilen til tilleggene i bookingflyten). Under lista: «2 kunder til har ikke sagt ja til SMS.»
-  (`uten_samtykke`), ÉN `.btn` «Send til 7 kunder» → bekreftelse i siden (`[data-bekreftelse]`, `.at-bekr-knapper`): «Sende SMS til 7 kunder nå?» →
+  (`uten_samtykke`), ÉN `.btn` «Send til 7 kunder» (ingen valgt: grå og av, «Velg hvem som skal få SMS») → bekreftelse i siden (`[data-bekreftelse]`, `.at-bekr-knapper`): «Sende SMS til 7 kunder nå?» →
   `POST /for-du-drar/send { customer_ids }`. BarberHQ sender SMS-en. Etterpå «Sendt til 7 kunder 17.12» (dempet; av `status:'sendt'` + `sendt_at`); nye
   kunder senere vises med samme knapp. Utenfor backendens tidsvindu (`sms.vindu.apent===false`) legges de i kø: «… De sendes i morgen kl 09:00.» og
   «Sendes til 7 kunder i morgen kl 09:00» (`status:'i_ko'`; ellers «i morgen» ved dagstak, «når det er plass» ved månedstak, «om litt»). Kunne SMS-en ikke

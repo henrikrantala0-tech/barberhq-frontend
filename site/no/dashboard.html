@@ -10308,7 +10308,7 @@ function fddTegnFot(){
         +'<div class="at-bekr-knapper"><button type="button" class="btn-outline" data-fdd="avbryt"'+(sender?' disabled':'')+'>Avbryt</button>'
         +'<button type="button" class="btn" data-fdd="ja" aria-describedby="fddSpm"'+(sender?' disabled':'')+'>'+(sender?'Sender …':'Send')+'</button></div>'
         +(a.feil?'<p class="fld-err" role="alert">'+esc(a.feil)+'</p>':'')+'</div>'
-      : '<button type="button" class="btn fdd-sendknapp" id="fddSend"'+(n?'':' disabled')+'>'+(n?'Send til '+fddAnt(n):'Ingen er valgt')+'</button>';
+      : '<button type="button" class="btn fdd-sendknapp" id="fddSend"'+(n?'':' disabled')+'>'+(n?'Send til '+fddAnt(n):'Velg hvem som skal få SMS')+'</button>';   // ingen valgt: grå (.btn:disabled) og ikke trykkbar
   }
   if(_fddSist && _fddSist.ikke>0) ut+='<p class="fdd-sendt-linje fdd-ikke">Kunne ikke sendes til '+fddAnt(_fddSist.ikke)+'</p>';   // siste sending: ugyldig nummer o.l.
   if(iKo>0) ut+='<p class="fdd-sendt-linje fdd-ko">Sendes til '+fddAnt(iKo)+' '+fddKoNaar(d)+'</p>';   // valgt, men ikke sendt ennå (tidsvinduet, tak)
