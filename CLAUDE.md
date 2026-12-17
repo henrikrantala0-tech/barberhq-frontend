@@ -745,8 +745,8 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
 - **«Fjern timen» i detaljflaten (17.12.2026, backend `docs/kontrakt-avlys-timen.md` — backend kaller det å avlyse, dashbordet sier «fjern»):** nederst i detaljvinduet på KOMMENDE
   timer (`kanAvlyses`: status booket og start > nå): rød tekst med søppelbøtte (`FJERN_IKON`, inline SVG i `.ikon`-stilen), ingen boks, midtstilt, 44 px. Trykk → bekreftelse i vinduet
   (`[data-bekreftelse]`, de vanlige knappene `.at-bekr-knapper`): «Fjerne timen til Madhav fredag 18.12 kl 15:00? Tiden blir ledig for andre.» → `POST /bookings/:id/avlys` (ingen body) →
-  «Timen er fjernet» + «Gi beskjed til Madhav» = backendens ferdige `melding` (mobil: `sms:`; PC: kopieres og nummeret vises, `pointer: coarse`). BarberHQ sender ingenting selv. Uten
-  `kunde.telefon`: «Madhav har ikke telefonnummer. Gi beskjed selv.» 409 → backendens grunn under knappene. Timen merkes `avlyst` i `_bookingerKilde` og `settUpcoming` filtrerer den bort
+  «Timen er fjernet» og under den en liten dempet linje «Husk å si fra til Madhav.» — INGEN knapp og ingen tekst om telefonnummer (Henrik 17.12.2026; backendens ferdige `melding` brukes
+  ikke). BarberHQ sender ingenting selv. 409 → backendens grunn under knappene. Timen merkes `avlyst` i `_bookingerKilde` og `settUpcoming` filtrerer den bort
   fra Oversikt og kalenderen (som en time kunden har avbestilt), også når vinduet lukkes mens kallet går. Merkelapp «Fjernet» når `avlyst_av==='barber'`, ellers «Avbestilt».
   Tilstand: `bkDetalj.avlys`. Vakt: `tools/render/avlys-timen.mjs` (fast klokke, Chromium + WebKit i Docker).
 - **«Kom ikke» i detaljflaten:** knappen vises fra starttid (`kanMarkeresKomIkke`). Backend (`4bb3063`) avviser «Kom ikke»/fullført før

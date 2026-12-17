@@ -2,13 +2,13 @@
 //
 //   node tools/render/avlys-timen.mjs        → .render-ut/avlys-timen/*.png + ARK-avlys-timen.png
 //
-// Kontrakt: backend docs/kontrakt-avlys-timen.md (grenen avlys-timen): POST /api/dashboard/bookings/:id/avlys (ingen body) →
+// Kontrakt: backend docs/kontrakt-avlys-timen.md (main, ute i prod 6fff59a): POST /api/dashboard/bookings/:id/avlys (ingen body) →
 // { …, status:'avlyst', avlyst_av:'barber', kunde:{ navn, fornavn, telefon|null }, melding, bookinglenke } · 409 { error }.
 // Sjekker (måler, ikke bare bilde): «Fjern timen» nederst i detaljvinduet — rød tekst, søppelbøtte (inline SVG), ingen boks, midtstilt, ≥ 44 px —
 // BARE på kommende timer (ikke passert, pågående, «Kom ikke» eller avlyst); bekreftelsen ordrett («Fjerne timen til Madhav fredag
 // 18.12 kl 15:00? Tiden blir ledig for andre.» + «Avbryt» / «Fjern timen»), Avbryt sender ingenting; POST uten body; «Timen er fjernet»
-// + «Gi beskjed til Madhav» = sms: med backendens melding (mobil) / kopiering + nummeret (PC); uten telefon «… har ikke telefonnummer.
-// Gi beskjed selv.»; timen er borte fra kalenderen og Oversikt (som en time kunden har avbestilt); 409 → backendens grunn, timen står;
+// og under den en liten dempet linje «Husk å si fra til Madhav.» — INGEN knapp, ingen sms:-lenke, ingen tekst om telefonnummer (Henrik
+// 17.12.2026), likt med og uten telefonnummer; timen er borte fra kalenderen og Oversikt (som en time kunden har avbestilt); 409 → grunnen;
 // 500 → «Kunne ikke fjerne timen. Prøv igjen.»; lukket vindu mens kallet går → listene oppdateres likevel. Chromium 320/375 × mørk/lys,
 // PC 1280, WebKit 375 (for-push: Docker). Fast klokke: tirsdag 15.12.2026 kl. 12:00 Oslo. Alt mocket; ingen request når prod.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
@@ -88,15 +88,14 @@ async function apne({ bredde = 375, tema = 'dark', motor = 'chromium', mobil = b
   await page.goto(URL0, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#idagInnhold .idag-tom, #idagInnhold .idag-neste', { timeout: 15000 });
   await page.waitForTimeout(400);
-  // sms:-lenka skal ikke navigere i testen (dashbordets egen lytter kjører fortsatt)
-  await page.evaluate(() => document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.bk-avlys-send') && matchMedia('(pointer: coarse)').matches) e.preventDefault(); }, true));
   return { ctx, page, s, st, trykk: sel => (mobil && motor === 'chromium') ? page.tap(sel) : page.click(sel) };
 }
 const detalj = (page, id) => page.evaluate(id => openDetalj(id), id).then(() => page.waitForTimeout(150));
 const D = '#bkDetailBackdrop';
 const tilstand = page => page.evaluate(() => { const d = document.querySelector('#bkDetailBackdrop'); if (!d || d.hidden) return null; const q = s => d.querySelector(s), t = s => q(s)?.textContent.trim() ?? null;
   return { navn: t('.bk-detail-name'), tag: t('.tag'), avlys: t('.bk-avlys'), spm: t('.bk-avlys-spm'), knapper: [...d.querySelectorAll('.at-bekr-knapper button')].map(b => b.textContent + (b.disabled ? ' (av)' : '')),
-    ok: t('.bk-avlyst-ok'), send: t('.bk-avlys-send'), href: q('.bk-avlys-send')?.getAttribute('href') || null, uten: t('.bk-avlys-uten'), feil: t('.bk-avlys-bekreft .fld-err'), nr: t('.bk-avlys-nr'), komIkke: !!q('[data-ki]') }; });
+    ok: t('.bk-avlyst-ok'), husk: t('.bk-avlys-husk'), feil: t('.bk-avlys-bekreft .fld-err'), komIkke: !!q('[data-ki]'),
+    kontroller: q('.bk-avlys-bekreft') ? q('.bk-avlys-bekreft').querySelectorAll('a,button').length : null, sms: d.querySelectorAll('a[href^="sms:"]').length, tlfTekst: /telefonnummer|Gi beskjed/.test(d.textContent) }; });
 const iKalender = (page, id) => page.evaluate(id => (CAL.alle || []).some(b => String(b.id) === id), id);
 const iOversikt = (page, navn) => page.evaluate(navn => (document.getElementById('ovsIdag')?.innerText || '').includes(navn), navn);
 const bilder = [];
@@ -146,12 +145,13 @@ const bilde = async (page, navn, tekst) => { await page.mouse.move(0, 0); const 
   await trykk(`${D} .bk-avlys`); await page.waitForTimeout(100); await trykk(`${D} [data-avlys="ja"]`); await page.waitForTimeout(400);
   sjekk(s.avlys.length === 1 && s.avlys[0].metode === 'POST' && s.avlys[0].id === MADHAV && !s.avlys[0].body, 'POST /bookings/:id/avlys uten body, én gang', JSON.stringify(s.avlys));
   t = await tilstand(page);
-  const MLD = 'Hei Madhav! Jeg må dessverre avlyse timen din fredag 18.12 kl 15:00. Book ny tid her: https://trybarberhq.com/saxe-cuts';
-  sjekk(t.ok === 'Timen er fjernet' && t.tag === 'Fjernet' && t.send === 'Gi beskjed til Madhav' && t.avlys === null && t.spm === null, 'etterpå: «Timen er fjernet» og «Gi beskjed til Madhav»', JSON.stringify(t));
-  sjekk(t.href && t.href.startsWith('sms:+4791234567') && decodeURIComponent(t.href.split('body=')[1]) === MLD, '«Gi beskjed»: sms: til kundens nummer med teksten fra backend (ordrett)', t.href);
+  sjekk(t.ok === 'Timen er fjernet' && t.tag === 'Fjernet' && t.husk === 'Husk å si fra til Madhav.' && t.avlys === null && t.spm === null, 'etterpå: «Timen er fjernet» og «Husk å si fra til Madhav.»', JSON.stringify(t));
+  sjekk(t.kontroller === 0 && t.sms === 0 && !t.tlfTekst, 'ingen knapp, ingen sms:-lenke og ingen «Gi beskjed» i vinduet', JSON.stringify(t));
+  const hu = await page.evaluate(() => { const d = document.querySelector('#bkDetailBackdrop .bk-detail'), o = d.querySelector('.bk-avlyst-ok'), h = d.querySelector('.bk-avlys-husk'), x = document.createElement('span'); x.style.color = 'var(--mut)'; d.appendChild(x);
+    const mut = getComputedStyle(x).color; x.remove(); const co = getComputedStyle(o), ch = getComputedStyle(h);
+    return { dempet: ch.color === mut && ch.color !== co.color, liten: parseFloat(ch.fontSize) < parseFloat(co.fontSize), under: h.getBoundingClientRect().top >= o.getBoundingClientRect().bottom, sist: d.lastElementChild.lastElementChild === h }; });
+  sjekk(hu.dempet && hu.liten && hu.under && hu.sist, 'linja er liten og dempet, rett under «Timen er fjernet», sist i vinduet', JSON.stringify(hu));
   sjekk(!(await iKalender(page, MADHAV)) && !(await page.$(`#calOverlay .cal-block[data-id="${MADHAV}"]`)), 'timen er borte fra kalenderen (som en time kunden har avbestilt)');
-  await trykk(`${D} .bk-avlys-send`); await page.waitForTimeout(200);
-  sjekk((await tilstand(page)).nr === null && new URL(page.url()).pathname.endsWith('/dashboard.html'), 'mobil: «Gi beskjed» åpner Meldinger (lenka) — ingen kopiering, ikke noe nummer i vinduet');
   await page.click(`${D} .bk-detail-close`); await page.waitForTimeout(150);
   // I dag: avlys en time senere i dag via kalenderblokka (ekte åpner) → borte fra Oversikt
   await page.click(`#calOverlay .cal-block[data-id="${ALI}"]`); await page.waitForTimeout(200);
@@ -163,12 +163,12 @@ const bilde = async (page, navn, tekst) => { await page.mouse.move(0, 0); const 
   sjekk(s.skriv.length === 0 && s.errs.length === 0, '2 ingen andre skrivekall, ingen JS-feil', s.skriv.concat(s.errs).join(' | '));
   await ctx.close();
 }
-// ── 3. Uten telefonnummer ──
+// ── 3. Uten telefonnummer: samme linje, ingen egen tekst ──
 {
   const { ctx, page, s, trykk } = await apne();
   await detalj(page, OLA); await trykk(`${D} .bk-avlys`); await page.waitForTimeout(100); await trykk(`${D} [data-avlys="ja"]`); await page.waitForTimeout(400);
   const t = await tilstand(page);
-  sjekk(t.ok === 'Timen er fjernet' && t.uten === 'Ola har ikke telefonnummer. Gi beskjed selv.' && t.send === null, 'uten telefonnummer: «Ola har ikke telefonnummer. Gi beskjed selv.», ingen knapp', JSON.stringify(t));
+  sjekk(t.ok === 'Timen er fjernet' && t.husk === 'Husk å si fra til Ola.' && t.kontroller === 0 && !t.tlfTekst, 'uten telefonnummer: «Husk å si fra til Ola.», ingen tekst om telefonnummer, ingen knapp', JSON.stringify(t));
   sjekk(s.errs.length === 0, '3 ingen JS-feil', s.errs.join(' | '));
   await ctx.close();
 }
@@ -197,19 +197,18 @@ const bilde = async (page, navn, tekst) => { await page.mouse.move(0, 0); const 
   sjekk(s.errs.length === 0, '4 ingen JS-feil', s.errs.join(' | '));
   await ctx.close();
 }
-// ── 5. PC (ingen Meldinger): teksten kopieres og nummeret vises ──
+// ── 5. PC: samme kvittering, ingenting kopieres ──
 {
   const { ctx, page, s } = await apne({ bredde: 1280 });
-  sjekk(!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)), 'testen kjører som PC');
+  await page.evaluate(() => navigator.clipboard.writeText('urørt'));
   await detalj(page, MADHAV); await page.click(`${D} .bk-avlys`); await page.waitForTimeout(100); await page.click(`${D} [data-avlys="ja"]`); await page.waitForTimeout(400);
-  await page.click(`${D} .bk-avlys-send`); await page.waitForTimeout(350);
   const klipp = await page.evaluate(() => navigator.clipboard.readText()).catch(e => 'FEIL ' + e.message), t = await tilstand(page);
-  sjekk(/^Hei Madhav! Jeg må dessverre avlyse timen din fredag 18\.12 kl 15:00\./.test(klipp) && t.nr === '+4791234567' && /Melding kopiert/.test(await page.textContent('#toast')), 'PC: teksten kopiert, nummeret vises, «Melding kopiert»', `${klipp} · ${JSON.stringify(t)}`);
-  await bilde(page, 'pc-avlyst-1280-mork', 'PC 1280: avlyst, teksten kopiert, nummeret vises');
+  sjekk(t.ok === 'Timen er fjernet' && t.husk === 'Husk å si fra til Madhav.' && t.kontroller === 0 && klipp === 'urørt', 'PC: «Timen er fjernet» + linja, ingen knapp, utklippstavla urørt', `${klipp} · ${JSON.stringify(t)}`);
+  await bilde(page, 'pc-fjernet-1280-mork', 'PC 1280: «Timen er fjernet» + «Husk å si fra til Madhav.»');
   sjekk(s.errs.length === 0, '5 ingen JS-feil', s.errs.join(' | '));
   await ctx.close();
 }
-// ── 6. Bilder 320/375 × mørk/lys + WebKit 375: knappen, bekreftelsen, avlyst med knapp, uten telefon, 409 ──
+// ── 6. Bilder 320/375 × mørk/lys + WebKit 375: knappen, bekreftelsen, fjernet (linja, ingen knapp), 409 ──
 for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light'], [375, 'dark', 'webkit']]) {
   const T = `${motor === 'webkit' ? 'WebKit ' : ''}${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, n = x => `${x}-${motor === 'webkit' ? 'webkit-' : ''}${bredde}-${tema === 'light' ? 'lys' : 'mork'}`;
   const st = {}; const { ctx, page, s, trykk } = await apne({ bredde, tema, motor, st });
@@ -224,13 +223,10 @@ for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'],
   if (bredde === 375 && motor === 'chromium') await bilde(page, n('5-feil-409'), `409 fra backend med grunnen (${T})`);
   delete st.avlys409; await trykk(`${D} [data-avlys="ja"]`); await page.waitForTimeout(400);
   const t = await tilstand(page);
-  sjekk(t.ok === 'Timen er fjernet' && t.send === 'Gi beskjed til Madhav', `${T}: avlyst + «Gi beskjed til Madhav»`, JSON.stringify(t));
-  const sh = await page.$eval(`${D} .bk-avlys-send`, a => Math.round(a.getBoundingClientRect().height));
-  sjekk(sh >= 44 && await inn(), `${T}: «Gi beskjed»-knappen ≥ 44 px, innenfor skjermen`, sh);
-  await bilde(page, n('3-avlyst'), `«Timen er fjernet» + «Gi beskjed til Madhav» (${T})`);
-  await page.click(`${D} .bk-detail-close`); await detalj(page, OLA); await trykk(`${D} .bk-avlys`); await page.waitForTimeout(100); await trykk(`${D} [data-avlys="ja"]`); await page.waitForTimeout(400);
-  sjekk((await tilstand(page)).uten === 'Ola har ikke telefonnummer. Gi beskjed selv.', `${T}: uten telefonnummer`);
-  await bilde(page, n('4-uten-telefon'), `Uten telefonnummer (${T})`);
+  sjekk(t.ok === 'Timen er fjernet' && t.husk === 'Husk å si fra til Madhav.' && t.kontroller === 0, `${T}: «Timen er fjernet» + «Husk å si fra til Madhav.», ingen knapp`, JSON.stringify(t));
+  const hl = await page.$eval(`${D} .bk-avlys-husk`, e => { const r = e.getBoundingClientRect(); return { linjer: Math.round(r.height / parseFloat(getComputedStyle(e).lineHeight)), h: r.right <= innerWidth }; });
+  sjekk(hl.linjer === 1 && hl.h && await inn(), `${T}: linja på én linje, innenfor skjermen`, JSON.stringify(hl));
+  await bilde(page, n('3-fjernet'), `«Timen er fjernet» + «Husk å si fra til Madhav.» (${T})`);
   sjekk(s.errs.length === 0, `${T}: ingen JS-feil`, s.errs.join(' | '));
   await ctx.close();
 }
