@@ -10176,22 +10176,23 @@ function oppdaterOversiktSeksjoner(){
 }
 
 /* ---- «Før du drar» (16.12.2026; 17.12.2026: BarberHQ sender SMS-en, og hele delen er bare for Vekst) ----
-   Backend: docs/kontrakt-for-du-drar.md på grenen for-du-drar (ruta src/routes/dashboardForDuDrar.js). Testdata i samme form:
+   Kontrakt: backend docs/kontrakt-for-du-drar.md på grenen for-du-drar (lagt om 17.12.2026 kveld, lest da). Testdata i samme form:
    tools/render/fixtures/for-du-drar.mjs.
      GET  /api/dashboard/for-du-drar → Vekst { tilgang:'full', aktiv, skjult, periode:{ fra, til, … }|null, antall, uten_samtykke,
             sms:{ kan_sendes, grunn, eksempel, vindu:{ fra, til, apent, apner } },
-            kunder:[{ customer_id, navn, telefon, siste_besok, intervall_dager, eget_intervall, status:'klar'|'i_ko'|'sendt', sendt_at }] }   · Gratis { tilgang:'ingen' }
-          eget_intervall: kunden har sitt eget intervall (medianen mellom besøkene) → «· pleier hver 10.» (uker) etter «N uker siden sist».
+            kunder:[{ customer_id, navn, telefon, siste_besok, intervall_dager, eget_intervall_uker, status:'klar'|'i_ko'|'sendt', sendt_at }] }   · Gratis { tilgang:'ingen' }
+          eget_intervall_uker: kundens eget intervall i hele uker (null uten) → «· pleier hver 10.» etter «N uker siden sist».
           kunder = de som har sagt ja til SMS. klar = kan velges · i_ko = valgt, sendes når det går (tidsvinduet 09:00–21:30, tak) · sendt.
           sms.eksempel = den faste teksten (backend setter den sammen; kan ikke endres). skjult: antall 0 og kunder tom.
-     POST /api/dashboard/for-du-drar/send { customer_ids:[…] } → { ok, sendt, i_ko, hoppet_over, sendes_fra, kunder:[{ customer_id, utfall, grunn }] }
-          utfall: 'sendt' | 'i_ko' | 'hoppet_over' (har booket, meldt seg av …). Feil: { error } vises under knappene.
+     POST /api/dashboard/for-du-drar/send { customer_ids:[…] } → { ok, sendt, i_ko, hoppet_over, hvorfor, sendes_fra, kunder:[{ customer_id, utfall, grunn }] }
+          utfall: 'sendt' | 'i_ko' (sendes av serveren senere; grunn utenfor_vindu, dagstak, manedstak, opptatt …) | 'hoppet_over' (har_booket,
+          uten_samtykke, ugyldig_nummer, sending_feilet …). Feil: { error } vises under knappene (409 også når sms.kan_sendes er false).
      POST /api/dashboard/for-du-drar/periode { fra, til, kilde:'delt'|'lastet_ned'|'steng_dagene' }   (Lag story → Borte; alle planer)
      POST /api/dashboard/for-du-drar/skjul { skjult:true|false } → { ok, skjult }
    Gratis: ingen del og ingen henting. Dashbordet setter aldri sammen SMS-teksten selv, og viser aldri telefonnumre her.
    Alle på lista er valgt; trykk på en rad tar kunden ut (_fddUt, huskes i økta). Én knapp sender til de valgte, etter en bekreftelse i siden.
    Skjult svar har antall 0: antallet huskes derfor i økta (_fddAntallSist); etter ny lasting står linja uten tall. */
-var _fdd=null, _fddSig='', _fddUt={}, _fddSend=null, _fddAntallSist=0, FDD_YMD=/^\d{4}-\d{2}-\d{2}$/;
+var _fdd=null, _fddSig='', _fddUt={}, _fddSend=null, _fddAntallSist=0, _fddSist=null, FDD_YMD=/^\d{4}-\d{2}-\d{2}$/;
 var FDD_MND=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
 function fddKort(ymd){ return +ymd.slice(8)+'. '+FDD_MND[+ymd.slice(5,7)-1].slice(0,3); }
 function fddSpenn(fra,til){   // «27.–30. des» / «31. des – 2. jan» / «27. des» (som Borte-storyen)
@@ -10213,11 +10214,19 @@ function fddSist(c,idag){
   var kl=u>=8 ? ' fdd-u-rod' : u>=6 ? ' fdd-u-oransje' : u>=4 ? ' fdd-u-gul' : '';
   return '<span class="fdd-uker'+kl+'">'+u+'</span> '+(u===1?'uke':'uker')+' siden sist';
 }
-// « · pleier hver 10.» når backend gir kundens EGET intervall (eget_intervall + intervall_dager, vist i uker). Ellers ingenting.
+// « · pleier hver 10.» når backend gir kundens EGET intervall (eget_intervall_uker, hele uker). null → ingenting.
 function fddPleier(c){
-  if(c.eget_intervall!==true) return '';
-  var u=Math.round(Number(c.intervall_dager)/7);
+  var u=Math.round(Number(c.eget_intervall_uker));
   return u>=2 ? ' · pleier hver '+u+'.' : u===1 ? ' · pleier hver uke' : '';
+}
+// Hoppet over med en grunn barberen bør vite om (SMS-en kunne ikke sendes). De andre grunnene — har booket, ikke sagt ja, har fått
+// meldingen, står ikke på lista — forklarer seg selv: kunden går ut av lista.
+var FDD_KUNNE_IKKE={ugyldig_nummer:1,sending_feilet:1,for_lang:1,testdata:1,mangler_avmelding:1,mangler_telefon:1};
+// Når køen går ut: tidsvinduet er stengt → «i morgen kl 09:00»; ellers etter grunnen i svaret fra siste sending (kontraktens ordlyd).
+function fddKoNaar(d){
+  var v=fddVenter(d); if(v) return v;
+  var g=_fddSist && _fddSist.ko;
+  return g==='dagstak' ? 'i morgen' : g==='manedstak' ? 'når det er plass' : 'om litt';
 }
 function fddIdag(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'}); }   // «ÅÅÅÅ-MM-DD» (osloTodayKey er et tidsstempel)
 function fddAnt(n){ return n===1 ? '1 kunde' : n+' kunder'; }
@@ -10264,7 +10273,7 @@ function tegnForDuDrar(){
   sek.hidden=!vis; sek.classList.toggle('fdd-skjult', vis && skjult);
   if(!vis || skjult){
     liste.innerHTML=''; fot.innerHTML=''; mld.hidden=true; _fddSend=null;
-    if(!vis){ tekst.textContent=''; oppdaterOversiktSeksjoner(); return; }
+    if(!vis){ tekst.textContent=''; _fddSist=null; oppdaterOversiktSeksjoner(); return; }
     // én linje: «7 kunder bør klippe seg før 27. des» + «Vis». Skjult svar har antall 0 → det som sto før barberen skjulte (0 = ukjent).
     var antall=kunder.length || Number(d.antall) || _fddAntallSist;
     knapp.textContent='Vis';
@@ -10301,7 +10310,8 @@ function fddTegnFot(){
         +(a.feil?'<p class="fld-err" role="alert">'+esc(a.feil)+'</p>':'')+'</div>'
       : '<button type="button" class="btn fdd-sendknapp" id="fddSend"'+(n?'':' disabled')+'>'+(n?'Send til '+fddAnt(n):'Ingen er valgt')+'</button>';
   }
-  if(iKo>0) ut+='<p class="fdd-sendt-linje fdd-ko">Sendes til '+fddAnt(iKo)+' '+(venter||'snart')+'</p>';   // valgt, men ikke sendt ennå (tidsvinduet, tak)
+  if(_fddSist && _fddSist.ikke>0) ut+='<p class="fdd-sendt-linje fdd-ikke">Kunne ikke sendes til '+fddAnt(_fddSist.ikke)+'</p>';   // siste sending: ugyldig nummer o.l.
+  if(iKo>0) ut+='<p class="fdd-sendt-linje fdd-ko">Sendes til '+fddAnt(iKo)+' '+fddKoNaar(d)+'</p>';   // valgt, men ikke sendt ennå (tidsvinduet, tak)
   if(sendt.antall>0) ut+='<p class="fdd-sendt-linje">Sendt til '+fddAnt(sendt.antall)+(sendt.dato?' '+sendt.dato:'')+'</p>';
   fot.innerHTML=ut;
 }
@@ -10318,9 +10328,16 @@ async function fddSendNaa(){
     fddTegnFot(); return;
   }
   // Svaret sier hva som skjedde med hver kunde: sendt → «Sendt til N kunder 17.12», i_ko → «Sendes til N kunder …», hoppet_over
-  // (har booket, meldt seg av) → ut av lista. Det ferske svaret hentes rett etter.
+  // → ut av lista til det ferske svaret kommer (kunne SMS-en ikke sendes, sier en egen linje fra). Det ferske svaret hentes rett etter.
   _fddSend=null;
-  var utfall={}; (j && Array.isArray(j.kunder) ? j.kunder : []).forEach(function(u){ if(u && u.customer_id) utfall[u.customer_id]=u.utfall; });
+  var utfall={}, ikke=0, ko='';
+  (j && Array.isArray(j.kunder) ? j.kunder : []).forEach(function(u){
+    if(!u || !u.customer_id) return;
+    utfall[u.customer_id]=u.utfall;
+    if(u.utfall==='hoppet_over' && FDD_KUNNE_IKKE[u.grunn]) ikke++;
+    if(u.utfall==='i_ko' && !ko) ko=u.grunn||'';
+  });
+  _fddSist={ ikke:ikke, ko:ko };
   if(_fdd && Array.isArray(_fdd.kunder)){
     var naa=new Date().toISOString();
     _fdd.kunder=_fdd.kunder.filter(function(c){ return !(c && utfall[c.customer_id]==='hoppet_over'); });

@@ -57,7 +57,7 @@ const deler = page => page.evaluate(() => { const s = document.getElementById('f
   return { h: t('fddH'), skjul: t('fddSkjul'), tekst: t('fddTekst'), melding: g('fddMelding').hidden ? null : t('fddMeldingTekst'), rader: g('fddListe').children.length,
     uten: s.querySelector('.fdd-uten')?.textContent || '', knapp: g('fddSend')?.textContent || '', av: !!g('fddSend')?.disabled, spm: s.querySelector('.fdd-spm')?.textContent || '',
     bekr: [...s.querySelectorAll('.fdd-bekreft button')].map(b => b.textContent + (b.disabled ? ' (av)' : '')), feil: s.querySelector('.fdd-bekreft .fld-err')?.textContent || '',
-    sendt: s.querySelector('.fdd-sendt-linje:not(.fdd-ko)')?.textContent || '', ko: s.querySelector('.fdd-ko')?.textContent || '', skjult: s.classList.contains('fdd-skjult'), hoyde: Math.round(s.getBoundingClientRect().height),
+    sendt: s.querySelector('.fdd-sendt-linje:not(.fdd-ko):not(.fdd-ikke)')?.textContent || '', ko: s.querySelector('.fdd-ko')?.textContent || '', ikke: s.querySelector('.fdd-ikke')?.textContent || '', skjult: s.classList.contains('fdd-skjult'), hoyde: Math.round(s.getBoundingClientRect().height),
     sammeLinje: Math.abs(g('fddH').getBoundingClientRect().top - g('fddSkjul').getBoundingClientRect().top) <= 8 }; });
 const rader = page => page.$$eval('#forDuDrar .fdd-rad', r => r.map(x => ({ id: x.dataset.id, navn: x.querySelector('.up-name').textContent, sist: x.querySelector('.fdd-sist')?.textContent || '', valgt: x.getAttribute('aria-checked') === 'true' })));
 const farge = (page, v) => page.evaluate(v => { const x = document.createElement('span'); x.style.color = `var(${v})`; document.body.appendChild(x); const c = getComputedStyle(x).color; x.remove(); return c; }, v);
@@ -71,8 +71,8 @@ async function bilde(page, navn, tekst) {
 
 // ── 1. Vekst, 7 kunder + 2 uten ja til SMS: delen, meldingen, lista, haken, knappen, bekreftelsen, sendingen ──
 {
-  const data = fddData({ antall: 7, uten: 2, eget: { 0: 70, 3: 37, 6: 9 } }), per = data.periode;
-  data.kunder[1].intervall_dager = 70;   // barberens intervall (eget_intervall false) skal IKKE vises
+  const data = fddData({ antall: 7, uten: 2, eget: { 0: 10, 3: 5, 6: 1 } }), per = data.periode;
+  data.kunder[1].intervall_dager = 70;   // intervall_dager alene (eget_intervall_uker null) skal IKKE vises
   data.sms.eksempel = 'Hei Ola! Denne teksten er satt sammen av backend. trybarberhq.com/grand-barber';   // skal vises ordrett
   const { ctx, page, errs, m, prod, trykk } = await apne({ data, hoyde: 1100 });
   const t = await deler(page);
@@ -93,7 +93,7 @@ async function bilde(page, navn, tekst) {
   let r = await rader(page);
   sjekk(r.length === 7 && r[0].navn === 'Jonas Berg' && r[1].sist === `${FDD_UKER[1]} uker siden sist` && r.every(x => x.valgt), `alle 7 vises, navn + «${FDD_UKER[1]} uker siden sist», alle er valgt`, JSON.stringify(r));
   sjekk(r[0].sist === `${FDD_UKER[0]} uker siden sist · pleier hver 10.` && r[3].sist === `${FDD_UKER[3]} uker siden sist · pleier hver 5.` && r[6].sist === `${FDD_UKER[6]} uker siden sist · pleier hver uke`,
-    'eget intervall fra backend: «8 uker siden sist · pleier hver 10.» (dager → uker); uten eget intervall bare «N uker siden sist»', JSON.stringify(r.map(x => x.sist)));
+    'eget intervall fra backend (eget_intervall_uker): «8 uker siden sist · pleier hver 10.»; uten eget intervall bare «N uker siden sist»', JSON.stringify(r.map(x => x.sist)));
   const MUT0 = await farge(page, '--mut');
   // Bare tallet har farge (uker i testdataene: 8 7 6 6 5 5 4) — resten av linja er dempet, også «· pleier hver 10.»
   const tall = await page.$$eval('#forDuDrar .fdd-sist', e => e.map(x => { const t = x.querySelector('.fdd-uker'); return { uker: +t.textContent, farge: getComputedStyle(t).color, resten: getComputedStyle(x).color, barn: x.children.length, str: getComputedStyle(x).fontSize, vekt: getComputedStyle(t).fontWeight === getComputedStyle(x).fontWeight }; }));
@@ -137,7 +137,7 @@ async function bilde(page, navn, tekst) {
   const s = sender(m), ventet = [0, 1, 2, 3, 5, 6].map(kundeId);
   sjekk(s.length === 1 && s[0].metode === 'POST' && JSON.stringify(s[0].body) === JSON.stringify({ customer_ids: ventet }), '«Send»: POST /send { customer_ids } ÉN gang, med de seks valgte (ikke den som ble tatt ut)', JSON.stringify(s));
   d = await deler(page); r = await rader(page);
-  sjekk(d.sendt === `Sendt til 6 kunder ${DM}` && await page.$eval('#forDuDrar .fdd-sendt-linje:not(.fdd-ko)', (p, mut) => getComputedStyle(p).color === mut, MUT), `etterpå: «Sendt til 6 kunder ${DM}», dempet`, d.sendt);
+  sjekk(d.sendt === `Sendt til 6 kunder ${DM}` && await page.$eval('#forDuDrar .fdd-sendt-linje:not(.fdd-ko):not(.fdd-ikke)', (p, mut) => getComputedStyle(p).color === mut, MUT), `etterpå: «Sendt til 6 kunder ${DM}», dempet`, d.sendt);
   sjekk(r.length === 1 && r[0].navn === FDD_NAVN[4] && !r[0].valgt && d.knapp === 'Ingen er valgt' && d.av, 'den som ble tatt ut står igjen, fortsatt ikke valgt — knappen er av til noen velges', JSON.stringify({ r, knapp: d.knapp }));
   await trykk('#forDuDrar .fdd-rad'); await trykk('#fddSend'); await page.waitForTimeout(150);
   sjekk((await deler(page)).spm === 'Sende SMS til 1 kunde nå?', 'entall: «Sende SMS til 1 kunde nå?»', (await deler(page)).spm);
@@ -196,11 +196,20 @@ async function bilde(page, navn, tekst) {
   sjekk(errs.length === 0, '2d ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
+{   // SMS-en kunne ikke sendes til én (ugyldig nummer), og én står i kø fordi dagens grense er nådd
+  const { ctx, page, errs, trykk } = await apne({ data: fddData({ antall: 4 }), fdd: { kunneIkke: [1], koGrunn: [2, 'dagstak'] } });
+  await trykk('#fddSend'); await trykk('#forDuDrar [data-fdd="ja"]'); await page.waitForTimeout(700);
+  const d = await deler(page), r = await rader(page);
+  sjekk(d && d.sendt === `Sendt til 2 kunder ${DM}` && d.ko === 'Sendes til 1 kunde i morgen' && d.ikke === 'Kunne ikke sendes til 1 kunde', 'blandet utfall: «Sendt til 2 kunder», «Sendes til 1 kunde i morgen» (dagstak), «Kunne ikke sendes til 1 kunde»', JSON.stringify(d));
+  sjekk(r.length === 1 && r[0].navn === FDD_NAVN[1] && d.knapp === 'Send til 1 kunde', 'den SMS-en ikke kunne sendes til, står på lista igjen (backend: klar)', JSON.stringify(r));
+  sjekk(errs.length === 0, '2d2 ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
 // 2e: fargegrensene (3 · 4 · 5 · 6 · 7 · 8 · 12 uker) og kontrasten mot bakgrunnen i mørk og lys modus
 const KONTRAST = {};
 for (const tema of ['dark', 'light']) {
   const data = fddData({ antall: 7 }); [12, 8, 7, 6, 5, 4, 3].forEach((u, i) => { data.kunder[i].siste_besok = pluss(IDAG, -(u * 7 + 1)); });
-  data.kunder[6].eget_intervall = true; data.kunder[6].intervall_dager = 28;
+  data.kunder[6].eget_intervall_uker = 4; data.kunder[6].intervall_dager = 28;
   const { ctx, page, errs } = await apne({ tema, data, hoyde: 1100 });
   const t = await page.$$eval('#forDuDrar .fdd-sist', e => { const lys = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const bg = lys(getComputedStyle(document.body).backgroundColor);
@@ -377,7 +386,7 @@ for (const [navn, o] of [['ikke aktiv', { data: fddData({ aktiv: false }) }], ['
 // ── 11. Bilder 320/375 × mørk/lys (+ WebKit 375) ──
 for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light'], [375, 'dark', 'webkit']]) {
   const T = `${motor === 'webkit' ? 'WebKit ' : ''}${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, n = s => `${s}-${motor === 'webkit' ? 'webkit-' : ''}${bredde}-${tema === 'light' ? 'lys' : 'mork'}`;
-  const bildeData = fddData({ antall: 7, uten: 2, eget: { 0: 70, 3: 35, 6: 28 } }); bildeData.kunder[6].siste_besok = pluss(IDAG, -23);   // uker: 8 7 6 6 5 5 3 → rød, oransje, gul og én uten farge
+  const bildeData = fddData({ antall: 7, uten: 2, eget: { 0: 10, 3: 5, 6: 4 } }); bildeData.kunder[6].siste_besok = pluss(IDAG, -23);   // uker: 8 7 6 6 5 5 3 → rød, oransje, gul og én uten farge
   const { ctx, page, errs, m, prod, trykk } = await apne({ bredde, tema, motor, hoyde: 1040, data: bildeData });
   const innenfor = async hva => { const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     const ut = await page.$$eval('#forDuDrar *', (e, b) => e.filter(x => x.getClientRects().length && x.getBoundingClientRect().right > b + 0.5).length, bredde);

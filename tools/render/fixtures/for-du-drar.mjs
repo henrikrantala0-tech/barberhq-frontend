@@ -4,7 +4,7 @@
 //   GET  /api/dashboard/for-du-drar
 //        Vekst  → { tilgang:'full', aktiv, skjult, periode:{ fra, til, tilbake, dato_tekst }, antall, uten_samtykke,
 //                   sms:{ kan_sendes, grunn, eksempel, vindu:{ fra, til, apent, apner } },
-//                   kunder:[{ customer_id, navn, telefon, siste_besok, intervall_dager, eget_intervall, status:'klar'|'i_ko'|'sendt', sendt_at }] }
+//                   kunder:[{ customer_id, navn, telefon, siste_besok, intervall_dager, eget_intervall_uker, status:'klar'|'i_ko'|'sendt', sendt_at }] }
 //        Gratis → { tilgang:'ingen' }
 //        ikke aktiv: periode null, sms null, antall 0, kunder [] · skjult: antall 0, kunder []
 //   POST /api/dashboard/for-du-drar/send { customer_ids:[…] } → { ok, sendt, i_ko, hoppet_over, hvorfor, sendes_fra, kunder:[{ customer_id, utfall, grunn }] }
@@ -31,22 +31,23 @@ export const eksempel = (fra, til) => `Hei Ola! Grand Barber er borte ${smsDato(
 export const osloIso = (ymd, hhmm) => ['+01:00', '+02:00'].map(o => new Date(`${ymd}T${hhmm}:00${o}`)).find(d => d.toLocaleTimeString('nb-NO', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' }).replace('.', ':') === hhmm).toISOString();
 export const smsUt = (fra, til, apner = null) => ({ kan_sendes: true, grunn: null, eksempel: eksempel(fra, til), vindu: { fra: '09:00', til: '21:30', apent: !apner, apner } });
 export const kunde = (i, x = {}) => ({ customer_id: kundeId(i), navn: NAVN[i % NAVN.length], telefon: '+479' + String(1000000 + i * 1111).slice(0, 7),
-  siste_besok: pluss(osloIdag(), -(UKER[i % UKER.length] * 7 + 2)), intervall_dager: 35, eget_intervall: false, status: 'klar', sendt_at: null, ...x });
+  siste_besok: pluss(osloIdag(), -(UKER[i % UKER.length] * 7 + 2)), intervall_dager: 35, eget_intervall_uker: null, status: 'klar', sendt_at: null, ...x });
 
 // antall: kunder på lista (har sagt ja til SMS) · start: første kundenummer (nye kunder senere) · uten: kunder til uten ja til SMS
 // sendt: så mange av de første er sendt til fra før (sendtAt) · apner: ISO når tidsvinduet åpner (null = åpent nå)
-// eget: { kundenummer: dager } — kunder med eget intervall (ellers barberens 35 dager, eget_intervall false)
+// eget: { kundenummer: uker } — kunder med eget intervall (ellers barberens 35 dager, eget_intervall_uker null)
 export function fddData({ antall = 7, start = 0, fraOm = 11, lengde = 4, uten = 0, sendt = 0, sendtAt = new Date().toISOString(), apner = null, eget = {}, aktiv = true, skjult = false, tilgang = 'full' } = {}) {
   if (tilgang !== 'full') return { tilgang: 'ingen' };
   if (!aktiv) return { tilgang, aktiv: false, skjult: false, periode: null, sms: null, antall: 0, uten_samtykke: 0, kunder: [] };
   const fra = pluss(osloIdag(), fraOm), til = pluss(fra, lengde - 1);
   const ut = { tilgang, aktiv: true, skjult, periode: periodeUt(fra, til), sms: smsUt(fra, til, apner) };
   if (skjult) return { ...ut, antall: 0, uten_samtykke: 0, kunder: [] };   // skjult → ingen kunder og intet antall
-  return { ...ut, antall, uten_samtykke: uten, kunder: Array.from({ length: antall }, (_, i) => kunde(start + i, { ...(i < sendt ? { status: 'sendt', sendt_at: sendtAt } : {}), ...(eget[start + i] ? { intervall_dager: eget[start + i], eget_intervall: true } : {}) })) };
+  return { ...ut, antall, uten_samtykke: uten, kunder: Array.from({ length: antall }, (_, i) => kunde(start + i, { ...(i < sendt ? { status: 'sendt', sendt_at: sendtAt } : {}), ...(eget[start + i] ? { intervall_dager: eget[start + i] * 7, eget_intervall_uker: eget[start + i] } : {}) })) };
 }
 export { NAVN as FDD_NAVN, UKER as FDD_UKER };
 
 // o: { feil (GET-status), sendFeil: { status, error? }, sendVent (ms før svaret), hoppOver: [kundenummer] (har booket i mellomtiden),
+//      kunneIkke: [kundenummer] (ugyldig_nummer — står på lista igjen etterpå), koGrunn: [kundenummer, grunn] (i_ko med den grunnen),
 //      aapen (det uskjulte svaret når testen starter skjult) }
 export async function installerForDuDrarMock(page, data, o = {}) {
   const m = { data, poster: [], gets: 0 };
@@ -76,6 +77,8 @@ export async function installerForDuDrarMock(page, data, o = {}) {
       const kunder = ids.map(id => { const k = m.data.kunder.find(x => x.customer_id === id);
         if (!k || hopp.includes(id)) return { customer_id: id, utfall: 'hoppet_over', grunn: k ? 'har_booket' : 'ikke_pa_lista' };
         if (k.status === 'sendt') return { customer_id: id, utfall: 'hoppet_over', grunn: 'allerede_sendt' };
+        if ((o.kunneIkke || []).map(kundeId).includes(id)) return { customer_id: id, utfall: 'hoppet_over', grunn: 'ugyldig_nummer' };
+        if (o.koGrunn && kundeId(o.koGrunn[0]) === id) { k.status = 'i_ko'; return { customer_id: id, utfall: 'i_ko', grunn: o.koGrunn[1] }; }
         if (stengt) { k.status = 'i_ko'; return { customer_id: id, utfall: 'i_ko', grunn: 'utenfor_vindu' }; }
         k.status = 'sendt'; k.sendt_at = naa; return { customer_id: id, utfall: 'sendt', grunn: null }; });
       m.data = { ...m.data, kunder: m.data.kunder.filter(k => !hopp.includes(k.customer_id)) }; m.data.antall = m.data.kunder.length;
