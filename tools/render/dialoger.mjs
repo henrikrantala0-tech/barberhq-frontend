@@ -46,9 +46,10 @@ const ANM = { anmeldelser: [{ id: 'a1', booking_id: 'b9', navn: 'Kari H.', kunde
   antall: 1, snitt: 5, snitt_vises_offentlig: false, i_paaminnelse: true };
 // «Før du drar» (Oversikt): en aktiv periode om 11 dager med to kunder, så «Endre» → arket «Meldingen de får» kan åpnes.
 const ymd = n => { const d = new Date(NAA); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA', { timeZone: 'Europe/Oslo' }); };
-const FOR_DU_DRAR = { aktiv: true, skjult: false, tilgang: 'full', periode: { fra: ymd(11), til: ymd(14), tilbake: ymd(15), dato_tekst: '' }, melding: { tekst: null, maks_tegn: 300 }, antall: 2,
-  kunder: [{ customer_id: '00000000-0000-4000-8000-0000000000a1', navn: 'Jonas Berg', telefon: '+4791000001', siste_besok: ymd(-42), sendt: false },
-           { customer_id: '00000000-0000-4000-8000-0000000000a2', navn: 'Ali Hassan', telefon: '+4791000002', siste_besok: ymd(-35), sendt: false }] };
+const FOR_DU_DRAR = { aktiv: true, skjult: false, tilgang: 'full', periode: { fra: ymd(11), til: ymd(14), tilbake: ymd(15), dato_tekst: '' }, antall: 2,
+  melding: { tekst: 'Jeg er borte noen dager. Vil du ha klipp før det, kan du booke her:', egen: false, standard: 'Jeg er borte noen dager. Vil du ha klipp før det, kan du booke her:', maks_tegn: 300, hilsen: 'Hei <fornavn>!', lenke: 'https://trybarberhq.com/grand-barber' },
+  kunder: [{ customer_id: '00000000-0000-4000-8000-0000000000a1', navn: 'Jonas Berg', telefon: '+4791000001', siste_besok: ymd(-42), sendt: false, melding: 'Hei Jonas! Jeg er borte noen dager. Vil du ha klipp før det, kan du booke her: https://trybarberhq.com/grand-barber' },
+           { customer_id: '00000000-0000-4000-8000-0000000000a2', navn: 'Ali Hassan', telefon: '+4791000002', siste_besok: ymd(-35), sendt: false, melding: 'Hei Ali! Jeg er borte noen dager. Vil du ha klipp før det, kan du booke her: https://trybarberhq.com/grand-barber' }] };
 const QR_SVG = fs.readFileSync(path.join(FIX, 'anmeldelse-qr.svg'), 'utf8');
 const REGLER = { skjoldStyrke: { min: 0.6, max: 1.4, default: 1 }, tskala: { min: 0.6, max: 1.6, default: 1, step: 0.05 }, barber: { morkSperret: false, utseendeVersjon: 1789041600000 },
   maler: { tekst: { bilder: 0, formater: { '4:5': { bakgrunner: ['mork', 'beige', 'lys'], qr: true }, '9:16': { bakgrunner: ['mork', 'beige', 'lys'], qr: true } } },
