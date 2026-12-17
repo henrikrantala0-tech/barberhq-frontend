@@ -125,6 +125,9 @@
        mindre kontrast. ~2,9:1 mot #fff (rett under 3:1-veiledningen; akseptert for en liten
        prikk der teksten bærer meningen, i bytte mot en gulere tone). */
     --warn:#bf9000;
+    /* «N uker siden sist» i «Før du drar» (17.12.2026): gul 4–5 uker, oransje 6–7, rød (--bad) fra 8. Bare tallet farges. Tekstfarger:
+       ≥ 4,5:1 mot --bg i begge temaene (lys: 5,1 / 4,8 / 6,3 · mørk: 11,2 / 7,1 / 7,1), målt av tools/render/for-du-drar.mjs. */
+    --uke-gul:#8a6500;--uke-oransje:#b45309;
     /* Tjeneste-posisjon 5 (lilla) og 6 (lyseblå) i kalenderblokkene. Mørkere på lys tema. */
     --violet:#7c4dd6;--sky:#2b93c9;
     /* Oversikt-redesign (17.11.2026): hårlinjer, segmentvelger, knappramme, 0-stolpe og Hentet inn-stripa.
@@ -624,6 +627,7 @@
     --line:#242424;--line-2:#363636;
     --good:#3ecf7e;--good-bg:#10241a;--bad:#ff6b5e;--bad-bg:#2c1512;--info:#4d8bff;--info-bg:#11203b;
     --warn:#f5d93a;   /* sitron-/løvetann-gul for påminnelse-prikk; ~14:1 på mørk --surface/#0a0a0a */
+    --uke-gul:#e3c04d;--uke-oransje:#e0844a;   /* «N uker siden sist» (se lys); oransjen er den SMS-loggen og kalenderen alt bruker */
     --violet:#b18cf0;--sky:#5cc4f0;   /* tjeneste-posisjon 5/6, lysere på mørk tema */
     --ov-hair:#1a1a1a;
     --svc-lys:#ababab;   /* tjeneste under hvitt navn (I dag-radene): mellom --mut og --ink-2; 8,6:1 på #0a0a0a */
@@ -1372,38 +1376,39 @@
   .ovs-etikett{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);line-height:1.3}
   .ovs-etikett-alene{margin-bottom:14px}
   .ovs-hode-tall{font-size:12.5px;color:var(--mut);white-space:nowrap}
-  /* «Før du drar» (16.12.2026): samme rader og streker som resten av Oversikt (.up-row), ingen ramme, ingen farge. */
+  /* «Før du drar» (16.12.2026; 17.12.2026: BarberHQ sender SMS-en, bare Vekst): samme rader og streker som resten av Oversikt (.up-row),
+     ingen ramme. Alle på lista er valgt; trykk på en rad tar kunden ut. Haken til høyre er rund og i stilen til tilleggene i
+     bookingflyten (svak aksentflate, aksentkant, hake i aksent). */
   .fdd-skjul{position:relative;font-size:12.5px;min-height:24px}
   .fdd-skjul::after{content:"";position:absolute;left:-12px;right:-12px;top:-10px;bottom:-10px}   /* 44 px trykkflate */
   .fdd-tekst{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--mut)}
-  /* Meldingen de får (17.12.2026): etikett + «Endre» på én linje, teksten under med en tynn strek til venstre — ingen boks. */
+  /* Meldingen de får: etiketten, og teksten under med en tynn strek til venstre — ingen boks. */
   .fdd-melding{margin:4px 0 16px}
   .fdd-melding[hidden]{display:none}
-  .fdd-melding-hode{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
-  .fdd-melding-l{font-size:13px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+  .fdd-melding-l{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
   .fdd-melding-tekst{margin:0;padding-left:12px;border-left:1px solid var(--line-2);font-size:13.5px;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere;white-space:pre-line}
   /* Skjult: én linje — «Før du drar» med «7 kunder bør klippe seg før 27. des» under, «Vis» til høyre. */
   #forDuDrar.fdd-skjult .ovs-sek-hode{margin-bottom:6px}
   #forDuDrar.fdd-skjult .fdd-tekst{margin-bottom:0}
-  /* Arket «Meldingen de får»: ett felt der det grå (hilsenen og lenka) står fast rundt teksten som kan endres. */
-  .fdd-ark .fdd-felt{display:block;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);cursor:text}
-  .fdd-ark .fdd-felt:focus-within{border-color:var(--info)}
-  .fdd-ark .fdd-graa{display:block;font-size:16px;line-height:1.45;color:var(--mut);overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
-  .fdd-ark .fdd-felt textarea{display:block;width:100%;min-height:0;margin:4px 0;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:1.45;resize:none;overflow:hidden}
-  .fdd-ark .fdd-felt textarea:focus{outline:none;border:0}
-  .fdd-hjelp{margin:8px 0 0;font-size:12.5px;line-height:1.45;color:var(--mut)}
-  .fdd-ark-knapper{display:flex;gap:10px;margin-top:4px}
-  .fdd-ark-knapper .btn,.fdd-ark-knapper .btn-outline{flex:1;min-height:46px;font-size:14px}
-  .fdd-rad{cursor:default;gap:12px}
+  .fdd-rad{appearance:none;width:100%;min-height:44px;margin:0;border:0;border-top:1px solid var(--ov-hair);border-radius:0;background:none;font:inherit;color:inherit;text-align:left;gap:12px;-webkit-tap-highlight-color:transparent}
   .fdd-navn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
   .fdd-navn .up-name{color:var(--ink)}
   .fdd-sist{font-size:12.5px;color:var(--mut)}
-  .fdd-send{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-  .fdd-sendt{flex-shrink:0;font-size:13px;color:var(--mut);padding:0 14px}
-  .fdd-nr{appearance:none;border:0;background:none;padding:0;margin-top:2px;font:inherit;font-size:13px;font-variant-numeric:tabular-nums;color:var(--info);text-align:left;cursor:pointer;align-self:flex-start;min-height:24px}   /* PC: nummeret etter «Send melding» (teksten er kopiert) */
-  .fdd-rad.sendt .up-name{color:var(--mut)}
-  .fdd-mer{display:block;width:100%;height:44px;margin-top:4px;border-top:1px solid var(--ov-hair)}
-  .fdd-vekst{appearance:none;border:0;background:none;padding:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--info);cursor:pointer;min-height:44px}
+  /* Bare tallet i «N uker siden sist» har farge: gul 4–5 uker, oransje 6–7, rød fra 8. Under 4: ingen. Resten av linja er dempet. */
+  .fdd-u-gul{color:var(--uke-gul)}
+  .fdd-u-oransje{color:var(--uke-oransje)}
+  .fdd-u-rod{color:var(--bad)}
+  .fdd-rad[aria-checked="false"] .up-name{color:var(--mut)}
+  .fdd-hake{flex:0 0 auto;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line-2);color:transparent}
+  .fdd-hake .ikon{width:12px;height:12px;stroke-width:2.5}
+  .fdd-rad[aria-checked="true"] .fdd-hake{background:color-mix(in srgb,var(--info) 16%,transparent);border-color:color-mix(in srgb,var(--info) 45%,transparent);color:var(--info)}
+  .fdd-uten{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--mut)}
+  .fdd-sendknapp{display:block;width:100%;min-height:46px;margin-top:16px;font-size:14px}
+  .fdd-bekreft{margin-top:16px}
+  .fdd-spm{margin:0;font-size:14px;line-height:1.45;color:var(--ink)}
+  .fdd-bekreft .at-bekr-knapper{margin-top:12px}
+  .fdd-bekreft .fld-err{margin:10px 0 0;font-size:12.5px}
+  .fdd-sendt-linje{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--mut)}
   .ovs-hode-tall:empty{display:none}
   /* Segmentert periodevelger — brukt av Nøkkeltall (#segs) og Arbeidstider-modusen. Valgt =
      nøytral flate (--ov-seg-sel), ALDRI blå fyll. Knappene er 36px; ::after strekker trykkflaten til 46px
@@ -2345,19 +2350,20 @@
       <p class="fb-inne" id="fbInne" role="status" hidden><svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg>Første booking er inne.</p>
     </section>
 
-    <!-- «Før du drar» (16.12.2026, gren for-du-drar). Rammefri seksjon under I DAG: når backend sier at en Borte-periode er aktiv
-         (barberen har delt/lastet ned en Borte-story eller stengt dagene), kundene som pleier å klippe seg omtrent nå og ikke har
-         booket. Vekst: navn + «Send melding» (sms: med ferdig tekst). Gratis: bare antallet (≥ 3) + «Se hvem med Vekst» — ingen
-         navn i siden. Borte når skjult, når lista er tom og fra dagen barberen drar. tegnForDuDrar. [oversettelse: sv/da/en] -->
+    <!-- «Før du drar» (16.12.2026; 17.12.2026: BarberHQ sender SMS-en). Rammefri seksjon under I DAG, BARE på Vekst: når backend sier at
+         en Borte-periode er aktiv (barberen har delt/lastet ned en Borte-story eller stengt dagene), kundene som pleier å klippe seg
+         omtrent nå og ikke har booket. Meldingen de får (backendens tekst), lista der alle er valgt (trykk tar en kunde ut), én knapp
+         «Send til N kunder» med bekreftelse i siden, og etterpå «Sendt til N kunder 17.12». «Skjul» gir én linje med «Vis». Gratis:
+         ingenting. Borte når lista er tom og ingenting er sendt, og fra dagen barberen drar. tegnForDuDrar. [oversettelse: sv/da/en] -->
     <section class="ovs-sek" id="forDuDrar" hidden aria-labelledby="fddH">
       <div class="ovs-sek-hode"><h2 class="ovs-etikett" id="fddH">Før du drar</h2><button type="button" class="lnk-quiet fdd-skjul" id="fddSkjul">Skjul</button></div>
       <p class="fdd-tekst" id="fddTekst"></p>
-      <!-- Meldingen kundene får (17.12.2026): eksemplet med fornavnet til første kunde på lista; «Endre» åpner arket #fddArk. Bare Vekst. -->
       <div class="fdd-melding" id="fddMelding" hidden>
-        <div class="fdd-melding-hode"><span class="fdd-melding-l" id="fddMeldingL">Meldingen de får</span><button type="button" class="lnk-quiet fdd-skjul" id="fddEndre">Endre</button></div>
-        <p class="fdd-melding-tekst" id="fddMeldingTekst" aria-labelledby="fddMeldingL"></p>
+        <span class="fdd-melding-l" id="fddMeldingL">Meldingen de får</span>
+        <p class="fdd-melding-tekst" id="fddMeldingTekst"></p>
       </div>
-      <div id="fddListe"></div>
+      <div id="fddListe" role="group" aria-label="Kunder som får SMS"></div>
+      <div id="fddFot"></div>
     </section>
 
 
@@ -3683,29 +3689,6 @@
       </div>
       <p class="fld-err" id="bkNyFeil" role="alert" hidden></p>
       <button class="btn ark-lagre" id="bkNyLagre" type="submit" disabled>Legg til booking</button>
-    </form>
-  </div>
-</div>
-
-<!-- «Før du drar» → «Endre»: meldingen kundene får (17.12.2026). SAMME skall som «Legg til booking» (pause-modalens ark). «Hei <fornavn>!»
-     og lenka står i grått i feltet og kan ikke endres — de legges til av seg selv; bare teksten mellom redigeres. «Tilbakestill» setter
-     standardteksten i feltet, «Lagre» lagrer (PUT /for-du-drar/melding). Lukkes arket uten lagring, forkastes endringene. -->
-<div class="pause-modal-backdrop tj-ark fdd-ark" id="fddArk" role="dialog" aria-modal="true" aria-labelledby="fddArkH" hidden>
-  <div class="pause-modal" tabindex="-1">
-    <button class="lukk-x pause-modal-close" id="fddArkLukk" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <p class="pause-modal-h" id="fddArkH" style="margin-bottom:14px">Meldingen de får</p>
-    <form id="fddArkForm" novalidate autocomplete="off">
-      <div class="fld">
-        <label for="fddArkTekst">Melding</label>
-        <div class="fdd-felt" id="fddArkFelt">
-          <span class="fdd-graa" id="fddArkFor"></span>
-          <textarea id="fddArkTekst" rows="1" aria-describedby="fddArkHjelp fddArkFeil"></textarea>
-          <span class="fdd-graa" id="fddArkEtter"></span>
-        </div>
-        <p class="fdd-hjelp" id="fddArkHjelp">Det grå legges til av seg selv: «Hei» og fornavnet først, og lenka til bookingsiden din sist.</p>
-        <p class="fld-err" id="fddArkFeil" role="alert" hidden></p>
-      </div>
-      <div class="fdd-ark-knapper"><button type="button" class="btn-outline" id="fddArkStd">Tilbakestill</button><button class="btn" id="fddArkLagre" type="submit">Lagre</button></div>
     </form>
   </div>
 </div>
@@ -10192,23 +10175,23 @@ function oppdaterOversiktSeksjoner(){
   sek.forEach(function(x,i){ x.classList.toggle('ovs-sek-sist', i===sek.length-1); });
 }
 
-/* ---- «Før du drar» (16.12.2026, gren for-du-drar) ----
-   Kontrakt: backend docs/kontrakt-for-du-drar.md på grenen for-du-drar (gjelder fra 17.12.2026, lest 17.12; ruta
-   src/routes/dashboardForDuDrar.js). Testdata i samme form: tools/render/fixtures/for-du-drar.mjs.
-     GET  /api/dashboard/for-du-drar → { aktiv, skjult, tilgang:'full'|'antall', periode:{ fra, til, tilbake, dato_tekst }|null, antall,
-          melding:{ tekst, egen, standard, maks_tegn, hilsen:'Hei <fornavn>!', lenke }, kunder:[{ customer_id, navn, telefon,
-          siste_besok, sendt, melding }] }   — tilgang 'antall' (Gratis): bare antallet, ALDRI kunder eller melding.
-          kunder[].melding er ferdig satt sammen av backend (hilsen + barberens del + lenka) og brukes som den er.
-          skjult: antall 0 og kunder tom (melding følger med).
-     POST /api/dashboard/for-du-drar/periode { fra, til, kilde:'delt'|'lastet_ned'|'steng_dagene' }   (Lag story → Borte)
-     PUT  /api/dashboard/for-du-drar/melding { tekst|null } → { ok, melding }   (tom/null = standardteksten; 400 { error })
+/* ---- «Før du drar» (16.12.2026; 17.12.2026: BarberHQ sender SMS-en, og hele delen er bare for Vekst) ----
+   Backend: docs/kontrakt-for-du-drar.md på grenen for-du-drar (ruta src/routes/dashboardForDuDrar.js). Testdata i samme form:
+   tools/render/fixtures/for-du-drar.mjs.
+     GET  /api/dashboard/for-du-drar → Vekst { tilgang:'full', aktiv, skjult, periode:{ fra, til, … }|null, antall, uten_samtykke,
+            sms:{ kan_sendes, grunn, eksempel, vindu:{ fra, til, apent, apner } },
+            kunder:[{ customer_id, navn, telefon, siste_besok, intervall_dager, eget_intervall, status:'klar'|'i_ko'|'sendt', sendt_at }] }   · Gratis { tilgang:'ingen' }
+          eget_intervall: kunden har sitt eget intervall (medianen mellom besøkene) → «· pleier hver 10.» (uker) etter «N uker siden sist».
+          kunder = de som har sagt ja til SMS. klar = kan velges · i_ko = valgt, sendes når det går (tidsvinduet 09:00–21:30, tak) · sendt.
+          sms.eksempel = den faste teksten (backend setter den sammen; kan ikke endres). skjult: antall 0 og kunder tom.
+     POST /api/dashboard/for-du-drar/send { customer_ids:[…] } → { ok, sendt, i_ko, hoppet_over, sendes_fra, kunder:[{ customer_id, utfall, grunn }] }
+          utfall: 'sendt' | 'i_ko' | 'hoppet_over' (har booket, meldt seg av …). Feil: { error } vises under knappene.
+     POST /api/dashboard/for-du-drar/periode { fra, til, kilde:'delt'|'lastet_ned'|'steng_dagene' }   (Lag story → Borte; alle planer)
      POST /api/dashboard/for-du-drar/skjul { skjult:true|false } → { ok, skjult }
-     POST /api/dashboard/for-du-drar/kunder/:customerId/sendt { sendt:true }
-   Hull mot det Henrik ba om 17.12.2026: den skjulte linja skal si «7 kunder bør klippe seg før 27. des», men et skjult svar har
-   antall 0. Antallet huskes derfor i økta (_fddAntallSist); etter ny lasting står linja uten tall til backend sender antallet.
-   «Send melding» (Henrik 17.12.2026): barberen sender selv, backend sender ingenting. Mobil: sms: med ferdig tekst. Der sms: ikke
-   virker (PC — samme skille som telefonnummeret i Vinn tilbake: pointer: coarse = mobil): teksten kopieres og nummeret vises i raden. */
-var _fdd=null, _fddVisAlle=false, _fddAntallSist=0, FDD_MAKS=5, FDD_GRATIS_MIN=3, FDD_TEKST_MAKS=300, FDD_YMD=/^\d{4}-\d{2}-\d{2}$/;
+   Gratis: ingen del og ingen henting. Dashbordet setter aldri sammen SMS-teksten selv, og viser aldri telefonnumre her.
+   Alle på lista er valgt; trykk på en rad tar kunden ut (_fddUt, huskes i økta). Én knapp sender til de valgte, etter en bekreftelse i siden.
+   Skjult svar har antall 0: antallet huskes derfor i økta (_fddAntallSist); etter ny lasting står linja uten tall. */
+var _fdd=null, _fddSig='', _fddUt={}, _fddSend=null, _fddAntallSist=0, FDD_YMD=/^\d{4}-\d{2}-\d{2}$/;
 var FDD_MND=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
 function fddKort(ymd){ return +ymd.slice(8)+'. '+FDD_MND[+ymd.slice(5,7)-1].slice(0,3); }
 function fddSpenn(fra,til){   // «27.–30. des» / «31. des – 2. jan» / «27. des» (som Borte-storyen)
@@ -10222,158 +10205,157 @@ function fddPeriode(d){
   var til=FDD_YMD.test(p.til||'') ? p.til : p.fra;
   return { fra:p.fra, til:til };
 }
-// «5 uker siden sist» av siste_besok (dato i barberens tidssone). Under én uke / ukjent → ingen linje.
+// «5 uker siden sist» (HTML) av siste_besok (dato i barberens tidssone). Under én uke / ukjent → ingen linje.
+// Bare tallet får farge: 4–5 uker gul, 6–7 oransje, 8 eller mer rød. Under 4 uker: ingen farge.
 function fddSist(c,idag){
   var sb=String(c.siste_besok||'').slice(0,10); if(!FDD_YMD.test(sb)) return '';
-  var u=Math.floor((Date.parse(idag+'T12:00:00Z')-Date.parse(sb+'T12:00:00Z'))/(7*864e5));
-  return u>=1 ? (u===1?'1 uke siden sist':u+' uker siden sist') : '';
+  var u=Math.floor((Date.parse(idag+'T12:00:00Z')-Date.parse(sb+'T12:00:00Z'))/(7*864e5)); if(!(u>=1)) return '';
+  var kl=u>=8 ? ' fdd-u-rod' : u>=6 ? ' fdd-u-oransje' : u>=4 ? ' fdd-u-gul' : '';
+  return '<span class="fdd-uker'+kl+'">'+u+'</span> '+(u===1?'uke':'uker')+' siden sist';
 }
-// Teksten mellom hilsenen og lenka. Standard: «Jeg er borte fra 27. til 30. desember. Vil du ha klipp før det, kan du booke her:»
-function fddStdTekst(per){
-  var lang=function(y){ return +y.slice(8)+'. '+FDD_MND[+y.slice(5,7)-1]; };
-  var periode = per.fra===per.til ? lang(per.til) : 'fra '+(per.fra.slice(0,7)===per.til.slice(0,7) ? +per.fra.slice(8)+'.' : lang(per.fra))+' til '+lang(per.til);
-  return 'Jeg er borte '+periode+'. Vil du ha klipp før det, kan du booke her:';
+// « · pleier hver 10.» når backend gir kundens EGET intervall (eget_intervall + intervall_dager, vist i uker). Ellers ingenting.
+function fddPleier(c){
+  if(c.eget_intervall!==true) return '';
+  var u=Math.round(Number(c.intervall_dager)/7);
+  return u>=2 ? ' · pleier hver '+u+'.' : u===1 ? ' · pleier hver uke' : '';
 }
-// Barberens del: melding.tekst (standardteksten når han ikke har skrevet egen). melding.standard = det «Tilbakestill» gir.
-// fddStdTekst/fddHilsen/lenka herfra er bare reserve når feltene mangler, og brukes rett etter lagring til GET har svart.
-function fddStd(d,per){ var s=d && d.melding && d.melding.standard; return (typeof s==='string' && s) ? s : fddStdTekst(per); }
-function fddTekst(d,per){ var t=d && d.melding && typeof d.melding.tekst==='string' ? d.melding.tekst.trim() : ''; return t || fddStd(d,per); }
-function fddHilsen(c){ var navn=String((c&&c.navn)||'').trim().split(/\s+/)[0]; return 'Hei'+(navn?' '+navn:'')+'!'; }   // uten navn: «Hei!» (som backend)
-function fddLenke(d){ var l=d && d.melding && d.melding.lenke; return (typeof l==='string' && l) ? l : CONFIG.SITE_BASE+'/'+(CONFIG.BARBER_SLUG||''); }
-// Meldingen til én kunde: backendens ferdige kunder[].melding, brukt som den er.
-function fddMelding(c,per){ return (typeof c.melding==='string' && c.melding) ? c.melding : fddHilsen(c)+' '+fddTekst(_fdd,per)+' '+fddLenke(_fdd); }
-function fddSmsHref(tel,tekst){ var ios=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&(navigator.maxTouchPoints||0)>1);
-  return 'sms:'+tel+(ios?'&':'?')+'body='+encodeURIComponent(tekst); }
+function fddIdag(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'}); }   // «ÅÅÅÅ-MM-DD» (osloTodayKey er et tidsstempel)
+function fddAnt(n){ return n===1 ? '1 kunde' : n+' kunder'; }
+// Navn bare med tilgang 'full' OG bekreftet Vekst her (erBasis er fail-closed).
+function fddFull(d){ return !!(d && d.tilgang==='full' && !erBasis()); }
+function fddMed(d,status){ return (fddFull(d) && Array.isArray(d.kunder) ? d.kunder : []).filter(function(c){ return c && c.customer_id && (c.status||'klar')===status; }); }
+// De som står på lista nå: kan få SMS-en, og er verken sendt til eller lagt i kø.
+function fddKunder(d){ return fddMed(d,'klar'); }
+function fddValgte(d){ return fddKunder(d).filter(function(c){ return !_fddUt[c.customer_id]; }); }
+// Det som er sendt for perioden: { antall, dato:'17.12' } (datoen for den siste sendingen).
+function fddSendt(d){
+  var s=fddMed(d,'sendt'), sist=0;
+  s.forEach(function(c){ var t=Date.parse(c.sendt_at||''); if(t>sist) sist=t; });
+  var ymd=sist ? new Date(sist).toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'}) : '';
+  return { antall:s.length, dato:ymd ? +ymd.slice(8)+'.'+(+ymd.slice(5,7)) : '' };
+}
+// Utenfor tidsvinduet sendes SMS-ene når det åpner: «kl 09:00» / «i morgen kl 09:00». '' = de sendes nå.
+function fddVenter(d){
+  var v=fddFull(d) && d.sms && d.sms.vindu; if(!v || v.apent!==false) return '';
+  var t=new Date(v.apner); if(isNaN(t.getTime())) return '';
+  return (t.toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'})===fddIdag() ? '' : 'i morgen ')+'kl '+timeOnly(v.apner);
+}
 async function loadForDuDrar(){
-  if(billingUkjent()) return;                      // planen avgjør hva som vises (Gratis: aldri navn) — lastes etter billing
+  if(billingUkjent()) return;                      // planen avgjør om delen finnes — lastes etter billing
+  if(erBasis()){ _fdd=null; _fddSig=''; tegnForDuDrar(); return; }   // Gratis: ingen del, ingen henting
   var r, d=null;
   try{ r=await apiFetch('/api/dashboard/for-du-drar'); if(r&&r.ok) d=await r.json(); }catch(e){ d=null; }
   if(r===null) return;                             // 401 → logg-inn
-  _fdd=(d&&typeof d==='object')?d:null;            // feil → ingen seksjon (aldri en påstand uten dekning)
+  d=(d&&typeof d==='object')?d:null;               // feil → ingen seksjon (aldri en påstand uten dekning)
+  var sig=JSON.stringify(d);
+  if(sig===_fddSig) return;                        // like data (forgrunn, 5 minutter) → ingenting tegnes på nytt
+  _fdd=d; _fddSig=sig;
   tegnForDuDrar();
 }
 function tegnForDuDrar(){
   var sek=$("#forDuDrar"); if(!sek) return;
-  var d=_fdd, per=fddPeriode(d), idag=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'});   // «ÅÅÅÅ-MM-DD» (osloTodayKey er et tidsstempel)
-  // Navn bare med tilgang 'full' OG bekreftet Vekst her (erBasis er fail-closed) — på Gratis leses kundelista aldri, selv om den skulle komme.
-  var full=!!(d && d.tilgang==='full' && !erBasis());
-  var kunder=(full && Array.isArray(d.kunder)) ? d.kunder : [];
-  var skjult=!!(d && d.skjult);
-  // Antallet: lista på Vekst, antall på Gratis. Skjult: svaret har antall 0 → det som sto før barberen skjulte i denne økta (0 = ukjent).
-  var antall=full ? (kunder.length || Number(d&&d.antall) || 0) : (Number(d&&d.antall)||0);
-  if(skjult && !antall) antall=_fddAntallSist;
-  var gyldig=!!(d && d.aktiv && per && idag<per.fra);   // borte fra dagen han drar (backend: aktiv=false da)
-  var vis=gyldig && (skjult || (full ? antall>0 : antall>=FDD_GRATIS_MIN));   // skjult vises alltid som én linje — ellers fantes ingen «Vis»
-  var liste=$("#fddListe"), tekst=$("#fddTekst"), mld=$("#fddMelding"), knapp=$("#fddSkjul");
+  var d=_fdd, per=fddPeriode(d), idag=fddIdag(), full=fddFull(d);
+  var kunder=fddKunder(d), sendt=fddSendt(d), iKo=fddMed(d,'i_ko').length, skjult=!!(full && d.skjult);
+  var gyldig=!!(full && d.aktiv && per && idag<per.fra);   // borte fra dagen barberen drar (backend: aktiv=false da)
+  var vis=gyldig && (skjult || kunder.length>0 || iKo>0 || sendt.antall>0);   // skjult vises alltid som én linje — ellers fantes ingen «Vis»
+  var liste=$("#fddListe"), fot=$("#fddFot"), tekst=$("#fddTekst"), mld=$("#fddMelding"), knapp=$("#fddSkjul");
+  // Fokus overlever ny tegning (tastatur): samme rad eller samme knapp får det tilbake.
+  var a=document.activeElement, fokus=(a && sek.contains(a)) ? (a.id ? '#'+a.id : a.dataset.id ? '.fdd-rad[data-id="'+a.dataset.id+'"]' : a.dataset.fdd ? '[data-fdd="'+a.dataset.fdd+'"]' : '') : '';
   sek.hidden=!vis; sek.classList.toggle('fdd-skjult', vis && skjult);
-  if(!vis){ liste.innerHTML=''; tekst.textContent=''; mld.hidden=true; oppdaterOversiktSeksjoner(); return; }
-  if(!skjult) _fddAntallSist=antall;
-  knapp.textContent=skjult?'Vis':'Skjul';
-  if(skjult){   // én linje: «7 kunder bør klippe seg før 27. des» + «Vis»
-    tekst.textContent=(antall ? (antall===1?'1 kunde':antall+' kunder')+' bør' : 'Kunder som bør')+' klippe seg før '+fddKort(per.fra);   // uten tall når antallet er ukjent
-    liste.innerHTML=''; mld.hidden=true; oppdaterOversiktSeksjoner(); return;
+  if(!vis || skjult){
+    liste.innerHTML=''; fot.innerHTML=''; mld.hidden=true; _fddSend=null;
+    if(!vis){ tekst.textContent=''; oppdaterOversiktSeksjoner(); return; }
+    // én linje: «7 kunder bør klippe seg før 27. des» + «Vis». Skjult svar har antall 0 → det som sto før barberen skjulte (0 = ukjent).
+    var antall=kunder.length || Number(d.antall) || _fddAntallSist;
+    knapp.textContent='Vis';
+    tekst.textContent=(antall ? fddAnt(antall)+' bør' : 'Kunder som bør')+' klippe seg før '+fddKort(per.fra);
+    oppdaterOversiktSeksjoner(); if(fokus==='#fddSkjul') knapp.focus({preventScroll:true}); return;
   }
-  var spenn=fddSpenn(per.fra,per.til);
-  if(!full){
-    tekst.textContent='Du er borte '+spenn+'. '+antall+' kunder pleier å klippe seg omtrent nå og har ikke booket.';
-    mld.hidden=true;
-    liste.innerHTML='<p class="fdd-tekst">Med Vekst ser du hvem, og kan sende dem en melding fra telefonen din.</p><button type="button" class="fdd-vekst" id="fddVekst">Se hvem med Vekst</button>';
-  } else {
-    tekst.textContent='Du er borte '+spenn+'. Disse pleier å klippe seg omtrent nå og har ikke booket.';
-    mld.hidden=!kunder.length; if(kunder.length) $("#fddMeldingTekst").textContent=fddMelding(kunder[0],per);   // eksemplet: første kunde på lista
-    var vises=_fddVisAlle ? kunder : kunder.slice(0,FDD_MAKS);
-    liste.innerHTML=vises.map(function(c,i){
-      var sist=fddSist(c,idag);
-      var hoyre = c.sendt ? '<span class="fdd-sendt">Sendt</span>'
-        : c.telefon ? '<a class="kl-story fdd-send" data-i="'+i+'" href="'+esc(fddSmsHref(c.telefon, fddMelding(c,per)))+'">Send melding</a>' : '';
-      // PC: nummeret vises i raden etter «Send melding» (teksten er kopiert) — trykk kopierer nummeret.
-      var nr = c._nr && c.telefon ? '<button type="button" class="fdd-nr" data-tel="'+esc(c.telefon)+'" aria-label="Kopier nummeret '+esc(c.telefon)+'">'+esc(c.telefon)+'</button>' : '';
-      return '<div class="up-row fdd-rad'+(c.sendt?' sendt':'')+'"><div class="fdd-navn"><span class="up-name">'+esc(c.navn||'–')+'</span>'
-        +(sist?'<span class="fdd-sist">'+sist+'</span>':'')+nr+'</div>'+hoyre+'</div>';
-    }).join('')+(kunder.length>FDD_MAKS && !_fddVisAlle ? '<button type="button" class="up-knapp fdd-mer" id="fddMer">Vis alle '+kunder.length+'</button>' : '');
-  }
+  _fddAntallSist=kunder.length;
+  knapp.textContent='Skjul';
+  tekst.textContent='Du er borte '+fddSpenn(per.fra,per.til)+'.'+(kunder.length ? ' Disse pleier å klippe seg omtrent nå og har ikke booket.' : '');
+  // «Meldingen de får»: backendens faste tekst (sms.eksempel). Uten tekst fra backend vises ingenting (aldri en egen sammensetning).
+  var eks=kunder.length && d.sms && typeof d.sms.eksempel==='string' ? d.sms.eksempel.trim() : '';
+  mld.hidden=!eks; $("#fddMeldingTekst").textContent=eks;
+  liste.innerHTML=kunder.map(function(c){
+    var sist=fddSist(c,idag);
+    return '<button type="button" class="up-row fdd-rad" role="checkbox" aria-checked="'+(_fddUt[c.customer_id]?'false':'true')+'" data-id="'+esc(String(c.customer_id))+'">'
+      +'<span class="fdd-navn"><span class="up-name">'+esc(c.navn||'–')+'</span>'+(sist?'<span class="fdd-sist">'+sist+fddPleier(c)+'</span>':'')+'</span>'
+      +'<span class="fdd-hake" aria-hidden="true">'+ikonHtml('hake')+'</span></button>';
+  }).join('');
+  fddTegnFot();
   oppdaterOversiktSeksjoner();
+  if(fokus){ var f=sek.querySelector(fokus); if(f && f!==document.activeElement) f.focus({preventScroll:true}); }
 }
-function fddMerkSendt(c){
-  c.sendt=true;
-  try{ apiFetch('/api/dashboard/for-du-drar/kunder/'+encodeURIComponent(c.customer_id)+'/sendt',{method:'POST',body:JSON.stringify({sendt:true})}).catch(function(){}); }catch(_){}
+// Under lista: linja om dem som ikke har sagt ja til SMS, knappen (eller bekreftelsen), og det som er i kø og sendt.
+function fddTegnFot(){
+  var fot=$("#fddFot"); if(!fot) return;
+  var d=_fdd, kunder=fddKunder(d), n=fddValgte(d).length, sendt=fddSendt(d), iKo=fddMed(d,'i_ko').length, venter=fddVenter(d), uten=fddFull(d) ? (Number(d.uten_samtykke)||0) : 0, ut='';
+  if(_fddSend && !n) _fddSend=null;                // ingen valgt lenger → ingen bekreftelse
+  var a=_fddSend, sender=!!(a && a.trinn==='sender');
+  if(kunder.length){
+    if(uten>0) ut+='<p class="fdd-uten">'+(uten===1?'1 kunde til har':uten+' kunder til har')+' ikke sagt ja til SMS.</p>';
+    ut+= a ? '<div class="fdd-bekreft" data-bekreftelse><p class="fdd-spm" id="fddSpm">Sende SMS til '+fddAnt(n)+(venter?'? De sendes '+venter+'.':' nå?')+'</p>'
+        +'<div class="at-bekr-knapper"><button type="button" class="btn-outline" data-fdd="avbryt"'+(sender?' disabled':'')+'>Avbryt</button>'
+        +'<button type="button" class="btn" data-fdd="ja" aria-describedby="fddSpm"'+(sender?' disabled':'')+'>'+(sender?'Sender …':'Send')+'</button></div>'
+        +(a.feil?'<p class="fld-err" role="alert">'+esc(a.feil)+'</p>':'')+'</div>'
+      : '<button type="button" class="btn fdd-sendknapp" id="fddSend"'+(n?'':' disabled')+'>'+(n?'Send til '+fddAnt(n):'Ingen er valgt')+'</button>';
+  }
+  if(iKo>0) ut+='<p class="fdd-sendt-linje fdd-ko">Sendes til '+fddAnt(iKo)+' '+(venter||'snart')+'</p>';   // valgt, men ikke sendt ennå (tidsvinduet, tak)
+  if(sendt.antall>0) ut+='<p class="fdd-sendt-linje">Sendt til '+fddAnt(sendt.antall)+(sendt.dato?' '+sendt.dato:'')+'</p>';
+  fot.innerHTML=ut;
+}
+async function fddSendNaa(){
+  if(_fddSend && _fddSend.trinn==='sender') return;
+  var ids=fddValgte(_fdd).map(function(c){ return c.customer_id; }); if(!ids.length) return;
+  _fddSend={trinn:'sender'}; fddTegnFot();
+  var r, j=null;
+  try{ r=await apiFetch('/api/dashboard/for-du-drar/send',{method:'POST',body:JSON.stringify({customer_ids:ids})}); }catch(_){ r=undefined; }
+  if(r===null) return;                             // 401 → logg-inn
+  if(r){ try{ j=await r.json(); }catch(_){ j=null; } }
+  if(!r || !r.ok){
+    _fddSend={trinn:'bekreft',feil:(j && typeof j.error==='string' && j.error.trim()) || 'Kunne ikke sende. Prøv igjen.'};
+    fddTegnFot(); return;
+  }
+  // Svaret sier hva som skjedde med hver kunde: sendt → «Sendt til N kunder 17.12», i_ko → «Sendes til N kunder …», hoppet_over
+  // (har booket, meldt seg av) → ut av lista. Det ferske svaret hentes rett etter.
+  _fddSend=null;
+  var utfall={}; (j && Array.isArray(j.kunder) ? j.kunder : []).forEach(function(u){ if(u && u.customer_id) utfall[u.customer_id]=u.utfall; });
+  if(_fdd && Array.isArray(_fdd.kunder)){
+    var naa=new Date().toISOString();
+    _fdd.kunder=_fdd.kunder.filter(function(c){ return !(c && utfall[c.customer_id]==='hoppet_over'); });
+    _fdd.kunder.forEach(function(c){
+      if(!c || ids.indexOf(c.customer_id)<0) return;
+      if(utfall[c.customer_id]==='i_ko') c.status='i_ko'; else { c.status='sendt'; c.sendt_at=naa; }
+    });
+  }
+  _fddSig='';
+  tegnForDuDrar();
+  loadForDuDrar();
 }
 (function(){
   var sek=$("#forDuDrar"); if(!sek) return;
   sek.addEventListener('click',function(e){
-    var send=e.target.closest('.fdd-send');
-    if(send && _fdd && Array.isArray(_fdd.kunder)){
-      var c=_fdd.kunder[+send.dataset.i], per=fddPeriode(_fdd); if(!c || !per) return;
-      if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches){   // mobil: sms:-lenka åpner Meldinger med teksten
-        fddMerkSendt(c);
-        setTimeout(tegnForDuDrar,0);   // etter at lenka har åpnet Meldinger (raden byttes ikke ut midt i trykket)
-        return;
-      }
-      e.preventDefault();              // PC: ingen Meldinger → kopier teksten og vis nummeret
-      kopierTekst(fddMelding(c,per)).then(function(ok){
-        c._nr=true;
-        if(ok){ fddMerkSendt(c); showToast('Melding kopiert'); }   // kopieringen feilet → nummeret vises, knappen står
-        tegnForDuDrar();
-      });
-      return;
+    var rad=e.target.closest('.fdd-rad');
+    if(rad){   // trykk på en rad tar kunden ut (eller inn igjen) — raden tegnes ikke på nytt
+      if(_fddSend && _fddSend.trinn==='sender') return;
+      var id=rad.dataset.id, ut=!_fddUt[id];
+      if(ut) _fddUt[id]=true; else delete _fddUt[id];
+      rad.setAttribute('aria-checked', ut?'false':'true');
+      fddTegnFot(); return;
     }
-    var nr=e.target.closest('.fdd-nr');
-    if(nr){ kopierTekst(nr.dataset.tel||'').then(function(ok){ if(ok) showToast('Nummer kopiert'); }); return; }
-    if(e.target.closest('#fddMer')){ _fddVisAlle=true; tegnForDuDrar(); return; }
-    if(e.target.closest('#fddVekst')){ aapneKontoSeksjon('kontoVekst'); return; }
-    if(e.target.closest('#fddEndre')){ fddArkAapne(); return; }
+    if(e.target.closest('#fddSend')){ _fddSend={trinn:'bekreft'}; fddTegnFot(); var av=sek.querySelector('[data-fdd="avbryt"]'); if(av) av.focus({preventScroll:true}); return; }
+    var h=e.target.closest('[data-fdd]');
+    if(h && h.dataset.fdd==='avbryt'){ _fddSend=null; fddTegnFot(); var s=$("#fddSend"); if(s) s.focus({preventScroll:true}); return; }
+    if(h && h.dataset.fdd==='ja'){ fddSendNaa(); return; }
     if(e.target.closest('#fddSkjul') && _fdd){
       var skjul=!_fdd.skjult;
       // «Skjul» → én linje. «Vis»: åpnes med en gang når lista fortsatt ligger i minnet; ellers står linja til GET har svart
       // (det skjulte svaret har ingen kunder — uten dette forsvant delen et øyeblikk).
-      var iMinnet=(_fdd.tilgang==='full' && !erBasis()) ? (Array.isArray(_fdd.kunder) && _fdd.kunder.length>0) : Number(_fdd.antall)>0;
-      if(skjul || iMinnet){ _fdd.skjult=skjul; tegnForDuDrar(); }
+      if(skjul || (Array.isArray(_fdd.kunder) && _fdd.kunder.length>0)){ _fdd.skjult=skjul; _fddSig=''; tegnForDuDrar(); }
       try{ apiFetch('/api/dashboard/for-du-drar/skjul',{method:'POST',body:JSON.stringify({skjult:skjul})})
-        .then(function(){ if(!skjul) loadForDuDrar(); }).catch(function(){}); }catch(_){}
+        .then(function(){ if(!skjul){ _fddSig=''; loadForDuDrar(); } }).catch(function(){}); }catch(_){}
     }
-  });
-})();
-/* Arket «Meldingen de får»: bare teksten mellom hilsenen og lenka kan endres. */
-function fddArkVoks(){ var t=$("#fddArkTekst"); t.style.height='auto'; t.style.height=t.scrollHeight+'px'; }
-function fddArkFeil(t){ var p=$("#fddArkFeil"); p.textContent=t||''; p.hidden=!t; }
-function fddArkAapne(){
-  var per=fddPeriode(_fdd), k=_fdd&&Array.isArray(_fdd.kunder)&&_fdd.kunder[0]; if(!per || !k) return;
-  var maks=Number(_fdd.melding&&_fdd.melding.maks_tegn)||FDD_TEKST_MAKS, t=$("#fddArkTekst");
-  $("#fddArkFor").textContent=fddHilsen(k); $("#fddArkEtter").textContent=fddLenke(_fdd);
-  t.maxLength=maks; t.value=fddTekst(_fdd,per); fddArkFeil('');
-  var lagre=$("#fddArkLagre"); lagre.disabled=false; lagre.textContent='Lagre';
-  var ark=$("#fddArk"), m=ark.querySelector('.pause-modal');
-  ark.hidden=false; document.body.style.overflow='hidden';
-  fddArkVoks(); m.scrollTop=0; m.focus({preventScroll:true});
-}
-function fddArkLukk(){ var ark=$("#fddArk"); if(ark.hidden) return; ark.hidden=true; if(!CAL.open) document.body.style.overflow=''; }
-(function(){
-  var ark=$("#fddArk"); if(!ark) return;
-  $("#fddArkLukk").addEventListener('click',fddArkLukk);
-  ark.addEventListener('click',function(e){ if(e.target===e.currentTarget) fddArkLukk(); });
-  ark.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; e.stopPropagation(); fddArkLukk(); });
-  $("#fddArkFelt").addEventListener('click',function(e){ if(e.target!==$("#fddArkTekst")) $("#fddArkTekst").focus(); });   // trykk på det grå → skriv i teksten
-  $("#fddArkTekst").addEventListener('input',function(){ fddArkFeil(''); fddArkVoks(); });
-  $("#fddArkStd").addEventListener('click',function(){ var per=fddPeriode(_fdd); if(!per) return; var t=$("#fddArkTekst"); t.value=fddStd(_fdd,per); fddArkFeil(''); fddArkVoks(); t.focus(); });
-  $("#fddArkForm").addEventListener('submit',async function(e){
-    e.preventDefault();
-    var per=fddPeriode(_fdd); if(!per) return;
-    var tekst=$("#fddArkTekst").value.replace(/\s+\n/g,'\n').trim(), knapp=$("#fddArkLagre");
-    if(!tekst){ fddArkFeil('Skriv en melding, eller trykk Tilbakestill.'); $("#fddArkTekst").focus(); return; }
-    var ny=tekst===fddStd(_fdd,per) ? null : tekst;   // standardteksten lagres som «ingen egen tekst» (null)
-    knapp.disabled=true; knapp.textContent='Lagrer …';
-    var r=null; try{ r=await apiFetch('/api/dashboard/for-du-drar/melding',{method:'PUT',body:JSON.stringify({tekst:ny})}); }catch(_){ r=undefined; }
-    knapp.disabled=false; knapp.textContent='Lagre';
-    if(r===null) return;                                                   // 401 → logg-inn
-    var j=r?await r.json().catch(function(){ return null; }):null;
-    if(!r || !r.ok){ fddArkFeil((j&&j.error)||'Kunne ikke lagre. Prøv igjen.'); return; }
-    if(_fdd){
-      _fdd.melding=(j && j.melding) ? j.melding : Object.assign({}, _fdd.melding, { tekst:ny||fddStd(_fdd,per), egen:!!ny });
-      // kunder[].melding gjelder den gamle teksten: fjernes, så meldingene settes sammen av den nye til GET har svart med backendens.
-      if(Array.isArray(_fdd.kunder)) _fdd.kunder.forEach(function(c){ delete c.melding; });
-    }
-    fddArkLukk(); tegnForDuDrar(); showToast('Lagret');
-    loadForDuDrar();
   });
 })();
 // Lag story → Borte: storyen er delt eller lastet ned, eller «Steng dagene» er trykket → lagre perioden, og hent «Før du drar» på nytt.

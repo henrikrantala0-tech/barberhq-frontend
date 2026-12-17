@@ -44,12 +44,6 @@ const SETTINGS = { referral_reward_recipient: 'begge', referral_discount_pct: 20
 const ANM = { anmeldelser: [{ id: 'a1', booking_id: 'b9', navn: 'Kari H.', kundenavn: 'Kari Hansen', tjeneste: 'Klipp', time: sidenDager(3, 11), rating: 5,
   tekst: 'Rask og presis.', kanal: 'sms', opprettet: sidenDager(2, 12), oppdatert: null, svar: null, svar_tidspunkt: null, rapportert: false, rapportert_tidspunkt: null }],
   antall: 1, snitt: 5, snitt_vises_offentlig: false, i_paaminnelse: true };
-// «Før du drar» (Oversikt): en aktiv periode om 11 dager med to kunder, så «Endre» → arket «Meldingen de får» kan åpnes.
-const ymd = n => { const d = new Date(NAA); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA', { timeZone: 'Europe/Oslo' }); };
-const FOR_DU_DRAR = { aktiv: true, skjult: false, tilgang: 'full', periode: { fra: ymd(11), til: ymd(14), tilbake: ymd(15), dato_tekst: '' }, antall: 2,
-  melding: { tekst: 'Jeg er borte noen dager. Vil du ha klipp før det, kan du booke her:', egen: false, standard: 'Jeg er borte noen dager. Vil du ha klipp før det, kan du booke her:', maks_tegn: 300, hilsen: 'Hei <fornavn>!', lenke: 'https://trybarberhq.com/grand-barber' },
-  kunder: [{ customer_id: '00000000-0000-4000-8000-0000000000a1', navn: 'Jonas Berg', telefon: '+4791000001', siste_besok: ymd(-42), sendt: false, melding: 'Hei Jonas! Jeg er borte noen dager. Vil du ha klipp før det, kan du booke her: https://trybarberhq.com/grand-barber' },
-           { customer_id: '00000000-0000-4000-8000-0000000000a2', navn: 'Ali Hassan', telefon: '+4791000002', siste_besok: ymd(-35), sendt: false, melding: 'Hei Ali! Jeg er borte noen dager. Vil du ha klipp før det, kan du booke her: https://trybarberhq.com/grand-barber' }] };
 const QR_SVG = fs.readFileSync(path.join(FIX, 'anmeldelse-qr.svg'), 'utf8');
 const REGLER = { skjoldStyrke: { min: 0.6, max: 1.4, default: 1 }, tskala: { min: 0.6, max: 1.6, default: 1, step: 0.05 }, barber: { morkSperret: false, utseendeVersjon: 1789041600000 },
   maler: { tekst: { bilder: 0, formater: { '4:5': { bakgrunner: ['mork', 'beige', 'lys'], qr: true }, '9:16': { bakgrunner: ['mork', 'beige', 'lys'], qr: true } } },
@@ -84,7 +78,6 @@ async function kobleMock(page, ut) {
     if (p === '/api/dashboard/settings') return J(SETTINGS);
     if (p === '/api/dashboard/customers/recent') return J(RECENT);
     if (p === '/api/dashboard/anmeldelser') return J(ANM);
-    if (p === '/api/dashboard/for-du-drar') return J(FOR_DU_DRAR);
     if (p === '/api/dashboard/anmeldelser/qr') return J({ url: 'https://trybarberhq.com/r/q/grand-barber', qr_svg: QR_SVG });
     if (p === '/api/dashboard/anmeldelser/qr.png') return route.fulfill({ status: 200, contentType: 'image/png', body: PNG1 });
     if (p === '/api/dashboard/images') return J([{ id: '1', slot: 'galleri', url: '/images/raw/1', sort_order: 0 }]);
@@ -155,7 +148,6 @@ const DIALOGER = [
   { navn: 'tjenestearket', foer: p => fane(p, 'tjenester'), aapner: '#tjListe-h .tj-knapp[data-tj="rediger"], .tj-rad .tj-knapp[data-tj="rediger"]', rot: '#tjArk', lukk: '#tjArkLukk' },
   { navn: 'varierer', foer: p => fane(p, 'tjenester'), aapner: '#atModus [data-modus="varierer"]', rot: '#atBekreft', lukk: '#atBekreftX' },
   { navn: 'meld-fra', foer: p => fane(p, 'abonnement'), aapner: '#meldFraApne', rot: '#meldArk', lukk: '#meldLukk' },
-  { navn: 'for-du-drar-melding', foer: async p => { await fane(p, 'oversikt'); await p.waitForSelector('#fddEndre', { state: 'visible', timeout: 6000 }); }, aapner: '#fddEndre', rot: '#fddArk', lukk: '#fddArkLukk', webkit: true },
   { navn: 'anmeldelser', foer: p => fane(p, 'vekst'), aapner: '#anmRad', rot: '#anmBackdrop', lukk: '#anmLukk', webkit: true },
   { navn: 'kalender', foer: p => fane(p, 'oversikt'), aapner: '#calOpenUpcoming', rot: '#calOverlay', lukk: '#calClose', webkit: true },
   { navn: 'bookingdetaljer', foer: async p => { await fane(p, 'oversikt'); await p.click('#calOpenUpcoming'); await p.waitForSelector('#calOverlay .cal-block', { timeout: 6000 }); await p.waitForTimeout(300); },
