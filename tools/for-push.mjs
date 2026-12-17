@@ -49,7 +49,7 @@ const FILREGLER = [
   [/^(site\/no\/dashboard\.html|tools\/forside\/)/, ['forside-klon']],
   [/^tools\/klon\//, ['funksjoner-ks']],   // klonemotoren: bare funksjoner.html bruker den nå (forsidens klon er borte)
   [/^tools\/render\/fixtures\/v2-fasit\.mjs$/, ['forside-klon']],
-  [/^site\/no\/ikoner\.svg$/, ['ikon-piler', 'avlys-timen']],   // avlys-timen bruker kalender-kryss
+  [/^site\/no\/ikoner\.svg$/, ['ikon-piler']],
   [/^site\/no\/bildesjekk\.js$/, ['bildeopplasting', 'plakat-editor', 'onboarding-grenser', ...DIN_SIDE]],   // felles bildesjekk (03.12.2026)
   [/^site\/no\/kom-i-gang\.html$/, ['onboarding-grenser', 'overflow-kom-i-gang', 'bildeopplasting', 'onboarding-409-support']],
   [/^site\/no\/support\.html$/, ['onboarding-409-support']],
@@ -74,7 +74,7 @@ const DASHBORDREGLER = [
   [/dinside|din side|#design\b/i, DIN_SIDE],
   [/\bheader\b|topband|shopnavn/i, ['header-lenke']],   // \b: «headers» i apiFetch skal ikke telle
   [/anmeld|anmBackdrop|anm-/i, ['anmeldelser']],   // Vekst-raden og arket med anmeldelser (08.12.2026)
-  [/avlys|bk-avlys|kalender-kryss|renderDetalj|bkDetalj/i, ['avlys-timen', 'kom-ikke', 'dialoger']],   // «Avlys timen» og resten av bookingdetaljene (17.12.2026)
+  [/avlys|FJERN_IKON|renderDetalj|bkDetalj/i, ['avlys-timen', 'kom-ikke', 'dialoger']],   // «Fjern timen» og resten av bookingdetaljene (17.12.2026)
   // Ark og dialoger: fokus inn/tilbake (DialogFokus), 44 px-treff, ingen ring ved trykk (09.12.2026)
   [/DialogFokus|role="(alert)?dialog"|data-dialog-rot|Backdrop|pause-modal|Overlay|Modal|::after|tastatur/i, ['dialoger', 'fokusring']],
 ];
