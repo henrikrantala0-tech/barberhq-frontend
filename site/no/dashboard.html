@@ -1382,6 +1382,7 @@
   .fdd-sist{font-size:12.5px;color:var(--mut)}
   .fdd-send{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
   .fdd-sendt{flex-shrink:0;font-size:13px;color:var(--mut);padding:0 14px}
+  .fdd-nr{appearance:none;border:0;background:none;padding:0;margin-top:2px;font:inherit;font-size:13px;font-variant-numeric:tabular-nums;color:var(--info);text-align:left;cursor:pointer;align-self:flex-start;min-height:24px}   /* PC: nummeret etter «Send melding» (teksten er kopiert) */
   .fdd-rad.sendt .up-name{color:var(--mut)}
   .fdd-mer{display:block;width:100%;height:44px;margin-top:4px;border-top:1px solid var(--ov-hair)}
   .fdd-vekst{appearance:none;border:0;background:none;padding:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--info);cursor:pointer;min-height:44px}
@@ -10075,15 +10076,15 @@ function oppdaterOversiktSeksjoner(){
 }
 
 /* ---- «Før du drar» (16.12.2026, gren for-du-drar) ----
-   Backend-kontrakten (docs/kontrakt-info-og-for-du-drar.md på backend-grenen info-story) fantes ikke da dette ble bygget. ANTATT
-   (samlet i tools/render/fixtures/for-du-drar.mjs):
-     GET  /api/dashboard/for-du-drar  → { aktiv, fra, til, skjult?, antall, kunder?:[{ customer_id, navn, fornavn?, telefon|null,
-                                          uker_siden, sendt? }] }   (Gratis: kunder sendes ikke — antallet holder)
-     POST /api/dashboard/for-du-drar/borte {hendelse:'story'|'stengt', fra, til}   (Lag story → Borte: delt/lastet ned, «Steng dagene»)
-     POST /api/dashboard/for-du-drar/sendt {customer_id}  ·  POST /api/dashboard/for-du-drar/skjul {fra, til}
-   «Send melding» åpner Meldinger med ferdig tekst (sms:). Vinn tilbake har i dag bare tel:-lenka, så det finnes ingen ferdig
-   kontaktvei å gjenbruke ennå — rettes når backend sier hva det skal være. */
-var _fdd=null, _fddVisAlle=false, FDD_MAKS=5, FDD_GRATIS_MIN=3;
+   Kontrakt: backend docs/kontrakt-info-og-for-du-drar.md (grenen info-story, lest 17.12.2026; ruta src/routes/dashboardForDuDrar.js
+   på backend-grenen for-du-drar). Testdata i samme form: tools/render/fixtures/for-du-drar.mjs.
+     GET  /api/dashboard/for-du-drar → { aktiv, skjult, tilgang:'full'|'antall', periode:{ fra, til, tilbake, dato_tekst }|null, antall,
+          kunder?:[{ customer_id, navn, telefon, siste_besok, sendt }] }   (tilgang 'antall' = Gratis: kunder sendes ALDRI)
+     POST /api/dashboard/for-du-drar/periode { fra, til, kilde:'delt'|'lastet_ned'|'steng_dagene' }   (Lag story → Borte)
+     POST /api/dashboard/for-du-drar/kunder/:customerId/sendt { sendt:true }  ·  POST /api/dashboard/for-du-drar/skjul
+   «Send melding» (Henrik 17.12.2026): barberen sender selv, backend sender ingenting. Mobil: sms: med ferdig tekst. Der sms: ikke
+   virker (PC — samme skille som telefonnummeret i Vinn tilbake: pointer: coarse = mobil): teksten kopieres og nummeret vises i raden. */
+var _fdd=null, _fddVisAlle=false, FDD_MAKS=5, FDD_GRATIS_MIN=3, FDD_YMD=/^\d{4}-\d{2}-\d{2}$/;
 var FDD_MND=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
 function fddKort(ymd){ return +ymd.slice(8)+'. '+FDD_MND[+ymd.slice(5,7)-1].slice(0,3); }
 function fddSpenn(fra,til){   // «27.–30. des» / «31. des – 2. jan» / «27. des» (som Borte-storyen)
@@ -10091,10 +10092,22 @@ function fddSpenn(fra,til){   // «27.–30. des» / «31. des – 2. jan» / «
   if(fra.slice(0,7)===til.slice(0,7)) return +fra.slice(8)+'.–'+fddKort(til);
   return fddKort(fra)+' – '+fddKort(til);
 }
-function fddMelding(c,d){   // «Hei Jonas! Jeg er borte fra 27. til 30. desember. Vil du ha klipp før det, kan du booke her: <lenka>»
+// Perioden fra svaret: { fra, til } (til mangler = én dag), eller null når den ikke er gyldig.
+function fddPeriode(d){
+  var p=d&&d.periode; if(!p || !FDD_YMD.test(p.fra||'')) return null;
+  var til=FDD_YMD.test(p.til||'') ? p.til : p.fra;
+  return { fra:p.fra, til:til };
+}
+// «5 uker siden sist» av siste_besok (dato i barberens tidssone). Under én uke / ukjent → ingen linje.
+function fddSist(c,idag){
+  var sb=String(c.siste_besok||'').slice(0,10); if(!FDD_YMD.test(sb)) return '';
+  var u=Math.floor((Date.parse(idag+'T12:00:00Z')-Date.parse(sb+'T12:00:00Z'))/(7*864e5));
+  return u>=1 ? (u===1?'1 uke siden sist':u+' uker siden sist') : '';
+}
+function fddMelding(c,per){   // «Hei Jonas! Jeg er borte fra 27. til 30. desember. Vil du ha klipp før det, kan du booke her: <lenka>»
   var lang=function(y){ return +y.slice(8)+'. '+FDD_MND[+y.slice(5,7)-1]; };
-  var periode = d.fra===d.til ? lang(d.til) : 'fra '+(d.fra.slice(0,7)===d.til.slice(0,7) ? +d.fra.slice(8)+'.' : lang(d.fra))+' til '+lang(d.til);
-  var navn=String(c.fornavn||c.navn||'').trim().split(/\s+/)[0];
+  var periode = per.fra===per.til ? lang(per.til) : 'fra '+(per.fra.slice(0,7)===per.til.slice(0,7) ? +per.fra.slice(8)+'.' : lang(per.fra))+' til '+lang(per.til);
+  var navn=String(c.navn||'').trim().split(/\s+/)[0];
   var lenke=CONFIG.SITE_BASE.replace(/^https?:\/\//,'')+'/'+(CONFIG.BARBER_SLUG||'');
   return 'Hei'+(navn?' '+navn:'')+'! Jeg er borte '+periode+'. Vil du ha klipp før det, kan du booke her: '+lenke;
 }
@@ -10110,52 +10123,71 @@ async function loadForDuDrar(){
 }
 function tegnForDuDrar(){
   var sek=$("#forDuDrar"); if(!sek) return;
-  var d=_fdd, gratis=erBasis(), idag=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'});   // «ÅÅÅÅ-MM-DD» (osloTodayKey er et tidsstempel)
-  var kunder=(!gratis && d && Array.isArray(d.kunder)) ? d.kunder : [];
-  var antall=gratis ? (Number(d&&d.antall)||0) : kunder.length;
-  var gyldig=!!(d && d.aktiv && /^\d{4}-\d{2}-\d{2}$/.test(d.fra||'') && /^\d{4}-\d{2}-\d{2}$/.test(d.til||'') && !d.skjult && idag<d.fra);   // borte fra dagen han drar
-  var vis=gyldig && (gratis ? antall>=FDD_GRATIS_MIN : kunder.length>0);
+  var d=_fdd, per=fddPeriode(d), idag=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'});   // «ÅÅÅÅ-MM-DD» (osloTodayKey er et tidsstempel)
+  // Navn bare med tilgang 'full' OG bekreftet Vekst her (erBasis er fail-closed) — på Gratis leses kundelista aldri, selv om den skulle komme.
+  var full=!!(d && d.tilgang==='full' && !erBasis());
+  var kunder=(full && Array.isArray(d.kunder)) ? d.kunder : [];
+  var antall=full ? kunder.length : (Number(d&&d.antall)||0);
+  var gyldig=!!(d && d.aktiv && per && !d.skjult && idag<per.fra);   // borte fra dagen han drar (backend: aktiv=false da)
+  var vis=gyldig && (full ? kunder.length>0 : antall>=FDD_GRATIS_MIN);
   sek.hidden=!vis; var liste=$("#fddListe"), tekst=$("#fddTekst");
   if(!vis){ liste.innerHTML=''; tekst.textContent=''; oppdaterOversiktSeksjoner(); return; }
-  var spenn=fddSpenn(d.fra,d.til);
-  if(gratis){
+  var spenn=fddSpenn(per.fra,per.til);
+  if(!full){
     tekst.textContent='Du er borte '+spenn+'. '+antall+' kunder pleier å klippe seg omtrent nå og har ikke booket.';
     liste.innerHTML='<button type="button" class="fdd-vekst" id="fddVekst">Se hvem med Vekst</button>';
   } else {
     tekst.textContent='Du er borte '+spenn+'. Disse pleier å klippe seg omtrent nå og har ikke booket.';
     var vises=_fddVisAlle ? kunder : kunder.slice(0,FDD_MAKS);
     liste.innerHTML=vises.map(function(c,i){
-      var u=Number(c.uker_siden), sist=Number.isFinite(u)&&u>0 ? (u===1?'1 uke siden sist':u+' uker siden sist') : '';
+      var sist=fddSist(c,idag);
       var hoyre = c.sendt ? '<span class="fdd-sendt">Sendt</span>'
-        : c.telefon ? '<a class="kl-story fdd-send" data-i="'+i+'" href="'+esc(fddSmsHref(c.telefon, fddMelding(c,d)))+'">Send melding</a>' : '';
+        : c.telefon ? '<a class="kl-story fdd-send" data-i="'+i+'" href="'+esc(fddSmsHref(c.telefon, fddMelding(c,per)))+'">Send melding</a>' : '';
+      // PC: nummeret vises i raden etter «Send melding» (teksten er kopiert) — trykk kopierer nummeret.
+      var nr = c._nr && c.telefon ? '<button type="button" class="fdd-nr" data-tel="'+esc(c.telefon)+'" aria-label="Kopier nummeret '+esc(c.telefon)+'">'+esc(c.telefon)+'</button>' : '';
       return '<div class="up-row fdd-rad'+(c.sendt?' sendt':'')+'"><div class="fdd-navn"><span class="up-name">'+esc(c.navn||'–')+'</span>'
-        +(sist?'<span class="fdd-sist">'+sist+'</span>':'')+'</div>'+hoyre+'</div>';
+        +(sist?'<span class="fdd-sist">'+sist+'</span>':'')+nr+'</div>'+hoyre+'</div>';
     }).join('')+(kunder.length>FDD_MAKS && !_fddVisAlle ? '<button type="button" class="up-knapp fdd-mer" id="fddMer">Vis alle '+kunder.length+'</button>' : '');
   }
   oppdaterOversiktSeksjoner();
+}
+function fddMerkSendt(c){
+  c.sendt=true;
+  try{ apiFetch('/api/dashboard/for-du-drar/kunder/'+encodeURIComponent(c.customer_id)+'/sendt',{method:'POST',body:JSON.stringify({sendt:true})}).catch(function(){}); }catch(_){}
 }
 (function(){
   var sek=$("#forDuDrar"); if(!sek) return;
   sek.addEventListener('click',function(e){
     var send=e.target.closest('.fdd-send');
     if(send && _fdd && Array.isArray(_fdd.kunder)){
-      var c=_fdd.kunder[+send.dataset.i]; if(!c) return;
-      c.sendt=true;
-      try{ apiFetch('/api/dashboard/for-du-drar/sendt',{method:'POST',body:JSON.stringify({customer_id:c.customer_id})}).catch(function(){}); }catch(_){}
-      setTimeout(tegnForDuDrar,0);   // etter at lenka har åpnet Meldinger (raden byttes ikke ut midt i trykket)
+      var c=_fdd.kunder[+send.dataset.i], per=fddPeriode(_fdd); if(!c || !per) return;
+      if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches){   // mobil: sms:-lenka åpner Meldinger med teksten
+        fddMerkSendt(c);
+        setTimeout(tegnForDuDrar,0);   // etter at lenka har åpnet Meldinger (raden byttes ikke ut midt i trykket)
+        return;
+      }
+      e.preventDefault();              // PC: ingen Meldinger → kopier teksten og vis nummeret
+      kopierTekst(fddMelding(c,per)).then(function(ok){
+        c._nr=true;
+        if(ok){ fddMerkSendt(c); showToast('Melding kopiert'); }   // kopieringen feilet → nummeret vises, knappen står
+        tegnForDuDrar();
+      });
       return;
     }
+    var nr=e.target.closest('.fdd-nr');
+    if(nr){ kopierTekst(nr.dataset.tel||'').then(function(ok){ if(ok) showToast('Nummer kopiert'); }); return; }
     if(e.target.closest('#fddMer')){ _fddVisAlle=true; tegnForDuDrar(); return; }
     if(e.target.closest('#fddVekst')){ aapneKontoSeksjon('kontoVekst'); return; }
     if(e.target.closest('#fddSkjul') && _fdd){
       _fdd.skjult=true; tegnForDuDrar();
-      try{ apiFetch('/api/dashboard/for-du-drar/skjul',{method:'POST',body:JSON.stringify({fra:_fdd.fra,til:_fdd.til})}).catch(function(){}); }catch(_){}
+      try{ apiFetch('/api/dashboard/for-du-drar/skjul',{method:'POST'}).catch(function(){}); }catch(_){}
     }
   });
 })();
-// Lag story → Borte: delt/lastet ned eller «Steng dagene» → si fra til backend, og hent «Før du drar» på nytt.
-function meldBorteBrukt(hendelse, fra, til){
-  try{ apiFetch('/api/dashboard/for-du-drar/borte',{method:'POST',body:JSON.stringify({hendelse:hendelse,fra:fra,til:til})})
+// Lag story → Borte: storyen er delt eller lastet ned, eller «Steng dagene» er trykket → lagre perioden, og hent «Før du drar» på nytt.
+// kilde: 'delt' | 'lastet_ned' | 'steng_dagene' (kontrakten).
+function meldBorteBrukt(kilde, fra, til){
+  try{ apiFetch('/api/dashboard/for-du-drar/periode',{method:'POST',body:JSON.stringify({fra:fra,til:til,kilde:kilde})})
     .then(function(){ loadForDuDrar(); }).catch(function(){}); }catch(_){}
 }
 (function(){
@@ -11132,14 +11164,14 @@ window.hqDel = (function(){
       var u=URL.createObjectURL(b),a=document.createElement('a'); a.href=u; a.download=o.filnavn||'bilde.png';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},1000);
       o.toast(o.nedSuksess||'Lagret',true);
-      if(o.onSuksess) o.onSuksess();   // vellykket nedlasting → onSuksess (story: meldLaget)
+      if(o.onSuksess) o.onSuksess('lastet_ned');   // vellykket nedlasting → onSuksess (story: meldLaget; Borte: kilde til «Før du drar»)
     }).catch(function(){ if(ac&&ac.signal.aborted) return; o.toast('Kunne ikke laste ned. Prøv igjen.',false); }).finally(function(){ ferdig(btn,ac); });
   }
   // Feilet deling (ikke avbrutt): fall tilbake til nedlasting KUN der den virker; på iOS ærlig feiltoast.
   function delFeil(btn,o){ if(nedlastingTrygg) lastNed(btn,o); else o.toast('Kunne ikke dele. Prøv igjen.',false); }
   function share(file,btn,o){
     laster0(btn,'Deler …');
-    navigator.share({files:[file]}).then(function(){ laster1(btn); o.toast(o.delSuksess||'Delt',true); if(o.onSuksess) o.onSuksess(); })  // vellykket deling → onSuksess
+    navigator.share({files:[file]}).then(function(){ laster1(btn); o.toast(o.delSuksess||'Delt',true); if(o.onSuksess) o.onSuksess('delt'); })  // vellykket deling → onSuksess
       .catch(function(e){ laster1(btn); if(e&&e.name==='AbortError') return;  /* bruker avbrøt → ingen onSuksess */ delFeil(btn,o); });
   }
   function handling(btn,o){
@@ -11157,7 +11189,7 @@ window.hqDel = (function(){
   return {
     kanDele:kanDele, erIOS:erIOS,
     // Konfigurer ÉN knapp. o={getBlob(signal?):Promise<Blob>, filnavn, toast(tekst,ok), ferskBlob?():Blob|null, forberedDel?():void,
-    //   onSuksess?():void (etter vellykket del/nedlasting, ikke ved avbrutt), delSuksess?, nedSuksess?,
+    //   onSuksess?(kilde:'delt'|'lastet_ned'):void (etter vellykket del/nedlasting, ikke ved avbrutt), delSuksess?, nedSuksess?,
     //   avbrytbar?:bool, status?(tekst) (avbrytbar: «Laster ned …»/«Deler …», '' når ferdig), etter?():void (avbrytbar: når hentingen er over)}
     settKnapp:function(btn,o){ btn.textContent=kanDele?'Del':'Last ned'; btn.onclick=function(){ handling(btn,o); }; },
     avbryt:avbryt
@@ -11389,7 +11421,7 @@ window.hqDel = (function(){
     nedStatus=document.createElement('p'); nedStatus.className='story-status'; nedStatus.setAttribute('role','status'); nedStatus.hidden=true; kontr.appendChild(nedStatus);
     var handl=document.createElement('div'); handl.className='pk-actions';
     delKnapp=document.createElement('button'); delKnapp.type='button'; delKnapp.className='btn-outline';
-    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, filnavn:'ledige-timer.png', toast:toast, onSuksess:function(){ meldLaget(); if(st.modus==='borte' && borteKomplett()) meldBorteBrukt('story', st.borte.fra, st.borte.til); },
+    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, filnavn:'ledige-timer.png', toast:toast, onSuksess:function(kilde){ meldLaget(); if(st.modus==='borte' && borteKomplett()) meldBorteBrukt(kilde==='lastet_ned'?'lastet_ned':'delt', st.borte.fra, st.borte.til); },
       avbrytbar:true, status:function(t){ nedStatus.textContent=t; nedStatus.hidden=!t; }, etter:oppdaterDelKnapp });
     var hqKlikk=delKnapp.onclick;
     delKnapp.onclick=function(){ if(IOS_DEL && !delKnapp._vent && _del.feil && _del.sig===q()){ forberedDel(true); return; } hqKlikk(); };   // «Prøv igjen»
@@ -11737,7 +11769,7 @@ window.hqDel = (function(){
         if(_borteData && _borteData.sig===sig){ dager.forEach(function(d){ if(_borteData.dager[d]) _borteData.dager[d].aapen=false; }); _borteData.aapne=[]; }
         hentAvvik(true);              // Tjenester & tider (Enkeltdager) og bookingkalenderen ser stengingen
         _borteStengt=sig; _borteBekreft=null;
-        meldBorteBrukt('stengt', st.borte.fra, st.borte.til);   // «Før du drar» på Oversikt
+        meldBorteBrukt('steng_dagene', st.borte.fra, st.borte.til);   // «Før du drar» på Oversikt
       });
     }).catch(function(){ _borteFeil='Klarte ikke å stenge dagene. Prøv igjen.'; })
       .then(function(){ _borteStenger=false; if(st.modus==='borte'){ tegnBorte(); tegnBorteInfo(); } });
