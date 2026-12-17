@@ -11470,19 +11470,36 @@ window.hqDel = (function(){
   var MIN_DAGER=5, MAKS_DAGER=7, STANDARD_DAGER=5;
   var st={ dager:STANDARD_DAGER, lenke:'av', modus:'neste', valgt:[], ym:null,
     borte:{ fra:null, til:null }, tittel:{ neste:'', velg:'', borte:'', priser:'', tider:'', betaling:'', adresse:'' }, tittelApen:false,
-    type:'ledige', info:{ kort:'priser', nye:false, tillegg:false, side:1 } };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
-  // «Info» (16.12.2026, gren info-story): type 'info' = fire kort (priser/tider/betaling/adresse) fra INFO_BASE. Backend-kontrakten
-  // (docs/kontrakt-info-og-for-du-drar.md på backend-grenen info-story) fantes ikke da dette ble bygget — formen under er antatt og
-  // står i fixtures/info-story.mjs (frontend). GET INFO_BASE/data → { tittel_maks_tegn, kort:{ <kort>:{ kan_lages, grunn?,
-  // standardtittel, nye_tittel? (priser), har_tillegg? (priser), sider?, sider_med_tillegg? } } }; grunn: 'mangler_betaling' |
-  // 'mangler_adresse' | 'varierende_tider'. /preview og /render tar kort=…&nye=0|1&tillegg=0|1&side=1|2 (priser) + tittel + lenke.
-  // Forhåndsvisningen er OK når dokumentet har [data-story-info] (ledige timer: #days). Ingen postMessage: hvert valg laster på nytt.
+    type:'ledige', info:{ kort:'priser', nye:false, tillegg:true, side:1 } };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
+  // «Info» (16.12.2026, gren info-story): type 'info' = fire kort (priser/tider/betaling/adresse) fra INFO_BASE.
+  // Kontrakt: backend docs/kontrakt-info-og-for-du-drar.md (grenen info-story, lest 17.12.2026; src/routes/dashboardInfoStory.js).
+  //   GET INFO_BASE/data → { rekkefolge, tittel_maks_tegn, lenke, skjul_tillegg, kort:{ <kort>:{ kan_lages, grunn, grunn_tekst,
+  //     standardtittel, sider } } }; priser har også standardtittel_nye, tjenester, tillegg (antall) og sider_per_lenke {av,sticker,bio}
+  //     — målt for lenke og skjul_tillegg i spørringen. grunn: mangler_tjenester | varierende_tider | mangler_tider |
+  //     mangler_betalingsmaate | mangler_adresse.
+  //   /preview og /render: kort=… (+ bare priser: variant=nye, skjul_tillegg=1, side=N) + tittel + lenke. Tilleggene VISES som
+  //     standard. 400 { error } (ugyldig valg, side over antall), 409 { error, kode } (kortet kan ikke lages; kode = grunn).
+  //   Forhåndsvisningen er OK når dokumentet har #innhold[data-kort] (ledige timer: #days). Etter hver tegning melder iframen
+  //     { type:'info-story', kort, side, sider, fits } — antall sider leses derfra (og fra sider_per_lenke før første tegning).
+  //   Lenke og side byttes her ved å laste forhåndsvisningen på nytt (kontrakten har også postMessage 'info-story-set').
   var INFO_BASE='/api/dashboard/story/info', INFO_KORT=['priser','tider','betaling','adresse'];
   var INFO_NAVN={ priser:'Priser', tider:'Tider', betaling:'Betaling', adresse:'Adresse' };
-  var INFO_STD={ priser:'Priser', tider:'Åpningstider', betaling:'Betaling', adresse:'Her finner du oss' };
+  var INFO_STD={ priser:'Priser', tider:'Åpningstider', betaling:'Betaling', adresse:'Adresse' };   // reserve; /data har standardtittel
+  var INFO_FIL={ priser:'priser', tider:'aapningstider', betaling:'betaling', adresse:'adresse' };   // = backendens filnavn (Content-Disposition)
   var INFO=null, _infoFeil=false, _infoLaster=false;   // INFO = svaret fra INFO_BASE/data for denne åpningen
+  var _infoMeldt=null;                                 // { sig, n }: antall sider iframen sist meldte for dette valget
   function infoKort(k){ return INFO && INFO.kort && INFO.kort[k] || null; }
-  function infoSider(){ var p=infoKort('priser'); if(!p) return 1; return Math.max(1, Number(st.info.tillegg&&p.har_tillegg ? (p.sider_med_tillegg||p.sider) : p.sider)||1); }
+  function infoHarTillegg(){ var p=infoKort('priser'); return !!(p && Number(p.tillegg)>0); }
+  function infoSkjulTillegg(){ return infoHarTillegg() && !st.info.tillegg; }
+  // Antall bilder i prislista avhenger av lenkevalget og om tilleggene vises. Kilde: det iframen sist meldte for akkurat dette
+  // valget, ellers sider_per_lenke fra /data (gjelder skjul_tillegg slik /data ble hentet), ellers 1 til iframen har tegnet.
+  function infoSiderSig(){ return st.lenke+'|'+(infoSkjulTillegg()?1:0); }
+  function infoSider(){
+    if(_infoMeldt && _infoMeldt.sig===infoSiderSig()) return Math.max(1, _infoMeldt.n);
+    var p=infoKort('priser');
+    if(p && p.sider_per_lenke && !!INFO.skjul_tillegg===infoSkjulTillegg()) return Math.max(1, Number(p.sider_per_lenke[st.lenke])||1);
+    return 1;
+  }
   function base(){ return st.type==='info' ? INFO_BASE : BASE; }
   function tkey(){ return st.type==='info' ? st.info.kort : st.modus; }   // tittelen er egen per valg (og per Info-kort)
   // «Velg dager» (14.12.2026): modus 'velg' = 1–3 datoer fra kalenderen (datoer=…). _kal = { iDag, siste, status:{dato:'aapen'|'full'|'stengt'} }
@@ -11505,8 +11522,8 @@ window.hqDel = (function(){
   // tittel= (backend parseTittel, maks tittel_maks_tegn, ingen emoji) sendes bare når barberen har skrevet en; tom = standardtittelen.
   function q(){
     if(st.type==='info'){
-      var k=st.info.kort, p=infoKort('priser'), si='kort='+k;
-      if(k==='priser') si+='&nye='+(st.info.nye?1:0)+'&tillegg='+(st.info.tillegg&&p&&p.har_tillegg?1:0)+'&side='+Math.min(st.info.side, infoSider());
+      var k=st.info.kort, si='kort='+k;
+      if(k==='priser') si+=(st.info.nye?'&variant=nye':'')+(infoSkjulTillegg()?'&skjul_tillegg=1':'')+'&side='+Math.min(st.info.side, infoSider());
       if(st.tittel[k]) si+='&tittel='+encodeURIComponent(st.tittel[k]);
       return si+'&lenke='+encodeURIComponent(st.lenke);
     }
@@ -11593,14 +11610,21 @@ window.hqDel = (function(){
     frame.onload=function(){
       clearTimeout(_previewVakt);
       var ok=false, doc=null;
-      try{ doc=frame.contentDocument; ok=!!(doc && (st.type==='info' ? doc.querySelector('[data-story-info]') : doc.getElementById('days'))); }catch(e){}
+      try{ doc=frame.contentDocument; ok=!!(doc && (st.type==='info' ? doc.querySelector('#innhold[data-kort]') : doc.getElementById('days'))); }catch(e){}
       if(!ok){
         var tekst=storyFeilTekst(doc);
-        // Info: iframen gir ingen status, så den hentes (som i «Velg dager»): 400 → backendens tekst, alt annet → den vanlige feilen.
-        if(st.type==='info'){ frame.style.visibility='hidden';
+        // Info: iframen gir ingen status, så den hentes (som i «Velg dager»): 400 → backendens tekst; 409 { error, kode } → kortet kan
+        // ikke lages lenger (f.eks. betalingsmåten ble fjernet i en annen fane) → samme tekst + lenke som fra /data; ellers den vanlige feilen.
+        if(st.type==='info'){ frame.style.visibility='hidden'; var kortNaa=st.info.kort;
           apiFetch(base()+'/preview?'+q(),{sameOrigin:true}).then(function(r){
-            return (r && r.status===400) ? r.json().then(function(j){ return (j && typeof j.error==='string' && j.error) || STORY_FEIL; }, function(){ return STORY_FEIL; }) : STORY_FEIL;
-          }, function(){ return STORY_FEIL; }).then(function(t){ if(nr===_previewNr && ov.classList.contains('vis')) visFeil(t); });
+            if(!r || (r.status!==400 && r.status!==409)) return { t:STORY_FEIL };
+            return r.json().then(function(j){ return { t:(j && typeof j.error==='string' && j.error) || STORY_FEIL, kode:(r.status===409 && j && j.kode) || null }; }, function(){ return { t:STORY_FEIL }; });
+          }, function(){ return { t:STORY_FEIL }; }).then(function(x){
+            if(nr!==_previewNr || !ov.classList.contains('vis')) return;
+            var k=infoKort(kortNaa);
+            if(x.kode && k){ k.kan_lages=false; k.grunn=x.kode; k.grunn_tekst=x.t; frame.style.visibility=''; settInfoKort(kortNaa); return; }
+            visFeil(x.t);
+          });
           return; }
         if(st.modus!=='velg' || tekst!==STORY_FEIL){ visFeil(tekst); return; }
         frame.style.visibility='hidden';   // spinneren står mens statusen hentes; iframen holder rått JSON
@@ -11702,7 +11726,8 @@ window.hqDel = (function(){
     var cbB=lagAvkryss('Book via lenken i bio', st.lenke==='bio');
     var hj=document.createElement('p'); hj.className='story-hjelp'; hj.textContent='Legg til klikkbar lenke selv'; hj.hidden=(st.lenke!=='sticker');
     // Ledige timer bytter lenke i iframen (postMessage); Info laster forhåndsvisningen på nytt (ingen postMessage-kontrakt der).
-    var lenkeEndret=function(){ if(st.type==='info') lastPreview(); else sendApply(); };
+    var lenkeEndret=function(){ if(st.type!=='info'){ sendApply(); return; }
+      st.info.side=Math.min(st.info.side, infoSider()); tegnSider(); lastPreview(); };   // antall bilder følger lenkevalget (sider_per_lenke)
     cbS.input.addEventListener('change',function(){
       if(cbS.input.checked){ st.lenke='sticker'; cbB.input.checked=false; } else { st.lenke='av'; }
       hj.hidden=(st.lenke!=='sticker'); lenkeEndret();
@@ -11720,7 +11745,7 @@ window.hqDel = (function(){
     nedStatus=document.createElement('p'); nedStatus.className='story-status'; nedStatus.setAttribute('role','status'); nedStatus.hidden=true; kontr.appendChild(nedStatus);
     var handl=document.createElement('div'); handl.className='pk-actions';
     delKnapp=document.createElement('button'); delKnapp.type='button'; delKnapp.className='btn-outline';
-    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, filnavn:(st.type==='info' ? 'info-'+st.info.kort+'.png' : 'ledige-timer.png'), toast:toast, onSuksess:function(kilde){ if(st.type==='info') return; meldLaget(); if(st.modus==='borte' && borteKomplett()) meldBorteBrukt(kilde==='lastet_ned'?'lastet_ned':'delt', st.borte.fra, st.borte.til); },
+    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, get filnavn(){ return st.type==='info' ? infoFilnavn() : 'ledige-timer.png'; }, toast:toast, onSuksess:function(kilde){ if(st.type==='info') return; meldLaget(); if(st.modus==='borte' && borteKomplett()) meldBorteBrukt(kilde==='lastet_ned'?'lastet_ned':'delt', st.borte.fra, st.borte.til); },
       avbrytbar:true, status:function(t){ nedStatus.textContent=t; nedStatus.hidden=!t; }, etter:oppdaterDelKnapp });
     var hqKlikk=delKnapp.onclick;
     delKnapp.onclick=function(){ if(IOS_DEL && !delKnapp._vent && _del.feil && _del.sig===q()){ forberedDel(true); return; } hqKlikk(); };   // «Prøv igjen»
@@ -11868,10 +11893,15 @@ window.hqDel = (function(){
   function byggTittel(){
     var blk=document.createElement('div'); blk.className='story-block'; tittelEl=blk; tegnTittel(); return blk;
   }
-  // Standardtittelen for valget: Ledige timer fra STD_TITTEL; Info fra /data (Priser med «Nye priser» på → nye_tittel).
+  // Filnavnet som backend gir bildet (Content-Disposition): «priser-<slug>.png», side 2 «priser-2-<slug>.png», «nye-priser-…».
+  function infoFilnavn(){
+    var k=st.info.kort, s=k==='priser' ? Math.min(st.info.side, infoSider()) : 1;
+    return (k==='priser' && st.info.nye ? 'nye-priser' : INFO_FIL[k])+(s>1?'-'+s:'')+'-'+(CONFIG.BARBER_SLUG||'story')+'.png';
+  }
+  // Standardtittelen for valget: Ledige timer fra STD_TITTEL; Info fra /data (Priser med «Nye priser» på → standardtittel_nye).
   function stdTittel(m){
     if(st.type!=='info') return STD_TITTEL[m];
-    var k=infoKort(m); if(m==='priser' && st.info.nye) return (k&&k.nye_tittel)||'Nye priser';
+    var k=infoKort(m); if(m==='priser' && st.info.nye) return (k&&k.standardtittel_nye)||'Nye priser';
     return (k&&k.standardtittel)||INFO_STD[m];
   }
   function tegnTittel(){
@@ -12167,10 +12197,15 @@ window.hqDel = (function(){
     });
   }
   // Forhåndsvisningen når Info ikke kan vises: henter, feil (+ «Prøv igjen»), eller kortet kan ikke lages (tekst + lenke).
+  // Nøklene = backendens grunn (kontrakten). Tekstene for betaling, adresse og varierende tider er Henriks (16.12.2026); de to
+  // andre grunnene viser backendens grunn_tekst. Ukjent grunn: grunn_tekst uten lenke.
+  var tilTjenester=function(id){ return function(){ lukk(); switchPanel('tjenester'); var b=el(id); if(b) b.scrollIntoView({block:'center'}); }; };
   var INFO_GRUNN={
-    mangler_betaling:{ tekst:'Legg inn betalingsmåte for å lage denne.', lenke:'Gå til betaling', gjør:function(){ lukk(); switchPanel('tjenester'); var b=el('addPay')||el('payList'); if(b) b.scrollIntoView({block:'center'}); } },
+    mangler_betalingsmaate:{ tekst:'Legg inn betalingsmåte for å lage denne.', lenke:'Gå til betaling', gjør:tilTjenester('addPay') },
     mangler_adresse:{ tekst:'Legg inn adresse for å lage denne.', lenke:'Gå til Din side', gjør:function(){ lukk(); switchPanel('design'); } },
-    varierende_tider:{ tekst:'Du har varierende tider. Bruk Ledige timer i stedet.', lenke:'Gå til Ledige timer', gjør:function(){ settType('ledige'); } }
+    varierende_tider:{ tekst:'Du har varierende tider. Bruk Ledige timer i stedet.', lenke:'Gå til Ledige timer', gjør:function(){ settType('ledige'); } },
+    mangler_tjenester:{ lenke:'Gå til tjenester', gjør:tilTjenester('addHoved') },
+    mangler_tider:{ lenke:'Gå til arbeidstider', gjør:tilTjenester('atModus') }
   };
   function tegnInfoTom(){
     tomEl.textContent=''; tomEl.classList.add('info');
@@ -12180,7 +12215,7 @@ window.hqDel = (function(){
     var k=infoKort(st.info.kort);
     if(!k){ p.textContent='Henter …'; return; }
     var g=INFO_GRUNN[k.grunn];
-    p.textContent = g ? g.tekst : 'Denne kan ikke lages akkurat nå.';
+    p.textContent = (g && g.tekst) || k.grunn_tekst || 'Denne kan ikke lages akkurat nå.';
     if(g) lenke(g.lenke, g.gjør);
   }
   // Priser: «Nye priser» og «Vis tillegg» (dashbordets bryter .sw). Låses mens forhåndsvisningen lastes (settKlar).
@@ -12193,7 +12228,8 @@ window.hqDel = (function(){
       blk.appendChild(r);
     };
     rad('stNye','Nye priser', st.info.nye, function(v){ st.info.nye=v; if(!st.tittel.priser) tegnTittel(); lastPreview(); });
-    if(p.har_tillegg) rad('stTillegg','Vis tillegg', st.info.tillegg, function(v){ st.info.tillegg=v; st.info.side=Math.min(st.info.side, infoSider()); tegnSider(); lastPreview(); });
+    // Tilleggene vises som standard (backend); av → skjul_tillegg=1. Antall bilder kan endre seg: siden klampes (ukjent antall → bilde 1).
+    if(infoHarTillegg()) rad('stTillegg','Vis tillegg', st.info.tillegg, function(v){ st.info.tillegg=v; st.info.side=Math.min(st.info.side, infoSider()); tegnSider(); lastPreview(); });
     return blk;
   }
   function settModus(m){
@@ -12228,7 +12264,8 @@ window.hqDel = (function(){
   function aapne(o){
     if(!ov || ov.classList.contains('vis')) return;   // M3: re-entrancy — allerede åpen → ignorer dobbel-inngang
     _aapneMal = (o && o.type==='info') ? o : null;
-    st.type='ledige'; st.info={ kort:(_aapneMal&&INFO_KORT.indexOf(_aapneMal.kort)>=0)?_aapneMal.kort:'priser', nye:!!(_aapneMal&&_aapneMal.nye), tillegg:false, side:1 };
+    st.type='ledige'; st.info={ kort:(_aapneMal&&INFO_KORT.indexOf(_aapneMal.kort)>=0)?_aapneMal.kort:'priser', nye:!!(_aapneMal&&_aapneMal.nye), tillegg:true, side:1 };
+    _infoMeldt=null;
     st.tittel.priser=st.tittel.tider=st.tittel.betaling=st.tittel.adresse='';
     INFO=null; _infoFeil=false; _infoLaster=false; _infoNr++;
     if(_aapneMal) hentInfo();   // parallelt med Ledige timer sin /data
@@ -12275,6 +12312,16 @@ window.hqDel = (function(){
     window.aapneStory = aapne;
     var x=el('storyX'); if(x) x.addEventListener('click', lukk);
     window.addEventListener('resize', function(){ if(ov.classList.contains('vis')) skalerFrame(); });
+    // Info → Priser: iframen melder antall bilder etter hver tegning ({ type:'info-story', kort, side, sider, fits }). Bare fra
+    // forhåndsvisningen vår (ev.source), og bare mens Priser vises.
+    window.addEventListener('message', function(ev){
+      var d=ev.data; if(!d || d.type!=='info-story' || !frame || ev.source!==frame.contentWindow) return;
+      if(st.type!=='info' || st.info.kort!=='priser' || d.kort!=='priser') return;
+      var n=Number(d.sider); if(!(n>=1)) return;
+      _infoMeldt={ sig:infoSiderSig(), n:n };
+      if(st.info.side>n) st.info.side=n;
+      tegnSider();
+    });
     document.addEventListener('keydown', function(e){ if(e.key==='Escape' && ov.classList.contains('vis')) lukk(); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();

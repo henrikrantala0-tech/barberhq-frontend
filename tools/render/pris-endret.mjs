@@ -70,10 +70,10 @@ const bilder = [];
   await page.screenshot({ path: `${OUT}/a-linje-375-mork.png` });
   // «Lag story» → Info → Priser, «Nye priser» på; linja borte
   await page.click('#endring-priser .endring-knapp');
-  await page.waitForFunction(() => { try { return !!document.getElementById('storyFrame').contentDocument.querySelector('[data-story-info]'); } catch (_) { return false; } }, null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => { try { return !!document.getElementById('storyFrame').contentDocument.querySelector('#innhold[data-kort]'); } catch (_) { return false; } }, null, { timeout: 20000 }).catch(() => {});
   const s = await page.evaluate(() => ({ vis: document.getElementById('storyOverlay').classList.contains('vis'), info: document.querySelector('.story-type [data-type="info"]')?.getAttribute('aria-checked'),
     fane: document.querySelector('.story-info-faner [aria-selected="true"]')?.dataset.kort, nye: document.getElementById('stNye')?.checked, src: decodeURIComponent(document.getElementById('storyFrame').getAttribute('src') || '') }));
-  sjekk(s.vis && s.info === 'true' && s.fane === 'priser' && s.nye === true && s.src.includes('kort=priser&nye=1'), '«Lag story»: Lag story på Info → Priser med «Nye priser» på', JSON.stringify(s));
+  sjekk(s.vis && s.info === 'true' && s.fane === 'priser' && s.nye === true && s.src.includes('kort=priser&variant=nye'), '«Lag story»: Lag story på Info → Priser med «Nye priser» på', JSON.stringify(s));
   await page.click('#storyX');
   sjekk(await linje(page) === null, 'brukt: linja er borte');
   // Tillegg: ny pris → linja igjen; ut av fanen → borte
