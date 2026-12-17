@@ -33,8 +33,8 @@ window.bhqS3Booking = {
   },
   "6-skjema": {
    "fil": "booking-6-skjema.webp",
-   "h": 905,
-   "kb": 49.9
+   "h": 987,
+   "kb": 57.7
   },
   "7-utfylt": {
    "fil": "booking-7-utfylt.webp",
@@ -108,5 +108,5 @@ window.bhqS3Booking = {
    "service": "svc-skinfade"
   }
  ],
- "kbTotalt": 358.7
+ "kbTotalt": 366.5
 };
