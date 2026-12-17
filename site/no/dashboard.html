@@ -3225,6 +3225,17 @@
   /* Rabatt-pill på egen linje under navnet — i head-en klemte den navnekolonnen på 320. */
   .bk-detail-badge{margin:2px 0 12px}
   .bk-detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  /* «Avlys timen» (17.12.2026): nederst i detaljvinduet, rød tekst med kalender-kryss foran, ingen boks; midtstilt, 44 px trykkflate.
+     Bekreftelsen bruker de vanlige knappene (.at-bekr-knapper: .btn-outline + .btn); kvitteringen «Timen er avlyst» + «Gi beskjed til …». */
+  .bk-avlys{appearance:none;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:10px;padding:0;border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--bad);letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .bk-avlys-bekreft{margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
+  .bk-avlys-spm{margin:0;font-size:14px;line-height:1.5;color:var(--ink)}
+  .bk-avlys-bekreft .at-bekr-knapper{margin-top:14px}
+  .bk-avlys-bekreft .fld-err{margin:10px 0 0;font-size:12.5px}
+  .bk-avlyst-ok{margin:0 0 12px;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+  .bk-avlys-send{display:flex;align-items:center;justify-content:center;box-sizing:border-box;text-decoration:none}
+  .bk-avlys-uten{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
+  .bk-avlys-nr{appearance:none;display:block;margin:10px auto 0;padding:0;min-height:24px;border:0;background:none;font:inherit;font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--info);cursor:pointer}
   .tag.komikke{background:var(--komikke-bg);color:var(--komikke)}
   .bk-detail-actions .row-err{text-align:center}
   /* ── «Legg til booking» (manuell booking) ──
@@ -3928,6 +3939,15 @@ const api={
     catch(_){ return {ok:false,feil:null}; }   // nett/tidsavbrudd → knappen frigjøres, radfeil vises
     if(r&&r.ok) return {ok:true};
     var feil=null; if(r&&r.status===409){ try{ var j=await r.json(); if(j&&typeof j.error==='string'&&j.error.trim()) feil=j.error.trim(); }catch(_){} }
+    return {ok:false,feil:feil}; },
+  // «Avlys timen» (17.12.2026): POST /bookings/:id/avlys, ingen body (backend docs/kontrakt-avlys-timen.md). Svaret har
+  // kunde { navn, fornavn, telefon|null } og en ferdig melding til kunden. {ok:true,svar} / {ok:false,feil} — feil = backendens
+  // grunn ved 409 («Timen har startet og kan ikke avlyses.» o.l.), ellers null (nett, 5xx). 401 → apiFetch redirigerer.
+  async avlysBooking(id){
+    let r; try{ r=await apiFetch('/api/dashboard/bookings/'+encodeURIComponent(id)+'/avlys',{method:'POST'}); }
+    catch(_){ return {ok:false,feil:null}; }
+    if(r&&r.ok){ let j=null; try{ j=await r.json(); }catch(_){} return {ok:true,svar:j||{}}; }
+    var feil=null; if(r&&r.status===409){ try{ var j2=await r.json(); if(j2&&typeof j2.error==='string'&&j2.error.trim()) feil=j2.error.trim(); }catch(_){} }
     return {ok:false,feil:feil}; },
   async images(){ const r=await apiFetch('/api/dashboard/images'); if(!r)return []; if(!r.ok)return []; return r.json(); },
   async hours(){
@@ -5693,12 +5713,67 @@ async function openKalender(mode){
 function lukkKalender(){$("#calOverlay").hidden=true;CAL.open=false;if(CAL.feil)calFeil(false);document.body.style.overflow='';toggleMonthpick(true);stopNaaTikk();}
 
 // ── Delt detaljflate ──
-function openDetalj(id){renderDetalj(id);$("#bkDetailBackdrop").hidden=false;if(typeof skjulLagtTil==='function')skjulLagtTil();}
+function openDetalj(id){if(bkDetalj.avlys&&bkDetalj.avlys.id!==String(id))bkDetalj.avlys=null;renderDetalj(id);$("#bkDetailBackdrop").hidden=false;if(typeof skjulLagtTil==='function')skjulLagtTil();}
+/* «Avlys timen» (17.12.2026, backend docs/kontrakt-avlys-timen.md): barberen avlyser en KOMMENDE time fra detaljvinduet.
+   Nederst: «Avlys timen» (rød tekst, kalender-kryss) → bekreftelse i vinduet («Avlyse timen til Madhav fredag 18.12 kl 15:00?
+   Tiden blir ledig for andre.» / «Avbryt» / «Avlys timen») → POST /bookings/:id/avlys → «Timen er avlyst» + «Gi beskjed til Madhav»
+   (backendens ferdige melding: sms: på mobil, kopiering + nummeret på PC — samme skille som telefonnummeret i Vinn tilbake).
+   BarberHQ sender ingenting selv. Uten telefonnummer: «Madhav har ikke telefonnummer. Gi beskjed selv.» 409 → backendens grunn.
+   Den avlyste timen behandles som en time kunden har avbestilt: borte fra kalenderen og Oversikt (settUpcoming filtrerer 'avlyst').
+   bkDetalj.avlys = { id, trinn:'bekreft'|'sender'|'ferdig', feil, svar, b (kopi av bookingen), nr (PC: nummeret vises) }. */
+function kanAvlyses(b){ return !!b && !IS_DEMO && b.status!=='avlyst' && effectiveStatus(b)==='booket' && new Date(b.start).getTime()>Date.now(); }
+function avlysFornavn(b,svar){ var k=svar&&svar.kunde; var n=(k&&(k.fornavn||k.navn))||(b&&b.name)||''; return String(n).trim().split(/\s+/)[0]||''; }
+var _avlysUkedag=new Intl.DateTimeFormat('nb-NO',{weekday:'long',timeZone:'Europe/Oslo'});
+function avlysNaar(b){ var p=osloParts(b.start); if(p.ugyldig) return ''; return _avlysUkedag.format(new Date(b.start))+' '+p.d+'.'+p.mo+' kl '+timeOnly(b.start); }   // «fredag 18.12 kl 15:00»
+function avlysHtml(b){
+  var a=bkDetalj.avlys, id=esc(String(b.id)), navn=avlysFornavn(b,a&&a.svar);
+  if(a&&a.trinn==='ferdig'){
+    var k=(a.svar&&a.svar.kunde)||{}, tel=k.telefon||null, mld=a.svar&&typeof a.svar.melding==='string'?a.svar.melding:'';
+    var ios=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&(navigator.maxTouchPoints||0)>1);
+    var h='<div class="bk-avlys-bekreft" role="status"><p class="bk-avlyst-ok">Timen er avlyst</p>';
+    if(tel&&mld) h+='<a class="btn ark-lagre bk-avlys-send" data-avlys="send" data-id="'+id+'" href="'+esc('sms:'+tel+(ios?'&':'?')+'body='+encodeURIComponent(mld))+'">Gi beskjed til '+esc(navn||'kunden')+'</a>'
+      +(a.nr?'<button type="button" class="bk-avlys-nr" data-avlys="nr" data-tel="'+esc(tel)+'" aria-label="Kopier nummeret '+esc(tel)+'">'+esc(tel)+'</button>':'');
+    else if(!tel) h+='<p class="bk-avlys-uten">'+esc(navn||'Kunden')+' har ikke telefonnummer. Gi beskjed selv.</p>';
+    return h+'</div>';
+  }
+  if(a){   // bekreftelse (data-bekreftelse: fanen tegnes ikke på nytt under hendene — panelOpptatt)
+    var sender=a.trinn==='sender', naar=avlysNaar(b);
+    return '<div class="bk-avlys-bekreft" data-bekreftelse><p class="bk-avlys-spm" id="bkAvlysSpm">Avlyse timen'+(navn?' til '+esc(navn):'')+(naar?' '+esc(naar):'')+'? Tiden blir ledig for andre.</p>'
+      +'<div class="at-bekr-knapper"><button type="button" class="btn-outline" data-avlys="avbryt"'+(sender?' disabled':'')+'>Avbryt</button>'
+      +'<button type="button" class="btn" data-avlys="ja" data-id="'+id+'" aria-describedby="bkAvlysSpm"'+(sender?' disabled':'')+'>'+(sender?'Avlyser …':'Avlys timen')+'</button></div>'
+      +(a.feil?'<p class="fld-err" role="alert">'+esc(a.feil)+'</p>':'')+'</div>';
+  }
+  return kanAvlyses(b)?'<button type="button" class="bk-avlys" data-avlys="start" data-id="'+id+'">'+ikonHtml('kalender-kryss')+'Avlys timen</button>':'';
+}
+async function avlysHandling(el){
+  var hva=el.dataset.avlys, a=bkDetalj.avlys, id=bkDetalj.openId; if(!id) return;
+  var fokus=function(sel){ var x=$("#bkDetailBackdrop "+sel); if(x) x.focus({preventScroll:true}); };
+  if(hva==='start'){ bkDetalj.avlys={id:id,trinn:'bekreft'}; renderDetalj(id); fokus('[data-avlys="avbryt"]'); return; }
+  if(hva==='avbryt'){ bkDetalj.avlys=null; renderDetalj(id); fokus('.bk-avlys'); return; }
+  if(hva==='ja'&&a&&a.trinn==='bekreft'){
+    var b=finnBooking(id); if(!b) return;
+    a.trinn='sender'; a.feil=''; renderDetalj(id);
+    var r=await api.avlysBooking(id);
+    var aapen=bkDetalj.avlys===a;                          // usann: vinduet er lukket eller byttet mens kallet gikk
+    if(!r.ok){ if(aapen){ a.trinn='bekreft'; a.feil=r.feil||'Kunne ikke avlyse timen. Prøv igjen.'; renderDetalj(id); } return; }   // 409 → backendens grunn
+    // Avlyst i ALLE delte kilder, så Oversikt og kalenderen følger uten ny henting (settUpcoming filtrerer bort 'avlyst').
+    // Gjøres også når vinduet er lukket imens — timen ER avlyst.
+    var naa=new Date().toISOString();
+    [_bookingerKilde,_upcoming,CAL.alle].forEach(function(arr){ var x=arr&&arr.find(function(y){ return String(y.id)===String(id); }); if(x){ x.status='avlyst'; x.avlyst_av='barber'; x.avlyst_at=(r.svar&&r.svar.avlyst_at)||naa; } });
+    if(aapen){ a.trinn='ferdig'; a.svar=r.svar; a.b=Object.assign({},b,{status:'avlyst',avlyst_av:'barber'}); }
+    settUpcoming(_bookingerKilde);                          // I dag, Kommende, SMS-tilbudet og kalenderen
+    if(aapen) renderDetalj(id);
+    _ledigeCache={}; if(typeof loadNesteLedige==='function') loadNesteLedige();   // tiden er ledig igjen («Neste ledige», story-linja)
+    return;
+  }
+  if(hva==='nr'){ kopierTekst(el.dataset.tel||'').then(function(ok){ if(ok) showToast('Nummer kopiert'); }); return; }
+}
 function renderDetalj(id){
-  var b=finnBooking(id);if(!b){lukkDetalj();return;}
+  var av=bkDetalj.avlys&&bkDetalj.avlys.id===String(id)?bkDetalj.avlys:null;
+  var b=finnBooking(id)||(av&&av.b);if(!b){lukkDetalj();return;}   // kvitteringen etter avlysning står også om bookingen er ute av listene
   bkDetalj.openId=String(id);
   var st=effectiveStatus(b),tagC='b',tagT='Booket';
-  if(b.status==='avlyst'){tagC='avlyst';tagT='Avbestilt';}
+  if(b.status==='avlyst'){tagC='avlyst';tagT=b.avlyst_av==='barber'?'Avlyst':'Avbestilt';}
   else if(st==='noshow'){tagC='komikke';tagT='Kom ikke';}else if(st==='fullfort'){tagC='f';tagT='Fullført';}else if(st==='venter'){tagC='v';tagT='Venter';}
   var tid=dayHead(new Date(bkDag(b)))+' · '+timeOnly(b.start)+(b.end?'–'+timeOnly(b.end):'')+(bkNatt(b)?' · '+nattTil(calDayKey(b.start)):'');
   // Tillegg: egen rad (ikke slått inn i Tjeneste), så hovedtjenesten — som styrer blokkfargen —
@@ -5722,10 +5797,19 @@ function renderDetalj(id){
     +'<div class="bk-detail-head"><span class="bk-detail-name">'+esc(b.name)+'</span><span class="tag '+tagC+'">'+tagT+'</span></div>'
     +(rd?'<div class="bk-detail-badge">'+discountPill(b)+'</div>':'')+tel
     +'<dl class="bk-detail-rows"><div><dt>Tjeneste</dt><dd>'+esc(b.service||'—')+'</dd></div>'+tilleggRad+'<div><dt>Pris</dt><dd>'+prisHtml+'</dd></div><div><dt>Tid</dt><dd>'+tid+'</dd></div></dl>'
-    +(handling?'<div class="bk-detail-actions">'+handling+'</div>':'')+'</div>';
+    +(handling?'<div class="bk-detail-actions">'+handling+'</div>':'')+avlysHtml(b)+'</div>';
   $("#bkDetailBackdrop .bk-detail-close").onclick=lukkDetalj;
 }
-function lukkDetalj(){$("#bkDetailBackdrop").hidden=true;bkDetalj.openId=null;}
+function lukkDetalj(){$("#bkDetailBackdrop").hidden=true;bkDetalj.openId=null;bkDetalj.avlys=null;}
+// «Gi beskjed til …»: mobil lar sms:-lenka åpne Meldinger med backendens tekst; PC (ingen Meldinger) kopierer teksten og viser nummeret.
+$("#bkDetailBackdrop").addEventListener('click',function(e){
+  var el=e.target.closest('[data-avlys]'); if(!el) return;
+  if(el.dataset.avlys!=='send'){ avlysHandling(el); return; }
+  if(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches) return;   // mobil: la lenka virke
+  e.preventDefault();
+  var a=bkDetalj.avlys, mld=a&&a.svar&&a.svar.melding; if(!mld) return;
+  kopierTekst(mld).then(function(ok){ if(ok) showToast('Melding kopiert'); if(bkDetalj.avlys===a){ a.nr=true; renderDetalj(a.id); } });
+});
 $("#bkDetailBackdrop").addEventListener('click',function(e){if(e.target===this)lukkDetalj();});
 
 // Innganger + resize-render

@@ -742,6 +742,12 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
   (`.chip-mnd`, «des») foran den første dagen i ny måned. i dag har `aria-current="date"`, hver brikke en aria-label med dag og antall.
   **Ingen «I dag»-knapp ved datoen:** «I dag» står øverst i datovelgeren (`.cal-mp-idag`) og går tilbake til i dag. Bookingkortene
   er uendret (kort-forslagene ble droppet). Vakt: `node tools/render/kalender-dagstripe.mjs`.
+- **«Avlys timen» i detaljflaten (17.12.2026, backend `docs/kontrakt-avlys-timen.md`):** nederst i detaljvinduet på KOMMENDE timer (`kanAvlyses`: status booket og start > nå): rød tekst med
+  `ikoner.svg#kalender-kryss`, ingen boks, midtstilt, 44 px. Trykk → bekreftelse i vinduet (`[data-bekreftelse]`, de vanlige knappene `.at-bekr-knapper`): «Avlyse timen til Madhav fredag 18.12
+  kl 15:00? Tiden blir ledig for andre.» → `POST /bookings/:id/avlys` (ingen body) → «Timen er avlyst» + «Gi beskjed til Madhav» = backendens ferdige `melding` (mobil: `sms:`; PC: kopieres og
+  nummeret vises — samme skille som Vinn tilbake, `pointer: coarse`). BarberHQ sender ingenting selv. Uten `kunde.telefon`: «Madhav har ikke telefonnummer. Gi beskjed selv.» 409 → backendens grunn
+  under knappene. Timen merkes `avlyst` i `_bookingerKilde` og `settUpcoming` filtrerer den bort fra Oversikt og kalenderen (som en time kunden har avbestilt), også når vinduet lukkes mens kallet går.
+  Tilstand: `bkDetalj.avlys`. Vakt: `tools/render/avlys-timen.mjs` (fast klokke, Chromium + WebKit i Docker).
 - **«Kom ikke» i detaljflaten:** knappen vises fra starttid (`kanMarkeresKomIkke`). Backend (`4bb3063`) avviser «Kom ikke»/fullført før
   starttid (og på avlyst time) med 409 og en tekst — f.eks. når telefonklokka går foran serverens. Dashbordet viser den teksten under
   knappen (`setBookingStatus` → `{ok,feil}`, `visRadFeil(boks,tekst)`); statusen står som før overalt. Vakt: `tools/render/kom-ikke.mjs` (2b).
