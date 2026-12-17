@@ -6,7 +6,10 @@
 // Sjekker: Lag story → Borte: lastet ned/delt og «Steng dagene» lagrer perioden (POST /for-du-drar/periode { fra, til, kilde });
 // seksjonen under I DAG (rammefri, .up-row) med overskrift + «Skjul», teksten «Du er borte 27.–30. des. …», maks 5 rader + «Vis alle 7»,
 // «N uker siden sist» regnet av siste_besok; «Send melding» på mobil = sms: med ferdig tekst og booking-lenka, på PC kopieres teksten og
-// nummeret vises; etterpå «Sendt» (dempet) + POST /kunder/:id/sendt; uten telefon ingen knapp; «Skjul» → borte + POST /skjul;
+// nummeret vises; etterpå «Sendt» (dempet) + POST /kunder/:id/sendt; uten telefon ingen knapp;
+// «Meldingen de får» over lista (eksempel med første kundes fornavn, tynn strek, ingen boks) + «Endre» → arket (det grå kan ikke endres,
+// «Tilbakestill» / «Lagre», POST /melding), og «Send melding» bruker den lagrede teksten; «Skjul» → én linje «N kunder bør klippe seg før …»
+// med «Vis» (POST /skjul { skjult }) — meldingsteksten og Skjul/Vis er ANTATT kontrakt (se fixturen);
 // Gratis (tilgang 'antall'): antallet (≥ 3) + «Se hvem med Vekst» → Konto, INGEN navn i siden (heller ikke om svaret skulle ha dem);
 // under 3 / ikke aktiv / tom liste / fra = i dag / skjult / feil → ingenting. Chromium 320/375 × mørk/lys + 1280 + WebKit 375 (for-push: Docker).
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
@@ -30,7 +33,7 @@ const VEKST = vekst({ sidemal: 'v2', page_status: 'live', publisert_at: new Date
 const MND = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
 const spenn = (a, b) => a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}.–${+b.slice(8)}. ${MND[+b.slice(5, 7) - 1]}` : `${+a.slice(8)}. ${MND[+a.slice(5, 7) - 1]} – ${+b.slice(8)}. ${MND[+b.slice(5, 7) - 1]}`;
 
-async function apne({ bredde = 375, tema = 'dark', motor = 'chromium', billing = VEKST, data = fddData(), feilGet = 0, hoyde = 800, story = false, mobil = bredde < 768 } = {}) {
+async function apne({ bredde = 375, tema = 'dark', motor = 'chromium', billing = VEKST, data = fddData(), feilGet = 0, hoyde = 800, story = false, mobil = bredde < 768, fdd = {} } = {}) {
   const nett = motor === 'webkit' ? (wk ||= await webkit.launch()) : br;
   // mobil: hasTouch + isMobile → (pointer: coarse), som dashbordet bruker for å velge sms: (mobil) eller kopiering (PC)
   const ctx = await nett.newContext({ viewport: { width: bredde, height: hoyde }, deviceScaleFactor: 2, acceptDownloads: true, hasTouch: mobil, isMobile: mobil && motor === 'chromium',
@@ -47,7 +50,7 @@ async function apne({ bredde = 375, tema = 'dark', motor = 'chromium', billing =
   await installerDinSideMock(page, { billing, ...(story ? { story: { scenario: 'vanlig', borteMock: true } } : {}) });
   if (story) await page.route(u => new URL(u).pathname === '/api/dashboard/hours', r => r.fulfill({ status: 200, contentType: 'application/json',
     body: JSON.stringify([0, 1, 2, 3, 4, 5, 6].map(wd => ({ weekday: wd, is_closed: wd === 0, open_time: '10:00', close_time: '18:00', breaks: [] }))) }));
-  const m = await installerForDuDrarMock(page, data, { feil: feilGet });
+  const m = await installerForDuDrarMock(page, data, { feil: feilGet, ...fdd });
   await page.goto(URL0, { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
   // sms:-lenka skal ikke navigere i testen (dashbordets egen klikk-handler kjører fortsatt)
   await page.evaluate(() => document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.fdd-send')) e.preventDefault(); }, true));
@@ -92,7 +95,7 @@ const melding = (fornavn, p) => `Hei ${fornavn}! Jeg er borte fra ${+p.fra.slice
   const mut = await page.evaluate(() => { const x = document.createElement('span'); x.style.color = 'var(--mut)'; document.body.appendChild(x); const c = getComputedStyle(x).color; x.remove(); return c; });
   sjekk(farge === mut, 'Sendt-raden er dempet (--mut)', `${farge} ≠ ${mut}`);
   await page.tap('#fddSkjul'); await page.waitForTimeout(150);
-  sjekk(await seksjon(page) === null && m.poster.some(p => p.sti === '/skjul'), '«Skjul»: delen forsvinner, POST /skjul', JSON.stringify(m.poster));
+  sjekk(await seksjon(page) !== null && await page.textContent('#fddSkjul') === 'Vis' && m.poster.some(p => p.sti === '/skjul' && p.body?.skjult === true), '«Skjul»: delen blir én linje med «Vis» (se 7), POST /skjul { skjult:true }', JSON.stringify(m.poster));
   sjekk(errs.length === 0, '1 ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
@@ -135,7 +138,8 @@ const ingenNavn = async page => { const html = await page.evaluate(() => documen
   sjekk(!('kunder' in data), 'kontrakten: tilgang «antall» har ikke feltet kunder');
   const t = await deler(page);
   sjekk(t && t.h === 'Før du drar' && t.skjul === 'Skjul' && t.tekst === `Du er borte ${spenn(data.periode.fra, data.periode.til)}. 7 kunder pleier å klippe seg omtrent nå og har ikke booket.`
-    && t.liste === 'Se hvem med Vekst', 'Gratis: antallet og «Se hvem med Vekst»', JSON.stringify(t));
+    && t.liste === 'Med Vekst ser du hvem, og kan sende dem en melding fra telefonen din.Se hvem med Vekst', 'Gratis: antallet, «Med Vekst ser du hvem, og kan sende dem en melding fra telefonen din.» og «Se hvem med Vekst»', JSON.stringify(t));
+  sjekk(!/SMS-pakke|sms-pakke/i.test(await seksjon(page)) && await page.$eval('#fddMelding', e => e.hidden), 'Gratis: ingenting om SMS-pakke, ingen «Meldingen de får»');
   sjekk(await ingenNavn(page) === '', 'Gratis: ingen kundenavn noe sted i siden', await ingenNavn(page));
   await page.tap('#fddVekst'); await page.waitForTimeout(300);
   sjekk(await page.evaluate(() => document.getElementById('abonnement').classList.contains('active')), '«Se hvem med Vekst»: Konto (Vekst-kortet)');
@@ -156,7 +160,7 @@ for (const [t, o] of [
   ['tom liste', { data: fddData({ antall: 0 }) }],
   ['dagen han drar (fra = i dag)', { data: fddData({ antall: 3, fraOm: 0 }) }],
   ['backend feiler (500)', { feilGet: 500 }],
-  ['skjult fra før (skjult:true)', { data: fddData({ antall: 3, skjult: true }) }],
+  ['skjult i DAGENS kontrakt (skjult:true, antall 0 — antallet er ukjent, så linja kan ikke vises)', { data: fddData({ antall: 3, skjult: true, skjultSomIDag: true }) }],
 ]) {
   const { ctx, page, errs } = await apne(o);
   sjekk(await seksjon(page) === null, `ingen del: ${t}`, await seksjon(page));
@@ -189,34 +193,142 @@ for (const [t, o] of [
   sjekk(errs.length === 0, '5 ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
-// ── 6. Bilder 320/375 × mørk/lys (+ WebKit 375): 2 kunder, 7 (én Sendt), Gratis, Oversikt uten delen ──
+// ── 6. Meldingen de får: eksemplet over lista, «Endre» → arket, lagret tekst brukes av «Send melding» (17.12.2026) ──
+const STD = p => `Jeg er borte fra ${+p.fra.slice(8)}.${p.fra.slice(0, 7) === p.til.slice(0, 7) ? '' : ' ' + MNDL[+p.fra.slice(5, 7) - 1]} til ${+p.til.slice(8)}. ${MNDL[+p.til.slice(5, 7) - 1]}. Vil du ha klipp før det, kan du booke her:`;
+const LENKE = 'trybarberhq.com/grand-barber';
+const mld = page => page.evaluate(() => { const m = document.getElementById('fddMelding'); if (!m || m.hidden) return null; const t = document.getElementById('fddMeldingTekst'), c = getComputedStyle(t);
+  return { l: document.getElementById('fddMeldingL').textContent, endre: document.getElementById('fddEndre').textContent, tekst: t.textContent, strek: c.borderLeftWidth + ' ' + c.borderLeftStyle,
+    boks: c.borderTopWidth + '/' + c.borderRightWidth + '/' + c.backgroundColor, over: m.compareDocumentPosition(document.getElementById('fddListe')) & Node.DOCUMENT_POSITION_FOLLOWING ? 'ja' : 'nei',
+    lTop: Math.round(document.getElementById('fddMeldingL').getBoundingClientRect().top), eTop: Math.round(document.getElementById('fddEndre').getBoundingClientRect().top) }; });
+const ark = page => page.evaluate(() => { const a = document.getElementById('fddArk'); if (a.hidden) return null; const g = id => document.getElementById(id);
+  return { h: g('fddArkH').textContent, for: g('fddArkFor').textContent, etter: g('fddArkEtter').textContent, tekst: g('fddArkTekst').value, hjelp: g('fddArkHjelp').textContent,
+    graa: getComputedStyle(g('fddArkFor')).color, vanlig: getComputedStyle(g('fddArkTekst')).color, knapper: [...a.querySelectorAll('.fdd-ark-knapper button')].map(b => b.textContent),
+    redigerbar: g('fddArkFor').isContentEditable || g('fddArkEtter').isContentEditable, fokus: a.contains(document.activeElement), feil: g('fddArkFeil').hidden ? '' : g('fddArkFeil').textContent }; });
+{
+  const data = fddData({ antall: 7, utenTelefon: [3] }), per = data.periode;
+  const { ctx, page, errs, m } = await apne({ data, hoyde: 1000 });
+  let x = await mld(page);
+  sjekk(x && x.l === 'Meldingen de får' && x.endre === 'Endre' && x.tekst === `Hei Jonas! ${STD(per)} ${LENKE}`, 'over lista: «Meldingen de får» + «Endre», eksemplet med fornavnet til første kunde', JSON.stringify(x));
+  sjekk(x && x.over === 'ja' && x.strek === '1px solid' && x.boks.startsWith('0px/0px/rgba(0, 0, 0, 0)') && Math.abs(x.lTop - x.eTop) <= 6, 'meldingen står over lista, tynn strek til venstre, ingen boks; «Endre» på samme linje til høyre', JSON.stringify(x));
+  // Arket
+  await page.tap('#fddEndre'); await page.waitForTimeout(250);
+  let a = await ark(page);
+  sjekk(a && a.h === 'Meldingen de får' && a.for === 'Hei Jonas!' && a.etter === LENKE && a.tekst === STD(per), 'arket: «Hei Jonas!» og lenka rundt teksten, feltet har standardteksten', JSON.stringify(a));
+  sjekk(a && a.graa !== a.vanlig && !a.redigerbar && a.hjelp === 'Det grå legges til av seg selv: «Hei» og fornavnet først, og lenka til bookingsiden din sist.', 'arket: det grå er grått og kan ikke endres; forklaringen under', JSON.stringify(a));
+  sjekk(a && a.knapper.join('|') === 'Tilbakestill|Lagre' && a.fokus && await page.$eval('#fddArk', e => e.getAttribute('role') === 'dialog'), 'arket: «Tilbakestill» og «Lagre», fokus i arket (dialog)', JSON.stringify(a));
+  // Tomt → feil; Esc → lukket uten lagring
+  await page.fill('#fddArkTekst', '   '); await page.tap('#fddArkLagre'); await page.waitForTimeout(150);
+  sjekk((await ark(page)).feil === 'Skriv en melding, eller trykk Tilbakestill.' && !m.poster.some(p => p.sti === '/melding'), 'tom tekst: feil under feltet, ingenting lagret');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  sjekk(await ark(page) === null && (await mld(page)).tekst === `Hei Jonas! ${STD(per)} ${LENKE}`, 'Esc: arket lukkes, teksten er uendret');
+  // Egen tekst → lagret → brukes i eksemplet og i «Send melding»
+  const EGEN = 'Jeg tar juleferie. Book før jeg drar:';
+  await page.tap('#fddEndre'); await page.waitForTimeout(200); await page.fill('#fddArkTekst', EGEN); await page.tap('#fddArkLagre'); await page.waitForTimeout(400);
+  sjekk(await ark(page) === null && m.poster.some(p => p.sti === '/melding' && p.body?.tekst === EGEN), '«Lagre»: POST /melding { tekst }, arket lukkes', JSON.stringify(m.poster));
+  x = await mld(page);
+  sjekk(x.tekst === `Hei Jonas! ${EGEN} ${LENKE}`, 'eksemplet viser den lagrede teksten', x.tekst);
+  const r = await rader(page);
+  sjekk(decodeURIComponent(r[0].href.split('body=')[1]) === `Hei Jonas! ${EGEN} ${LENKE}` && decodeURIComponent(r[1].href.split('body=')[1]) === `Hei Ali! ${EGEN} ${LENKE}`,
+    '«Send melding» bruker den lagrede teksten, med hver kundes fornavn', decodeURIComponent(r[1].href.split('body=')[1]));
+  await page.evaluate(() => loadForDuDrar()); await page.waitForTimeout(400);
+  sjekk((await mld(page)).tekst === `Hei Jonas! ${EGEN} ${LENKE}`, 'etter ny lasting: teksten er fortsatt den lagrede (fra backend)');
+  // Tilbakestill → standardteksten i feltet; Lagre → tekst:null
+  await page.tap('#fddEndre'); await page.waitForTimeout(200);
+  sjekk((await ark(page)).tekst === EGEN, 'arket åpner med den lagrede teksten');
+  await page.tap('#fddArkStd'); await page.waitForTimeout(100);
+  sjekk((await ark(page)).tekst === STD(per), '«Tilbakestill»: standardteksten i feltet');
+  await page.tap('#fddArkLagre'); await page.waitForTimeout(400);
+  sjekk(m.poster.filter(p => p.sti === '/melding').at(-1)?.body?.tekst === null && (await mld(page)).tekst === `Hei Jonas! ${STD(per)} ${LENKE}`, 'standardteksten lagres som tekst:null; eksemplet er standard igjen', JSON.stringify(m.poster.at(-1)));
+  sjekk(errs.length === 0, '6 ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+// 6b: lagringen feiler → feilen i arket, arket står
+{
+  const { ctx, page, errs } = await apne({ data: fddData({ antall: 2 }), fdd: { meldingFeil: 500 } });
+  await page.tap('#fddEndre'); await page.waitForTimeout(200); await page.fill('#fddArkTekst', 'Ny tekst'); await page.tap('#fddArkLagre'); await page.waitForTimeout(400);
+  const a = await ark(page);
+  sjekk(a && a.feil === 'Kunne ikke lagre meldingen.' && a.tekst === 'Ny tekst', 'lagringen feiler: backendens feil i arket, arket står med teksten', JSON.stringify(a));
+  sjekk(errs.length === 0, '6b ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+// ── 7. «Skjul» → én linje med «Vis» ──
+const linje = page => page.evaluate(() => { const s = document.getElementById('forDuDrar'); if (!s || s.hidden) return null; const g = id => document.getElementById(id);
+  return { h: g('fddH').textContent, knapp: g('fddSkjul').textContent, tekst: g('fddTekst').textContent, liste: g('fddListe').children.length, melding: !g('fddMelding').hidden, skjult: s.classList.contains('fdd-skjult'),
+    hoyde: Math.round(s.getBoundingClientRect().height), sammeLinje: Math.abs(g('fddH').getBoundingClientRect().top - g('fddSkjul').getBoundingClientRect().top) <= 8 }; });
+{
+  const data = fddData({ antall: 7 }), per = data.periode, FOR = `${+per.fra.slice(8)}. ${MND[+per.fra.slice(5, 7) - 1]}`;
+  const { ctx, page, errs, m } = await apne({ data });
+  const aapenH = (await linje(page)).hoyde;
+  await page.tap('#fddSkjul'); await page.waitForTimeout(200);
+  let l = await linje(page);
+  sjekk(l && l.h === 'Før du drar' && l.tekst === `7 kunder bør klippe seg før ${FOR}` && l.knapp === 'Vis' && l.sammeLinje, '«Skjul»: «Før du drar», «7 kunder bør klippe seg før 27. des» under, «Vis» til høyre', JSON.stringify(l));
+  sjekk(l && l.liste === 0 && !l.melding && l.hoyde < aapenH / 3, 'skjult: ingen rader, ingen melding — én linje', JSON.stringify({ ...l, aapenH }));
+  sjekk(m.poster.some(p => p.sti === '/skjul' && p.body?.skjult === true), 'POST /skjul { skjult:true }', JSON.stringify(m.poster));
+  await page.tap('#fddSkjul'); await page.waitForTimeout(500);
+  l = await linje(page);
+  sjekk(l && l.knapp === 'Skjul' && l.liste === 6 && l.melding && !l.skjult && m.poster.some(p => p.sti === '/skjul' && p.body?.skjult === false), '«Vis»: lista og meldingen er tilbake, POST /skjul { skjult:false }', JSON.stringify(l));
+  sjekk(errs.length === 0, '7 ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+// 7b: skjult fra før (svaret har antall, ingen kunder) → linja; «Vis» henter lista. Gratis: samme linje. 1 kunde: entall.
+{
+  const { ctx, page, errs } = await apne({ data: fddData({ antall: 7, skjult: true }), fdd: { aapen: fddData({ antall: 7 }) } });
+  let l = await linje(page);
+  sjekk(l && l.knapp === 'Vis' && /^7 kunder bør klippe seg før /.test(l.tekst) && l.liste === 0, 'skjult fra før: linja med antallet fra svaret', JSON.stringify(l));
+  await page.tap('#fddSkjul'); await page.waitForTimeout(600);
+  l = await linje(page);
+  sjekk(l && l.knapp === 'Skjul' && l.liste === 6, 'skjult fra før → «Vis»: lista hentes', JSON.stringify(l));
+  sjekk(errs.length === 0, '7b ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+{
+  const { ctx, page, errs } = await apne({ billing: v2(), data: fddData({ antall: 7, tilgang: 'antall', skjult: true }) });
+  const l = await linje(page);
+  sjekk(l && l.knapp === 'Vis' && /^7 kunder bør klippe seg før /.test(l.tekst) && await ingenNavn(page) === '', 'Gratis skjult: samme linje, ingen navn', JSON.stringify(l));
+  await ctx.close();
+  const b = await apne({ data: fddData({ antall: 1, skjult: true }), fdd: { aapen: fddData({ antall: 1 }) } });
+  sjekk(/^1 kunde bør klippe seg før /.test((await linje(b.page))?.tekst || ''), 'én kunde: «1 kunde bør klippe seg før …»', JSON.stringify(await linje(b.page)));
+  sjekk(errs.length === 0 && b.errs.length === 0, '7c ingen JS-feil', errs.concat(b.errs).join(' | '));
+  await b.ctx.close();
+}
+// ── 8. Bilder 320/375 × mørk/lys (+ WebKit 375): lista med meldingen, arket «Endre», skjult-linja, Gratis ──
 for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light'], [375, 'dark', 'webkit']]) {
   const T = `${motor === 'webkit' ? 'WebKit ' : ''}${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, n = s => `${s}-${motor === 'webkit' ? 'webkit-' : ''}${bredde}-${tema === 'light' ? 'lys' : 'mork'}`;
-  for (const [navn, tekst, o] of [
-    ['to', '2 kunder', { data: fddData({ antall: 2 }) }],
-    ['sju', '7 kunder, én Sendt', { data: fddData({ antall: 7, sendt: [1], utenTelefon: [3] }) }],
-    ['gratis', 'Gratis', { billing: v2(), data: fddData({ antall: 7, tilgang: 'antall' }) }],
-    ['uten', 'Oversikt uten delen', { data: fddData({ aktiv: false }) }],
-  ]) {
-    if (motor === 'webkit' && navn === 'uten') continue;
-    const { ctx, page, errs } = await apne({ bredde, tema, motor, hoyde: 1000, ...o });
-    if (navn !== 'uten') {
-      const r = await page.$$eval('#forDuDrar .fdd-send, #fddSkjul, #fddVekst, #fddMer', b => b.map(x => { const q = x.getBoundingClientRect(); return { h: Math.round(q.height), hoyre: Math.round(q.right) }; }));
-      const sw = await page.evaluate(() => document.documentElement.scrollWidth);
-      sjekk(sw <= bredde && r.every(x => x.hoyre <= bredde), `${T} ${tekst}: ingen overflyt, knappene innenfor`, JSON.stringify({ sw, r }));
-      const knapper = await page.$$eval('#forDuDrar .fdd-send', b => b.map(x => Math.round(x.getBoundingClientRect().height)));
-      sjekk(knapper.every(h => h >= 44), `${T} ${tekst}: «Send melding» 44 px høy`, knapper.join(','));
-      if (motor === 'webkit' && navn === 'to') {   // WebKit: trykk → Sendt (sms: på mobil, ellers kopiering — begge ender som «Sendt»)
-        await page.click('#forDuDrar .fdd-send >> nth=0'); await page.waitForTimeout(400);
-        sjekk((await rader(page))[0].sendt, 'WebKit: «Send melding» → raden «Sendt»');
-      }
-    } else sjekk(await seksjon(page) === null, `${T}: Oversikt uten delen`);
-    await bilde(page, n(navn), `${tekst} (${T})`);
-    sjekk(errs.length === 0, `${T} ${tekst}: ingen JS-feil`, errs.join(' | '));
+  const trykk = (page, s) => motor === 'webkit' ? page.click(s) : page.tap(s);
+  { // Vekst: lista med meldingen → arket → skjult
+    const { ctx, page, errs } = await apne({ bredde, tema, motor, hoyde: 1100, data: fddData({ antall: 7, sendt: [1], utenTelefon: [3] }) });
+    const r = await page.$$eval('#forDuDrar .fdd-send, #fddSkjul, #fddEndre, #fddMer', b => b.map(x => { const q = x.getBoundingClientRect(); return { h: Math.round(q.height), hoyre: Math.round(q.right) }; }));
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+    sjekk(sw <= bredde && r.every(x => x.hoyre <= bredde), `${T} lista: ingen overflyt, knappene innenfor`, JSON.stringify({ sw, r }));
+    sjekk((await page.$$eval('#forDuDrar .fdd-send', b => b.map(x => Math.round(x.getBoundingClientRect().height)))).every(h => h >= 44), `${T}: «Send melding» 44 px høy`);
+    const treff = await page.evaluate(() => ['fddEndre', 'fddSkjul'].map(id => { const e = document.getElementById(id), q = e.getBoundingClientRect(), a = getComputedStyle(e, '::after'); return Math.round(q.height + (parseFloat(a.top) < 0 ? -parseFloat(a.top) - parseFloat(a.bottom) : 0)); }));
+    sjekk(treff.every(h => h >= 44), `${T}: «Endre» og «Skjul» har 44 px trykkflate`, treff.join(','));
+    await bilde(page, n('1-liste'), `Lista med meldingen (${T})`);
+    await trykk(page, '#fddEndre'); await page.waitForTimeout(350);
+    const f = await page.evaluate(() => { const q = document.querySelector('#fddArk .pause-modal').getBoundingClientRect(), k = [...document.querySelectorAll('.fdd-ark-knapper button')].map(b => b.getBoundingClientRect());
+      return { innenfor: q.left >= 0 && q.right <= innerWidth + 1 && q.bottom <= innerHeight + 1, knapper: k.map(x => Math.round(x.height)), font: getComputedStyle(document.getElementById('fddArkTekst')).fontSize }; });
+    sjekk(f.innenfor && f.knapper.every(h => h >= 44) && f.font === '16px', `${T} arket: innenfor skjermen, knappene ≥ 44 px, feltet 16 px (ingen iOS-zoom)`, JSON.stringify(f));
+    await page.mouse.move(0, 0); { const fil = `${OUT}/${n('2-ark')}.png`; await page.screenshot({ path: fil }); bilder.push({ fil, tekst: `Arket «Endre» (${T})` }); }
+    if (motor === 'webkit') {   // WebKit: skriv og lagre
+      await page.fill('#fddArkTekst', 'Jeg tar juleferie. Book før jeg drar:'); await page.click('#fddArkLagre'); await page.waitForTimeout(500);
+      sjekk(/Jeg tar juleferie/.test(await page.textContent('#fddMeldingTekst')) && await page.$eval('#fddArk', a => a.hidden), 'WebKit: egen tekst lagret og vist');
+    } else { await page.keyboard.press('Escape'); await page.waitForTimeout(150); }
+    await trykk(page, '#fddSkjul'); await page.waitForTimeout(250);
+    await bilde(page, n('3-skjult'), `Skjult: én linje med «Vis» (${T})`);
+    sjekk(errs.length === 0, `${T} Vekst: ingen JS-feil`, errs.join(' | '));
+    await ctx.close();
+  }
+  if (motor !== 'webkit') { // Gratis
+    const { ctx, page, errs } = await apne({ bredde, tema, motor, hoyde: 1000, billing: v2(), data: fddData({ antall: 7, tilgang: 'antall' }) });
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+    sjekk(sw <= bredde, `${T} Gratis: ingen overflyt`, sw);
+    await bilde(page, n('4-gratis'), `Gratis (${T})`);
+    sjekk(errs.length === 0, `${T} Gratis: ingen JS-feil`, errs.join(' | '));
     await ctx.close();
   }
 }
-console.log('ark: ' + await lagArk(br, { tittel: 'Oversikt — «Før du drar»', bilder, ut: `${OUT}/ARK-oversikt.png`, kolonner: 4, merknad: 'TESTDATA i backend-kontraktens form — mocket API, ingen prod-data.' }));
+console.log('ark: ' + await lagArk(br, { tittel: 'Oversikt — «Før du drar»: meldingen, «Endre», «Skjul/Vis», Gratis (320/375, mørk/lys)', bilder: bilder.filter(b => /[\\/][1-4]-/.test(b.fil)), ut: `${OUT}/ARK-oversikt.png`, kolonner: 4,
+  merknad: 'TESTDATA — mocket API, ingen prod-data. Meldingsteksten og «Skjul/Vis» er bygget mot en ANTATT kontrakt (backend har ikke skrevet den ennå).' }));
 await br.close(); if (wk) await wk.close(); server.close();
 console.log(feil ? `✗ ${feil} feil (${ok} ok)` : `✓ Alle ${ok} sjekker besto.`);
 process.exit(feil ? 1 : 0);
