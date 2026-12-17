@@ -1100,6 +1100,8 @@ Innstillinger → Konto (06.08), og Profil → Din side. Begge fordi innholdet i
    padding, hårlinje under; navn 15/600, beskrivelse 13/400. All stil er avgrenset til `#vekst` (`.acc*` deles med
    «Din side»/Konto). Utfoldet innhold uten bokser; «Vis flere» 44px. SMS-knottene: ekte `GET/PUT /api/dashboard/settings`.
    Lojalitetsprogram: se egen seksjon. Gratis: se Basis-visning.
+   **Rebooking av på Vekst (17.12.2026):** under bryteren står «23 kunder er klare for ny klipp nå.» (`#rebookKlare`, dempet som beskrivelsen) når
+   `GET /settings` gir `rebooking_klare_naa` > 0 (`visRebookKlare`); 0, null (Gratis) eller bryteren på → ingen linje. Vakt: `tools/render/rebooking-klare.mjs`.
 3. **Tjenester & tider** (`data-panel="tjenester"`) = tjenester + arbeidstider.
 4. **Din side** = dinside-v2.js: fire steg Profil → Utseende → Bilder → Kontakt (se Designmodell; v1 fjernet 08.12.2026).
    **Nav-etiketten er «Din

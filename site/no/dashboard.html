@@ -1546,6 +1546,8 @@
   #vekst .paam-kjop{margin:-10px 0 0;padding:0 0 12px}
   #vekst .paam-kjop a{display:inline-flex;align-items:center;min-height:32px;color:var(--info);text-decoration:none;font-size:13px;font-weight:500}
   #vekst .acc > .sett-err{margin:-6px 0 14px}
+  /* Dempet linje under Rebooking-bryteren når den står av: «23 kunder er klare for ny klipp nå.» (17.12.2026). Samme tekst som .acc-sub. */
+  #vekst .vk-klare{margin:-6px 0 14px;font-size:13px;font-weight:400;line-height:1.45;color:var(--mut)}
   /* DEL: «Ledige timer» + «Lag story» (40px sekundærknapp). */
   .vk-rad{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--ov-hair)}
   .vk-rad-tekst{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -2520,6 +2522,8 @@
           </button>
           <label class="sw sw-green acc-sw"><input type="checkbox" id="tog-rebook"><span class="sl"></span></label>
         </div>
+        <!-- Bryteren står AV på Vekst og kunder er klare (settings.rebooking_klare_naa > 0): «23 kunder er klare for ny klipp nå.» (visRebookKlare) -->
+        <p class="vk-klare" id="rebookKlare" hidden></p>
         <p class="sett-err" id="rebookErr" hidden></p>
         <div class="acc-body" hidden>
           <!-- TOM MED VILJE. Her sto «SMS-utsending kobles på snart — valget ditt lagres» som
@@ -8060,6 +8064,7 @@ async function loadSmsInnstillinger(){
   _settingsUkjent = !!s._hentFeilet;
   settPaamBrytere(s.sms_paaminnelse_enabled, _settingsUkjent);   // begge påminnelse-bryterne (Vekst + Konto)
   settBryter($("#tog-rebook"), s.sms_rebooking_enabled,   _settingsUkjent);
+  _rebookKlare = s.rebooking_klare_naa; visRebookKlare();
   setRebookPills(s.rebooking_interval_days);
   syncRebookIntervall();   // skjul intervallet hvis rebooking er av / ukjent
   // Feilmeldinga skrus av ved hvert vellykket kall, ikke bare på. Uten else-grenen ville
@@ -8136,6 +8141,16 @@ async function lagreSmsInnstilling(patch, rullTilbake, errEl, vekstNavn){
 function syncRebookIntervall(){
   var t=$("#tog-rebook"), rad=$("#rebookIntervallRad");
   if(rad) rad.hidden = !(t && t.checked && !_settingsUkjent);
+  visRebookKlare();
+}
+// «23 kunder er klare for ny klipp nå.» under Rebooking-bryteren når den står AV på Vekst (17.12.2026, Henrik). Tallet er backendens
+// rebooking_klare_naa i GET /settings (kontrakt: tillegget i docs/kontrakt-for-du-drar.md): de som får rebooking-SMS hvis bryteren slås
+// på. 0, null (Gratis) eller ukjent tilstand → ingen linje. Følger bryteren straks (også når en lagring rulles tilbake).
+var _rebookKlare=null;
+function visRebookKlare(){
+  var p=$("#rebookKlare"), t=$("#tog-rebook"); if(!p || !t) return;
+  var n=Number(_rebookKlare), vis=!erBasis() && !_settingsUkjent && t.dataset.verdi==='0' && n>0;
+  p.hidden=!vis; p.textContent=vis ? (n===1 ? '1 kunde er klar' : n+' kunder er klare')+' for ny klipp nå.' : '';
 }
 function bryterSkriv(el, felt, errEl){
   if(_settingsUkjent){          // klikket nullstilte indeterminate — sett den tilbake
