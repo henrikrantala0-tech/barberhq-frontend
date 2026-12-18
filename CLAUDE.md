@@ -957,15 +957,14 @@ pushet er testrunde-fiksene (bug 3 / beslutning 4–7 / kamerarull / miniatyr-ca
 - **Del 2 — kamerarull:** «Velg bilde» har en Kamerarull-flis (file input) → nedskalert base64 (jpeg)
   i cellen → POST-veien til preview/render. Nedskaleringen er **cellebevisst**: fullflate-celle
   (bredde ≥ 60 % av lerretet) → 2160 px lengste kant, kvadrant → 1080 px (se `maksKant`).
-- **Bakgrunn/palett arves — velges IKKE i editoren:** `bakgrunnFraBarber()` utleder bakgrunnen av
-  barberens bookingside-palett/-modus (`hentDesign`): **sand-PALETT → background «beige»** (B4-synk 10.09:
-  backend døpte om bakgrunnsverdien `'sand'` → `'beige'`, alias lever én release; palett-NAVNET er fortsatt
-  `'sand'` — kun background-verdien er beige), ellers mørk/lys. **Gated per mal:**
+- **Bakgrunnen arves — velges IKKE i editoren:** `bakgrunnFraBarber()` gir «lys» eller «mork» av barberens modus
+  (`hentDesign`). Plakaten har bare de to: beige (sand-paletten) er fjernet i backend 18.12.2026, og
+  `background=beige|sand` gir 400; `barber.morkSperret` finnes ikke lenger i `/regler`. **Gated per mal:**
   `bakgrunnFor(p)` sjekker `/regler.maler[*].formater[fmt].bakgrunner` (matchet på `.bilder = antall`);
   er utgangspunktet «lys» men lys ikke tillatt for malen (i dagens spec mangler mal 2, mal 4 og 2×2
   lys-variant — men lista leses fra `/regler`, hardkodes aldri), tvinges mørk. Fail-closed: manglende/ukjent `/regler` → mørk. Editoren sender aldri en bakgrunn backend 400-er.
   Samme gating på render/preview OG `/layout` (geometrien avhenger av bakgrunn). `skjoldStyrke` leses
-  også fra `/regler`; `morkSperret` er implisitt dekket (sand → `bakgrunnFraBarber` gir aldri lys/mørk).
+  også fra `/regler`.
 - **Render-test:** `tools/render/plakat-editor.mjs` (skjerm 1, skjerm 2, mal1-uten-slider, 403-feilstate,
   lag 3a 2×2, 3b dra, 3c crop, beslutning 7, del 2 kamerarull) @320/375.
 

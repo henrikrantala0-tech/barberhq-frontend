@@ -10757,7 +10757,7 @@ function settPlakatVersjon(v){
   async function hentDesign(){
     if(_palett) return;
     // Hent /design direkte (api.design finnes ikke). Uten dette står _palett/_mode undefined og bakgrunnFraBarber()
-    // faller alltid til «mork» — en sand-barber ville da sendt mørk, som backend 400-er.
+    // faller alltid til «mork».
     try{ var r=await apiFetch('/api/dashboard/design',{sameOrigin:true}); if(r&&r.ok){ var d=await r.json(); if(d&&d.palette){ _palett=d.palette; _mode=d.mode; } } }catch(e){}
   }
   // /regler gir plan-oppløste grenser (bl.a. skjoldStyrke {min,max,default}) — hentes én gang ved
@@ -10793,18 +10793,16 @@ function settPlakatVersjon(v){
     for(var k in maler){ if(maler[k] && maler[k].bilder===antall){ def=maler[k]; break; } }
     return (def&&def.formater&&def.formater[format||p.format||'4:5'])||null;
   }
-  // Bakgrunnen UTLEDES av barberens palett/modus (bookingsiden), ikke av et valg i editoren.
-  // Sand-PALETTEN (palett-navnet er fortsatt 'sand') er lys-only → background alltid «beige»; ellers følger
-  // color_mode (mørk/lys). B4-synk: backend har døpt om bakgrunnsverdien 'sand' → 'beige' (alias lever én
-  // release). Palett-referansen (_palett==='sand') er UENDRET — kun background-VERDIEN er beige.
-  function bakgrunnFraBarber(){ return _palett==='sand' ? 'beige' : (_mode==='lys' ? 'lys' : 'mork'); }
+  // Bakgrunnen UTLEDES av barberens modus (bookingsiden), ikke av et valg i editoren: «lys» eller «mork». Plakaten har bare de
+  // to bakgrunnene — beige (sand-paletten) er fjernet i backend 18.12.2026, og background=beige|sand gir 400.
+  function bakgrunnFraBarber(){ return _mode==='lys' ? 'lys' : 'mork'; }
   // Cache-buster: /render?bredde=… cacher per URL, men font/palett/color_mode leses fra barber-RADEN
   // (ikke query), så URL-en er identisk før/etter et design-bytte → barbereren får gammel PNG.
   // utseendeVersjon (epoch-ms av updated_at, bumpes ved BÅDE design- og profil-lagring) endrer URL-en
   // når utseendet gjør. Kilde: /regler.barber.utseendeVersjon — ikke et eget frontend-skjema.
   function utseendeVersjon(){ return _plakatVersjon; }   // delt kilde: matet av /regler + PUT /settings-respons (monoton)
   // Lys kan være sperret PER MAL: mal 4 (3 bilder) og 2×2 (4 bilder) mangler lys-variant (backend
-  // 400-er lys der), og en sand-barber sperrer mørk. Fasit er /regler.maler[*].formater[fmt].bakgrunner;
+  // 400-er lys der). Fasit er /regler.maler[*].formater[fmt].bakgrunner;
   // maler er nøklet på template-navn, men hver bærer .bilder = antall, så vi matcher på antall.
   function lysTillatt(p, format){
     var f=formatRegler(p, format);                                              // regler mangler → null → fail-closed
@@ -10812,7 +10810,7 @@ function settPlakatVersjon(v){
   }
   // Editoren skal ALDRI sende en background backend vil nekte. bakgrunnFraBarber() er utgangspunktet;
   // er resultatet «lys» men lys ikke bekreftet tillatt for malen+formatet, tvinges mørk (fail-closed:
-  // ukjent/manglende felt → mørk). «beige» (kun sand-palett-barber) og «mørk» er alltid gyldige på egen vei.
+  // ukjent/manglende felt → mørk). «mørk» er alltid gyldig.
   function bakgrunnFor(p, format){ var bg=bakgrunnFraBarber(); return (bg==='lys' && !lysTillatt(p, format)) ? 'mork' : bg; }
   // Speiler backendens plakatTilstand.js (tilgjengeligeFormater/qrTillatt) — IKKE en ny regel.
   function tilgjengeligeFormater(antall){ return (antall|0)<=1 ? ['4:5','9:16'] : ['4:5']; }
@@ -10827,7 +10825,7 @@ function settPlakatVersjon(v){
   function antallFor(p){ return p ? ((malDef(p.id)||{}).antall||0) : 0; }
   function harSkjold(p){ var n=antallFor(p); return n===1 || n===4; } // mal2 + 2×2 har fullflate-skjold
 
-  // Sett/håndhev standardverdier (lag-1-tilstand mangler dem; sand kan ikke mørk osv.).
+  // Sett/håndhev standardverdier (lag-1-tilstand mangler dem).
   function normaliser(p){
     if(!p) return p;
     if(!p.format) p.format='4:5';

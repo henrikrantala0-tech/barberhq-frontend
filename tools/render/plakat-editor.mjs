@@ -53,10 +53,10 @@ const POSTER_KAM = datas => '<!doctype html><html><head><meta charset="utf-8"><s
 // SELV-KONSISTENT mock: offer-teksten tegnes PÅ /layout.tekst-recten (samme TEKST_RECT), så dra-boksen
 // (som leser /layout.tekst) faktisk omslutter teksten. Ellers bommer boksen i renderen uten at noe feiler.
 const TEKST_RECT = { x:90, y:760, w:900, h:340 };  // lerret-px; delt av mockLayout OG POSTER_BG
-// Bakgrunns-reflekterende poster: mocken tegner mørk/lys/beige etter background-parameteren + skriver den
+// Bakgrunns-reflekterende poster: mocken tegner mørk/lys etter background-parameteren + skriver den
 // synlig, så et screenshot BEVISER hvilken bakgrunn editoren faktisk sendte (mørk = lys ble tvunget).
-// B4-synk: bakgrunnsverdien heter 'beige' (backend døpte om 'sand' → 'beige'); palett-navnet er fortsatt 'sand'.
-const BG_FARGE = { mork:['#141414','#e9d8b8'], lys:['#f3efe6','#3a2f22'], beige:['#efe6d6','#5a4a2f'] };
+// Plakaten har bare de to bakgrunnene: beige (sand-paletten) er fjernet i backend 18.12.2026 (background=beige|sand → 400).
+const BG_FARGE = { mork:['#141414','#e9d8b8'], lys:['#f3efe6','#3a2f22'] };
 // tekstOffset (dx,dy) MÅ honoreres — ellers følger ikke mock-teksten dra-boksen, og post-drag ser det ut
 // som om boksen bommer (ekte backend flytter offer-blokka via fillPoster, jf. plakat-tekstoffset.test.mjs).
 const POSTER_BG = (bg, dx=0, dy=0) => { const f = BG_FARGE[bg] || BG_FARGE.mork; const t = TEKST_RECT;
@@ -71,11 +71,11 @@ const POSTER_BG = (bg, dx=0, dy=0) => { const f = BG_FARGE[bg] || BG_FARGE.mork;
 // lys → lys-barber på dem må tvinges mørk. utseendeVersjon = epoch-ms (cache-buster på miniatyr-URL).
 const UTSEENDE_V = 1789041600000;
 const MALER_KREM = {
-  tekst:        { bilder:0, formater:{ '4:5':{ bakgrunner:['mork','beige','lys'], qr:true }, '9:16':{ bakgrunner:['mork','beige','lys'], qr:true } } },
-  mal2:         { bilder:1, formater:{ '4:5':{ bakgrunner:['mork','beige'], qr:true }, '9:16':{ bakgrunner:['mork','beige'], qr:true } } },   // 9:16 qr:true (live-verifisert kontrakt)
-  mal3:         { bilder:2, formater:{ '4:5':{ bakgrunner:['mork','beige','lys'], qr:true } } },
-  mal4:         { bilder:3, formater:{ '4:5':{ bakgrunner:['mork','beige'], qr:true } } },
-  'fire-bilder':{ bilder:4, formater:{ '4:5':{ bakgrunner:['mork','beige'], qr:true } } },
+  tekst:        { bilder:0, formater:{ '4:5':{ bakgrunner:['mork','lys'], qr:true }, '9:16':{ bakgrunner:['mork','lys'], qr:true } } },
+  mal2:         { bilder:1, formater:{ '4:5':{ bakgrunner:['mork'], qr:true }, '9:16':{ bakgrunner:['mork'], qr:true } } },   // 9:16 qr:true (live-verifisert kontrakt)
+  mal3:         { bilder:2, formater:{ '4:5':{ bakgrunner:['mork','lys'], qr:true } } },
+  mal4:         { bilder:3, formater:{ '4:5':{ bakgrunner:['mork'], qr:true } } },
+  'fire-bilder':{ bilder:4, formater:{ '4:5':{ bakgrunner:['mork'], qr:true } } },
 };
 const OPPLAST = path.resolve(ROOT, 'no/images/layout-profil.webp'); // ekte fil å «velge fra kamerarull»
 // Ekte webp → Cropper får naturlige pikseldimensjoner i lag-3c-beskjæringen (data-URI ville gitt 0 el. feil).
@@ -111,7 +111,7 @@ function router(plan, previewStatus, ctr, images=IMAGES, design=DESIGN){ return 
     const bg = url.searchParams.get('background') || 'mork';
     return route.fulfill({ status:200, contentType:'image/png', body: POSTER_PNG[bg] || POSTER_PNG.mork || PNG1x1 }); }
   if (p === '/api/dashboard/plakat/layout') return json(mockLayout(Math.max(0, Math.min(4, parseInt(url.searchParams.get('antall'),10)||0))));
-  if (p === '/api/dashboard/plakat/regler') return json({ skjoldStyrke:{ min:0.6, max:1.4, default:1 }, barber:{ palette:design.palette, morkSperret:design.palette==='sand', utseendeVersjon:UTSEENDE_V }, maler:MALER_KREM });
+  if (p === '/api/dashboard/plakat/regler') return json({ skjoldStyrke:{ min:0.6, max:1.4, default:1 }, barber:{ palette:design.palette, utseendeVersjon:UTSEENDE_V }, maler:MALER_KREM });
   if (p === '/api/dashboard/profile')        return json(PROFILE);
   if (p === '/api/dashboard/design')         return json(design);
   if (p === '/api/dashboard/images')         return json(images);
@@ -153,7 +153,7 @@ const S3B = `()=>{ const wrap=document.getElementById('plakatPrevWrap'); const b
 const browser = await chromium.launch();
 // Bygg poster-PNG-ene (4:5-lerret) én gang — /render-mocken serverer dem etter background.
 { const pp = await browser.newPage({ viewport:{ width:1080, height:1350 }, deviceScaleFactor:1 });
-  for (const bg of ['mork','lys','beige']) { await pp.setContent(POSTER_BG(bg), { waitUntil:'load' }); POSTER_PNG[bg] = await pp.screenshot({ type:'png' }); }
+  for (const bg of ['mork','lys']) { await pp.setContent(POSTER_BG(bg), { waitUntil:'load' }); POSTER_PNG[bg] = await pp.screenshot({ type:'png' }); }
   await pp.close(); }
 const rad = [];
 
@@ -526,9 +526,9 @@ for (const bredde of [320, 375, 1280]) {
   await page.close();
 }
 
-// B4-synk — sand-PALETT-barber (palett-navnet er fortsatt 'sand') skal få background 'beige' (ikke 'sand',
-// ikke 400, ikke feil farge). Bekrefter at frontend sender den omdøpte verdien og at posteren tegnes beige.
-const DESIGN_SAND = { ...DESIGN, palette:'sand', mode:'lys' };   // sand-paletten er lys-only
+// Beige er fjernet (backend 18.12.2026: background=beige|sand → 400). Editoren sender bare «mork» eller «lys» — også om en gammel
+// palettverdi «sand» skulle dukke opp. «Ett bilde» har ingen lys-variant, så en lys barber får mørk der.
+const DESIGN_SAND = { ...DESIGN, palette:'sand', mode:'lys' };
 for (const bredde of [320, 375]) {
   const page = await browser.newPage({ viewport:{ width:bredde, height:900 }, deviceScaleFactor:2 });
   const errs = []; page.on('pageerror', e => errs.push(e.message));
@@ -539,12 +539,12 @@ for (const bredde of [320, 375]) {
   await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(900);
   await openAcc(page, '#accVerv'); await page.click('#plakatOpenVerving'); await page.waitForTimeout(500);
   await page.locator('.plakat-kort',{hasText:'Ett bilde'}).click(); await page.waitForTimeout(1400);
-  await page.screenshot({ path:`${OUT}/plakat-b4-sand-beige-${bredde}.png`, fullPage:false });
+  await page.screenshot({ path:`${OUT}/plakat-b4-aldri-beige-${bredde}.png`, fullPage:false });
   const feilVist = await page.evaluate(()=>{ const f=document.getElementById('plakatPrevFeil'); return f?getComputedStyle(f).display!=='none':false; });
   const fr = await (await page.$('#plakatFrame')).contentFrame();
   const posterBg = fr ? await fr.evaluate(()=>{ const p=document.querySelector('.p'); return p?getComputedStyle(p).backgroundColor:null; }) : null;
-  rad.push({ skjerm:`b4 sand→beige · ${bredde}`, 'bg-param': bgParam, 'er beige': bgParam==='beige'?'ok':'FEIL',
-    'ikke 400/feil': feilVist===false?'ok':'FEIL', 'poster beige-farge': posterBg==='rgb(239, 230, 214)'?'ok':('FEIL('+posterBg+')'), jsfeil: errs.length?errs.join('; '):'ingen' });
+  rad.push({ skjerm:`b4 aldri beige · ${bredde}`, 'bg-param': bgParam, 'mork (ikke beige)': bgParam==='mork'?'ok':'FEIL',
+    'ikke 400/feil': feilVist===false?'ok':'FEIL', 'poster mørk': posterBg==='rgb(20, 20, 20)'?'ok':('FEIL('+posterBg+')'), jsfeil: errs.length?errs.join('; '):'ingen' });
   await page.close();
 }
 
@@ -638,7 +638,7 @@ for (const bredde of [320, 375, 1280]) {
   const base = router('vekst', 200, null, IMAGES4, DESIGN);
   await page.route('**/api/**', route => { const p=new URL(route.request().url()).pathname;
     if (p==='/api/dashboard/plakat/regler') return route.fulfill({ status:200, contentType:'application/json',
-      body:JSON.stringify({ skjoldStyrke:{min:0.6,max:1.4,default:1}, barber:{palette:'krem',morkSperret:false,utseendeVersjon:regVer}, maler:MALER_KREM }) });
+      body:JSON.stringify({ skjoldStyrke:{min:0.6,max:1.4,default:1}, barber:{palette:'krem',utseendeVersjon:regVer}, maler:MALER_KREM }) });
     return base(route); });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'networkidle' });
   await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(900);
@@ -751,7 +751,7 @@ for (const bredde of [320, 375, 1280]) {
   const base = router('vekst', 200, null, IMAGES4, DESIGN);
   await page.route('**/api/**', route => { const p=new URL(route.request().url()).pathname;
     if (p==='/api/dashboard/plakat/regler') return route.fulfill({ status:200, contentType:'application/json',
-      body:JSON.stringify({ skjoldStyrke:{min:0.6,max:1.4,default:1}, barber:{palette:'krem',morkSperret:false,utseendeVersjon:V_STR}, maler:MALER_KREM }) });
+      body:JSON.stringify({ skjoldStyrke:{min:0.6,max:1.4,default:1}, barber:{palette:'krem',utseendeVersjon:V_STR}, maler:MALER_KREM }) });
     return base(route); });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'networkidle' });
   await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(900);
@@ -775,7 +775,7 @@ for (const bredde of [320, 1280]) {
   await page.route('**/api/**', route => { const p=new URL(route.request().url()).pathname;
     if (p==='/api/dashboard/plakat/regler') return route.fulfill({ status:200, contentType:'application/json',
       body:JSON.stringify({ skjoldStyrke:{min:0.6,max:1.4,default:1}, tskala:{min:0.6,max:1.6,default:1,step:0.05},
-        barber:{palette:'krem',morkSperret:false,utseendeVersjon:UTSEENDE_V}, maler:MALER_T }) });
+        barber:{palette:'krem',utseendeVersjon:UTSEENDE_V}, maler:MALER_T }) });
     return base(route); });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'networkidle' });
   await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(900);

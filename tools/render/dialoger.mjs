@@ -45,10 +45,10 @@ const ANM = { anmeldelser: [{ id: 'a1', booking_id: 'b9', navn: 'Kari H.', kunde
   tekst: 'Rask og presis.', kanal: 'sms', opprettet: sidenDager(2, 12), oppdatert: null, svar: null, svar_tidspunkt: null, rapportert: false, rapportert_tidspunkt: null }],
   antall: 1, snitt: 5, snitt_vises_offentlig: false, i_paaminnelse: true };
 const QR_SVG = fs.readFileSync(path.join(FIX, 'anmeldelse-qr.svg'), 'utf8');
-const REGLER = { skjoldStyrke: { min: 0.6, max: 1.4, default: 1 }, tskala: { min: 0.6, max: 1.6, default: 1, step: 0.05 }, barber: { morkSperret: false, utseendeVersjon: 1789041600000 },
-  maler: { tekst: { bilder: 0, formater: { '4:5': { bakgrunner: ['mork', 'beige', 'lys'], qr: true }, '9:16': { bakgrunner: ['mork', 'beige', 'lys'], qr: true } } },
-           mal2: { bilder: 1, formater: { '4:5': { bakgrunner: ['mork', 'beige'], qr: true }, '9:16': { bakgrunner: ['mork', 'beige'], qr: true } } },
-           'fire-bilder': { bilder: 4, formater: { '4:5': { bakgrunner: ['mork', 'beige'], qr: true } } } } };
+const REGLER = { skjoldStyrke: { min: 0.6, max: 1.4, default: 1 }, tskala: { min: 0.6, max: 1.6, default: 1, step: 0.05 }, barber: { utseendeVersjon: 1789041600000 },
+  maler: { tekst: { bilder: 0, formater: { '4:5': { bakgrunner: ['mork', 'lys'], qr: true }, '9:16': { bakgrunner: ['mork', 'lys'], qr: true } } },
+           mal2: { bilder: 1, formater: { '4:5': { bakgrunner: ['mork'], qr: true }, '9:16': { bakgrunner: ['mork'], qr: true } } },
+           'fire-bilder': { bilder: 4, formater: { '4:5': { bakgrunner: ['mork'], qr: true } } } } };
 const MAL2_LAYOUT = fs.readFileSync(path.join(FIX, 'plakat-mal2-layout.json'), 'utf8');
 const MAL2_PREVIEW = fs.readFileSync(path.join(FIX, 'plakat-mal2-preview.html'), 'utf8');
 const BILDE = fs.readFileSync(path.join(ROOT, 'no/images/layout-showcase.webp'));

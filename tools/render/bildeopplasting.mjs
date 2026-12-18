@@ -172,9 +172,9 @@ console.log('\nkom-i-gang (skjemaet)');
   sjekk(!c.errs.length, 'kom-i-gang: ingen JS-feil', c.errs.join(' | ')); await c.ctx.close(); }
 
 // ══ Plakat-editoren: kamerarullen i «Velg bilde» — samme sjekk; et bilde som ikke kan brukes/leses gir melding i velgeren ══
-const PLAKAT_REGLER = { skjoldStyrke: { min: 0.6, max: 1.4, default: 1 }, barber: { palette: 'krem', morkSperret: false, utseendeVersjon: 1 },
-  maler: { tekst: { bilder: 0, formater: { '4:5': { bakgrunner: ['mork', 'beige', 'lys'], qr: true } } }, mal2: { bilder: 1, formater: { '4:5': { bakgrunner: ['mork', 'beige'], qr: true } } },
-    'fire-bilder': { bilder: 4, formater: { '4:5': { bakgrunner: ['mork', 'beige'], qr: true } } } } };
+const PLAKAT_REGLER = { skjoldStyrke: { min: 0.6, max: 1.4, default: 1 }, barber: { palette: 'krem', utseendeVersjon: 1 },
+  maler: { tekst: { bilder: 0, formater: { '4:5': { bakgrunner: ['mork', 'lys'], qr: true } } }, mal2: { bilder: 1, formater: { '4:5': { bakgrunner: ['mork'], qr: true } } },
+    'fire-bilder': { bilder: 4, formater: { '4:5': { bakgrunner: ['mork'], qr: true } } } } };
 const PLAKAT_BILDER = [1, 2, 3, 4].map(i => ({ id: `${i}1111111-1111-1111-1111-111111111111`, url: '/no/images/layout-profil.webp', slot: 'galleri', sort_order: i - 1 }));
 // Cellene per mal (antall), som backendens /layout: 1 = fullflate, 4 = 2×2.
 const PLAKAT_CELLER = { 1: [{ slot: 'bilde-1', x: 60, y: 120, w: 960, h: 1110 }],
