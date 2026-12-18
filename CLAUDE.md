@@ -958,7 +958,9 @@ pushet er testrunde-fiksene (bug 3 / beslutning 4–7 / kamerarull / miniatyr-ca
   i cellen → POST-veien til preview/render. Nedskaleringen er **cellebevisst**: fullflate-celle
   (bredde ≥ 60 % av lerretet) → 2160 px lengste kant, kvadrant → 1080 px (se `maksKant`).
 - **Bakgrunnen arves — velges IKKE i editoren:** `bakgrunnFraBarber()` gir «lys» eller «mork» av barberens modus
-  (`hentDesign`). Plakaten har bare de to: beige (sand-paletten) er fjernet i backend 18.12.2026, og
+  (`hentDesign` → `GET /api/dashboard/din-side` → `utseende.color_mode`; `GET /api/dashboard/design` finnes ikke i backend
+  etter 15.12.2026 — før 18.12 fikk derfor alle plakatene mørk bakgrunn, og vaktas mock svarte på den døde ruta så testen
+  var grønn likevel; mocken svarer nå 404 der). Plakaten har bare de to: beige (sand-paletten) er fjernet i backend 18.12.2026, og
   `background=beige|sand` gir 400; `barber.morkSperret` finnes ikke lenger i `/regler`. **Gated per mal:**
   `bakgrunnFor(p)` sjekker `/regler.maler[*].formater[fmt].bakgrunner` (matchet på `.bilder = antall`);
   er utgangspunktet «lys» men lys ikke tillatt for malen (i dagens spec mangler mal 2, mal 4 og 2×2

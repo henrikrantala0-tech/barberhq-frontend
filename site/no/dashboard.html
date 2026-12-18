@@ -10641,11 +10641,11 @@ function settPlakatVersjon(v){
       var a=document.getElementById('kontoAbonnement'); if(a) a.scrollIntoView({block:'start'});
       return;
     }
-    // Bug 4b: nullstill memoiserte _regler/_palett/_mode så de RE-HENTES ved hver åpning. Ellers frøs
+    // Bug 4b: nullstill memoiserte _regler/_mode så de RE-HENTES ved hver åpning. Ellers frøs
     // utseendeVersjon (fra _regler.barber) på første åpning → miniatyr-cache-busteren (v=) oppdaterte seg
     // aldri etter en innstillings-endring (rabatt/terskel) → HTTP-cache serverte gammel kampanjecopy.
     // Backend bumper allerede updated_at ved PUT /settings; frontend måtte bare slutte å fryse versjonen.
-    _regler=null; _palett=null; _mode=null;
+    _regler=null; _mode=null;
     await hentBilder(); await hentDesign(); await hentRegler();
     if(!PS) PS=last()||seed();
     if(!PS.plakater || PS.plakater.length!==MALER.length || !malDef((PS.plakater[0]||{}).id)){ var _k=PS.kampanjetype; PS=seed(); PS.kampanjetype=_k; } // migrer gammel tilstand
@@ -10751,14 +10751,15 @@ function settPlakatVersjon(v){
   //   style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src https: data:
   var PREVIEW_BASE='/api/dashboard/plakat';
   var CANVAS={'4:5':{w:1080,h:1350}, '9:16':{w:1080,h:1920}};
-  var _preT=null, _palett=null, _mode=null, _layout=null, _regler=null;
+  var _preT=null, _mode=null, _layout=null, _regler=null;
   var _previewSeq=0;   // H3: monoton teller — kun SISTE lastPreview-kall får skrive srcdoc/feil/laster.
 
+  // Lys eller mørk modus = bookingsidens (Din side → Utseende): GET /api/dashboard/din-side → utseende.color_mode ('lys'|'mork').
+  // (Før: GET /api/dashboard/design, som ble borte med v1 i backend 15.12.2026 — da fikk alle plakatene mørk bakgrunn.)
+  // Feiler hentingen, står _mode tom → mørk (alltid gyldig), og den hentes på nytt ved neste åpning.
   async function hentDesign(){
-    if(_palett) return;
-    // Hent /design direkte (api.design finnes ikke). Uten dette står _palett/_mode undefined og bakgrunnFraBarber()
-    // faller alltid til «mork».
-    try{ var r=await apiFetch('/api/dashboard/design',{sameOrigin:true}); if(r&&r.ok){ var d=await r.json(); if(d&&d.palette){ _palett=d.palette; _mode=d.mode; } } }catch(e){}
+    if(_mode) return;
+    try{ var r=await apiFetch('/api/dashboard/din-side',{sameOrigin:true}); if(r&&r.ok){ var d=await r.json(); var cm=d&&d.utseende&&d.utseende.color_mode; if(cm) _mode = cm==='lys' ? 'lys' : 'mork'; } }catch(e){}
   }
   // /regler gir plan-oppløste grenser (bl.a. skjoldStyrke {min,max,default}) — hentes én gang ved
   // editor-oppstart så slideren leser området fra backend i stedet for å hardkode. Fallbacken er kun
@@ -10796,7 +10797,7 @@ function settPlakatVersjon(v){
   // Bakgrunnen UTLEDES av barberens modus (bookingsiden), ikke av et valg i editoren: «lys» eller «mork». Plakaten har bare de
   // to bakgrunnene — beige (sand-paletten) er fjernet i backend 18.12.2026, og background=beige|sand gir 400.
   function bakgrunnFraBarber(){ return _mode==='lys' ? 'lys' : 'mork'; }
-  // Cache-buster: /render?bredde=… cacher per URL, men font/palett/color_mode leses fra barber-RADEN
+  // Cache-buster: /render?bredde=… cacher per URL, men font/aksent/color_mode leses fra barber-RADEN
   // (ikke query), så URL-en er identisk før/etter et design-bytte → barbereren får gammel PNG.
   // utseendeVersjon (epoch-ms av updated_at, bumpes ved BÅDE design- og profil-lagring) endrer URL-en
   // når utseendet gjør. Kilde: /regler.barber.utseendeVersjon — ikke et eget frontend-skjema.

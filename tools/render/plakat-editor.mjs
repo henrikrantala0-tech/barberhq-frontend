@@ -39,6 +39,8 @@ const IMAGES = [
   { id:'22222222-2222-2222-2222-222222222222', url:svg('#2980b9'), slot:'galleri', sort_order:1 },
 ];
 const PROFILE = { slug:'grand-barber', email:'g@b.no', hasPassword:true, name:'Henrik', shop:'Grand Barber', address:'', tagline:'Fades', bio:'', booking_horizon_days:28 };
+// Barberens utseende — dashbordet leser modusen fra GET /din-side (utseende.color_mode). /api/dashboard/design finnes ikke i backend
+// (v1 fjernet 15.12.2026); mocken svarer 404 der, som backend, så en test som bare virker mot den gamle ruta blir rød.
 const DESIGN = { palette:'krem', font:'jakarta', layout:'profil', mode:'mork', customAccent:null, savedLayout:'profil' };
 const LOY = { enabled:true, threshold:10, pct:100, count_history:false, participants:[], eligible:[], totals:{in_progress:0,ready:0,redeemed_month:0,participants:0,eligible:0} };
 // Mock-poster: 1080×1350-lerret som iframen skalerer. Egen CSP-header (som backend).
@@ -113,7 +115,8 @@ function router(plan, previewStatus, ctr, images=IMAGES, design=DESIGN){ return 
   if (p === '/api/dashboard/plakat/layout') return json(mockLayout(Math.max(0, Math.min(4, parseInt(url.searchParams.get('antall'),10)||0))));
   if (p === '/api/dashboard/plakat/regler') return json({ skjoldStyrke:{ min:0.6, max:1.4, default:1 }, barber:{ palette:design.palette, utseendeVersjon:UTSEENDE_V }, maler:MALER_KREM });
   if (p === '/api/dashboard/profile')        return json(PROFILE);
-  if (p === '/api/dashboard/design')         return json(design);
+  if (p === '/api/dashboard/design')         { if (ctr) ctr.design = (ctr.design || 0) + 1; return json({ error:'Ikke funnet' }, 404); }
+  if (p === '/api/dashboard/din-side')       return json({ sidemal:'v2', profil:{ shop:'Grand Barber' }, utseende:{ aksent:'blaa', custom_accent:null, color_mode:design.mode, font:design.font }, kontakt:{} });
   if (p === '/api/dashboard/images')         return json(images);
   if (p === '/api/dashboard/billing/status') return json({ subscription_status: plan==='basis'?'active':'trialing', page_status:'live', plan: plan==='basis'?'basis':null, effective_plan:plan, effective_plan_grunn: plan==='basis'?'subscription':'trial_vindu', trial_days_left:30, myk_periode:false, needs_attention:false });
   if (p === '/api/dashboard/loyalty')        return json(LOY);
@@ -367,7 +370,8 @@ for (const bredde of [320, 375]) {
       ? (()=>{ let b={}; try{ b=r.postDataJSON(); }catch(e){} return b.background; })()
       : new URL(u).searchParams.get('background'); previewBg._siste = bg; }
   });
-  await page.route('**/api/**', router('vekst', 200, null, IMAGES4, DESIGN_LYS));
+  const ctrLys = { n:0 };
+  await page.route('**/api/**', router('vekst', 200, ctrLys, IMAGES4, DESIGN_LYS));
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'networkidle' });
   await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(900);
   await openAcc(page, '#accVerv'); await page.click('#plakatOpenVerving'); await page.waitForTimeout(1100);
@@ -387,7 +391,7 @@ for (const bredde of [320, 375]) {
   rad.push({ skjerm:`lys-gate · ${bredde}`,
     'mini2×2(mørk)': (miniByCount[4]||{}).bg==='mork'?'ok':'FEIL', 'mini-tekst(lys)': (miniByCount[0]||{}).bg==='lys'?'ok':'FEIL',
     'alle v=utseende': alleV?'ok':'FEIL', 'fire→bg': bgFire, 'tvunget-mørk': bgFire==='mork'?'ok':'FEIL',
-    'mal1→bg': bgMal1, 'lys-beholdt': bgMal1==='lys'?'ok':'FEIL', jsfeil: errs.length?errs.join('; '):'ingen' });
+    'mal1→bg': bgMal1, 'lys-beholdt': bgMal1==='lys'?'ok':'FEIL', 'ingen /design-kall': !ctrLys.design?'ok':'FEIL', jsfeil: errs.length?errs.join('; '):'ingen' });
   await page.close();
 }
 
