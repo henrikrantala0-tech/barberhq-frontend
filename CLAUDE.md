@@ -890,6 +890,8 @@ Tittel og tekst kommer ferdige fra backend («Ny booking» / «Avbestilt» / «F
   raden trykkbar): «Nye bookinger og endringer» = `ved_booking`, «Før hver time» = `for_timen` (kryss → 30, fjernet → null; under
   den «30 min før» / «1 time før», valgt = kant og tekst i `--ink`). Ingen valgt → «Velg minst én for å få varsler.». Nederst
   «Send testvarsel» og dempet «Skru av» (melder av enheten → kortet fra før påslag; innstillingene røres ikke).
+  **Påslag skriver ingenting** (Henrik 18.12.2026): skjermen viser det som er lagret; første gang gir backend standarden (bookinger
+  på, før timen av). Unntak: står begge av ved påslag, settes `ved_booking` på (`etterPaaslag`, både Konto og kortet på Oversikt).
   Innstillingene gjelder BARBEREN (alle enhetene): `GET/PUT /push/innstillinger`, PUT med bare det som er endret, feil → tilbake +
   «Klarte ikke å lagre. Prøv igjen.». Der varsler ikke kan slås på, en tekst i stedet for knappen: iPhone i Safari (ikke fra
   Hjem-skjermen) → «Varsler virker når BarberHQ ligger på Hjem-skjermen. Trykk [Del-ikon] Del → Legg til på Hjem-skjerm …» (også i

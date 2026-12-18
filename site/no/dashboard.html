@@ -10752,6 +10752,13 @@ function meldBorteBrukt(kilde, fra, til){
     }
   };
   async function hentInnst(){ if(_paa!==true) { _innst=null; return; } try{ var x=await VARSEL_INNST.hent(); if(x) _innst=x; }catch(_){} }
+  // Etter påslag (Henrik 18.12.2026): innstillingene tilbakestilles IKKE — skjermen viser det som er lagret, og frontend skriver
+  // ingenting. Første gang gir backend standarden selv (ved_booking på, for_timen av). Unntak: står begge av, settes ved_booking på
+  // (ellers ville barberen skrudd på varsler uten å få noen).
+  async function etterPaaslag(){
+    await hentInnst(); tegn();
+    if(_innst && !_innst.hendelser && !_innst.foer) await lagreInnst({ hendelser:true });
+  }
   async function lagreInnst(endring){
     if(!_innst || _innstOpptatt) return;
     var forrige=Object.assign({},_innst), feil=$("#varselInnstFeil");
@@ -10782,7 +10789,7 @@ function meldBorteBrukt(kilde, fra, til){
       _opptatt=false;
       if(x.ok){ skriv(KEY_KORT,'ferdig'); showToast('Varsler er slått på'); }
       else if(!x.nektet && !x.borte){ feil.textContent=FEIL; feil.hidden=false; }
-      tegn(); if(x.ok) hentInnst().then(tegn);
+      tegn(); if(x.ok) etterPaaslag();
     });
   });
   // «Skru av»: melder av denne enheten → kortet fra før påslag igjen. Innstillingene (barberens) røres ikke.
@@ -10832,7 +10839,7 @@ function meldBorteBrukt(kilde, fra, til){
       if(x.ok){ skriv(KEY_KORT,'ferdig'); showToast('Varsler er slått på'); }
       else if(x.nektet){ skriv(KEY_KORT,'ferdig'); }   // telefonen sa nei → Konto forklarer
       else if(!x.borte){ feil.textContent=FEIL; feil.hidden=false; }
-      tegn(); if(x.ok) hentInnst().then(tegn);
+      tegn(); if(x.ok) etterPaaslag();
     });
   });
 

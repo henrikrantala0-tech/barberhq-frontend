@@ -146,7 +146,7 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   sjekk(await tekst(page, '#varselAv') === 'Få varsel på denne enheten Når noen booker, og rett før timene dine. Skru på varsler', 'kortet før påslag (PC): tittel, dempet linje, «Skru på varsler»', await tekst(page, '#varselAv'));
   // «Skru på varsler» i Konto → på igjen
   await page.click('#varselPaa'); await page.waitForTimeout(600);
-  sjekk(await synlig(page, '#varselPaaBoks'), '«Skru på varsler» i Konto: «Varsler er på»');
+  sjekk(await synlig(page, '#varselPaaBoks') && !puts(kall).length, '«Skru på varsler» i Konto: «Varsler er på», ingenting skrevet til innstillingene');
   // Ny lasting: kortet på Oversikt kommer ikke igjen
   await page.evaluate(() => switchPanel('oversikt')); await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500);
   sjekk(!(await synlig(page, '#varselKort')), 'etter at varsler er slått på: kortet på Oversikt kommer ikke igjen');
@@ -184,6 +184,23 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
     'lagring feiler (500): krysset går tilbake, «Klarte ikke å lagre. Prøv igjen.»', await tekst(page, '#varselInnstFeil'));
   sjekk(errs.length === 0, '1d-feil ingen JS-feil', errs.join(' | '));
   await ctx.close();
+}
+// ── 1e. Påslag (Henrik 18.12.2026): innstillingene tilbakestilles ikke — skjermen viser det som er lagret, frontend skriver ingenting.
+//       Unntak: begge av → ved_booking settes på. Gjelder både «Skru på varsler» i Konto og «Slå på» i kortet på Oversikt. ──
+{
+  const { ctx, page, errs, kall } = await apne({ push: { innst: { ved_booking: false, for_timen: 60 } } });
+  await tilKonto(page); await page.click('#varselPaa'); await page.waitForTimeout(700);
+  sjekk(await synlig(page, '#varselPaaBoks') && !puts(kall).length && JSON.stringify(await valg(page)) === '{"booking":"false","foer":"true","tider":"30 min før|1 time før*","ingen":false}',
+    'påslag med lagret «bare før timen, 1 time»: ingenting skrives, skjermen viser det lagrede', JSON.stringify([puts(kall).map(k => k.body), await valg(page)]));
+  sjekk(errs.length === 0, '1e ingen JS-feil', errs.join(' | ')); await ctx.close();
+}
+for (const [hvor, klikk] of [['Konto', async page => { await tilKonto(page); await page.click('#varselPaa'); }], ['kortet på Oversikt', async page => { await page.click('#varselKortPaa'); }]]) {
+  const { ctx, page, errs, kall, innst } = await apne({ push: { innst: { ved_booking: false, for_timen: null } } });
+  await klikk(page); await page.waitForTimeout(700);
+  if (hvor !== 'Konto') await tilKonto(page);
+  sjekk(puts(kall).length === 1 && JSON.stringify(puts(kall)[0].body) === '{"ved_booking":true}' && innst.ved_booking === true && (await valg(page)).booking === 'true' && !(await valg(page)).ingen,
+    `påslag fra ${hvor} med begge av lagret: PUT { ved_booking:true } (én gang), «Nye bookinger og endringer» krysset av`, JSON.stringify(puts(kall).map(k => k.body)));
+  sjekk(errs.length === 0, `1e (${hvor}) ingen JS-feil`, errs.join(' | ')); await ctx.close();
 }
 // ── 1b. Ikke rullet ut (tilgjengelig: false): ingen kort, ingen «Varsler» i Konto ──
 {
