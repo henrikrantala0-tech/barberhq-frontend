@@ -9168,8 +9168,8 @@ async function tjLagre(e){
 
 /* ---- «Si fra til kundene»-linja (16.12.2026) ----
    ÉN felles del: etter en lagret endring som kundene bør få vite om, står en linje med tittel, forklaring og «Lag story» som
-   åpner Lag story på riktig Info-kort. Bare PRISER er slått på nå (ENDRING_LINJER); åpningstider, betaling og adresse kan få
-   hver sin oppføring med samme form senere (Info-kortene heter det samme). Vises bare på publisert side (page_status live),
+   åpner Lag story på riktig Info-kort. Bare PRISER er slått på nå (ENDRING_LINJER); åpningstider kan få sin egen oppføring med
+   samme form senere (Info-kortet heter det samme). Vises bare på publisert side (page_status live),
    forsvinner når den er brukt og når barberen går ut av fanen (fanebyttet kaller skjulEndringLinjer). Ingen lagring. */
 var ENDRING_LINJER={
   priser:{ tittel:'Prisene er endret', tekst:'Si fra til kundene med en story.', anker:'#addHoved',
@@ -11469,35 +11469,43 @@ window.hqDel = (function(){
   // som finnes (velgeren skjules, storyen lages med de dagene). Backend henter maks 7 åpne dager.
   var MIN_DAGER=5, MAKS_DAGER=7, STANDARD_DAGER=5;
   var st={ dager:STANDARD_DAGER, lenke:'av', modus:'neste', valgt:[], ym:null,
-    borte:{ fra:null, til:null }, tittel:{ neste:'', velg:'', borte:'', priser:'', tider:'', betaling:'', adresse:'' }, tittelApen:false,
+    borte:{ fra:null, til:null }, tittel:{ neste:'', velg:'', borte:'', priser:'', tider:'' }, tittelApen:false,
     type:'ledige', info:{ kort:'priser', nye:false, tillegg:true, side:1 } };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
-  // «Info» (16.12.2026, gren info-story): type 'info' = fire kort (priser/tider/betaling/adresse) fra INFO_BASE.
-  // Kontrakt: backend docs/kontrakt-info-og-for-du-drar.md (grenen info-story, lest 17.12.2026; src/routes/dashboardInfoStory.js).
-  //   GET INFO_BASE/data → { rekkefolge, tittel_maks_tegn, lenke, skjul_tillegg, kort:{ <kort>:{ kan_lages, grunn, grunn_tekst,
-  //     standardtittel, sider } } }; priser har også standardtittel_nye, tjenester, tillegg (antall) og sider_per_lenke {av,sticker,bio}
-  //     — målt for lenke og skjul_tillegg i spørringen. grunn: mangler_tjenester | varierende_tider | mangler_tider |
-  //     mangler_betalingsmaate | mangler_adresse.
+  // «Info» (16.12.2026, gren info-story): type 'info' = TO kort, priser og tider, fra INFO_BASE (Henrik 18.12.2026: fanene «Priser» og
+  // «Åpningstider»). Betalingsmåtene står nederst på Priser og adressen nederst på Åpningstider — backend tegner dem, og mangler
+  // de, lages kortet uten den delen (de avgjør aldri om et kort kan lages). Dashbordet har ingen egne kort for betaling, adresse
+  // eller info (kort=info|betaling|adresse gir 400). «Nye priser» viser aldri betaling.
+  // Kontrakt: backend docs/kontrakt-info-og-for-du-drar.md (grenen info-story, «to kort» 18.12.2026; src/routes/dashboardInfoStory.js).
+  //   GET INFO_BASE/data?variant&skjul_tillegg → { rekkefolge, tittel_maks_tegn, lenke, skjul_tillegg, variant, kort:{ <kort>:{ kan_lages,
+  //     grunn, grunn_tekst, standardtittel, sider } } }; priser har også standardtittel_nye, tjenester, tillegg (antall), betaling
+  //     (står «BETALING» på kortet) og sider_per_lenke {av,sticker,bio} — målt for variant og skjul_tillegg i spørringen (betalingen
+  //     tar plass, så Priser og Nye priser kan ha ulikt antall bilder); tider har adresse (står «ADRESSE» på kortet).
+  //     grunn: mangler_tjenester | varierende_tider | mangler_tider.
+  //   /data hentes på nytt HVER gang Lag story åpnes og hver gang «Info» velges (hentInfo) — aldri gjenbrukt fra en tidligere åpning,
+  //     så det barberen nettopp har lagret (tjenester, tider, betalingsmåte, adresse) alltid er med. Backend svarer no-store.
   //   /preview og /render: kort=… (+ bare priser: variant=nye, skjul_tillegg=1, side=N) + tittel + lenke. Tilleggene VISES som
   //     standard. 400 { error } (ugyldig valg, side over antall), 409 { error, kode } (kortet kan ikke lages; kode = grunn).
   //   Forhåndsvisningen er OK når dokumentet har #innhold[data-kort] (ledige timer: #days). Etter hver tegning melder iframen
   //     { type:'info-story', kort, side, sider, fits } — antall sider leses derfra (og fra sider_per_lenke før første tegning).
   //   Lenke og side byttes her ved å laste forhåndsvisningen på nytt (kontrakten har også postMessage 'info-story-set').
-  var INFO_BASE='/api/dashboard/story/info', INFO_KORT=['priser','tider','betaling','adresse'];
-  var INFO_NAVN={ priser:'Priser', tider:'Tider', betaling:'Betaling', adresse:'Adresse' };
-  var INFO_STD={ priser:'Priser', tider:'Åpningstider', betaling:'Betaling', adresse:'Adresse' };   // reserve; /data har standardtittel
-  var INFO_FIL={ priser:'priser', tider:'aapningstider', betaling:'betaling', adresse:'adresse' };   // = backendens filnavn (Content-Disposition)
+  var INFO_BASE='/api/dashboard/story/info', INFO_KORT=['priser','tider'];
+  var INFO_NAVN={ priser:'Priser', tider:'Åpningstider' };
+  var INFO_STD={ priser:'Priser', tider:'Åpningstider' };   // reserve; /data har standardtittel
+  var INFO_FIL={ priser:'priser', tider:'aapningstider' };   // = backendens filnavn (Content-Disposition)
   var INFO=null, _infoFeil=false, _infoLaster=false;   // INFO = svaret fra INFO_BASE/data for denne åpningen
   var _infoMeldt=null;                                 // { sig, n }: antall sider iframen sist meldte for dette valget
   function infoKort(k){ return INFO && INFO.kort && INFO.kort[k] || null; }
   function infoHarTillegg(){ var p=infoKort('priser'); return !!(p && Number(p.tillegg)>0); }
   function infoSkjulTillegg(){ return infoHarTillegg() && !st.info.tillegg; }
-  // Antall bilder i prislista avhenger av lenkevalget og om tilleggene vises. Kilde: det iframen sist meldte for akkurat dette
-  // valget, ellers sider_per_lenke fra /data (gjelder skjul_tillegg slik /data ble hentet), ellers 1 til iframen har tegnet.
-  function infoSiderSig(){ return st.lenke+'|'+(infoSkjulTillegg()?1:0); }
+  // Antall bilder i prislista avhenger av lenkevalget, om tilleggene vises og om det er «Nye priser» (uten betaling). Kilde: det
+  // iframen sist meldte for akkurat dette valget, ellers sider_per_lenke fra /data (gjelder skjul_tillegg og variant slik /data ble
+  // hentet — hentInfo spør for valget som står), ellers 1 til iframen har tegnet.
+  function infoSiderSig(){ return st.lenke+'|'+(infoSkjulTillegg()?1:0)+'|'+(st.info.nye?1:0); }
+  function infoDataSpor(){ var a=[]; if(st.info.nye) a.push('variant=nye'); if(infoSkjulTillegg()) a.push('skjul_tillegg=1'); return a.length ? '?'+a.join('&') : ''; }
   function infoSider(){
     if(_infoMeldt && _infoMeldt.sig===infoSiderSig()) return Math.max(1, _infoMeldt.n);
     var p=infoKort('priser');
-    if(p && p.sider_per_lenke && !!INFO.skjul_tillegg===infoSkjulTillegg()) return Math.max(1, Number(p.sider_per_lenke[st.lenke])||1);
+    if(p && p.sider_per_lenke && !!INFO.skjul_tillegg===infoSkjulTillegg() && (INFO.variant==='nye')===!!st.info.nye) return Math.max(1, Number(p.sider_per_lenke[st.lenke])||1);
     return 1;
   }
   function base(){ return st.type==='info' ? INFO_BASE : BASE; }
@@ -11614,7 +11622,7 @@ window.hqDel = (function(){
       if(!ok){
         var tekst=storyFeilTekst(doc);
         // Info: iframen gir ingen status, så den hentes (som i «Velg dager»): 400 → backendens tekst; 409 { error, kode } → kortet kan
-        // ikke lages lenger (f.eks. betalingsmåten ble fjernet i en annen fane) → samme tekst + lenke som fra /data; ellers den vanlige feilen.
+        // ikke lages lenger (f.eks. tjenestene ble slettet i en annen fane) → samme tekst + lenke som fra /data; ellers den vanlige feilen.
         if(st.type==='info'){ frame.style.visibility='hidden'; var kortNaa=st.info.kort;
           apiFetch(base()+'/preview?'+q(),{sameOrigin:true}).then(function(r){
             if(!r || (r.status!==400 && r.status!==409)) return { t:STORY_FEIL };
@@ -12124,7 +12132,7 @@ window.hqDel = (function(){
     return blk;
   }
   // ---- «Info» (16.12.2026) ----
-  // Øverst «Ledige timer» | «Info» (dashbordets segmentvelger .ovs-seg). Info: fire tekstfaner som stegene i Din side (.dv2-steg),
+  // Øverst «Ledige timer» | «Info» (dashbordets segmentvelger .ovs-seg). Info: to tekstfaner (Priser, Åpningstider) som stegene i Din side (.dv2-steg),
   // under dem forhåndsvisningen og de SAMME delene som Ledige timer (tittel, lenke, Del/Last ned — byggKontroller). Priser har
   // «Nye priser» (standardtittelen blir «Nye priser») og «Vis tillegg» (bare med tillegg); har prislista to bilder, blas det under
   // forhåndsvisningen, og Del/Last ned gjelder bildet som vises. Kort som ikke kan lages: en rolig tekst og en lenke (tegnInfoTom).
@@ -12158,14 +12166,15 @@ window.hqDel = (function(){
     siderEl.querySelector('.st-side-neste').addEventListener('click', function(){ if(st.info.side<infoSider()){ st.info.side++; tegnSider(); lastPreview(); } });
     ov.querySelector('.story-prev-col').insertBefore(siderEl, ov.querySelector('.story-prev').nextSibling);
   }
-  function settType(t){
+  // nyHentet: /data ble hentet i denne åpningen like før (aapne rett på Info) — ellers hentes den på nytt hver gang Info velges.
+  function settType(t, nyHentet){
     st.type = t==='info' ? 'info' : 'ledige'; st.tittelApen=false;
     [].forEach.call(typeEl.children, function(b){ b.setAttribute('aria-checked', b.dataset.type===st.type ? 'true' : 'false'); });
     if(modusEl) modusEl.hidden = st.type==='info' || !(_kal||_kalFeil);
     infoEl.hidden = st.type!=='info';
     if(st.type==='info'){
       ov.classList.remove('velg'); ov.classList.remove('borte');   // Info har vanlig stor forhåndsvisning
-      if(!INFO && !_infoLaster) hentInfo();
+      if(!nyHentet && !_infoLaster) hentInfo(true);
       settInfoKort(st.info.kort);
     } else { tegnSider(); settModus(st.modus); }
   }
@@ -12183,26 +12192,31 @@ window.hqDel = (function(){
     siderEl.querySelector('.st-side-forrige').disabled = !_klar || st.info.side<=1;
     siderEl.querySelector('.st-side-neste').disabled = !_klar || st.info.side>=n;
   }
-  // /data for Info hentes første gang Info velges (eller med en gang når Lag story åpnes rett på Info).
-  function hentInfo(){
-    var nr=++_infoNr; _infoLaster=true; _infoFeil=false; INFO=null;
-    if(st.type==='info'){ byggKontroller(); lastPreview(); }   // «Henter …» i forhåndsvisningen
-    apiFetch(INFO_BASE+'/data',{sameOrigin:true}).then(function(r){ if(!r||!r.ok) throw 0; return r.json(); }).then(function(d){
-      if(nr!==_infoNr) return;
+  // /data for Info hentes HVER gang Info velges (og med en gang når Lag story åpnes rett på Info) — aldri gjenbrukt fra en tidligere
+  // åpning (aapne nullstiller INFO). stille: Info er alt hentet i denne åpningen (barberen var innom Ledige timer) → det som står,
+  // vises mens det hentes på nytt, og tegnes bare om når svaret er endret; feiler oppfriskningen, står det gamle (feil bufres aldri
+  // som tomt). Uten data fra før: «Henter …», og feil gir «Klarte ikke å hente Info.» + «Prøv igjen».
+  function hentInfo(stille){
+    var nr=++_infoNr, gammel=(stille===true && INFO) ? INFO : null;
+    _infoLaster=true; _infoFeil=false; if(!gammel) INFO=null;
+    if(!gammel && st.type==='info'){ byggKontroller(); lastPreview(); }   // «Henter …» i forhåndsvisningen
+    apiFetch(INFO_BASE+'/data'+infoDataSpor(),{sameOrigin:true}).then(function(r){ if(!r||!r.ok) throw 0; return r.json(); }).then(function(d){
+      if(nr!==_infoNr) return false;
       if(!d || !d.kort) throw 0;
+      var endret=!gammel || JSON.stringify(d.kort)!==JSON.stringify(gammel.kort);
       INFO=d; if(typeof d.tittel_maks_tegn==='number' && d.tittel_maks_tegn>0) TITTEL_MAKS=d.tittel_maks_tegn;
-    }).catch(function(){ if(nr===_infoNr){ INFO=null; _infoFeil=true; } }).then(function(){
+      if(endret) _infoMeldt=null;   // antall bilder iframen meldte gjaldt de gamle prisene
+      return endret;
+    }).catch(function(){ if(nr!==_infoNr || gammel) return false; INFO=null; _infoFeil=true; return true; }).then(function(endret){
       if(nr!==_infoNr) return; _infoLaster=false;
-      if(ov.classList.contains('vis') && st.type==='info') settInfoKort(st.info.kort);
+      if(endret && ov.classList.contains('vis') && st.type==='info') settInfoKort(st.info.kort);
     });
   }
   // Forhåndsvisningen når Info ikke kan vises: henter, feil (+ «Prøv igjen»), eller kortet kan ikke lages (tekst + lenke).
-  // Nøklene = backendens grunn (kontrakten). Tekstene for betaling, adresse og varierende tider er Henriks (16.12.2026); de to
-  // andre grunnene viser backendens grunn_tekst. Ukjent grunn: grunn_tekst uten lenke.
+  // Nøklene = backendens grunn (kontrakten). Teksten for varierende tider er Henriks (16.12.2026); de to andre grunnene viser
+  // backendens grunn_tekst. Ukjent grunn: grunn_tekst uten lenke.
   var tilTjenester=function(id){ return function(){ lukk(); switchPanel('tjenester'); var b=el(id); if(b) b.scrollIntoView({block:'center'}); }; };
   var INFO_GRUNN={
-    mangler_betalingsmaate:{ tekst:'Legg inn betalingsmåte for å lage denne.', lenke:'Gå til betaling', gjør:tilTjenester('addPay') },
-    mangler_adresse:{ tekst:'Legg inn adresse for å lage denne.', lenke:'Gå til Din side', gjør:function(){ lukk(); switchPanel('design'); } },
     varierende_tider:{ tekst:'Du har varierende tider. Bruk Ledige timer i stedet.', lenke:'Gå til Ledige timer', gjør:function(){ settType('ledige'); } },
     mangler_tjenester:{ lenke:'Gå til tjenester', gjør:tilTjenester('addHoved') },
     mangler_tider:{ lenke:'Gå til arbeidstider', gjør:tilTjenester('atModus') }
@@ -12227,7 +12241,8 @@ window.hqDel = (function(){
       var i=r.querySelector('input'); i.checked=!!på; i.addEventListener('change', function(){ fn(i.checked); });
       blk.appendChild(r);
     };
-    rad('stNye','Nye priser', st.info.nye, function(v){ st.info.nye=v; if(!st.tittel.priser) tegnTittel(); lastPreview(); });
+    // «Nye priser» er uten betaling, så antall bilder kan endre seg (som med tilleggene): siden klampes, iframen melder antallet.
+    rad('stNye','Nye priser', st.info.nye, function(v){ st.info.nye=v; if(!st.tittel.priser) tegnTittel(); st.info.side=Math.min(st.info.side, infoSider()); tegnSider(); lastPreview(); });
     // Tilleggene vises som standard (backend); av → skjul_tillegg=1. Antall bilder kan endre seg: siden klampes (ukjent antall → bilde 1).
     if(infoHarTillegg()) rad('stTillegg','Vis tillegg', st.info.tillegg, function(v){ st.info.tillegg=v; st.info.side=Math.min(st.info.side, infoSider()); tegnSider(); lastPreview(); });
     return blk;
@@ -12266,7 +12281,7 @@ window.hqDel = (function(){
     _aapneMal = (o && o.type==='info') ? o : null;
     st.type='ledige'; st.info={ kort:(_aapneMal&&INFO_KORT.indexOf(_aapneMal.kort)>=0)?_aapneMal.kort:'priser', nye:!!(_aapneMal&&_aapneMal.nye), tillegg:true, side:1 };
     _infoMeldt=null;
-    st.tittel.priser=st.tittel.tider=st.tittel.betaling=st.tittel.adresse='';
+    st.tittel.priser=st.tittel.tider='';
     INFO=null; _infoFeil=false; _infoLaster=false; _infoNr++;
     if(_aapneMal) hentInfo();   // parallelt med Ledige timer sin /data
     document.body.classList.add('story-open'); ov.classList.add('vis');
@@ -12290,7 +12305,7 @@ window.hqDel = (function(){
       else if(_kalFeil){ byggModus(); modusEl.hidden=false; st.valgt=[]; }
       else { if(modusEl) modusEl.hidden=true; st.modus='neste'; }
       byggType();
-      if(_aapneMal){ _aapneMal=null; settType('info'); return; }   // modusknappene settes når barberen bytter til Ledige timer (settModus)
+      if(_aapneMal){ _aapneMal=null; settType('info', true); return; }   // modusknappene settes når barberen bytter til Ledige timer (settModus)
       settType('ledige');               // bygger kontrollene og laster forhåndsvisningen ÉN gang (5 dager/valgt, lenke av; backend velger tjeneste)
   }
   function lukk(){ if(!ov)return; ov.classList.remove('vis'); document.body.classList.remove('story-open'); clearTimeout(_t); clearTimeout(_velgT); if(frame) frame.removeAttribute('src');

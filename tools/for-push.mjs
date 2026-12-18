@@ -59,7 +59,7 @@ const FILREGLER = [
 const DASHBORDREGLER = [
   // Arbeidstid forbi midnatt (15.12.2026): dagskillet, arbeidsdag/natt på bookingene og alt som tegnes av dem.
   [/DAGSKILLE|dagskille|bkDag|bkNatt|nattTil|natt-merke|forbiMidnatt|tidGyldig|arbeidsIdag|bknStartDato|cal-midnatt|tid-feil|dagTimer|byggSegIndeks/, ['midnatt']],
-  [/story|hqDel|ledige-timer|sv-dag|svTrykk/i, ['story-stress', 'lag-story', 'story-fullt', 'story-velg-dager']],   // story-velg-dager krever backend med «Velg dager» (origin/main etter backend-push)
+  [/story|hqDel|ledige-timer|sv-dag|svTrykk/i, ['story-stress', 'lag-story', 'story-fullt', 'story-velg-dager', 'info-story', 'pris-endret']],   // story-velg-dager krever backend med «Velg dager» (origin/main etter backend-push)
   [/plakat|hqDel/i, ['plakat-editor']],
   [/apiFetch|tidsavbrudd/i, ['tidsavbrudd', 'komma-og-feilstater']],
   [/konto|abonnement|billing|sms-?pakke|kontoTilstand/i, ['konto-mobil', 'konto-prismodell', 'sms-pakker', 'konto-innstillinger', 'konto-vekst']],
