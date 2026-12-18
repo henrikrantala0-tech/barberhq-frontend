@@ -170,7 +170,9 @@ const kjor = v => new Promise(res => {
 // Parallelt: PARALLELL vakter om gangen (de lengste først, så køen pakkes tett). Vaktene starter hver sin server på port 0 og
 // skriver til hver sin .render-ut/<navn> (kartlagt 03.12.2026), så de kan gå samtidig. ALENE går én og én til slutt:
 // vakter som MÅLER TID (CPU fra de andre ville gitt feil tall) og vakter med fast port.
-const ALENE = ['kalender-ytelse', 'forside-hjorne', 'siste-bookinger', 'stolper-dybde', 'dinside-v2-oppsett'];   // forside-hjorne måler bildetider
+// forside og forside-seksjon3 (18.12.2026): sjekker animasjonstilstand i WebKit (bl.a. «fanen midt i en animasjon») og ble røde to
+// ganger med fire vakter samtidig i Docker — grønne alene på samme commit.
+const ALENE = ['kalender-ytelse', 'forside-hjorne', 'siste-bookinger', 'stolper-dybde', 'dinside-v2-oppsett', 'forside', 'forside-seksjon3'];   // forside-hjorne måler bildetider
 const ANSLAG = { 'dinside-v2': 220, 'plakat-editor': 190, 'ikon-piler': 105, 'story-stress': 90, 'mobil-gjennomgang': 75, 'dinside-v2-autolagring': 65, 'bunn-nav': 47,
   'dinside-topp': 41, 'lag-story': 41, 'bildeopplasting': 40, 'lukk-x': 34, 'tjenester-liste': 35, 'story-fullt': 33 };   // sekunder, én og én (03.12.2026)
 const PARALLELL = Math.max(1, +((arg.find((a, i) => arg[i - 1] === '--parallell')) || 4));
@@ -183,6 +185,11 @@ try {
   for (const v of [...valgt.keys()].filter(v => ALENE.includes(v))) { const r = await kjor(v); res.push(r); skriv(r); }
 } finally { rydd(); }
 const rode = res.filter(r => r.kode !== 0);
-for (const r of rode) { console.log(`\n── ${r.v} (exit ${r.kode}) ──`); console.log(r.ut.split('\n').filter(l => /✗|FEIL|Error|tidsavbrudd/i.test(l)).slice(0, 12).join('\n') || r.ut.slice(-1500)); }
+// Hele utskriften fra hver røde vakt lagres i .render-ut/for-push/<vakt>.log (arbeidstreet er borte nå). «RØD»/«RØDT» er med i
+// filteret: forsidevaktene skriver det, og uten det viste for-push bare slutten av utskriften — uten selve feilen (18.12.2026).
+const LOGG = path.join(REPO, '.render-ut', 'for-push'); fs.mkdirSync(LOGG, { recursive: true });
+for (const r of rode) { fs.writeFileSync(path.join(LOGG, r.v + '.log'), r.ut);
+  console.log(`\n── ${r.v} (exit ${r.kode}) — hele utskriften: .render-ut/for-push/${r.v}.log ──`);
+  console.log(r.ut.split('\n').filter(l => /✗|FEIL|Error|tidsavbrudd|RØD/i.test(l)).slice(0, 12).join('\n') || r.ut.slice(-1500)); }
 console.log(`\n${res.length} vakter på ${((Date.now() - T0) / 1000 / 60).toFixed(1)} min — ${rode.length ? rode.length + ' RØDE: IKKE PUSH' : 'alle grønne, klar for push'}`);
 process.exit(rode.length ? 1 : 0);
