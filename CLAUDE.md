@@ -781,8 +781,11 @@ Ett stolpediagram + KPI, én motor. `sliceDaily(daily[], period)` / `sliceMonth(
   · **Gradient:** Oversikt — alle stolpene i ÉN gradient festet til grafen (`--graf-h`): mørk blå → lyseblå → grønn → lys grønn
     (#c6f7da), i lys modus slutter den på #2fb36c. Vekst — avsluttede måneder i aksent med mørk fade mot bunnen + toppkant (begge
     modusene; marine er fjernet), inneværende måned i gradienten. · **Kontur:** bare blå gradient (mørk blå → lyseblå) i kant og
-    fyll; fyllet er en gjennomsiktig flate 2 px inn (mørk; lys modus: lys med svak blå tone). Avsluttede måneder i Vekst: kontur i
-    aksent med svakt fyll. · **Enkel:** alle stolpene i aksent med mørk fade + toppkant.
+    fyll; kanten er en ring i `::before` (maske, 2 px, ingen i bunnen), fyllet er stolpens egen bakgrunn = samme gradient med lav
+    alfa (`--gs-blaa-fyll`). Avsluttede måneder i Vekst: kontur i aksent med svakt fyll. · **Enkel:** alle stolpene i aksent med mørk
+    fade + toppkant.
+  · ⚠ **Ingen uttoning eller fyll mot en FAST farge** (18.12.2026): i mørk modus toner bunnen ut til gjennomsiktig. Før gikk den mot
+    #1a2a5c og Kontur-fyllet var rgba(10,10,10,.76) — tilpasset sidebakgrunnen, og et mørkt bånd på flisene i Grafstil-velgeren.
   · **Toppen** (`--graf-h`): Oversikt = medianen av de fem beste dagene i /stats `daily[]` (`grafTopp`, `_grafTopp`; en unormal dag,
     f.eks. før 17. mai, flytter den ikke) — kan ligge under den høyeste stolpen, da får dagene over hele gradienten. Vekst = beste måned.
   · **Aktiv stolpe** (i dag / inneværende måned): ingen toppkant, ingen tekst under («så langt» er borte), spor bak opp til beste
