@@ -743,6 +743,12 @@
   .tj-besk-lenke[hidden]{display:none}
   @media(hover:hover){ .tj-besk-lenke:hover{color:var(--ink)} }
   /* «+ Legg til …»: ren venstrestilt tekstknapp i aksentblått, skjult mens legg til-skjemaet i samme liste er åpent. */
+  /* «Prisene er endret» (felles endringslinje, 16.12.2026): én rad under hovedtjenestene, hårlinje som lista, knappen som «Lag story» på Oversikt. */
+  .endring-linje{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 0;margin-top:6px;border-top:1px solid var(--tt-hair)}   /* ingen strek under: skillelinja til Tillegg følger rett etter */
+  .endring-linje[hidden]{display:none}
+  .endring-tekst{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .endring-t{font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+  .endring-u{font-size:13px;color:var(--mut);line-height:1.45}
   .tj-legg{appearance:none;display:block;height:44px;margin-top:4px;padding:0;background:none;border:0;font:inherit;font-size:15px;font-weight:600;color:var(--info);text-align:left;letter-spacing:-.01em;cursor:pointer}
   .tj-legg[hidden]{display:none}
   .tj-legg:disabled{opacity:.4;cursor:default}
@@ -3492,11 +3498,29 @@
   .st-tittel-felt .fld{margin-bottom:10px;max-width:none}
   .st-tittel-felt input{font-size:16px}
   .st-tittel-felt .btn{align-self:flex-start;min-height:44px;padding:0 22px}
+  /* «Info» (16.12.2026): «Ledige timer | Info» øverst (.ovs-seg), fanene som stegene i Din side (.dv2-steg fra dinside-v2.css; den
+     trenger --dv2-trykk), bladingen mellom to prisbilder under forhåndsvisningen, bryterne for Priser og teksten + lenka når kortet
+     ikke kan lages. */
+  .story-type{width:100%;max-width:420px;margin-bottom:0}
+  .story-info-faner{--dv2-trykk:44px;width:calc(100% + 16px);max-width:436px}
+  .story-info-faner[hidden]{display:none}
+  .st-sider{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+  .st-sider[hidden]{display:none}
+  .st-side-tekst{font-size:13px;color:var(--mut);min-width:88px;text-align:center}
+  .st-brytere{gap:0}
+  .st-bryter{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+  .st-bryter-l{font-size:15px;font-weight:600;color:var(--ink)}
+  .story-prev-tom.info{flex-direction:column;gap:12px}
+  .story-prev-tom.info p{margin:0}
+  .story-prev-feil .st-feil{margin:0}
   @media(min-width:768px){
     /* Radene pakkes øverst (align-content) med samme luft som på mobil (22 px) mellom knappene og innholdet. Uten align-content
        ble resten av høyden delt mellom knapperaden og innholdet: 78–117 px tomrom på 1280 (Henrik 15.12.2026). */
     .story-layout{flex-wrap:wrap;align-content:flex-start;row-gap:22px}
     .story-modus{flex:0 0 100%;max-width:none;justify-content:center}
+    /* Velgeren og fanene står på hver sin rad, sentrert og like brede som på mobil (marginene fyller resten av raden). */
+    .story-type{flex:0 0 auto;width:420px;margin:0 calc((100% - 420px)/2)}
+    .story-info-faner{flex:0 0 auto;width:436px;margin:0 calc((100% - 436px)/2)}
     .story-modus .pk-seg{flex:0 0 200px}
     .story-overlay.velg .story-prev-col{flex-direction:column;width:300px;max-width:none}
     .story-overlay.velg .story-prev{width:300px}
@@ -7482,6 +7506,7 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
   if(window.DinSideV2&&DinSideV2.fangBytte(t))return;   // v2: ulagrede endringer på Din side → dialog, bytte stoppet
   if(id!=="design"&&window.DinSideV2)DinSideV2.forlat();
   if(id!=="tjenester"&&window.Enkeltdager)Enkeltdager.forlat();
+  if(id!=="tjenester")skjulEndringLinjer();   // «Prisene er endret» forsvinner når barberen går ut av fanen
   document.querySelectorAll(".nav button").forEach(x=>x.setAttribute("aria-selected","false"));
   t.setAttribute("aria-selected","true");
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
@@ -9112,7 +9137,7 @@ async function tjLagre(e){
   var r=tjValider(a), nokler=Object.keys(r.feil);
   if(nokler.length){ nokler.forEach(function(k){ tjFeil(k,r.feil[k]); }); $(TJ_FELT[nokler[0]]).focus(); return; }
   if(IS_DEMO){ tjFeil('_','Ikke tilgjengelig i forhåndsvisning.'); return; }
-  var kand, idx;
+  var kand, idx, forPris=(l!=='p'&&a.i>=0)?Number(tjArr(l)[a.i].price)||0:null;   // pris før lagring (bare eksisterende rad)
   if(l==='p'){ kand=payMethods.slice(); if(a.i<0)kand.push(r.verdi); else kand[a.i]=r.verdi; idx=a.i<0?kand.length-1:a.i; }
   else{ kand={h:hoved.slice(),t:tillegg.slice()}; var arr=kand[l]; if(a.i<0)arr.push(r.verdi); else arr[a.i]=r.verdi; idx=a.i<0?arr.length-1:a.i;
     if(!kand.h.length){ tjFeil('_','Du må ha minst én hovedtjeneste før du kan lagre.'); return; } }
@@ -9126,6 +9151,7 @@ async function tjLagre(e){
   if(sammeArk) tjLukk();
   tjVisLagret(l,idx); tjRender(l);
   if(l!=='p'){ if(typeof oppdaterKontoRoi==='function')oppdaterKontoRoi(); }   // tjeneste-haken (≥1 med pris) og ROI-linja kan ha endret seg
+  if(forPris!==null && forPris!==(Number(r.verdi.price)||0)) visEndringLinje('priser');   // bare ny PRIS — ikke navn, varighet eller ny tjeneste
 }
 (function(){
   $("#tjArkLukk").addEventListener('click',tjLukk);
@@ -9139,6 +9165,30 @@ async function tjLagre(e){
   });
   $("#tjArkBeskLenke").addEventListener('click',function(){ tjBeskVis(true); $("#tjArkBeskFelt").focus(); });
 })();
+
+/* ---- «Si fra til kundene»-linja (16.12.2026) ----
+   ÉN felles del: etter en lagret endring som kundene bør få vite om, står en linje med tittel, forklaring og «Lag story» som
+   åpner Lag story på riktig Info-kort. Bare PRISER er slått på nå (ENDRING_LINJER); åpningstider kan få sin egen oppføring med
+   samme form senere (Info-kortet heter det samme). Vises bare på publisert side (page_status live),
+   forsvinner når den er brukt og når barberen går ut av fanen (fanebyttet kaller skjulEndringLinjer). Ingen lagring. */
+var ENDRING_LINJER={
+  priser:{ tittel:'Prisene er endret', tekst:'Si fra til kundene med en story.', anker:'#addHoved',
+    aapne:function(){ if(window.aapneStory) window.aapneStory({ type:'info', kort:'priser', nye:true }); } }
+};
+function visEndringLinje(k){
+  var c=ENDRING_LINJER[k]; if(!c || !(_billing && _billing.page_status==='live')) return;
+  var el=document.getElementById('endring-'+k);
+  if(!el){
+    var a=$(c.anker); if(!a) return;
+    el=document.createElement('div'); el.className='endring-linje'; el.id='endring-'+k; el.setAttribute('role','status');
+    el.innerHTML='<div class="endring-tekst"><span class="endring-t"></span><span class="endring-u"></span></div><button type="button" class="kl-story endring-knapp">Lag story</button>';
+    el.querySelector('.endring-t').textContent=c.tittel; el.querySelector('.endring-u').textContent=c.tekst;
+    el.querySelector('.endring-knapp').addEventListener('click', function(){ skjulEndringLinjer(k); c.aapne(); });
+    a.parentNode.insertBefore(el, a.nextSibling);
+  }
+  el.hidden=false;
+}
+function skjulEndringLinjer(k){ Object.keys(ENDRING_LINJER).forEach(function(n){ if(k&&n!==k) return; var el=document.getElementById('endring-'+n); if(el) el.hidden=true; }); }
 
 /* ---- Lista ---- */
 async function tjSlett(l,i){
@@ -10591,11 +10641,11 @@ function settPlakatVersjon(v){
       var a=document.getElementById('kontoAbonnement'); if(a) a.scrollIntoView({block:'start'});
       return;
     }
-    // Bug 4b: nullstill memoiserte _regler/_palett/_mode så de RE-HENTES ved hver åpning. Ellers frøs
+    // Bug 4b: nullstill memoiserte _regler/_mode så de RE-HENTES ved hver åpning. Ellers frøs
     // utseendeVersjon (fra _regler.barber) på første åpning → miniatyr-cache-busteren (v=) oppdaterte seg
     // aldri etter en innstillings-endring (rabatt/terskel) → HTTP-cache serverte gammel kampanjecopy.
     // Backend bumper allerede updated_at ved PUT /settings; frontend måtte bare slutte å fryse versjonen.
-    _regler=null; _palett=null; _mode=null;
+    _regler=null; _mode=null;
     await hentBilder(); await hentDesign(); await hentRegler();
     if(!PS) PS=last()||seed();
     if(!PS.plakater || PS.plakater.length!==MALER.length || !malDef((PS.plakater[0]||{}).id)){ var _k=PS.kampanjetype; PS=seed(); PS.kampanjetype=_k; } // migrer gammel tilstand
@@ -10701,14 +10751,15 @@ function settPlakatVersjon(v){
   //   style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src https: data:
   var PREVIEW_BASE='/api/dashboard/plakat';
   var CANVAS={'4:5':{w:1080,h:1350}, '9:16':{w:1080,h:1920}};
-  var _preT=null, _palett=null, _mode=null, _layout=null, _regler=null;
+  var _preT=null, _mode=null, _layout=null, _regler=null;
   var _previewSeq=0;   // H3: monoton teller — kun SISTE lastPreview-kall får skrive srcdoc/feil/laster.
 
+  // Lys eller mørk modus = bookingsidens (Din side → Utseende): GET /api/dashboard/din-side → utseende.color_mode ('lys'|'mork').
+  // (Før: GET /api/dashboard/design, som ble borte med v1 i backend 15.12.2026 — da fikk alle plakatene mørk bakgrunn.)
+  // Feiler hentingen, står _mode tom → mørk (alltid gyldig), og den hentes på nytt ved neste åpning.
   async function hentDesign(){
-    if(_palett) return;
-    // Hent /design direkte (api.design finnes ikke). Uten dette står _palett/_mode undefined og bakgrunnFraBarber()
-    // faller alltid til «mork» — en sand-barber ville da sendt mørk, som backend 400-er.
-    try{ var r=await apiFetch('/api/dashboard/design',{sameOrigin:true}); if(r&&r.ok){ var d=await r.json(); if(d&&d.palette){ _palett=d.palette; _mode=d.mode; } } }catch(e){}
+    if(_mode) return;
+    try{ var r=await apiFetch('/api/dashboard/din-side',{sameOrigin:true}); if(r&&r.ok){ var d=await r.json(); var cm=d&&d.utseende&&d.utseende.color_mode; if(cm) _mode = cm==='lys' ? 'lys' : 'mork'; } }catch(e){}
   }
   // /regler gir plan-oppløste grenser (bl.a. skjoldStyrke {min,max,default}) — hentes én gang ved
   // editor-oppstart så slideren leser området fra backend i stedet for å hardkode. Fallbacken er kun
@@ -10743,18 +10794,16 @@ function settPlakatVersjon(v){
     for(var k in maler){ if(maler[k] && maler[k].bilder===antall){ def=maler[k]; break; } }
     return (def&&def.formater&&def.formater[format||p.format||'4:5'])||null;
   }
-  // Bakgrunnen UTLEDES av barberens palett/modus (bookingsiden), ikke av et valg i editoren.
-  // Sand-PALETTEN (palett-navnet er fortsatt 'sand') er lys-only → background alltid «beige»; ellers følger
-  // color_mode (mørk/lys). B4-synk: backend har døpt om bakgrunnsverdien 'sand' → 'beige' (alias lever én
-  // release). Palett-referansen (_palett==='sand') er UENDRET — kun background-VERDIEN er beige.
-  function bakgrunnFraBarber(){ return _palett==='sand' ? 'beige' : (_mode==='lys' ? 'lys' : 'mork'); }
-  // Cache-buster: /render?bredde=… cacher per URL, men font/palett/color_mode leses fra barber-RADEN
+  // Bakgrunnen UTLEDES av barberens modus (bookingsiden), ikke av et valg i editoren: «lys» eller «mork». Plakaten har bare de
+  // to bakgrunnene — beige (sand-paletten) er fjernet i backend 18.12.2026, og background=beige|sand gir 400.
+  function bakgrunnFraBarber(){ return _mode==='lys' ? 'lys' : 'mork'; }
+  // Cache-buster: /render?bredde=… cacher per URL, men font/aksent/color_mode leses fra barber-RADEN
   // (ikke query), så URL-en er identisk før/etter et design-bytte → barbereren får gammel PNG.
   // utseendeVersjon (epoch-ms av updated_at, bumpes ved BÅDE design- og profil-lagring) endrer URL-en
   // når utseendet gjør. Kilde: /regler.barber.utseendeVersjon — ikke et eget frontend-skjema.
   function utseendeVersjon(){ return _plakatVersjon; }   // delt kilde: matet av /regler + PUT /settings-respons (monoton)
   // Lys kan være sperret PER MAL: mal 4 (3 bilder) og 2×2 (4 bilder) mangler lys-variant (backend
-  // 400-er lys der), og en sand-barber sperrer mørk. Fasit er /regler.maler[*].formater[fmt].bakgrunner;
+  // 400-er lys der). Fasit er /regler.maler[*].formater[fmt].bakgrunner;
   // maler er nøklet på template-navn, men hver bærer .bilder = antall, så vi matcher på antall.
   function lysTillatt(p, format){
     var f=formatRegler(p, format);                                              // regler mangler → null → fail-closed
@@ -10762,7 +10811,7 @@ function settPlakatVersjon(v){
   }
   // Editoren skal ALDRI sende en background backend vil nekte. bakgrunnFraBarber() er utgangspunktet;
   // er resultatet «lys» men lys ikke bekreftet tillatt for malen+formatet, tvinges mørk (fail-closed:
-  // ukjent/manglende felt → mørk). «beige» (kun sand-palett-barber) og «mørk» er alltid gyldige på egen vei.
+  // ukjent/manglende felt → mørk). «mørk» er alltid gyldig.
   function bakgrunnFor(p, format){ var bg=bakgrunnFraBarber(); return (bg==='lys' && !lysTillatt(p, format)) ? 'mork' : bg; }
   // Speiler backendens plakatTilstand.js (tilgjengeligeFormater/qrTillatt) — IKKE en ny regel.
   function tilgjengeligeFormater(antall){ return (antall|0)<=1 ? ['4:5','9:16'] : ['4:5']; }
@@ -10777,7 +10826,7 @@ function settPlakatVersjon(v){
   function antallFor(p){ return p ? ((malDef(p.id)||{}).antall||0) : 0; }
   function harSkjold(p){ var n=antallFor(p); return n===1 || n===4; } // mal2 + 2×2 har fullflate-skjold
 
-  // Sett/håndhev standardverdier (lag-1-tilstand mangler dem; sand kan ikke mørk osv.).
+  // Sett/håndhev standardverdier (lag-1-tilstand mangler dem).
   function normaliser(p){
     if(!p) return p;
     if(!p.format) p.format='4:5';
@@ -11419,7 +11468,47 @@ window.hqDel = (function(){
   // som finnes (velgeren skjules, storyen lages med de dagene). Backend henter maks 7 åpne dager.
   var MIN_DAGER=5, MAKS_DAGER=7, STANDARD_DAGER=5;
   var st={ dager:STANDARD_DAGER, lenke:'av', modus:'neste', valgt:[], ym:null,
-    borte:{ fra:null, til:null }, tittel:{ neste:'', velg:'', borte:'' }, tittelApen:false };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
+    borte:{ fra:null, til:null }, tittel:{ neste:'', velg:'', borte:'', priser:'', tider:'' }, tittelApen:false,
+    type:'ledige', info:{ kort:'priser', nye:false, tillegg:true, side:1 } };   // tjeneste velges av backend (første hoved); ingen service_id fra frontend
+  // «Info» (16.12.2026, gren info-story): type 'info' = TO kort, priser og tider, fra INFO_BASE (Henrik 18.12.2026: fanene «Priser» og
+  // «Åpningstider»). Betalingsmåtene står nederst på Priser og adressen nederst på Åpningstider — backend tegner dem, og mangler
+  // de, lages kortet uten den delen (de avgjør aldri om et kort kan lages). Dashbordet har ingen egne kort for betaling, adresse
+  // eller info (kort=info|betaling|adresse gir 400). «Nye priser» viser aldri betaling.
+  // Kontrakt: backend docs/kontrakt-info-og-for-du-drar.md (grenen info-story, «to kort» 18.12.2026; src/routes/dashboardInfoStory.js).
+  //   GET INFO_BASE/data?variant&skjul_tillegg → { rekkefolge, tittel_maks_tegn, lenke, skjul_tillegg, variant, kort:{ <kort>:{ kan_lages,
+  //     grunn, grunn_tekst, standardtittel, sider } } }; priser har også standardtittel_nye, tjenester, tillegg (antall), betaling
+  //     (står «BETALING» på kortet) og sider_per_lenke {av,sticker,bio} — målt for variant og skjul_tillegg i spørringen (betalingen
+  //     tar plass, så Priser og Nye priser kan ha ulikt antall bilder); tider har adresse (står «ADRESSE» på kortet).
+  //     grunn: mangler_tjenester | varierende_tider | mangler_tider.
+  //   /data hentes på nytt HVER gang Lag story åpnes og hver gang «Info» velges (hentInfo) — aldri gjenbrukt fra en tidligere åpning,
+  //     så det barberen nettopp har lagret (tjenester, tider, betalingsmåte, adresse) alltid er med. Backend svarer no-store.
+  //   /preview og /render: kort=… (+ bare priser: variant=nye, skjul_tillegg=1, side=N) + tittel + lenke. Tilleggene VISES som
+  //     standard. 400 { error } (ugyldig valg, side over antall), 409 { error, kode } (kortet kan ikke lages; kode = grunn).
+  //   Forhåndsvisningen er OK når dokumentet har #innhold[data-kort] (ledige timer: #days). Etter hver tegning melder iframen
+  //     { type:'info-story', kort, side, sider, fits } — antall sider leses derfra (og fra sider_per_lenke før første tegning).
+  //   Lenke og side byttes her ved å laste forhåndsvisningen på nytt (kontrakten har også postMessage 'info-story-set').
+  var INFO_BASE='/api/dashboard/story/info', INFO_KORT=['priser','tider'];
+  var INFO_NAVN={ priser:'Priser', tider:'Åpningstider' };
+  var INFO_STD={ priser:'Priser', tider:'Åpningstider' };   // reserve; /data har standardtittel
+  var INFO_FIL={ priser:'priser', tider:'aapningstider' };   // = backendens filnavn (Content-Disposition)
+  var INFO=null, _infoFeil=false, _infoLaster=false;   // INFO = svaret fra INFO_BASE/data for denne åpningen
+  var _infoMeldt=null;                                 // { sig, n }: antall sider iframen sist meldte for dette valget
+  function infoKort(k){ return INFO && INFO.kort && INFO.kort[k] || null; }
+  function infoHarTillegg(){ var p=infoKort('priser'); return !!(p && Number(p.tillegg)>0); }
+  function infoSkjulTillegg(){ return infoHarTillegg() && !st.info.tillegg; }
+  // Antall bilder i prislista avhenger av lenkevalget, om tilleggene vises og om det er «Nye priser» (uten betaling). Kilde: det
+  // iframen sist meldte for akkurat dette valget, ellers sider_per_lenke fra /data (gjelder skjul_tillegg og variant slik /data ble
+  // hentet — hentInfo spør for valget som står), ellers 1 til iframen har tegnet.
+  function infoSiderSig(){ return st.lenke+'|'+(infoSkjulTillegg()?1:0)+'|'+(st.info.nye?1:0); }
+  function infoDataSpor(){ var a=[]; if(st.info.nye) a.push('variant=nye'); if(infoSkjulTillegg()) a.push('skjul_tillegg=1'); return a.length ? '?'+a.join('&') : ''; }
+  function infoSider(){
+    if(_infoMeldt && _infoMeldt.sig===infoSiderSig()) return Math.max(1, _infoMeldt.n);
+    var p=infoKort('priser');
+    if(p && p.sider_per_lenke && !!INFO.skjul_tillegg===infoSkjulTillegg() && (INFO.variant==='nye')===!!st.info.nye) return Math.max(1, Number(p.sider_per_lenke[st.lenke])||1);
+    return 1;
+  }
+  function base(){ return st.type==='info' ? INFO_BASE : BASE; }
+  function tkey(){ return st.type==='info' ? st.info.kort : st.modus; }   // tittelen er egen per valg (og per Info-kort)
   // «Velg dager» (14.12.2026): modus 'velg' = 1–3 datoer fra kalenderen (datoer=…). _kal = { iDag, siste, status:{dato:'aapen'|'full'|'stengt'} }
   // fra /data (kalender, i_dag, siste_bookbare). Mangler feltene (eldre backend), vises ikke valget — bare de neste dagene som før.
   var DATOER_MAKS=3, _kal=null, TITTEL_MAKS=20;   // TITTEL_MAKS = backend TITTEL_MAKS_TEGN (tittel_maks_tegn i /data)
@@ -11439,6 +11528,12 @@ window.hqDel = (function(){
   // «Borte» (15.12.2026, backend bq-borte): borte_fra=YYYY-MM-DD&borte_til=YYYY-MM-DD (aldri sammen med datoer=).
   // tittel= (backend parseTittel, maks tittel_maks_tegn, ingen emoji) sendes bare når barberen har skrevet en; tom = standardtittelen.
   function q(){
+    if(st.type==='info'){
+      var k=st.info.kort, si='kort='+k;
+      if(k==='priser') si+=(st.info.nye?'&variant=nye':'')+(infoSkjulTillegg()?'&skjul_tillegg=1':'')+'&side='+Math.min(st.info.side, infoSider());
+      if(st.tittel[k]) si+='&tittel='+encodeURIComponent(st.tittel[k]);
+      return si+'&lenke='+encodeURIComponent(st.lenke);
+    }
     var m=st.modus, s = m==='velg' ? 'datoer='+st.valgt.join(',') : m==='borte' ? 'borte_fra='+st.borte.fra+'&borte_til='+st.borte.til : 'dager='+st.dager;
     if(st.tittel[m]) s+='&tittel='+encodeURIComponent(st.tittel[m]);
     return s+'&lenke='+encodeURIComponent(st.lenke);
@@ -11449,7 +11544,15 @@ window.hqDel = (function(){
 
   function visLaster(på){ if(laster) laster.style.display=på?'flex':'none'; }
   // Ved feil skjules iframen: den holder ellers rått serversvar (JSON/404-side) bak meldingen.
-  function visFeil(t){ visLaster(false); if(frame) frame.style.visibility='hidden'; if(feil){ feil.textContent=t; feil.style.display='flex'; } settKlar(false); }
+  function visFeil(t){ visLaster(false); if(frame) frame.style.visibility='hidden';
+    if(feil){ feil.textContent=t; feil.style.display='flex';
+      // Info: feilen + «Prøv igjen» (som /data-feilen i «Velg dager» og perioden i «Borte»), ikke «Lukk og prøv igjen».
+      if(st.type==='info'){ feil.textContent=''; var p=document.createElement('p'); p.className='st-feil'; p.setAttribute('role','alert');
+        p.textContent=(t===STORY_FEIL?INFO_FEIL:t)+' ';
+        var b=document.createElement('button'); b.type='button'; b.className='retry-lenke'; b.textContent='Prøv igjen'; b.addEventListener('click', function(){ lastPreview(); });
+        p.appendChild(b); feil.appendChild(p); } }
+    settKlar(false); }
+  var INFO_FEIL='Kunne ikke lage forhåndsvisningen.';
   // Valgene og Del/Last ned virker bare når forhåndsvisningen er lastet. Ved feil (ingen ledige tider, alle dager stengt,
   // forhåndsvisningen feilet) og mens den lastes er de deaktivert — meldingen i forhåndsvisningen sier hvorfor.
   function settKlar(på){
@@ -11457,7 +11560,9 @@ window.hqDel = (function(){
     if(kontr){
       [].forEach.call(kontr.querySelectorAll('.pk-seg'),function(b){ b.disabled=!_klar; });
       [].forEach.call(kontr.querySelectorAll('.pk-check'),function(r){ var i=r.querySelector('input'); if(i) i.disabled=!_klar; r.classList.toggle('av',!_klar); });
+      [].forEach.call(kontr.querySelectorAll('.st-bryter input'),function(i){ i.disabled=!_klar; });   // Info → Priser: «Nye priser» / «Vis tillegg»
     }
+    if(siderEl) [].forEach.call(siderEl.querySelectorAll('button'),function(b,i){ b.disabled=!_klar || (i===0 ? st.info.side<=1 : st.info.side>=infoSider()); });
     if(!_klar){ clearTimeout(_t); if(_del.ac) _del.ac.abort(); _del=TOM_DEL(); }
     oppdaterDelKnapp();
   }
@@ -11504,16 +11609,30 @@ window.hqDel = (function(){
     clearTimeout(_previewVakt);   // også når ingen dager er valgt: en gammel tidsgrense skal ikke sette feilen senere (15.12.2026)
     var nr=++_previewNr;
     if(feil) feil.style.display='none';
-    if((st.modus==='velg' && !st.valgt.length) || (st.modus==='borte' && !borteKomplett())){ visTom(true); return; }   // ingen dager valgt: ingen story å vise
+    if(st.type==='info'){ var ik=infoKort(st.info.kort); if(!ik || !ik.kan_lages){ visTom(true); return; } }   // Info: henter / feilet / kan ikke lages
+    else if((st.modus==='velg' && !st.valgt.length) || (st.modus==='borte' && !borteKomplett())){ visTom(true); return; }   // ingen dager valgt: ingen story å vise
     visTom(false); visLaster(true); settKlar(false);
     frame.style.visibility='';   // vist igjen etter en tidligere feil
     _previewVakt=setTimeout(function(){ frame.onload=null; visFeil(STORY_FEIL); }, API_TIMEOUT_MS);
     frame.onload=function(){
       clearTimeout(_previewVakt);
       var ok=false, doc=null;
-      try{ doc=frame.contentDocument; ok=!!(doc && doc.getElementById('days')); }catch(e){}
+      try{ doc=frame.contentDocument; ok=!!(doc && (st.type==='info' ? doc.querySelector('#innhold[data-kort]') : doc.getElementById('days'))); }catch(e){}
       if(!ok){
         var tekst=storyFeilTekst(doc);
+        // Info: iframen gir ingen status, så den hentes (som i «Velg dager»): 400 → backendens tekst; 409 { error, kode } → kortet kan
+        // ikke lages lenger (f.eks. tjenestene ble slettet i en annen fane) → samme tekst + lenke som fra /data; ellers den vanlige feilen.
+        if(st.type==='info'){ frame.style.visibility='hidden'; var kortNaa=st.info.kort;
+          apiFetch(base()+'/preview?'+q(),{sameOrigin:true}).then(function(r){
+            if(!r || (r.status!==400 && r.status!==409)) return { t:STORY_FEIL };
+            return r.json().then(function(j){ return { t:(j && typeof j.error==='string' && j.error) || STORY_FEIL, kode:(r.status===409 && j && j.kode) || null }; }, function(){ return { t:STORY_FEIL }; });
+          }, function(){ return { t:STORY_FEIL }; }).then(function(x){
+            if(nr!==_previewNr || !ov.classList.contains('vis')) return;
+            var k=infoKort(kortNaa);
+            if(x.kode && k){ k.kan_lages=false; k.grunn=x.kode; k.grunn_tekst=x.t; frame.style.visibility=''; settInfoKort(kortNaa); return; }
+            visFeil(x.t);
+          });
+          return; }
         if(st.modus!=='velg' || tekst!==STORY_FEIL){ visFeil(tekst); return; }
         frame.style.visibility='hidden';   // spinneren står mens statusen hentes; iframen holder rått JSON
         velgFeilTekst().then(function(t){ if(nr===_previewNr && ov.classList.contains('vis')) visFeil(t); });
@@ -11521,14 +11640,14 @@ window.hqDel = (function(){
       }
       visLaster(false); settKlar(true); sendApply(0);   // sendApply dekker race: bytter brukeren før load, rettes utsnittet her
     };
-    frame.src=BASE+'/preview?'+q();
+    frame.src=base()+'/preview?'+q();
   }
   // Dag-/lenkebytte = REN KLIENTSIDE: be iframen vise valgt utsnitt ({type:'ledige-timer-set', dager, lenke},
   // målrettet STORY_ORIGIN). INGEN reload, INGEN nettverkskall, ingen spinner. (iOS del-blob klargjøres debouncet i
   // bakgrunnen via /render — blokkerer aldri.)
   // vent: ms før iOS-bildet hentes (0 når forhåndsvisningen nettopp er lastet, DEL_VENT_MS etter et valg).
   function sendApply(vent){
-    if(frame && frame.contentWindow){ try{ frame.contentWindow.postMessage({type:'ledige-timer-set', dager:(st.modus==='velg'?st.valgt.length:st.dager), lenke:st.lenke}, STORY_ORIGIN); }catch(e){} }
+    if(st.type!=='info' && frame && frame.contentWindow){ try{ frame.contentWindow.postMessage({type:'ledige-timer-set', dager:(st.modus==='velg'?st.valgt.length:st.dager), lenke:st.lenke}, STORY_ORIGIN); }catch(e){} }
     planleggDel(vent==null?DEL_VENT_MS:vent);
   }
   // Nytt valg → bildet for det forrige er utdatert: avbryt hentingen av det med en gang, og hent et nytt først når valgene
@@ -11587,8 +11706,11 @@ window.hqDel = (function(){
     var dager=[]; for(var dn=lo; dn<=hi; dn++) dager.push(dn);
     // M1-tillegg: bare ÉN gyldig verdi (1–3 åpne dager) → ingenting å velge → skjul «Antall dager» HELT.
     // st.dager ER allerede den verdien, så preview/render bruker riktig antall uten en død én-knapps-velger.
+    // Info: kontrollene vises bare når kortet kan lages (ellers står teksten og lenka i forhåndsvisningen alene).
+    kontr.style.display = (st.type==='info' && !(infoKort(st.info.kort)||{}).kan_lages) ? 'none' : '';
     kontr.appendChild(byggTittel());
-    if(st.modus==='velg') kontr.appendChild(_kal ? byggKalender() : byggKalFeil('Velg opptil '+DATOER_MAKS+' dager'));
+    if(st.type==='info'){ if(st.info.kort==='priser') kontr.appendChild(byggPrisBrytere()); }
+    else if(st.modus==='velg') kontr.appendChild(_kal ? byggKalender() : byggKalFeil('Velg opptil '+DATOER_MAKS+' dager'));
     else if(st.modus==='borte') kontr.appendChild(_kal ? byggBorte() : byggKalFeil('Velg første og siste dag'));
     else if(dager.length>1){
       var dBlk=document.createElement('div'); dBlk.className='story-block';
@@ -11610,13 +11732,16 @@ window.hqDel = (function(){
     var cbS=lagAvkryss('Book her ↓', st.lenke==='sticker');
     var cbB=lagAvkryss('Book via lenken i bio', st.lenke==='bio');
     var hj=document.createElement('p'); hj.className='story-hjelp'; hj.textContent='Legg til klikkbar lenke selv'; hj.hidden=(st.lenke!=='sticker');
+    // Ledige timer bytter lenke i iframen (postMessage); Info laster forhåndsvisningen på nytt (ingen postMessage-kontrakt der).
+    var lenkeEndret=function(){ if(st.type!=='info'){ sendApply(); return; }
+      st.info.side=Math.min(st.info.side, infoSider()); tegnSider(); lastPreview(); };   // antall bilder følger lenkevalget (sider_per_lenke)
     cbS.input.addEventListener('change',function(){
       if(cbS.input.checked){ st.lenke='sticker'; cbB.input.checked=false; } else { st.lenke='av'; }
-      hj.hidden=(st.lenke!=='sticker'); sendApply();
+      hj.hidden=(st.lenke!=='sticker'); lenkeEndret();
     });
     cbB.input.addEventListener('change',function(){
       if(cbB.input.checked){ st.lenke='bio'; cbS.input.checked=false; } else { st.lenke='av'; }
-      hj.hidden=(st.lenke!=='sticker'); sendApply();
+      hj.hidden=(st.lenke!=='sticker'); lenkeEndret();
     });
     lCol.appendChild(cbS.row); lCol.appendChild(hj); lCol.appendChild(cbB.row);
     lBlk.appendChild(lCol); kontr.appendChild(lBlk);
@@ -11627,7 +11752,7 @@ window.hqDel = (function(){
     nedStatus=document.createElement('p'); nedStatus.className='story-status'; nedStatus.setAttribute('role','status'); nedStatus.hidden=true; kontr.appendChild(nedStatus);
     var handl=document.createElement('div'); handl.className='pk-actions';
     delKnapp=document.createElement('button'); delKnapp.type='button'; delKnapp.className='btn-outline';
-    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, filnavn:'ledige-timer.png', toast:toast, onSuksess:function(kilde){ meldLaget(); if(st.modus==='borte' && borteKomplett()) meldBorteBrukt(kilde==='lastet_ned'?'lastet_ned':'delt', st.borte.fra, st.borte.til); },
+    hqDel.settKnapp(delKnapp, { getBlob:hentBlob, ferskBlob:ferskBlob, forberedDel:forberedDel, get filnavn(){ return st.type==='info' ? infoFilnavn() : 'ledige-timer.png'; }, toast:toast, onSuksess:function(kilde){ if(st.type==='info') return; meldLaget(); if(st.modus==='borte' && borteKomplett()) meldBorteBrukt(kilde==='lastet_ned'?'lastet_ned':'delt', st.borte.fra, st.borte.til); },
       avbrytbar:true, status:function(t){ nedStatus.textContent=t; nedStatus.hidden=!t; }, etter:oppdaterDelKnapp });
     var hqKlikk=delKnapp.onclick;
     delKnapp.onclick=function(){ if(IOS_DEL && !delKnapp._vent && _del.feil && _del.sig===q()){ forberedDel(true); return; } hqKlikk(); };   // «Prøv igjen»
@@ -11645,7 +11770,7 @@ window.hqDel = (function(){
     requestAnimationFrame(function(){ t.classList.add('inn'); });
     clearTimeout(_toastT); _toastT=setTimeout(function(){ t.classList.remove('inn'); setTimeout(function(){ if(t===_toastEl)_toastEl=null; t.remove(); },220); },2200);
   }
-  async function hentBlob(signal){ var r=await apiFetch(BASE+'/render?'+q(),{sameOrigin:true,timeout:API_TIMEOUT_TUNG_MS,signal:signal}); if(!r||!r.ok) throw 0; return await r.blob(); }
+  async function hentBlob(signal){ var r=await apiFetch(base()+'/render?'+q(),{sameOrigin:true,timeout:API_TIMEOUT_TUNG_MS,signal:signal}); if(!r||!r.ok) throw 0; return await r.blob(); }
   // iOS-forhåndsblob: share() må kalles SYNKRONT i trykket (await før spiser aktivering). Hold en fersk
   // blob klar for gjeldende valg. Nøkkel = query, så et parameterbytte gir ny blob; den gamle hentingen avbrytes.
   function TOM_DEL(){ return {sig:null,blob:null,pending:false,feil:false,ac:null}; }
@@ -11670,8 +11795,9 @@ window.hqDel = (function(){
   function svYm(ymd){ return ymd.slice(0,7); }
   function svYmPluss(v,n){ var y=+v.slice(0,4), m=+v.slice(5,7)-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+String(m+1).padStart(2,'0'); }
   function visTom(på){ if(!tomEl) return; tomEl.hidden=!på;
-    if(på) tomEl.textContent = st.modus!=='borte' ? 'Velg 1–3 dager i kalenderen, så ser du storyen her.'
-      : 'Velg dagene du er borte, så ser du storyen her.';
+    if(på && st.type==='info') tegnInfoTom();
+    else if(på){ tomEl.classList.remove('info'); tomEl.textContent = st.modus!=='borte' ? 'Velg 1–3 dager i kalenderen, så ser du storyen her.'
+      : 'Velg dagene du er borte, så ser du storyen her.'; }
     if(på){ visLaster(false); if(frame){ frame.onload=null; frame.removeAttribute('src'); } settKlar(false); } }
   // Valgene endret (velg/fjern en dag): tegn kalender + valgte på nytt og last forhåndsvisningen etter en kort pause, så raske
   // trykk gir ett kall. Forhåndsvisningen er ren HTML (ingen Chromium på serveren), så en ny lasting per valg er billig.
@@ -11774,12 +11900,23 @@ window.hqDel = (function(){
   function byggTittel(){
     var blk=document.createElement('div'); blk.className='story-block'; tittelEl=blk; tegnTittel(); return blk;
   }
+  // Filnavnet som backend gir bildet (Content-Disposition): «priser-<slug>.png», side 2 «priser-2-<slug>.png», «nye-priser-…».
+  function infoFilnavn(){
+    var k=st.info.kort, s=k==='priser' ? Math.min(st.info.side, infoSider()) : 1;
+    return (k==='priser' && st.info.nye ? 'nye-priser' : INFO_FIL[k])+(s>1?'-'+s:'')+'-'+(CONFIG.BARBER_SLUG||'story')+'.png';
+  }
+  // Standardtittelen for valget: Ledige timer fra STD_TITTEL; Info fra /data (Priser med «Nye priser» på → standardtittel_nye).
+  function stdTittel(m){
+    if(st.type!=='info') return STD_TITTEL[m];
+    var k=infoKort(m); if(m==='priser' && st.info.nye) return (k&&k.standardtittel_nye)||'Nye priser';
+    return (k&&k.standardtittel)||INFO_STD[m];
+  }
   function tegnTittel(){
-    var blk=tittelEl; if(!blk) return; var m=st.modus, egen=st.tittel[m];
+    var blk=tittelEl; if(!blk) return; var m=tkey(), egen=st.tittel[m];
     blk.innerHTML='<span class="pk-label" id="stTittelEt">Tittel</span>';
     if(!st.tittelApen){
       var rad=document.createElement('div'); rad.className='st-tittel-rad';
-      var t=document.createElement('span'); t.className='st-tittel-tekst'+(egen?'':' std'); t.textContent=egen||STD_TITTEL[m];
+      var t=document.createElement('span'); t.className='st-tittel-tekst'+(egen?'':' std'); t.textContent=egen||stdTittel(m);
       var b=document.createElement('button'); b.type='button'; b.className='kl-story'; b.textContent='Rediger tittel';
       b.addEventListener('click', function(){ st.tittelApen=true; tegnTittel(); var i=blk.querySelector('input'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } });
       rad.appendChild(t); rad.appendChild(b); blk.appendChild(rad); return;
@@ -11788,7 +11925,7 @@ window.hqDel = (function(){
     felt.innerHTML='<div class="fld"><input type="text" id="stTittel" autocomplete="off" enterkeyhint="done" aria-labelledby="stTittelEt" aria-describedby="stTittelTeller">'
       +'<span class="fld-teller" id="stTittelTeller" aria-live="polite"></span></div><button type="button" class="btn">Ferdig</button>';
     var inp=felt.querySelector('input'), tel=felt.querySelector('.fld-teller');
-    inp.maxLength=TITTEL_MAKS; inp.placeholder=STD_TITTEL[m]; inp.value=egen;
+    inp.maxLength=TITTEL_MAKS; inp.placeholder=stdTittel(m); inp.value=egen;
     var teller=function(){ var n=[...inp.value].length; tel.textContent=n+' / '+TITTEL_MAKS; tel.classList.toggle('full', n>=TITTEL_MAKS); };
     inp.addEventListener('input', function(){ var v=utenEmoji(inp.value); if(v!==inp.value){ var p=inp.selectionStart-(inp.value.length-v.length); inp.value=v; try{ inp.setSelectionRange(p,p); }catch(_){} } teller(); });
     var ferdig=function(){
@@ -11993,6 +12130,122 @@ window.hqDel = (function(){
     tegnBorte(); tegnBorteInfo(); if(borteKomplett()) hentBorteData();
     return blk;
   }
+  // ---- «Info» (16.12.2026) ----
+  // Øverst «Ledige timer» | «Info» (dashbordets segmentvelger .ovs-seg). Info: to tekstfaner (Priser, Åpningstider) som stegene i Din side (.dv2-steg),
+  // under dem forhåndsvisningen og de SAMME delene som Ledige timer (tittel, lenke, Del/Last ned — byggKontroller). Priser har
+  // «Nye priser» (standardtittelen blir «Nye priser») og «Vis tillegg» (bare med tillegg); har prislista to bilder, blas det under
+  // forhåndsvisningen, og Del/Last ned gjelder bildet som vises. Kort som ikke kan lages: en rolig tekst og en lenke (tegnInfoTom).
+  var typeEl=null, infoEl=null, siderEl=null, _infoNr=0, _aapneMal=null;
+  function byggType(){
+    if(typeEl) return;
+    var lay=ov.querySelector('.story-layout');
+    typeEl=document.createElement('div'); typeEl.className='ovs-seg story-type'; typeEl.setAttribute('role','radiogroup'); typeEl.setAttribute('aria-label','Hva slags story');
+    [['ledige','Ledige timer'],['info','Info']].forEach(function(x){
+      var b=document.createElement('button'); b.type='button'; b.className='ovs-seg-btn'; b.dataset.type=x[0]; b.setAttribute('role','radio'); b.textContent=x[1];
+      b.addEventListener('click', function(){ if(st.type!==x[0]) settType(x[0]); });
+      typeEl.appendChild(b);
+    });
+    lay.insertBefore(typeEl, lay.firstChild);
+    infoEl=document.createElement('div'); infoEl.className='dv2-steg story-info-faner'; infoEl.setAttribute('role','tablist'); infoEl.setAttribute('aria-label','Info'); infoEl.hidden=true;
+    INFO_KORT.forEach(function(k){
+      var b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.dataset.kort=k; b.textContent=INFO_NAVN[k];
+      b.addEventListener('click', function(){ if(st.info.kort!==k) settInfoKort(k); });
+      infoEl.appendChild(b);
+    });
+    infoEl.addEventListener('keydown', function(e){   // piltastene flytter mellom fanene (som stegene i Din side)
+      if(e.key!=='ArrowRight' && e.key!=='ArrowLeft') return; e.preventDefault();
+      var i=INFO_KORT.indexOf(st.info.kort), n=INFO_KORT[(i+(e.key==='ArrowRight'?1:INFO_KORT.length-1))%INFO_KORT.length];
+      settInfoKort(n); var b=infoEl.querySelector('[data-kort="'+n+'"]'); if(b) b.focus();
+    });
+    lay.insertBefore(infoEl, typeEl.nextSibling);
+    var pil=function(kl, lbl, d){ return '<button type="button" class="sv-pil '+kl+'" aria-label="'+lbl+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg></button>'; };
+    siderEl=document.createElement('div'); siderEl.className='st-sider'; siderEl.hidden=true;
+    siderEl.innerHTML=pil('st-side-forrige','Forrige bilde','M15 6l-6 6 6 6')+'<span class="st-side-tekst" aria-live="polite"></span>'+pil('st-side-neste','Neste bilde','M9 6l6 6-6 6');
+    siderEl.querySelector('.st-side-forrige').addEventListener('click', function(){ if(st.info.side>1){ st.info.side--; tegnSider(); lastPreview(); } });
+    siderEl.querySelector('.st-side-neste').addEventListener('click', function(){ if(st.info.side<infoSider()){ st.info.side++; tegnSider(); lastPreview(); } });
+    ov.querySelector('.story-prev-col').insertBefore(siderEl, ov.querySelector('.story-prev').nextSibling);
+  }
+  // nyHentet: /data ble hentet i denne åpningen like før (aapne rett på Info) — ellers hentes den på nytt hver gang Info velges.
+  function settType(t, nyHentet){
+    st.type = t==='info' ? 'info' : 'ledige'; st.tittelApen=false;
+    [].forEach.call(typeEl.children, function(b){ b.setAttribute('aria-checked', b.dataset.type===st.type ? 'true' : 'false'); });
+    if(modusEl) modusEl.hidden = st.type==='info' || !(_kal||_kalFeil);
+    infoEl.hidden = st.type!=='info';
+    if(st.type==='info'){
+      ov.classList.remove('velg'); ov.classList.remove('borte');   // Info har vanlig stor forhåndsvisning
+      if(!nyHentet && !_infoLaster) hentInfo(true);
+      settInfoKort(st.info.kort);
+    } else { tegnSider(); settModus(st.modus); }
+  }
+  function settInfoKort(k){
+    st.info.kort=k; st.tittelApen=false;
+    [].forEach.call(infoEl.children, function(b){ var på=b.dataset.kort===k; b.setAttribute('aria-selected', på?'true':'false'); b.tabIndex=på?0:-1; });
+    st.info.side=Math.min(st.info.side, infoSider());
+    tegnSider(); byggKontroller(); requestAnimationFrame(skalerFrame); lastPreview();
+  }
+  function tegnSider(){
+    if(!siderEl) return;
+    var n=infoSider(), vis=st.type==='info' && st.info.kort==='priser' && !!(infoKort('priser')||{}).kan_lages && n>1;
+    siderEl.hidden=!vis; if(!vis) return;
+    siderEl.querySelector('.st-side-tekst').textContent='Bilde '+st.info.side+' av '+n;
+    siderEl.querySelector('.st-side-forrige').disabled = !_klar || st.info.side<=1;
+    siderEl.querySelector('.st-side-neste').disabled = !_klar || st.info.side>=n;
+  }
+  // /data for Info hentes HVER gang Info velges (og med en gang når Lag story åpnes rett på Info) — aldri gjenbrukt fra en tidligere
+  // åpning (aapne nullstiller INFO). stille: Info er alt hentet i denne åpningen (barberen var innom Ledige timer) → det som står,
+  // vises mens det hentes på nytt, og tegnes bare om når svaret er endret; feiler oppfriskningen, står det gamle (feil bufres aldri
+  // som tomt). Uten data fra før: «Henter …», og feil gir «Klarte ikke å hente Info.» + «Prøv igjen».
+  function hentInfo(stille){
+    var nr=++_infoNr, gammel=(stille===true && INFO) ? INFO : null;
+    _infoLaster=true; _infoFeil=false; if(!gammel) INFO=null;
+    if(!gammel && st.type==='info'){ byggKontroller(); lastPreview(); }   // «Henter …» i forhåndsvisningen
+    apiFetch(INFO_BASE+'/data'+infoDataSpor(),{sameOrigin:true}).then(function(r){ if(!r||!r.ok) throw 0; return r.json(); }).then(function(d){
+      if(nr!==_infoNr) return false;
+      if(!d || !d.kort) throw 0;
+      var endret=!gammel || JSON.stringify(d.kort)!==JSON.stringify(gammel.kort);
+      INFO=d; if(typeof d.tittel_maks_tegn==='number' && d.tittel_maks_tegn>0) TITTEL_MAKS=d.tittel_maks_tegn;
+      if(endret) _infoMeldt=null;   // antall bilder iframen meldte gjaldt de gamle prisene
+      return endret;
+    }).catch(function(){ if(nr!==_infoNr || gammel) return false; INFO=null; _infoFeil=true; return true; }).then(function(endret){
+      if(nr!==_infoNr) return; _infoLaster=false;
+      if(endret && ov.classList.contains('vis') && st.type==='info') settInfoKort(st.info.kort);
+    });
+  }
+  // Forhåndsvisningen når Info ikke kan vises: henter, feil (+ «Prøv igjen»), eller kortet kan ikke lages (tekst + lenke).
+  // Nøklene = backendens grunn (kontrakten). Teksten for varierende tider er Henriks (16.12.2026); de to andre grunnene viser
+  // backendens grunn_tekst. Ukjent grunn: grunn_tekst uten lenke.
+  var tilTjenester=function(id){ return function(){ lukk(); switchPanel('tjenester'); var b=el(id); if(b) b.scrollIntoView({block:'center'}); }; };
+  var INFO_GRUNN={
+    varierende_tider:{ tekst:'Du har varierende tider. Bruk Ledige timer i stedet.', lenke:'Gå til Ledige timer', gjør:function(){ settType('ledige'); } },
+    mangler_tjenester:{ lenke:'Gå til tjenester', gjør:tilTjenester('addHoved') },
+    mangler_tider:{ lenke:'Gå til arbeidstider', gjør:tilTjenester('atModus') }
+  };
+  function tegnInfoTom(){
+    tomEl.textContent=''; tomEl.classList.add('info');
+    var p=document.createElement('p'); tomEl.appendChild(p);
+    var lenke=function(t,fn){ var b=document.createElement('button'); b.type='button'; b.className='retry-lenke'; b.textContent=t; b.addEventListener('click',fn); tomEl.appendChild(b); };
+    if(_infoFeil){ p.textContent='Klarte ikke å hente Info.'; p.setAttribute('role','alert'); lenke('Prøv igjen', hentInfo); return; }
+    var k=infoKort(st.info.kort);
+    if(!k){ p.textContent='Henter …'; return; }
+    var g=INFO_GRUNN[k.grunn];
+    p.textContent = (g && g.tekst) || k.grunn_tekst || 'Denne kan ikke lages akkurat nå.';
+    if(g) lenke(g.lenke, g.gjør);
+  }
+  // Priser: «Nye priser» og «Vis tillegg» (dashbordets bryter .sw). Låses mens forhåndsvisningen lastes (settKlar).
+  function byggPrisBrytere(){
+    var blk=document.createElement('div'); blk.className='story-block st-brytere'; var p=infoKort('priser')||{};
+    var rad=function(id, tekst, på, fn){
+      var r=document.createElement('div'); r.className='st-bryter';
+      r.innerHTML='<span class="st-bryter-l" id="'+id+'L">'+tekst+'</span><label class="sw"><input type="checkbox" id="'+id+'" aria-labelledby="'+id+'L"><span class="sl"></span></label>';
+      var i=r.querySelector('input'); i.checked=!!på; i.addEventListener('change', function(){ fn(i.checked); });
+      blk.appendChild(r);
+    };
+    // «Nye priser» er uten betaling, så antall bilder kan endre seg (som med tilleggene): siden klampes, iframen melder antallet.
+    rad('stNye','Nye priser', st.info.nye, function(v){ st.info.nye=v; if(!st.tittel.priser) tegnTittel(); st.info.side=Math.min(st.info.side, infoSider()); tegnSider(); lastPreview(); });
+    // Tilleggene vises som standard (backend); av → skjul_tillegg=1. Antall bilder kan endre seg: siden klampes (ukjent antall → bilde 1).
+    if(infoHarTillegg()) rad('stTillegg','Vis tillegg', st.info.tillegg, function(v){ st.info.tillegg=v; st.info.side=Math.min(st.info.side, infoSider()); tegnSider(); lastPreview(); });
+    return blk;
+  }
   function settModus(m){
     st.modus=((m==='velg'||m==='borte')&&(_kal||_kalFeil))?m:'neste';
     st.tittelApen=false;
@@ -12014,14 +12267,22 @@ window.hqDel = (function(){
       b.addEventListener('click', function(){ if(st.modus!==x[0]) settModus(x[0]); });
       modusEl.appendChild(b);
     });
-    var lay=ov.querySelector('.story-layout'); lay.insertBefore(modusEl, lay.firstChild);
+    var lay=ov.querySelector('.story-layout'); lay.insertBefore(modusEl, typeEl ? typeEl.nextSibling : lay.firstChild);   // under «Ledige timer | Info»
     valgteEl=document.createElement('div'); valgteEl.className='story-valgte'; valgteEl.setAttribute('aria-live','polite');
     ov.querySelector('.story-prev-col').appendChild(valgteEl);
   }
 
   // ---- åpne/lukke ----
-  function aapne(){
+  // o (valgfritt): { type:'info', kort, nye } åpner rett på Info (del 2: «Lag story» etter prisendring). Alle andre innganger (også
+  // klikk, der o er en Event) åpner Ledige timer som før.
+  function aapne(o){
     if(!ov || ov.classList.contains('vis')) return;   // M3: re-entrancy — allerede åpen → ignorer dobbel-inngang
+    _aapneMal = (o && o.type==='info') ? o : null;
+    st.type='ledige'; st.info={ kort:(_aapneMal&&INFO_KORT.indexOf(_aapneMal.kort)>=0)?_aapneMal.kort:'priser', nye:!!(_aapneMal&&_aapneMal.nye), tillegg:true, side:1 };
+    _infoMeldt=null;
+    st.tittel.priser=st.tittel.tider='';
+    INFO=null; _infoFeil=false; _infoLaster=false; _infoNr++;
+    if(_aapneMal) hentInfo();   // parallelt med Ledige timer sin /data
     document.body.classList.add('story-open'); ov.classList.add('vis');
     visLaster(true);                    // spinner mens /data henter tilgjengelige_dager (ÉN gang)
     _borteTimer=null; _borteData=null; _borteStengt=null; _borteFeil=''; _borteBekreft=null;   // «Borte»: arbeidstider og perioden hentes på nytt
@@ -12042,7 +12303,9 @@ window.hqDel = (function(){
         if(st.borte.fra && st.borte.fra<_kal.iDag) st.borte={ fra:null, til:null }; }   // «Borte» som har startet: velg på nytt
       else if(_kalFeil){ byggModus(); modusEl.hidden=false; st.valgt=[]; }
       else { if(modusEl) modusEl.hidden=true; st.modus='neste'; }
-      settModus(st.modus);              // bygger kontrollene og laster forhåndsvisningen ÉN gang (5 dager/valgt, lenke av; backend velger tjeneste)
+      byggType();
+      if(_aapneMal){ _aapneMal=null; settType('info', true); return; }   // modusknappene settes når barberen bytter til Ledige timer (settModus)
+      settType('ledige');               // bygger kontrollene og laster forhåndsvisningen ÉN gang (5 dager/valgt, lenke av; backend velger tjeneste)
   }
   function lukk(){ if(!ov)return; ov.classList.remove('vis'); document.body.classList.remove('story-open'); clearTimeout(_t); clearTimeout(_velgT); if(frame) frame.removeAttribute('src');
     clearTimeout(_previewVakt); if(frame) frame.onload=null;
@@ -12063,6 +12326,16 @@ window.hqDel = (function(){
     window.aapneStory = aapne;
     var x=el('storyX'); if(x) x.addEventListener('click', lukk);
     window.addEventListener('resize', function(){ if(ov.classList.contains('vis')) skalerFrame(); });
+    // Info → Priser: iframen melder antall bilder etter hver tegning ({ type:'info-story', kort, side, sider, fits }). Bare fra
+    // forhåndsvisningen vår (ev.source), og bare mens Priser vises.
+    window.addEventListener('message', function(ev){
+      var d=ev.data; if(!d || d.type!=='info-story' || !frame || ev.source!==frame.contentWindow) return;
+      if(st.type!=='info' || st.info.kort!=='priser' || d.kort!=='priser') return;
+      var n=Number(d.sider); if(!(n>=1)) return;
+      _infoMeldt={ sig:infoSiderSig(), n:n };
+      if(st.info.side>n) st.info.side=n;
+      tegnSider();
+    });
     document.addEventListener('keydown', function(e){ if(e.key==='Escape' && ov.classList.contains('vis')) lukk(); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();

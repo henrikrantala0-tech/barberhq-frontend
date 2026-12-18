@@ -870,6 +870,28 @@ som åpner arket `#anmBackdrop` («Legg til booking»-skallet). Ingen Vekst-lås
 - **Ingen «Be om anmeldelse» i booking-detaljen** (sak C utgikk 08.12.2026). `/r/*` proxes til backend (netlify.toml).
 - Vakt: `tools/render/anmeldelser.mjs` (mock i kontraktens form, 320/375 × mørk/lys, `fixtures/anmeldelse-qr.svg` = backendens qrSvg).
 
+### Lag story → Info (18.12.2026)
+«Lag story» (`#storyOverlay`) har øverst «Ledige timer | Info» (`.ovs-seg`). Info har TO faner som stegene i Din side (`.dv2-steg`):
+**«Priser»** (`kort=priser`) og **«Åpningstider»** (`kort=tider`). Betalingsmåtene står nederst på Priser og adressen nederst på
+Åpningstider — backend tegner dem, og mangler de, lages kortet uten den delen. Det finnes ingen kort for betaling, adresse eller info
+(400), og ingen tekst om å legge dem inn. Alle planer.
+- **Kontrakt:** backend `docs/kontrakt-info-og-for-du-drar.md`. `GET /api/dashboard/story/info/{data,preview,render}` med `kort`, `tittel`,
+  `lenke` og for Priser `variant=nye`, `skjul_tillegg=1`, `side`. `/data` → `kort.{priser,tider}.{kan_lages, grunn, grunn_tekst, standardtittel}`;
+  priser også `tillegg`, `betaling`, `sider_per_lenke`; tider `adresse`. 409 `{error,kode}` fra `/preview` = kortet kan ikke lages (kode = grunn).
+- **Priser:** «Nye priser» (standardtittelen blir «Nye priser», aldri betaling) og «Vis tillegg» (bare med tillegg). Flere prisbilder blas
+  under forhåndsvisningen («Bilde 1 av 2»); Del/Last ned gjelder bildet som vises. Antallet leses av `sider_per_lenke` når `/data` ble hentet
+  for samme `variant`/`skjul_tillegg`, ellers av det iframen melder (`{type:'info-story', sider}`) — Priser og Nye priser kan ha ulikt antall.
+- **Kan ikke lages:** `varierende_tider` → «Du har varierende tider. Bruk Ledige timer i stedet.» + «Gå til Ledige timer»;
+  `mangler_tjenester` / `mangler_tider` → backendens `grunn_tekst` + lenke til Tjenester & tider (`INFO_GRUNN`).
+- **`/data` hentes på nytt** hver gang Lag story åpnes og hver gang «Info» velges (`hentInfo`) — aldri gjenbrukt. Innom Ledige timer og
+  tilbake: det som står, vises imens og tegnes bare om når svaret er endret; feilet oppfriskning beholder det gamle.
+- **«Prisene er endret»** (Tjenester & tider, `ENDRING_LINJER`): etter lagret prisendring på publisert side åpner «Lag story» rett på
+  Info → Priser med «Nye priser» (`aapneStory({type:'info',kort:'priser',nye:true})`). Vakt: `tools/render/pris-endret.mjs`.
+- Vakt: `node tools/render/info-story.mjs` (testmal; fixturen regner svarene av det som er lagret, så «lagre i Tjenester & tider → ny
+  åpning viser det» er dekket). `INFO_MAL_BACKEND=<backend-mappa>` lager bare bildene, med backendens egen mal.
+- ⚠ En draft-stubb må lagre det barberen lagrer (og tåle at iOS stopper service workeren). 17.12 hadde stubben Info-statusen hardkodet,
+  og det så ut som dashbordet ikke oppdaget en ny betalingsmåte.
+
 ### Kampanjeplakater (Vekst-fanen)
 Fullskjerm-editor (`#plakatOverlay`) i `dashboard.html`, åpnet fra to «Generer plakat»-knapper: én i
 Verving-trekkspillet, én i Lojalitet-trekkspillet (`#loyalLeggTilWrap`, kun når programmet er PÅ).
@@ -935,15 +957,16 @@ pushet er testrunde-fiksene (bug 3 / beslutning 4–7 / kamerarull / miniatyr-ca
 - **Del 2 — kamerarull:** «Velg bilde» har en Kamerarull-flis (file input) → nedskalert base64 (jpeg)
   i cellen → POST-veien til preview/render. Nedskaleringen er **cellebevisst**: fullflate-celle
   (bredde ≥ 60 % av lerretet) → 2160 px lengste kant, kvadrant → 1080 px (se `maksKant`).
-- **Bakgrunn/palett arves — velges IKKE i editoren:** `bakgrunnFraBarber()` utleder bakgrunnen av
-  barberens bookingside-palett/-modus (`hentDesign`): **sand-PALETT → background «beige»** (B4-synk 10.09:
-  backend døpte om bakgrunnsverdien `'sand'` → `'beige'`, alias lever én release; palett-NAVNET er fortsatt
-  `'sand'` — kun background-verdien er beige), ellers mørk/lys. **Gated per mal:**
+- **Bakgrunnen arves — velges IKKE i editoren:** `bakgrunnFraBarber()` gir «lys» eller «mork» av barberens modus
+  (`hentDesign` → `GET /api/dashboard/din-side` → `utseende.color_mode`; `GET /api/dashboard/design` finnes ikke i backend
+  etter 15.12.2026 — før 18.12 fikk derfor alle plakatene mørk bakgrunn, og vaktas mock svarte på den døde ruta så testen
+  var grønn likevel; mocken svarer nå 404 der). Plakaten har bare de to: beige (sand-paletten) er fjernet i backend 18.12.2026, og
+  `background=beige|sand` gir 400; `barber.morkSperret` finnes ikke lenger i `/regler`. **Gated per mal:**
   `bakgrunnFor(p)` sjekker `/regler.maler[*].formater[fmt].bakgrunner` (matchet på `.bilder = antall`);
   er utgangspunktet «lys» men lys ikke tillatt for malen (i dagens spec mangler mal 2, mal 4 og 2×2
   lys-variant — men lista leses fra `/regler`, hardkodes aldri), tvinges mørk. Fail-closed: manglende/ukjent `/regler` → mørk. Editoren sender aldri en bakgrunn backend 400-er.
   Samme gating på render/preview OG `/layout` (geometrien avhenger av bakgrunn). `skjoldStyrke` leses
-  også fra `/regler`; `morkSperret` er implisitt dekket (sand → `bakgrunnFraBarber` gir aldri lys/mørk).
+  også fra `/regler`.
 - **Render-test:** `tools/render/plakat-editor.mjs` (skjerm 1, skjerm 2, mal1-uten-slider, 403-feilstate,
   lag 3a 2×2, 3b dra, 3c crop, beslutning 7, del 2 kamerarull) @320/375.
 
