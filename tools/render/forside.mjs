@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, webkit } from 'playwright';
 import sharp from 'sharp';
-import { REPO, SITE, startServer, nyTeller, kobleTil } from './fixtures/forside-felles.mjs';
+import { REPO, SITE, startServer, nyTeller, kobleTil, vent, tegnet, stille, inngangFerdig, bilderLastet } from './fixtures/forside-felles.mjs';
 
 const OUT = path.join(REPO, '.render-ut/forside'); fs.mkdirSync(OUT, { recursive: true });
 const { server, forside } = await startServer();
@@ -49,7 +49,8 @@ async function ny(b, w, h, opt = {}, innlogget = false) {
   const navn = b.browserType().name(), teller = nyTeller();
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 800, hasTouch: w < 800, reducedMotion: 'no-preference', ...opt });
   const page = await ctx.newPage(); await kobleTil(page, teller, { innlogget, merke: `${navn} ${w}` });
-  await page.goto(forside, { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(w >= 1000 ? 1900 : 500);   // PC: inngangen (vifta) er ferdig
+  await page.goto(forside, { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready);
+  await inngangFerdig(page); await bilderLastet(page, '#top img'); await tegnet(page);   // PC: inngangen (vifta) er ferdig; heroens skjermbilder er lastet
   return { ctx, page, teller };
 }
 // Er flaten tom? Standardavviket i pikslene på et utsnitt (en ensfarget flate har 0).
@@ -87,14 +88,16 @@ for (const motor of [chromium, webkit]) {
     sjekk(M + ': utlogget er menyknappen skjult øverst (hero-knappen er den ene)', k0.tekst === 'Kom i gang gratis' && k0.href === 'kom-i-gang.html' && !k0.synlig && k0.tab === '-1' && k0.skjult === 'true', k0);
     // Rull gjennom hele siden (lat lasting, inntoning), i skritt på et halvt vindu.
     const hoyde = await page.evaluate(() => document.documentElement.scrollHeight);
-    for (let y = 0; y < hoyde; y += Math.round(h / 2)) { await page.evaluate(y => scrollTo(0, y), y); await page.waitForTimeout(140); }
-    await page.waitForTimeout(900);
-    const k1 = await knapp(); sjekk(M + ': menyknappen kommer når hero-knappen er rullet ut', k1.synlig && k1.tab === null && k1.skjult === null, k1);
+    for (let y = 0; y < hoyde; y += Math.round(h / 2)) { await page.evaluate(y => scrollTo(0, y), y); await tegnet(page); }   // to bilder per skritt: de late bildene er bestilt
+    const k1 = await vent(page, () => { const a = document.getElementById('navCta'), cs = getComputedStyle(a); return { tekst: a.textContent.trim(), href: a.getAttribute('href'), synlig: cs.visibility !== 'hidden' && +cs.opacity > .9, tab: a.getAttribute('tabindex'), skjult: a.getAttribute('aria-hidden') }; }, k => k.synlig); sjekk(M + ': menyknappen kommer når hero-knappen er rullet ut', k1.synlig && k1.tab === null && k1.skjult === null, k1);
     // 5: seksjon 3 — hver mobil i vinduet, en om gangen
-    { const sp = []; for (const i of [0, 1, 2]) { await page.evaluate(i => { if (window.bhqS3 && window.bhqS3.gaaTil && matchMedia('(max-width:999px)').matches) window.bhqS3.gaaTil(i); document.getElementById('pLys' + i).scrollIntoView({ block: 'center', inline: 'center' }); }, i); await page.waitForTimeout(1500);
+    { const sp = []; for (const i of [0, 1, 2]) { await page.evaluate(i => { if (window.bhqS3 && window.bhqS3.gaaTil && matchMedia('(max-width:999px)').matches) window.bhqS3.gaaTil(i); document.getElementById('pLys' + i).scrollIntoView({ block: 'center', inline: 'center' }); }, i);
+        // Vent på at mobilen står i midten og innholdet er lastet: avspillerens innhold (bilder + dashbordklonen) og bildene i lysbildet.
+        await stille(page, '#pKar'); await page.evaluate(async () => { if (window.bhqS3 && window.bhqS3.klar) await window.bhqS3.klar(); }); await bilderLastet(page, `#pLys${i} img`);
+        if (w < 1000) await vent(page, () => window.bhqS3.aktiv(), a => a === i); await tegnet(page);
         const f = (await synligBoks(page, `#pLys${i} .ph .screen`))[0]; sp.push(+(await spredning(page, f)).toFixed(1)); }
       sjekk(M + ': ingen tom mobilskjerm i seksjon 3 (bookingsiden, dashbordet, SMS)', sp.every(x => x > 6), 'spredning ' + sp.join(' / ')); }
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(900);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await tegnet(page); await bilderLastet(page);
     // 5: bildene
     const bilder = await page.evaluate(() => [...document.images].map(i => ({ src: (i.currentSrc || i.src || i.getAttribute('data-src') || '').split('/').slice(-2).join('/'), ok: i.complete && i.naturalWidth > 0 })));
     sjekk(M + ': alle bilder er lastet', bilder.length >= 10 && bilder.every(x => x.ok), bilder.filter(x => !x.ok).map(x => x.src).join(' ') || bilder.length + ' bilder');
@@ -116,7 +119,7 @@ for (const motor of [chromium, webkit]) {
   }
   // 8: innlogget (375 og 1280)
   for (const [w, h] of [[375, 812], [1280, 800]]) { const M = `${motor.name()} ${w} innlogget`, { ctx, page, teller } = await ny(b, w, h, {}, true);
-    const k = await page.evaluate(() => { const a = document.getElementById('navCta'), cs = getComputedStyle(a), r = a.getBoundingClientRect(); return { tekst: a.textContent.trim(), href: a.getAttribute('href'), synlig: cs.visibility !== 'hidden' && +cs.opacity > .9 && r.width > 0, tab: a.getAttribute('tabindex'), linjer: Math.round(r.height), over: document.documentElement.scrollWidth - innerWidth }; });
+    const k = await vent(page, () => { const a = document.getElementById('navCta'), cs = getComputedStyle(a), r = a.getBoundingClientRect(); return { tekst: a.textContent.trim(), href: a.getAttribute('href'), synlig: cs.visibility !== 'hidden' && +cs.opacity > .9 && r.width > 0, tab: a.getAttribute('tabindex'), linjer: Math.round(r.height), over: document.documentElement.scrollWidth - innerWidth }; }, k => k.synlig && k.tekst === 'Mitt dashbord');
     sjekk(M + ': «Mitt dashbord» → dashboard.html står synlig øverst', k.tekst === 'Mitt dashbord' && k.href === 'dashboard.html' && k.synlig && k.tab === null && k.over === 0 && teller.feil.length === 0, k);
     if (motor.name() === 'chromium') await page.screenshot({ path: path.join(OUT, `forside-innlogget-${w}.png`), clip: { x: 0, y: 0, width: w, height: 90 } });
     await ctx.close(); }

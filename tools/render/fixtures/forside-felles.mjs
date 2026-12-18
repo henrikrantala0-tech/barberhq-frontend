@@ -43,6 +43,26 @@ export async function kobleTil(page, teller, { innlogget = false, merke = '' } =
     teller.ute.push(q.method() + ' ' + u.href); return r.abort(); });
 }
 
+// ── Vente på det som skal skje, ikke en fast tid (18.12.2026) ──
+// Faste ventetider etter et trykk eller en scroll ble røde når maskinen var opptatt (fire vakter samtidig i Docker): forsiden
+// gjorde det riktige, bare senere enn testen ventet. Disse venter på selve utfallet, med en romslig øvre grense.
+// vent: fn kjøres i siden og gir en tilstand; ok(tilstand) sier om utfallet er nådd. Gir alltid siste tilstand tilbake — også når
+// fristen går ut — så vakta feiler på sin egen sjekk med tilstanden å vise, ikke på et tidsavbrudd.
+export async function vent(page, fn, ok, { ms = 20000, arg } = {}) {
+  const slutt = Date.now() + ms;
+  for (;;) { const s = await page.evaluate(fn, arg); if (ok(s) || Date.now() > slutt) return s; await new Promise(r => setTimeout(r, 50)); }
+}
+// To bilder: det som er satt, er tegnet (og IntersectionObserver har meldt fra).
+export const tegnet = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+// Siden og (valgfritt) en rullbar boks står stille: scrollposisjonen er lik fem bilder på rad (glatt scroll og scroll-snap er ferdige).
+export const stille = (page, sel = null) => page.evaluate(sel => new Promise(ok => { let sist = '', like = 0; const t0 = performance.now();
+  (function f() { const e = sel && document.querySelector(sel), v = scrollX + ':' + scrollY + ':' + (e ? e.scrollLeft + ':' + e.scrollTop : '');
+    like = v === sist ? like + 1 : 0; sist = v; if (like >= 5 || performance.now() - t0 > 15000) ok(); else requestAnimationFrame(f); })(); }), sel);
+// Heroens inngang (samlet → vifte, bare PC med bevegelse) er ferdig. Under 1000 px og ved redusert bevegelse er det ingen inngang.
+export const inngangFerdig = page => page.waitForFunction(() => { const t = document.getElementById('top'); return !t.classList.contains('samlet') && !t.classList.contains('vifter'); }, null, { timeout: 20000 });
+// Alle bildene i utvalget er lastet (eller feilet — det fanges av 404-telleren).
+export const bilderLastet = (page, sel = 'img', ms = 20000) => page.waitForFunction(sel => [...document.querySelectorAll(sel)].every(i => i.complete), sel, { timeout: ms }).catch(() => {});
+
 // Kontrast (WCAG) mellom to farger [r,g,b].
 const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
 export const kontrast = (a, c) => { const x = lum(a), y = lum(c); return +((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(2); };
