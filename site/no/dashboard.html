@@ -135,12 +135,16 @@
     --tt-hair:rgba(0,0,0,.08);--tt-mut:rgba(0,0,0,.62);--tt-mut-2:rgba(0,0,0,.55);--tt-h2:rgba(0,0,0,.55);   /* Tjenester & tider (lys): kontrast ≥ 4,5 */
     --ov-seg-line:#e2e2e2;--ov-seg-sel:#e9e9e9;--ov-btn-line:#d4d4d4;--ov-null:#e2e2e2;
     /* Stolpene (grafstil, 04.12.2026) — lys: gradienten slutter på #2fb36c (lyseste grønn forsvant mot #fafafa), lyst grått
-       spor, svake mørke skillelinjer, Kontur-fyll lyst med svak blå tone. Mørke verdier under html[data-theme="dark"]. */
+       spor, svake mørke skillelinjer. Mørke verdier under html[data-theme="dark"].
+       ⚠ Ingen uttoning eller fyll går mot en FAST farge (18.12.2026): stolpene står på ulike flater (siden, flisene i Grafstil-
+       velgeren), så det som skal «forsvinne» er gjennomsiktig. Kontur: kanten er --gs-blaa i en ring (::before med maske), fyllet
+       er --gs-blaa-fyll = samme gradient med lav alfa, rett på flaten under. */
     --gs-aksent:#4d8bff;
     --gs-grad:linear-gradient(to top,#3a63c8 0%,#4277ec 18%,#4d8bff 40%,#3fb0ff 62%,#3ecf7e 86%,#2fb36c 100%);   /* lys: starter på middels mørk blå — #1a2a5c ble en tung, mørk sokkel på hvit bakgrunn */
     --gs-bunn:#3a63c8;
     --gs-blaa:linear-gradient(to top,#1a2a5c 0%,#2a4a9c 25%,#4d8bff 62%,#3fb0ff 100%);
-    --gs-spor:#ececef;--gs-skille:rgba(0,0,0,.06);--gs-kontur-fyll:rgba(234,241,255,.84);
+    --gs-blaa-fyll:linear-gradient(to top,rgb(26 42 92/.16) 0%,rgb(42 74 156/.16) 25%,rgb(77 139 255/.16) 62%,rgb(63 176 255/.16) 100%);
+    --gs-spor:#ececef;--gs-skille:rgba(0,0,0,.06);
     /* Enkeltdager (Tjenester & tider): statusprikkene + valgt dag. Mørk tema = designets verdier nøyaktig;
        her mørkere motstykker så prikkene bærer mot hvit flate (grønn 3,5:1, blå 5,2:1). */
     --ed-gronn:#1f9d55;--ed-blaa:#2563eb;
@@ -630,9 +634,13 @@
     --komikke:#e06c63;--komikke-bg:rgba(224,108,99,.13);   /* «Kom ikke»: dempet rød, samme lyshet som #4d8bff/#3ecf7e (6,4:1 på #0a0a0a) */
     --tt-hair:rgba(255,255,255,.08);--tt-mut:rgba(255,255,255,.55);--tt-mut-2:rgba(255,255,255,.4);--tt-h2:rgba(255,255,255,.45);
     --ov-seg-line:#1f1f1f;--ov-seg-sel:#262626;--ov-btn-line:#2a2a2a;--ov-null:#262626;
-    --gs-grad:linear-gradient(to top,#1a2a5c 0%,#2a4a9c 16%,#4d8bff 40%,#3fb0ff 62%,#3ecf7e 86%,#c6f7da 100%);
-    --gs-bunn:#1a2a5c;
-    --gs-spor:#17191c;--gs-skille:rgba(255,255,255,.055);--gs-kontur-fyll:rgba(10,10,10,.76);
+    /* bunnen toner ut til GJENNOMSIKTIG (var #1a2a5c — en fast mørk farge som bare lignet sidebakgrunnen, og ble et mørkt bånd
+       nederst på stolpene i Grafstil-velgeren). Ingen bakgrunnsfarge under gradienten (den ville vist gjennom). */
+    --gs-grad:linear-gradient(to top,rgb(42 74 156/0) 0%,#2a4a9c 16%,#4d8bff 40%,#3fb0ff 62%,#3ecf7e 86%,#c6f7da 100%);
+    --gs-bunn:transparent;
+    --gs-blaa:linear-gradient(to top,rgb(42 74 156/0) 0%,#2a4a9c 25%,#4d8bff 62%,#3fb0ff 100%);
+    --gs-blaa-fyll:linear-gradient(to top,rgb(42 74 156/0) 0%,rgb(42 74 156/.24) 25%,rgb(77 139 255/.24) 62%,rgb(63 176 255/.24) 100%);
+    --gs-spor:#17191c;--gs-skille:rgba(255,255,255,.055);
     --ed-gronn:#3ecf7e;--ed-blaa:#4d8bff;
     --ed-fyll-vanlig:rgba(62,207,126,.18);--ed-fyll-endret:rgba(77,139,255,.18);--ed-tall-fylt:#fff;   /* hvitt tall 14,8:1 / 16,1:1 */
   }
@@ -882,8 +890,8 @@
   .gs-mini{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:44px;width:100%}
   .gs-mini i{position:relative;display:block;width:14px;border-radius:3px 3px 0 0;box-sizing:border-box}
   .gs-mini-gradient i{background:var(--gs-grad);background-size:100% 44px;background-position:bottom;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5)}
-  .gs-mini-kontur i{background:var(--gs-blaa);background-size:100% 44px;background-position:bottom}
-  .gs-mini-kontur i::before{content:"";position:absolute;inset:2px 2px 0 2px;background:var(--gs-kontur-fyll);border-radius:1px 1px 0 0}
+  .gs-mini-kontur i{background:var(--gs-blaa-fyll);background-size:100% 44px;background-position:bottom}
+  .gs-mini-kontur i::before{content:"";position:absolute;inset:0;padding:2px 2px 0;box-sizing:border-box;border-radius:inherit;background:var(--gs-blaa);background-size:100% 44px;background-position:bottom;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
   .gs-mini-enkel i{background:linear-gradient(180deg,var(--gs-aksent) 0%,var(--gs-aksent) 22%,color-mix(in srgb,var(--gs-aksent) 45%,#0a0a0a) 100%);box-shadow:inset 0 1.5px 0 color-mix(in srgb,var(--gs-aksent) 50%,white)}
   #grafstilRad[hidden]{display:none}
   .grafstil-feil{color:var(--bad)}
@@ -1218,7 +1226,7 @@
   .stolpe{position:relative;border-radius:3px 3px 0 0;transform-origin:bottom}
   .stolpe.null{height:3px!important;background:var(--ov-null)}
   html{--gs-bilde:var(--gs-grad)}
-  html[data-grafstil="kontur"]{--gs-bilde:var(--gs-blaa);--gs-bunn:#1a2a5c}
+  html[data-grafstil="kontur"]{--gs-bilde:var(--gs-blaa-fyll);--gs-bunn:transparent}   /* stolpen = fyllet; kanten er ringen i ::before */
   /* gradientbildet (Gradient og Kontur): festet til grafen, så samme høyde har samme farge i alle stolpene */
   html:not([data-grafstil="enkel"]) #chartBars .stolpe:not(.null),
   html:not([data-grafstil="enkel"]) #trend .stolpe.gs-aktiv{background:var(--gs-bilde);background-size:100% max(var(--graf-h,120px),100%);background-position:center bottom;background-repeat:no-repeat;background-color:var(--gs-bunn)}
@@ -1227,12 +1235,15 @@
   html[data-grafstil="enkel"] :is(#chartBars,#trend) .stolpe:not(.null):not(.rekord){background:linear-gradient(180deg,var(--gs-aksent) 0%,var(--gs-aksent) 22%,color-mix(in srgb,var(--gs-aksent) 45%,#0a0a0a) 100%);background-color:var(--gs-aksent);box-shadow:inset 0 1.5px 0 color-mix(in srgb,var(--gs-aksent) 50%,white),0 6px 10px -6px rgba(0,0,0,.45)}
   /* toppkant på avsluttede dager i Oversikt (Gradient; Kontur har ingen — toppen fortsetter fargen fra sidene) */
   html[data-grafstil="gradient"] #chartBars .stolpe.gs-avs{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5)}
-  /* Kontur: flaten 2 px inn lar bare kanten stå i full farge */
+  /* Kontur: kanten (2 px, ingen i bunnen) er en ring i ::before med samme gradient, festet til grafen som stolpen; fyllet innenfor
+     er stolpens egen bakgrunn (--gs-blaa-fyll, gjennomsiktig) — ingen dekkende flate, så det virker på hvilken som helst bakgrunn. */
   html[data-grafstil="kontur"] #chartBars .stolpe:not(.null)::before,
-  html[data-grafstil="kontur"] #trend .stolpe.gs-aktiv::before{content:"";position:absolute;inset:2px 2px 0 2px;background:var(--gs-kontur-fyll);border-radius:1px 1px 0 0;pointer-events:none}
+  html[data-grafstil="kontur"] #trend .stolpe.gs-aktiv::before{content:"";position:absolute;inset:0;padding:2px 2px 0;box-sizing:border-box;border-radius:inherit;pointer-events:none;
+    background:var(--gs-blaa);background-size:100% max(var(--graf-h,120px),100%);background-position:center bottom;background-repeat:no-repeat;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
   /* Kontur, avsluttede måneder i Vekst: kontur i aksent som lysner mykt mot toppen (ingen egen toppkant), svakt fyll 2 px inn */
-  html[data-grafstil="kontur"] #trend .stolpe.gs-avs{background:linear-gradient(to top,var(--gs-aksent) 0%,var(--gs-aksent) 55%,color-mix(in srgb,var(--gs-aksent) 70%,white) 100%);background-color:var(--gs-aksent)}
-  html[data-grafstil="kontur"] #trend .stolpe.gs-avs::before{content:"";position:absolute;inset:2px 2px 0 2px;background:color-mix(in srgb,var(--gs-aksent) 20%,var(--bg));border-radius:1px 1px 0 0;pointer-events:none}
+  html[data-grafstil="kontur"] #trend .stolpe.gs-avs{background:color-mix(in srgb,var(--gs-aksent) 20%,transparent)}
+  html[data-grafstil="kontur"] #trend .stolpe.gs-avs::before{content:"";position:absolute;inset:0;padding:2px 2px 0;box-sizing:border-box;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(to top,var(--gs-aksent) 0%,var(--gs-aksent) 55%,color-mix(in srgb,var(--gs-aksent) 70%,white) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
   /* den aktive stolpen: ingen toppkant (står etter stilreglene og er mer spesifikk, så den vinner) */
   html[data-grafstil] :is(#chartBars,#trend) .stolpe.gs-aktiv:not(.null):not(.rekord){box-shadow:none}
   /* Overlegget (::after): to lag — fade mot bakgrunnen nederst i Vekst og svak 3D (Gradient og Enkel). Gløden (z-index 1) ligger
@@ -1245,7 +1256,7 @@
   #trend .stolpe:not(.null){--gs-fade-lag:linear-gradient(to top,color-mix(in srgb,var(--bg) 55%,transparent) 0,transparent min(22px,50%))}
   /* «Kunder per uke»: fargeovergangen på inneværende uke følger STOLPENS egen høyde, ikke grafens (Henrik 14.12.2026) — en uke med
      1 kunde fikk ellers bare den mørkeste bunnen av overgangen. «Kunder per måned» beholder toppen = beste måned i visningen. */
-  html:not([data-grafstil="enkel"]) #trend.uker .stolpe.gs-aktiv{background-size:100% 100%}
+  html:not([data-grafstil="enkel"]) #trend.uker .stolpe.gs-aktiv,html[data-grafstil="kontur"] #trend.uker .stolpe.gs-aktiv::before{background-size:100% 100%}
   html[data-grafstil="gradient"] #trend .stolpe.gs-avs,html[data-grafstil="enkel"] #trend .stolpe:not(.rekord){--gs-fade-lag:none}
   /* Svak 3D (Henrik 04.12.2026, valgt): litt lysere midte, litt mørkere kanter — i Gradient (gradientstolpene og aksentstolpene i
      Vekst-historikken) og Enkel (alle stolpene), Oversikt og Vekst. Ikke Kontur, ikke gullet (har satin). Fadén nederst står som før. */

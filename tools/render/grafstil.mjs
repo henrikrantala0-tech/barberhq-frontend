@@ -89,7 +89,7 @@ const vekst = async page => { await page.evaluate(() => switchPanel('vekst')); a
 const LES = sel => [...document.querySelectorAll(sel + ' .stolpe')].map(e => { const c = getComputedStyle(e), f = getComputedStyle(e, '::before'), kol = e.closest('.cbar-col,.mcol'), sp = kol && kol.querySelector('.gs-spor'), sk = kol && kol.querySelector('.cbar-spor,.mspor');
   const glod = [...e.querySelectorAll('.gs-glod')].filter(g => getComputedStyle(g).display !== 'none').map(g => g.className.replace('gs-glod ', '').split(' ')[0]);
   return { kl:e.className, null:e.classList.contains('null'), aktiv:e.classList.contains('gs-aktiv'), avs:e.classList.contains('gs-avs'), rekord:e.classList.contains('rekord'),
-    bilde:c.backgroundImage, farge:c.backgroundColor, skygge:c.boxShadow, kant:c.borderLeftWidth + ' ' + c.borderLeftColor, for:f.content !== 'none' ? f.backgroundColor : null, filter:c.filter,
+    bilde:c.backgroundImage, farge:c.backgroundColor, skygge:c.boxShadow, kant:c.borderLeftWidth + ' ' + c.borderLeftColor, for:f.content !== 'none' ? f.backgroundColor : null, forBilde:f.content !== 'none' ? f.backgroundImage : null, forMaske:f.content !== 'none' ? (f.maskImage || f.webkitMaskImage || 'none') : null, filter:c.filter,
     spor:sp ? [getComputedStyle(sp).backgroundColor, getComputedStyle(sp).opacity] : null, skille:sk ? getComputedStyle(sk, '::before').backgroundColor : null, glod, tall:(kol.querySelector('.mval') || {}).textContent || null,
     etter:getComputedStyle(e, '::after').backgroundImage, andel:e.getBoundingClientRect().width / ((kol.querySelector('.mspor,.cbar-spor') || kol).getBoundingClientRect().width || 1), bredde:e.getBoundingClientRect().width }; });
 const GRONN = 'rgb(62, 207, 126)', LYSGRONN = 'rgb(198, 247, 218)', MORKGRONN = 'rgb(47, 179, 108)', LYSEBLAA = 'rgb(63, 176, 255)';
@@ -97,14 +97,19 @@ const AKSENT_FADE = /^linear-gradient\(rgb\(77, 139, 255\) 0%, rgb\(77, 139, 255
 function stilSjekk(tag, stil, tema, liste, flate) {
   const med = liste.filter(b => !b.null && !b.rekord), avs = med.filter(b => b.avs), akt = med.filter(b => b.aktiv);
   const lys = tema === 'light', grad = b => b.bilde.includes(GRONN) && b.bilde.includes(lys ? MORKGRONN : LYSGRONN) && !b.bilde.includes(lys ? LYSGRONN : MORKGRONN)
-    && (lys ? b.bilde.includes('rgb(58, 99, 200)') && !b.bilde.includes('rgb(26, 42, 92)') : b.bilde.includes('rgb(26, 42, 92)'));   // lys: bunnen er middels mørk blå
-  const blaa = b => b.bilde.includes(LYSEBLAA) && !b.bilde.includes(GRONN), fyll = lys ? 'rgba(234, 241, 255, 0.84)' : 'rgba(10, 10, 10, 0.76)';
+    && (lys ? b.bilde.includes('rgb(58, 99, 200)') && !b.bilde.includes('rgb(26, 42, 92)')   // lys: bunnen er middels mørk blå
+            : b.bilde.startsWith('linear-gradient(to top, rgba(42, 74, 156, 0) 0%') && !b.bilde.includes('rgb(26, 42, 92)') && b.farge === 'rgba(0, 0, 0, 0)');   // mørk: bunnen toner ut til gjennomsiktig (18.12.2026), ingen fast farge under
+  // Kontur (18.12.2026): stolpen = fyllet (samme blå gradient med lav alfa, rett på flaten), kanten = ring i ::before (maske) med den
+  // blå gradienten. Ingen dekkende flate: ::before har ingen bakgrunnsfarge, stolpen ingen bakgrunnsfarge.
+  const blaa = b => b.bilde.includes(LYSEBLAA.replace('rgb', 'rgba').replace(')', ', ' + (lys ? '0.16' : '0.24') + ')')) && !b.bilde.includes(GRONN) && b.farge === 'rgba(0, 0, 0, 0)'
+    && (b.forBilde || '').includes(LYSEBLAA) && /linear-gradient/.test(b.forMaske || '') && b.for === 'rgba(0, 0, 0, 0)'
+    && (lys || b.forBilde.startsWith('linear-gradient(to top, rgba(42, 74, 156, 0) 0%')), fyll = lys ? 'fyll 16 % blå' : 'fyll 24 % blå, bunnen gjennomsiktig';
   if (stil === 'gradient') {
     if (flate === 'ov') sjekk(`${tag}: alle stolpene i gradienten (${lys ? 'slutter på #2fb36c' : 'lys grønn øverst'}), toppkant på avsluttede`, med.every(grad) && avs.every(b => /0px 1\.5px 0px 0px inset/.test(b.skygge)), JSON.stringify(med.map(b => b.bilde.slice(0, 50))));
     else sjekk(`${tag}: avsluttede i aksent med fade + toppkant, inneværende i gradienten`, avs.every(b => AKSENT_FADE.test(b.bilde) && /inset/.test(b.skygge)) && akt.every(grad), JSON.stringify(avs.map(b => b.bilde.slice(0, 50))));
   } else if (stil === 'kontur') {
-    if (flate === 'ov') sjekk(`${tag}: kontur i blå gradient (ingen grønn), fyll ${fyll}, ingen lys toppkant`, med.every(b => blaa(b) && b.for === fyll && b.skygge === 'none'), JSON.stringify(med.map(b => [b.bilde.slice(0, 40), b.for])));
-    else sjekk(`${tag}: avsluttede = kontur i aksent som lysner mot toppen (ingen toppkant/ramme), inneværende kontur i blå gradient med fyll`, avs.every(b => b.bilde.startsWith('linear-gradient(to top, rgb(77, 139, 255) 0%, rgb(77, 139, 255) 55%') && b.for && b.kant.startsWith('0px') && b.skygge === 'none') && akt.every(b => blaa(b) && b.for === fyll), JSON.stringify(avs.map(b => b.kant).concat(akt.map(b => b.for))));
+    if (flate === 'ov') sjekk(`${tag}: kontur i blå gradient (ingen grønn), fyll ${fyll}, ingen lys toppkant`, med.every(b => blaa(b) && b.skygge === 'none'), JSON.stringify(med.map(b => [b.bilde.slice(0, 60), b.farge, (b.forBilde || '').slice(0, 50), b.forMaske])));
+    else sjekk(`${tag}: avsluttede = kontur i aksent som lysner mot toppen (ingen toppkant/ramme), inneværende kontur i blå gradient med fyll`, avs.every(b => b.bilde === 'none' && (b.farge.startsWith('color(srgb') || b.farge.startsWith('rgba(')) && (b.forBilde || '').startsWith('linear-gradient(to top, rgb(77, 139, 255) 0%, rgb(77, 139, 255) 55%') && /linear-gradient/.test(b.forMaske || '') && b.kant.startsWith('0px') && b.skygge === 'none') && akt.every(blaa), JSON.stringify(avs.map(b => [b.bilde.slice(0, 30), b.farge, (b.forBilde || '').slice(0, 40)]).concat(akt.map(b => [b.bilde.slice(0, 40), b.forMaske]))));
   } else sjekk(`${tag}: alle i aksent med fade, toppkant på avsluttede`, med.every(b => AKSENT_FADE.test(b.bilde)) && avs.every(b => /inset/.test(b.skygge)), JSON.stringify(med.map(b => b.bilde.slice(0, 50))));
   const tre = b => b.etter.includes('linear-gradient(90deg');
   sjekk(`${tag}: svak 3D ${stil === 'kontur' ? 'ikke i Kontur' : 'på alle stolpene'} (aldri på gullet)`, liste.filter(b => !b.null).every(b => tre(b) === (stil !== 'kontur' && !b.rekord)), JSON.stringify(liste.map(b => [b.kl, tre(b)])));
