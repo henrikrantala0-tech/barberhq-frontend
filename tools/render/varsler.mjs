@@ -100,7 +100,13 @@ async function apne({ bredde = 375, tema = 'dark', ua = null, push = {}, iphone 
 }
 const synlig = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return !!(e && e.checkVisibility()); }, sel);
 const tekst = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, sel);
-const kontoTekst = page => page.evaluate(() => [...document.querySelectorAll('#kontoVarsler .kt-under')].filter(e => e.checkVisibility()).map(e => e.innerText.replace(/\s+/g, ' ').trim()).join(' | '));
+// Kortet før påslag i Konto: den dempede linja som vises (forklaring/hvorfor ikke)
+const kontoTekst = page => page.evaluate(() => [...document.querySelectorAll('#varselAv .vs-dempet')].filter(e => e.checkVisibility()).map(e => e.innerText.replace(/\s+/g, ' ').trim()).join(' | '));
+// Etter påslag: { booking, foer, tider } — avkrysningene og hvilken tid som er valgt
+const valg = page => page.evaluate(() => ({ booking: document.getElementById('varselValgBooking').getAttribute('aria-checked'), foer: document.getElementById('varselValgFoer').getAttribute('aria-checked'),
+  tider: document.getElementById('varselTider').checkVisibility() ? [...document.querySelectorAll('#varselTider [role=radio]')].map(b => b.textContent + (b.getAttribute('aria-checked') === 'true' ? '*' : '')).join('|') : null,
+  ingen: document.getElementById('varselIngen').checkVisibility() }));
+const puts = kall => kall.filter(k => k.metode === 'PUT' && k.p === '/api/dashboard/push/innstillinger');
 const tilKonto = async page => { await page.evaluate(() => switchPanel('abonnement')); await page.waitForTimeout(300); };
 const bilder = [];
 const bilde = async (page, navn, tekstUnder, sel) => { const fil = `${OUT}/${navn}.png`;
@@ -121,59 +127,61 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   sjekk(post && post.body && post.body.subscription && post.body.subscription.endpoint === 'https://push.example/ny' && post.body.enhet === 'PC', 'abonnementet sendes til backend (subscription + enhet)', JSON.stringify(post && post.body));
   sjekk(!(await synlig(page, '#varselKort')) && /Varsler er slått på/.test(await tekst(page, '.pk-toast, .toast') || ''), 'kortet forsvinner, «Varsler er slått på»', await tekst(page, '.toast'));
   await tilKonto(page);
-  sjekk(await synlig(page, '#kontoVarsler') && await page.$eval('#tog-varsel', i => i.checked && !i.disabled) && await tekst(page, '#varselEtikett') === 'Varsler på denne enheten', 'Konto → Varsler: «Varsler på denne enheten» (PC), bryteren står på', await tekst(page, '#varselEtikett'));
-  sjekk(await synlig(page, '#varselHendelserRad') && await synlig(page, '#varselFoerRad') && await page.$eval('#tog-varselHendelser', i => i.checked)
-    && await page.$$eval('#varselFoer [role=radio]', b => b.map(x => x.textContent + (x.getAttribute('aria-checked') === 'true' ? '*' : '')).join('|')) === 'Av*|30 min|1 time',
-    'påmeldt: «Når noen booker, avbestiller eller flytter» (på) og «Før hver time» (Av*) vises');
+  sjekk(await synlig(page, '#varselPaaBoks') && !(await synlig(page, '#varselAv')) && await tekst(page, '#varselPaaBoks .vs-topp') === 'Varsler er på På denne enheten', 'Konto → Varsler (PC, påmeldt): «Varsler er på», «På denne enheten»', await tekst(page, '#varselPaaBoks .vs-topp'));
+  sjekk(JSON.stringify(await valg(page)) === '{"booking":"true","foer":"false","tider":null,"ingen":false}' && await tekst(page, '#varselSporsmal') === 'Hva vil du få varsel om?',
+    'standard: «Nye bookinger og endringer» krysset av, «Før hver time» ikke, ingen tider', JSON.stringify(await valg(page)));
   // «Send testvarsel»: POST /push/test med denne enhetens endpoint
-  sjekk(await synlig(page, '#varselTest'), '«Send testvarsel» vises når enheten er påmeldt');
   await page.click('#varselTest'); await page.waitForTimeout(400);
   const test = kall.find(k => k.p === '/api/dashboard/push/test');
   sjekk(test && test.body && test.body.endpoint === 'https://push.example/ny' && /Testvarsel sendt/.test(await tekst(page, '.toast') || ''), '«Send testvarsel»: denne enheten, «Testvarsel sendt»', JSON.stringify(test && test.body));
-  // Ny lasting: status spørres med endpoint, og backend sier påmeldt → bryteren står på
+  // Ny lasting: status spørres med endpoint, og backend sier påmeldt → «Varsler er på»
   await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500); await tilKonto(page);
   const st = kall.filter(k => k.p === '/api/dashboard/push/status').at(-1);
-  sjekk(st && st.q.includes('endpoint=https%3A%2F%2Fpush.example%2Fny') && await page.$eval('#tog-varsel', i => i.checked), 'ny lasting: status med ?endpoint=, bryteren står på', st && st.q);
-  await bilde(page, 'konto-paa-375-mork', 'Konto → Varsler: på (375 mørk)', '#kontoVarsler');
-  // Slå av i Konto → DELETE + unsubscribe
-  await page.click('#varselBryterRad'); await page.waitForTimeout(400);
-  sjekk(!(await synlig(page, '#varselTest')) && !(await synlig(page, '#varselHendelserRad')) && !(await synlig(page, '#varselFoerRad')), 'av: innstillingene og «Send testvarsel» er borte');
+  sjekk(st && st.q.includes('endpoint=https%3A%2F%2Fpush.example%2Fny') && await synlig(page, '#varselPaaBoks'), 'ny lasting: status med ?endpoint=, «Varsler er på»', st && st.q);
+  // «Skru av» → DELETE + unsubscribe → kortet fra før påslag igjen
+  await page.click('#varselSkruAv'); await page.waitForTimeout(400);
   const del = kall.find(k => k.metode === 'DELETE' && k.p === '/api/dashboard/push/abonnement');
-  sjekk(del && del.body && del.body.endpoint === 'https://push.example/ny' && (await page.evaluate(() => window.__pushLogg)).includes('unsubscribe') && !(await page.$eval('#tog-varsel', i => i.checked)),
-    'bryteren av: DELETE med endpoint, avmeldt på enheten', JSON.stringify(del && del.body));
-  // Ny lasting: kortet kommer ikke igjen
+  sjekk(del && del.body && del.body.endpoint === 'https://push.example/ny' && (await page.evaluate(() => window.__pushLogg)).includes('unsubscribe')
+    && await synlig(page, '#varselPaa') && !(await synlig(page, '#varselPaaBoks')) && !puts(kall).length, '«Skru av»: DELETE med endpoint, avmeldt, kortet fra før påslag igjen (innstillingene urørt)', JSON.stringify(del && del.body));
+  sjekk(await tekst(page, '#varselAv') === 'Få varsel på denne enheten Når noen booker, og rett før timene dine. Skru på varsler', 'kortet før påslag (PC): tittel, dempet linje, «Skru på varsler»', await tekst(page, '#varselAv'));
+  // «Skru på varsler» i Konto → på igjen
+  await page.click('#varselPaa'); await page.waitForTimeout(600);
+  sjekk(await synlig(page, '#varselPaaBoks'), '«Skru på varsler» i Konto: «Varsler er på»');
+  // Ny lasting: kortet på Oversikt kommer ikke igjen
   await page.evaluate(() => switchPanel('oversikt')); await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500);
-  sjekk(!(await synlig(page, '#varselKort')), 'etter at varsler er slått på (og av igjen): kortet kommer ikke igjen');
+  sjekk(!(await synlig(page, '#varselKort')), 'etter at varsler er slått på: kortet på Oversikt kommer ikke igjen');
   sjekk(m.prod === 0, 'ingen kall mot trybarberhq.com', m.stoppet.join(' '));
   sjekk(errs.length === 0, '1 ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
-// ── 1d. Innstillingene: ved_booking og for_timen lagres med PUT (bare det som er endret); feil → tilbake + melding ──
+// ── 1d. Avkrysningene: ved_booking og for_timen lagres med PUT (bare det som er endret); feil → tilbake + melding ──
 {
   const { ctx, page, errs, kall, innst } = await apne({ ua: IPHONE_UA, iphone: true, push: { standalone: true, abonnert: true, tillatelse: 'granted', pameldt: ['https://push.example/abc'] } });
   await tilKonto(page);
-  sjekk(await tekst(page, '#varselEtikett') === 'Varsler på denne telefonen' && await page.$eval('#tog-varsel', i => i.checked), 'iPhone (påmeldt): «Varsler på denne telefonen», bryteren på', await tekst(page, '#varselEtikett'));
-  await page.click('#varselHendelserRad .sw'); await page.waitForTimeout(400);
-  const p1 = kall.filter(k => k.metode === 'PUT' && k.p === '/api/dashboard/push/innstillinger').at(-1);
-  sjekk(p1 && JSON.stringify(p1.body) === '{"ved_booking":false}' && innst.ved_booking === false && await page.$eval('#tog-varselHendelser', i => !i.checked), 'bryteren av: PUT { ved_booking:false }', JSON.stringify(p1 && p1.body));
-  await page.click('#varselFoer [data-foer="30"]'); await page.waitForTimeout(400);
-  const p2 = kall.filter(k => k.metode === 'PUT' && k.p === '/api/dashboard/push/innstillinger').at(-1);
-  sjekk(p2 && JSON.stringify(p2.body) === '{"for_timen":30}' && await page.$eval('#varselFoer [data-foer="30"]', b => b.getAttribute('aria-checked') === 'true'), '«30 min»: PUT { for_timen:30 }, valgt', JSON.stringify(p2 && p2.body));
-  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
-  sjekk(innst.for_timen === 60 && await page.$eval('#varselFoer [data-foer="60"]', b => b.getAttribute('aria-checked') === 'true' && document.activeElement === b), 'piltast: «1 time» (for_timen 60), fokus følger');
-  await page.click('#varselFoer [data-foer="0"]'); await page.waitForTimeout(400);
-  const p3 = kall.filter(k => k.metode === 'PUT' && k.p === '/api/dashboard/push/innstillinger').at(-1);
-  sjekk(p3 && JSON.stringify(p3.body) === '{"for_timen":null}' && innst.for_timen === null, '«Av»: PUT { for_timen:null }', JSON.stringify(p3 && p3.body));
-  await page.click('#varselHendelserRad .sw'); await page.waitForTimeout(400);
-  await bilde(page, 'konto-paa-iphone-375-mork', 'Konto → Varsler, påmeldt (iPhone 375 mørk)', '#kontoVarsler');
+  sjekk(await tekst(page, '#varselHvor') === 'På denne telefonen', 'iPhone (påmeldt): «På denne telefonen»', await tekst(page, '#varselHvor'));
+  await page.click('#varselValgFoer'); await page.waitForTimeout(400);
+  sjekk(JSON.stringify(puts(kall).at(-1).body) === '{"for_timen":30}' && JSON.stringify(await valg(page)) === '{"booking":"true","foer":"true","tider":"30 min før*|1 time før","ingen":false}',
+    '«Før hver time» krysset av: PUT { for_timen:30 }, «30 min før» valgt', JSON.stringify(await valg(page)));
+  await page.click('#varselTider [data-foer="60"]'); await page.waitForTimeout(400);
+  sjekk(JSON.stringify(puts(kall).at(-1).body) === '{"for_timen":60}' && (await valg(page)).tider === '30 min før|1 time før*' && await page.evaluate(() => document.activeElement && document.activeElement.dataset.foer === '60'),
+    '«1 time før»: PUT { for_timen:60 }, valgt, fokus følger');
+  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400);
+  sjekk(innst.for_timen === 30 && (await valg(page)).tider === '30 min før*|1 time før', 'piltast: tilbake til «30 min før»');
+  await page.click('#varselValgBooking'); await page.waitForTimeout(400);
+  sjekk(JSON.stringify(puts(kall).at(-1).body) === '{"ved_booking":false}' && innst.ved_booking === false && (await valg(page)).booking === 'false' && !(await valg(page)).ingen,
+    '«Nye bookinger og endringer» av: PUT { ved_booking:false }; «Før hver time» alene er nok');
+  await bilde(page, 'konto-bare-foer-iphone-375-mork', 'Konto → Varsler, bare før timen (iPhone 375 mørk)', '#kontoVarsler');
+  await page.click('#varselValgFoer'); await page.waitForTimeout(400);
+  sjekk(JSON.stringify(puts(kall).at(-1).body) === '{"for_timen":null}' && innst.for_timen === null && (await valg(page)).tider === null && (await valg(page)).ingen && await tekst(page, '#varselIngen') === 'Velg minst én for å få varsler.',
+    'kryss fjernet: PUT { for_timen:null }, tidene borte; ingen valgt → «Velg minst én for å få varsler.»', JSON.stringify(await valg(page)));
   sjekk(errs.length === 0, '1d ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
 {
   const { ctx, page, errs, innst } = await apne({ push: { abonnert: true, tillatelse: 'granted', pameldt: ['https://push.example/abc'], innstFeil: true } });
-  await tilKonto(page); await page.click('#varselFoer [data-foer="60"]'); await page.waitForTimeout(400);
-  sjekk(await tekst(page, '#varselInnstFeil') === 'Klarte ikke å lagre. Prøv igjen.' && await page.$eval('#varselFoer [data-foer="0"]', b => b.getAttribute('aria-checked') === 'true') && innst.for_timen === null,
-    'lagring feiler (500): valget går tilbake til «Av», «Klarte ikke å lagre. Prøv igjen.»', await tekst(page, '#varselInnstFeil'));
+  await tilKonto(page); await page.click('#varselValgFoer'); await page.waitForTimeout(400);
+  sjekk(await tekst(page, '#varselInnstFeil') === 'Klarte ikke å lagre. Prøv igjen.' && (await valg(page)).foer === 'false' && innst.for_timen === null,
+    'lagring feiler (500): krysset går tilbake, «Klarte ikke å lagre. Prøv igjen.»', await tekst(page, '#varselInnstFeil'));
   sjekk(errs.length === 0, '1d-feil ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
@@ -190,14 +198,14 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
 {
   const { ctx, page, errs } = await apne({ push: { abonnert: true, tillatelse: 'granted' } });
   await tilKonto(page);
-  sjekk(await page.$eval('#tog-varsel', i => !i.checked) && !(await synlig(page, '#varselTest')), 'backend kjenner ikke enheten: bryteren står av');
+  sjekk(await synlig(page, '#varselPaa') && !(await synlig(page, '#varselPaaBoks')), 'backend kjenner ikke enheten: kortet fra før påslag');
   await ctx.close();
 }
 {
   const { ctx, page, errs } = await apne({ push: { abonnert: true, tillatelse: 'granted', pameldt: ['https://push.example/abc'], testSvar: { status: 200, body: { ok: false, sendt: 0, feilet: 0, slettet: 1 } } } });
   await tilKonto(page); await page.click('#varselTest'); await page.waitForTimeout(400);
-  sjekk(await tekst(page, '#varselFeil') === 'Denne enheten får ikke varsler lenger. Slå på varsler igjen.' && await page.$eval('#tog-varsel', i => !i.checked),
-    'testvarsel: push-tjenesten sa at abonnementet er borte (slettet: 1) → «Slå på varsler igjen», bryteren av', await tekst(page, '#varselFeil'));
+  sjekk(await tekst(page, '#varselFeil') === 'Denne enheten får ikke varsler lenger. Skru på varsler igjen.' && await synlig(page, '#varselPaa'),
+    'testvarsel: push-tjenesten sa at abonnementet er borte (slettet: 1) → kortet fra før påslag med «Skru på varsler igjen»', await tekst(page, '#varselFeil'));
   sjekk(errs.length === 0, '1c ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
@@ -209,7 +217,7 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500);
   sjekk(!(await synlig(page, '#varselKort')), '«Ikke nå»: vises ikke igjen etter ny lasting');
   await tilKonto(page);
-  sjekk(await page.$eval('#tog-varsel', i => !i.checked && !i.disabled), 'Konto: bryteren står av og kan slås på');
+  sjekk(await page.$eval('#varselPaa', b => b.checkVisibility() && !b.disabled), 'Konto: «Skru på varsler» står og kan trykkes');
   sjekk(errs.length === 0, '2 ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
@@ -219,7 +227,7 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   await page.click('#varselKortPaa'); await page.waitForTimeout(400);
   sjekk(!(await synlig(page, '#varselKort')) && !kall.some(k => k.metode === 'POST'), 'nektet: kortet borte, ingen abonnement sendt');
   await tilKonto(page);
-  sjekk(await kontoTekst(page) === 'Varsler er slått av for BarberHQ i innstillingene i nettleseren.' && !(await synlig(page, '#varselBryterRad')), 'Konto (blokkert, PC): teksten, ingen bryter', await kontoTekst(page));
+  sjekk(await kontoTekst(page) === 'Varsler er slått av for BarberHQ i innstillingene i nettleseren.' && !(await synlig(page, '#varselPaa')), 'Konto (blokkert, PC): teksten, ingen knapp', await kontoTekst(page));
   sjekk(errs.length === 0, '3 ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
@@ -241,7 +249,7 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
     'hjemskjerm-kortet lukket: varselkortet med forklaringen og Del-ikonet, ingen «Slå på»', await tekst(page, '#varselKort'));
   sjekk(await page.$eval('#varselKort [data-vs="ios-safari"] svg[aria-label="Del"]', e => e.checkVisibility()), 'Del-ikonet står i forklaringen');
   await tilKonto(page);
-  sjekk(await kontoTekst(page) === IOS_FORKLARING && !(await synlig(page, '#varselBryterRad')), 'Konto (iPhone Safari): forklaringen i stedet for bryteren', await kontoTekst(page));
+  sjekk(await kontoTekst(page) === IOS_FORKLARING && !(await synlig(page, '#varselPaa')) && await tekst(page, '#varselAvTittel') === 'Få varsel på telefonen', 'Konto (iPhone Safari): «Få varsel på telefonen» + forklaringen i stedet for knappen', await kontoTekst(page));
   sjekk(errs.length === 0, '5 ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
@@ -250,7 +258,7 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   const { ctx, page, errs } = await apne({ ua: IPHONE_UA, iphone: true, push: { standalone: true } });
   sjekk(!(await synlig(page, '#hsKort')) && await synlig(page, '#varselKortPaa'), 'iPhone fra Hjem-skjermen: «Slå på» (ikke hjemskjerm-kortet)');
   await tilKonto(page);
-  sjekk(await page.$eval('#tog-varsel', i => i.checkVisibility() && !i.checked), 'Konto: bryteren');
+  sjekk(await synlig(page, '#varselPaa') && await tekst(page, '#varselAv') === 'Få varsel på telefonen Når noen booker, og rett før timene dine. Skru på varsler', 'Konto (iPhone fra Hjem-skjermen): kortet før påslag', await tekst(page, '#varselAv'));
   sjekk(errs.length === 0, '6 ingen JS-feil', errs.join(' | ')); await ctx.close();
 }
 {
@@ -311,28 +319,37 @@ const aktivDag = page => page.evaluate(() => { if (typeof CAL === 'undefined' ||
   sjekk(s2.apnet.length === 0 && s2.meldt[0] && s2.meldt[0].type === 'bhq-varsel' && s2.meldt[0].dato === '2026-12-19', 'trykk med åpent dashbord: hentes fram og får beskjed', JSON.stringify(s2.meldt));
   sjekk(!/addEventListener\(\s*['"]fetch/.test(kilde) && !/caches\./.test(kilde), 'service workeren har ingen fetch-handler og bruker ingen cache');
 }
-// ── 9. Bilder: 320/375 × mørk/lys — kortet (PC/Android/hjemskjerm-app), kortet på iPhone i Safari, Konto ──
+// ── 9. Bilder: 320/375 × mørk/lys — Konto: før påslag, standard, bare før timen (30 min); kortet på Oversikt; iPhone i Safari ──
+const PAMELDT = ['https://push.example/abc'];
 for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light']]) {
   const T = `${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, n = s => `${s}-${bredde}-${tema === 'light' ? 'lys' : 'mork'}`;
-  { const { ctx, page, errs } = await apne({ bredde, tema, ua: IPHONE_UA, iphone: true, push: { standalone: true, abonnert: true, tillatelse: 'granted', pameldt: ['https://push.example/abc'], innst: { for_timen: 30 } } });
-    await tilKonto(page); await bilde(page, n('c2-konto-paa'), `Konto → Varsler, på (${T})`, '#kontoVarsler');
-    const r2 = await page.$$eval('#kontoVarsler .kt-rad:not([hidden]), #varselFoer', e => e.map(x => { const b = x.getBoundingClientRect(); return Math.round(b.right); }));
-    sjekk(r2.every(x => x <= bredde) && await page.evaluate(() => document.documentElement.scrollWidth) <= bredde, `${T}: Varsler (på) innenfor skjermen`, JSON.stringify(r2));
-    const ol = await page.$$eval('#kontoVarsler .kt-rad:not([hidden]) .kt-rad-topp', r => r.filter(x => x.checkVisibility()).map(x => { const t = x.querySelector('.kt-etikett').getBoundingClientRect(), w = x.querySelector('.sw'); return w ? Math.round(w.getBoundingClientRect().left - t.right) : 99; }));
-    sjekk(ol.length >= 2 && ol.every(x => x >= 4), `${T}: etikettene overlapper ikke bryterne (luft i px)`, JSON.stringify(ol));
-    sjekk(await page.$$eval('#varselFoer [role=radio]', b => new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size === 1), `${T}: Av · 30 min · 1 time på én linje`);
-    sjekk(errs.length === 0, `${T} (på): ingen JS-feil`, errs.join(' | ')); await ctx.close(); }
+  const innenfor = async (page, hva) => { const r = await page.$$eval('#kontoVarsler .vs-boks:not([hidden]) *', e => e.filter(x => x.checkVisibility()).map(x => Math.round(x.getBoundingClientRect().right)));
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+    sjekk(r.length && Math.max(...r) <= bredde && sw <= bredde, `${T}: ${hva} innenfor skjermen`, Math.max(...r) + ' / ' + sw); };
+  // 1) Før påslag
   { const { ctx, page, errs } = await apne({ bredde, tema, ua: IPHONE_UA, iphone: true, push: { standalone: true } });
-    await bilde(page, n('a-kort'), `Kortet på Oversikt (${T})`, '#varselKort');
-    const r = await page.$eval('#varselKort', e => { const b = e.getBoundingClientRect(); return { h: Math.round(b.right), sw: document.documentElement.scrollWidth }; });
-    sjekk(r.h <= bredde && r.sw <= bredde, `${T}: kortet innenfor skjermen, ingen horisontal overflyt`, JSON.stringify(r));
-    await tilKonto(page); await bilde(page, n('c-konto'), `Konto → Varsler (${T})`, '#kontoVarsler');
-    sjekk(errs.length === 0, `${T}: ingen JS-feil`, errs.join(' | ')); await ctx.close(); }
+    await bilde(page, n('a-kort-oversikt'), `Kortet på Oversikt (${T})`, '#varselKort');
+    await tilKonto(page); await bilde(page, n('b-konto-for-paaslag'), `Konto: før påslag (${T})`, '#kontoVarsler');
+    await innenfor(page, 'før påslag');
+    const kn = await page.$eval('#varselPaa', b => { const r = b.getBoundingClientRect(), p = b.parentElement.getBoundingClientRect(); return { b: Math.round(r.width), p: Math.round(p.width - 32), h: Math.round(r.height) }; });
+    sjekk(kn.b === kn.p && kn.h >= 44, `${T}: «Skru på varsler» i full bredde, minst 44 px høy`, JSON.stringify(kn));
+    sjekk(errs.length === 0, `${T} (før påslag): ingen JS-feil`, errs.join(' | ')); await ctx.close(); }
+  // 2) Standard (rett etter påslag) og 3) bare før timen med 30 min
+  for (const [navn, innst, hva] of [['c-konto-standard', { ved_booking: true, for_timen: null }, 'standard'], ['d-konto-bare-foer-30', { ved_booking: false, for_timen: 30 }, 'bare før timen, 30 min']]) {
+    const { ctx, page, errs } = await apne({ bredde, tema, ua: IPHONE_UA, iphone: true, push: { standalone: true, abonnert: true, tillatelse: 'granted', pameldt: PAMELDT, innst } });
+    await tilKonto(page); await bilde(page, n(navn), `Konto: ${hva} (${T})`, '#kontoVarsler');
+    await innenfor(page, hva);
+    const hoyde = await page.$$eval('#varselValg .vs-valg, #varselTider .vs-tid, .vs-bunn .vs-lenke', e => e.filter(x => x.checkVisibility()).map(x => Math.round(x.getBoundingClientRect().height)));
+    sjekk(hoyde.every(h => h >= 36), `${T} (${hva}): trykkflatene er store nok`, JSON.stringify(hoyde));
+    if (innst.for_timen) sjekk(await page.$$eval('#varselTider .vs-tid', b => new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size === 1), `${T}: «30 min før» og «1 time før» på én linje`);
+    sjekk(errs.length === 0, `${T} (${hva}): ingen JS-feil`, errs.join(' | ')); await ctx.close();
+  }
+  // iPhone i Safari: forklaringen (kortet og Konto)
   { const { ctx, page, errs } = await apne({ bredde, tema, ua: IPHONE_UA, iphone: true, push: { ingenPush: true }, lagring: { 'bhq-hjemskjerm-skjult': JSON.stringify({ t: Date.now(), n: 1 }) } });
-    await bilde(page, n('b-kort-iphone-safari'), `iPhone i Safari: forklaringen (${T})`, '#varselKort');
-    const ic = await page.$eval('#varselKort [data-vs="ios-safari"] svg', e => { const b = e.getBoundingClientRect(); return Math.round(b.width); });
+    await bilde(page, n('e-kort-iphone-safari'), `iPhone i Safari: kortet (${T})`, '#varselKort');
+    const ic = await page.$eval('#varselKort [data-vs="ios-safari"] svg', e => Math.round(e.getBoundingClientRect().width));
     sjekk(ic >= 14 && ic <= 18, `${T}: Del-ikonet i tekststørrelse`, ic);
-    await tilKonto(page); await bilde(page, n('d-konto-iphone-safari'), `Konto, iPhone i Safari (${T})`, '#kontoVarsler');
+    await tilKonto(page); await bilde(page, n('f-konto-iphone-safari'), `Konto, iPhone i Safari (${T})`, '#kontoVarsler');
     sjekk(errs.length === 0, `${T} (Safari): ingen JS-feil`, errs.join(' | ')); await ctx.close(); }
 }
 const ark = await lagArk(br, { tittel: 'Varsler — kortet på Oversikt og Konto → Varsler (320/375, mørk/lys)', bilder, ut: `${OUT}/ARK-varsler.png`, kolonner: 4,

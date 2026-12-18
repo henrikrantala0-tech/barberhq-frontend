@@ -883,11 +883,15 @@ Tittel og tekst kommer ferdige fra backend («Ny booking» / «Avbestilt» / «F
 - **Kortet på Oversikt** (`#varselKort`, stilen til hjemskjerm-kortet): «Få varsel når noen booker» + «Slå på» / «Ikke nå». ÉN gang
   per enhet (`bhq-varsel-kort` = 'ferdig' etter «Ikke nå», slått på eller nektet). Aldri samtidig med hjemskjerm-kortet; siden live,
   «Få din første booking» avgjort.
-- **Konto → Varsler** (`#kontoVarsler`, mellom SMS og Utseende; Henrik 18.12.2026): øverst «Varsler på denne telefonen» (PC:
-  «denne enheten») med bryter = påmeldingen av enheten. Når den er på: «Når noen booker, avbestiller eller flytter» (bryter,
-  `ved_booking`), «Før hver time» (Av · 30 min · 1 time = `.ovs-seg`, `for_timen` null/30/60) og «Send testvarsel».
+- **Konto → Varsler** (`#kontoVarsler`, mellom SMS og Utseende; Henrik 18.12.2026): INGEN brytere og ikke segmentert valg.
+  FØR påslag (`#varselAv`): bjelle i grå sirkel, «Få varsel på telefonen» (PC: «… på denne enheten»), dempet «Når noen booker, og
+  rett før timene dine.», `.btn` «Skru på varsler» i full bredde. ETTER påslag (`#varselPaaBoks`): grønn bjelle, «Varsler er på» /
+  «På denne telefonen»; «Hva vil du få varsel om?» med to runde avkrysninger (`role=checkbox`, valgt = grønn med svart hake, hele
+  raden trykkbar): «Nye bookinger og endringer» = `ved_booking`, «Før hver time» = `for_timen` (kryss → 30, fjernet → null; under
+  den «30 min før» / «1 time før», valgt = kant og tekst i `--ink`). Ingen valgt → «Velg minst én for å få varsler.». Nederst
+  «Send testvarsel» og dempet «Skru av» (melder av enheten → kortet fra før påslag; innstillingene røres ikke).
   Innstillingene gjelder BARBEREN (alle enhetene): `GET/PUT /push/innstillinger`, PUT med bare det som er endret, feil → tilbake +
-  «Klarte ikke å lagre. Prøv igjen.». Etikettene brytes (`.kt-rad-topp .kt-etikett` er ellers nowrap i Konto). Der varsler ikke kan slås på, en tekst i stedet for bryteren: iPhone i Safari (ikke fra
+  «Klarte ikke å lagre. Prøv igjen.». Der varsler ikke kan slås på, en tekst i stedet for knappen: iPhone i Safari (ikke fra
   Hjem-skjermen) → «Varsler virker når BarberHQ ligger på Hjem-skjermen. Trykk [Del-ikon] Del → Legg til på Hjem-skjerm …» (også i
   kortet, i stedet for «Slå på»); innebygd nettleser; blokkert; iOS under 16.4.
 - **`Notification.requestPermission()` kalles FØRST i trykket** (ingen `await` før) — iOS krever det.

@@ -1663,17 +1663,43 @@
   .vs-knapper .lnk-quiet{margin-top:0;font-size:13.5px}
   .vs-tekst b{font-weight:600;color:var(--ink)}
   .vs-feil{margin:10px 0 0}
-  #kontoVarsler .kt-rad[hidden]{display:none}   /* .kt-rad{display:block} slår ellers [hidden] */
-  /* Etikettene under Varsler er lange («Når noen booker, avbestiller eller flytter»): de brytes i stedet for å gå under bryteren
-     (.kt-rad-topp .kt-etikett er nowrap for de korte radnavnene ellers i Konto). */
-  #kontoVarsler .kt-rad-topp .kt-etikett{white-space:normal;text-wrap:balance}
-  #kontoVarsler .kt-rad-topp .sw{flex-shrink:0}
-  #varselTest{margin-top:0;min-height:44px;font-size:13.5px}
-  #varselTestRad{padding-top:4px;padding-bottom:4px}
-  .vs-foer{margin:10px 0 0}
-  .vs-innst-feil{margin:0;padding:0 16px 14px}
-  #kontoVarsler .kt-under .hs-ic-inline{color:var(--ink)}
-  #kontoVarsler .kt-under b{font-weight:600;color:var(--ink)}
+  /* Konto → Varsler (Henrik 18.12.2026): ingen brytere. Bjelle i rund sirkel (grå før påslag, svak grønn etter), runde avkrysninger
+     (valgt = grønn med svart hake, hele raden trykkbar), «30 min før» / «1 time før» (valgt = kant og tekst i --ink). */
+  .vs-konto .vs-boks{padding:18px 16px}
+  .vs-konto [hidden]{display:none!important}
+  .vs-topp{display:flex;align-items:flex-start;gap:12px}
+  .vs-sirkel{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+    background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink-2)}
+  .vs-sirkel.vs-gronn{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+  .vs-bjelle{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vs-tekster{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .vs-tittel{font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.01em;line-height:1.3;padding-top:1px}
+  .vs-dempet{font-size:13px;font-weight:400;color:var(--mut);line-height:1.45;margin:0}
+  .vs-forklaring b{font-weight:600;color:var(--ink)}
+  .vs-forklaring .hs-ic-inline{color:var(--ink)}
+  .vs-paa-knapp{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:16px;font-size:14px}
+  .vs-skille{height:1px;background:var(--line);margin:16px -16px 0}
+  .vs-sporsmal{margin-top:14px}
+  .vs-valg-liste{margin-top:4px}
+  .vs-valg{appearance:none;display:flex;align-items:flex-start;gap:12px;width:100%;min-height:44px;padding:10px 0;border:0;background:none;
+    font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .vs-valg-t{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-.01em;line-height:1.35}
+  .vs-hake{flex:0 0 auto;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border-radius:50%;border:1.5px solid var(--line-2);color:transparent;box-sizing:border-box}
+  .vs-hake svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+  .vs-valg[aria-checked="true"] .vs-hake{background:var(--good);border-color:var(--good);color:#0a0a0a}
+  .vs-valg:disabled{cursor:default}
+  .vs-tider{display:flex;gap:8px;padding:2px 0 8px 34px}
+  .vs-tid{appearance:none;height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:8px;background:none;font:inherit;font-size:13px;font-weight:500;
+    color:var(--mut);cursor:pointer;position:relative}
+  .vs-tid::after{content:'';position:absolute;left:0;right:0;top:-4px;bottom:-4px}   /* trykkflate 44 px uten å endre utseendet */
+  .vs-tid[aria-checked="true"]{border-color:var(--ink);color:var(--ink);font-weight:600}
+  .vs-ingen{margin-top:6px}
+  .vs-bunn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+  .vs-lenke{appearance:none;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+  .vs-lenke-dempet{font-weight:500;color:var(--mut)}
+  .vs-lenke:disabled{opacity:.5;cursor:default}
+  html.tastatur .vs-valg:focus-visible,html.tastatur .vs-lenke:focus-visible,html.tastatur .vs-tid:focus-visible{outline:2px solid #4d8bff;outline-offset:2px;border-radius:8px}
+
   .hs-lenke-reserve{margin-top:12px}
   .hs-lenke{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);
     border:1px solid var(--line-2);border-radius:8px;padding:10px 12px}
@@ -3143,46 +3169,53 @@
 
       <!-- ── UTSEENDE ── Lys/Mørk i full bredde. Gjelder DASHBORDET; bookingsiden styres under Din side.
            Logikken er uendret: applyTheme() + localStorage['bhq-theme']. -->
-      <!-- ── VARSLER ── web-push (18.12.2026): «Få varsel når noen booker», gjelder denne enheten. Vises bare når GET /push/status sier
-           tilgjengelig (utrullingen styres i backend). Bryteren bare der varsler kan slås på; ellers en tekst om hvorfor (iPhone i
-           Safari: legg på Hjem-skjermen; innebygd nettleser; blokkert; for gammel iOS). Når enheten er påmeldt (Henrik 18.12.2026):
-           «Når noen booker, avbestiller eller flytter» (bryter), «Før hver time» (Av · 30 min · 1 time) og «Send testvarsel». -->
+      <!-- ── VARSLER ── web-push (Henrik 18.12.2026). Vises bare når GET /push/status sier tilgjengelig (utrullingen styres i backend).
+           Ingen brytere: FØR påslag ett kort (bjelle, «Få varsel på telefonen», «Skru på varsler»; der varsler ikke kan slås på, en
+           tekst i stedet for knappen). ETTER påslag: «Varsler er på», «Hva vil du få varsel om?» med to runde avkrysninger
+           (ved_booking / for_timen, «30 min før» · «1 time før» under «Før hver time»), og «Send testvarsel» · «Skru av». -->
       <section class="kt-seksjon" id="kontoVarsler" hidden>
         <h2 class="kt-h">Varsler</h2>
-        <div class="kt-kort">
-          <div class="kt-rad" id="varselRad">
-            <div class="kt-rad-topp kt-start">
-              <span class="kt-tekst">
-                <span class="kt-etikett" id="varselEtikett">Varsler på denne telefonen</span>
-                <span class="kt-under" data-vs="ios-safari" hidden>Varsler virker når BarberHQ ligger på Hjem-skjermen. Trykk <svg class="hs-ic hs-ic-inline" viewBox="0 0 24 24" role="img" aria-label="Del"><path d="M8.5 9.5H7a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5"/><path d="M12 3v11.5M8.5 6.5 12 3l3.5 3.5"/></svg> <b>Del</b> → <b>Legg til på Hjem-skjerm</b>, og åpne BarberHQ derfra.</span>
-                <span class="kt-under" data-vs="innebygd" hidden>Åpne dashbordet i Safari eller Chrome for å få varsler.</span>
-                <span class="kt-under" data-vs="blokkert" hidden>Varsler er slått av for BarberHQ i innstillingene <span id="varselBlokkertHvor">på telefonen</span>.</span>
-                <span class="kt-under" data-vs="ios-gammel" hidden>Telefonen må ha iOS 16.4 eller nyere for varsler.</span>
-                <span class="kt-under" data-vs="mangler" hidden>Denne nettleseren kan ikke vise varsler.</span>
+        <div class="kt-kort vs-konto">
+          <div class="vs-boks" id="varselAv">
+            <div class="vs-topp">
+              <span class="vs-sirkel"><svg class="vs-bjelle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span>
+              <span class="vs-tekster">
+                <span class="vs-tittel" id="varselAvTittel">Få varsel på telefonen</span>
+                <span class="vs-dempet" data-vs="ok">Når noen booker, og rett før timene dine.</span>
+                <span class="vs-dempet vs-forklaring" data-vs="ios-safari" hidden>Varsler virker når BarberHQ ligger på Hjem-skjermen. Trykk <svg class="hs-ic hs-ic-inline" viewBox="0 0 24 24" role="img" aria-label="Del"><path d="M8.5 9.5H7a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5"/><path d="M12 3v11.5M8.5 6.5 12 3l3.5 3.5"/></svg> <b>Del</b> → <b>Legg til på Hjem-skjerm</b>, og åpne BarberHQ derfra.</span>
+                <span class="vs-dempet" data-vs="innebygd" hidden>Åpne dashbordet i Safari eller Chrome for å få varsler.</span>
+                <span class="vs-dempet" data-vs="blokkert" hidden>Varsler er slått av for BarberHQ i innstillingene <span id="varselBlokkertHvor">på telefonen</span>.</span>
+                <span class="vs-dempet" data-vs="ios-gammel" hidden>Telefonen må ha iOS 16.4 eller nyere for varsler.</span>
+                <span class="vs-dempet" data-vs="mangler" hidden>Denne nettleseren kan ikke vise varsler.</span>
               </span>
-              <label class="sw sw-green" id="varselBryterRad" data-vs="ok"><input type="checkbox" id="tog-varsel" aria-labelledby="varselEtikett"><span class="sl"></span></label>
             </div>
-            <p class="sett-err" id="varselFeil" role="alert" hidden></p>
+            <button type="button" class="btn vs-paa-knapp" id="varselPaa" data-vs="ok">Skru på varsler</button>
+            <p class="sett-err vs-feil" id="varselFeil" role="alert" hidden></p>
           </div>
-          <!-- Når enheten er påmeldt: hva den skal få varsel om, og testvarselet. -->
-          <div class="kt-rad" id="varselHendelserRad" hidden>
-            <div class="kt-rad-topp">
-              <span class="kt-tekst"><span class="kt-etikett" id="varselHendelserEtikett">Når noen booker, avbestiller eller flytter</span></span>
-              <label class="sw sw-green"><input type="checkbox" id="tog-varselHendelser" aria-labelledby="varselHendelserEtikett"><span class="sl"></span></label>
+          <div class="vs-boks" id="varselPaaBoks" hidden>
+            <div class="vs-topp">
+              <span class="vs-sirkel vs-gronn"><svg class="vs-bjelle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span>
+              <span class="vs-tekster"><span class="vs-tittel">Varsler er på</span><span class="vs-dempet" id="varselHvor">På denne telefonen</span></span>
             </div>
-          </div>
-          <div class="kt-rad kt-rad-blokk" id="varselFoerRad" hidden>
-            <span class="kt-etikett" id="varselFoerEtikett">Før hver time</span>
-            <div class="ovs-seg vs-foer" id="varselFoer" role="radiogroup" aria-labelledby="varselFoerEtikett">
-              <button type="button" class="ovs-seg-btn" role="radio" data-foer="0" aria-checked="true" tabindex="0">Av</button>
-              <button type="button" class="ovs-seg-btn" role="radio" data-foer="30" aria-checked="false" tabindex="-1">30 min</button>
-              <button type="button" class="ovs-seg-btn" role="radio" data-foer="60" aria-checked="false" tabindex="-1">1 time</button>
+            <div class="vs-skille"></div>
+            <p class="vs-dempet vs-sporsmal" id="varselSporsmal">Hva vil du få varsel om?</p>
+            <div class="vs-valg-liste" id="varselValg" role="group" aria-labelledby="varselSporsmal">
+              <button type="button" class="vs-valg" id="varselValgBooking" role="checkbox" aria-checked="true"><span class="vs-hake" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="vs-tekster"><span class="vs-valg-t">Nye bookinger og endringer</span><span class="vs-dempet">Når noen booker, flytter eller avbestiller</span></span></button>
+              <button type="button" class="vs-valg" id="varselValgFoer" role="checkbox" aria-checked="false"><span class="vs-hake" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="vs-tekster"><span class="vs-valg-t">Før hver time</span><span class="vs-dempet">En påminnelse før kunden kommer</span></span></button>
+              <div class="vs-tider" id="varselTider" role="radiogroup" aria-label="Hvor lenge før timen" hidden>
+                <button type="button" class="vs-tid" role="radio" data-foer="30" aria-checked="true" tabindex="0">30 min før</button>
+                <button type="button" class="vs-tid" role="radio" data-foer="60" aria-checked="false" tabindex="-1">1 time før</button>
+              </div>
             </div>
+            <p class="vs-dempet vs-ingen" id="varselIngen" hidden>Velg minst én for å få varsler.</p>
+            <p class="sett-err vs-feil" id="varselInnstFeil" role="alert" hidden></p>
+            <div class="vs-skille"></div>
+            <div class="vs-bunn">
+              <button type="button" class="vs-lenke" id="varselTest">Send testvarsel</button>
+              <button type="button" class="vs-lenke vs-lenke-dempet" id="varselSkruAv">Skru av</button>
+            </div>
+            <p class="sett-err vs-feil" id="varselPaaFeil" role="alert" hidden></p>
           </div>
-          <div class="kt-rad" id="varselTestRad" hidden>
-            <button type="button" class="lnk-quiet" id="varselTest">Send testvarsel</button>
-          </div>
-          <p class="sett-err vs-innst-feil" id="varselInnstFeil" role="alert" hidden></p>
         </div>
       </section>
 
@@ -10679,24 +10712,30 @@ function meldBorteBrukt(kilde, fra, til){
   var FEIL='Klarte ikke å slå på varsler. Prøv igjen.';
 
   // ── Konto → Varsler ──
+  function paaTelefon(){ var e=enhet(); return !!(e.iOS||e.android); }
   function tegnKonto(){
     var sek=$("#kontoVarsler"); if(!sek) return;
     sek.hidden=(_tilgj!==true); if(sek.hidden) return;
-    var st=stotte(), e=enhet();
-    sek.querySelectorAll('[data-vs]').forEach(function(el){ el.hidden=(el.getAttribute('data-vs')!==st); });
-    $("#varselBlokkertHvor").textContent = (e.iOS||e.android) ? 'på telefonen' : 'i nettleseren';
-    var t=$("#tog-varsel"); t.checked=(_paa===true); t.disabled=_opptatt || _paa===null;
-    $("#varselEtikett").textContent='Varsler på '+enhetOrd();
-    // Innstillingene bare når denne enheten er påmeldt (og innstillingene er hentet)
-    var paa=(st==='ok' && _paa===true), harInnst=paa && !!_innst;
-    $("#varselHendelserRad").hidden=!harInnst; $("#varselFoerRad").hidden=!harInnst; $("#varselTestRad").hidden=!paa;
-    if(!paa) $("#varselInnstFeil").hidden=true;
-    if(harInnst){
-      $("#tog-varselHendelser").checked=!!_innst.hendelser; $("#tog-varselHendelser").disabled=_innstOpptatt;
-      [].forEach.call($("#varselFoer").children,function(b){ var p=Number(b.dataset.foer)===Number(_innst.foer||0); b.setAttribute('aria-checked',p?'true':'false'); b.tabIndex=p?0:-1; b.disabled=_innstOpptatt; });
+    var st=stotte(), paa=(st==='ok' && _paa===true);
+    $("#varselAv").hidden=paa; $("#varselPaaBoks").hidden=!paa;
+    $("#varselAv").querySelectorAll('[data-vs]').forEach(function(el){ el.hidden=(el.getAttribute('data-vs')!==st); });
+    $("#varselBlokkertHvor").textContent = paaTelefon() ? 'på telefonen' : 'i nettleseren';
+    $("#varselAvTittel").textContent = paaTelefon() ? 'Få varsel på telefonen' : 'Få varsel på denne enheten';
+    $("#varselHvor").textContent = paaTelefon() ? 'På denne telefonen' : 'På denne enheten';
+    $("#varselPaa").disabled = _opptatt || _paa===null;
+    if(!paa){ $("#varselInnstFeil").hidden=true; $("#varselPaaFeil").hidden=true; return; }
+    var i=_innst, harI=!!i;
+    $("#varselValg").hidden=!harI; $("#varselSporsmal").hidden=!harI;
+    if(harI){
+      var b=$("#varselValgBooking"), f=$("#varselValgFoer");
+      b.setAttribute('aria-checked', i.hendelser ? 'true':'false'); f.setAttribute('aria-checked', i.foer ? 'true':'false');
+      b.disabled=f.disabled=_innstOpptatt;
+      $("#varselTider").hidden=!i.foer;
+      [].forEach.call($("#varselTider").children,function(t){ var p=Number(t.dataset.foer)===Number(i.foer); t.setAttribute('aria-checked',p?'true':'false'); t.tabIndex=p?0:-1; t.disabled=_innstOpptatt; });
     }
+    $("#varselIngen").hidden=!(harI && !i.hendelser && !i.foer);
+    $("#varselTest").disabled=$("#varselSkruAv").disabled=_opptatt;
   }
-  function enhetOrd(){ var e=enhet(); return e.iOS ? (/iPad/.test(navigator.userAgent)?'denne iPaden':'denne telefonen') : e.android ? 'denne telefonen' : 'denne enheten'; }
 
   // Innstillingene (kontrakten: GET/PUT /push/innstillinger { tilgjengelig, ved_booking, for_timen: null|30|60 }) gjelder BARBEREN,
   // altså alle enhetene. Her: { hendelser: ved_booking, foer: for_timen (null → 0 = av) }. PUT sender bare det som er endret.
@@ -10714,43 +10753,59 @@ function meldBorteBrukt(kilde, fra, til){
   };
   async function hentInnst(){ if(_paa!==true) { _innst=null; return; } try{ var x=await VARSEL_INNST.hent(); if(x) _innst=x; }catch(_){} }
   async function lagreInnst(endring){
+    if(!_innst || _innstOpptatt) return;
     var forrige=Object.assign({},_innst), feil=$("#varselInnstFeil");
     Object.assign(_innst,endring); _innstOpptatt=true; feil.hidden=true; tegnKonto();
     var x={ ok:false }; try{ x=await VARSEL_INNST.lagre(endring); }catch(_){}
     _innstOpptatt=false;
     if(x && x.ok){ if(x.innst) _innst=x.innst; }
     else { _innst=forrige; if(!x || !x.borte){ feil.textContent='Klarte ikke å lagre. Prøv igjen.'; feil.hidden=false; } }
-    tegnKonto();
+    tegn();
   }
-  $("#tog-varselHendelser").addEventListener('change', function(){ if(_innst) lagreInnst({ hendelser:this.checked }); });
-  $("#varselFoer").addEventListener('click', function(e){
-    var b=e.target.closest('[data-foer]'); if(!b || !_innst || Number(b.dataset.foer)===Number(_innst.foer||0)) return;
-    lagreInnst({ foer:Number(b.dataset.foer) }).then(function(){ var n=$('#varselFoer [data-foer="'+(_innst.foer||0)+'"]'); if(n) n.focus(); });
+  $("#varselValgBooking").addEventListener('click', function(){ if(_innst) lagreInnst({ hendelser:!_innst.hendelser }); });
+  // Avkrysset → 30 min før; fjernet kryss → av.
+  $("#varselValgFoer").addEventListener('click', function(){ if(_innst) lagreInnst({ foer: _innst.foer ? 0 : 30 }); });
+  $("#varselTider").addEventListener('click', function(e){
+    var t=e.target.closest('[data-foer]'); if(!t || !_innst || Number(t.dataset.foer)===Number(_innst.foer)) return;
+    lagreInnst({ foer:Number(t.dataset.foer) }).then(function(){ var n=$('#varselTider [data-foer="'+_innst.foer+'"]'); if(n) n.focus(); });
   });
-  $("#varselFoer").addEventListener('keydown', function(e){   // piltastene flytter valget (radiogruppe), som Lys/Mørk
-    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key)<0 || !_innst) return; e.preventDefault();
-    var v=[0,30,60], i=v.indexOf(Number(_innst.foer||0)), n=v[(i+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)+v.length)%v.length];
-    lagreInnst({ foer:n }).then(function(){ var b=$('#varselFoer [data-foer="'+(_innst.foer||0)+'"]'); if(b) b.focus(); });
+  $("#varselTider").addEventListener('keydown', function(e){   // piltastene flytter valget (radiogruppe)
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key)<0 || !_innst || !_innst.foer) return; e.preventDefault();
+    var n=_innst.foer===30 ? 60 : 30;
+    lagreInnst({ foer:n }).then(function(){ var t=$('#varselTider [data-foer="'+_innst.foer+'"]'); if(t) t.focus(); });
   });
-  $("#tog-varsel").addEventListener('change', function(){
-    var t=this, paa=t.checked, feil=$("#varselFeil"); feil.hidden=true;
-    _opptatt=true; t.disabled=true;
-    (paa ? slaaPaa() : slaaAv()).then(function(x){
+  // «Skru på varsler»: tillatelsen spørres i SELVE trykket (slaaPaa kaller requestPermission før noe await).
+  $("#varselPaa").addEventListener('click', function(){
+    var feil=$("#varselFeil"); if(_opptatt) return;
+    _opptatt=true; feil.hidden=true; tegnKonto();
+    slaaPaa().then(function(x){
       _opptatt=false;
-      if(paa && x.ok){ skriv(KEY_KORT,'ferdig'); showToast('Varsler er slått på'); }   // slått på → kortet på Oversikt er unødvendig
-      if(!x.ok && !x.nektet && !x.borte){ feil.textContent = paa ? FEIL : 'Klarte ikke å slå av varsler. Prøv igjen.'; feil.hidden=false; }
-      tegn(); hentInnst().then(tegn);
+      if(x.ok){ skriv(KEY_KORT,'ferdig'); showToast('Varsler er slått på'); }
+      else if(!x.nektet && !x.borte){ feil.textContent=FEIL; feil.hidden=false; }
+      tegn(); if(x.ok) hentInnst().then(tegn);
+    });
+  });
+  // «Skru av»: melder av denne enheten → kortet fra før påslag igjen. Innstillingene (barberens) røres ikke.
+  $("#varselSkruAv").addEventListener('click', function(){
+    var feil=$("#varselPaaFeil"); if(_opptatt) return;
+    _opptatt=true; feil.hidden=true; tegnKonto();
+    slaaAv().then(function(x){
+      _opptatt=false;
+      if(x.ok){ _innst=null; }
+      else { feil.textContent='Klarte ikke å skru av varsler. Prøv igjen.'; feil.hidden=false; }
+      tegn();
+      if(x.ok){ var k=$("#varselPaa"); if(k && k.checkVisibility && k.checkVisibility()) k.focus(); }
     });
   });
   $("#varselTest").addEventListener('click', async function(){
-    var k=this, feil=$("#varselFeil"); if(_opptatt) return;
-    _opptatt=true; k.disabled=true; feil.hidden=true;
+    var feil=$("#varselPaaFeil"); if(_opptatt) return;
+    _opptatt=true; feil.hidden=true; tegnKonto();
     var sub=await abonnement(), r=null, d=null;
     try{ r=await apiFetch(API+'/test',{ method:'POST', body:JSON.stringify(sub?{ endpoint:sub.endpoint }:{}) }); d=r?await r.json().catch(function(){ return null; }):null; }catch(_){}
-    _opptatt=false; k.disabled=false;
+    _opptatt=false;
     if(r && r.ok && d && d.ok){ showToast('Testvarsel sendt'); }
-    else if(r && (r.status===404 || (r.ok && d && d.slettet>0))){   // enheten er ikke påmeldt lenger → meld på igjen
-      _paa=false; feil.textContent='Denne enheten får ikke varsler lenger. Slå på varsler igjen.'; feil.hidden=false; }
+    else if(r && (r.status===404 || (r.ok && d && d.slettet>0))){   // enheten er ikke påmeldt lenger → kortet fra før påslag, med beskjed
+      _paa=false; _innst=null; var f=$("#varselFeil"); f.textContent='Denne enheten får ikke varsler lenger. Skru på varsler igjen.'; f.hidden=false; }
     else if(r && r.status===409){ _tilgj=false; }
     else { feil.textContent='Klarte ikke å sende testvarselet. Prøv igjen.'; feil.hidden=false; }
     tegn();
