@@ -870,6 +870,29 @@ som åpner arket `#anmBackdrop` («Legg til booking»-skallet). Ingen Vekst-lås
 - **Ingen «Be om anmeldelse» i booking-detaljen** (sak C utgikk 08.12.2026). `/r/*` proxes til backend (netlify.toml).
 - Vakt: `tools/render/anmeldelser.mjs` (mock i kontraktens form, 320/375 × mørk/lys, `fixtures/anmeldelse-qr.svg` = backendens qrSvg).
 
+### Varsler: «Få varsel når noen booker» (web-push, 18.12.2026)
+Kontrakt: backend `docs/kontrakt-web-push.md`. Barberen får varsel når KUNDEN booker, avbestiller eller flytter på bookingsiden.
+Tittel og tekst kommer ferdige fra backend («Ny booking» / «Avbestilt» / «Flyttet» — «Ola, fredag 15:00, Skinfade») og vises som de er.
+- **Service worker `site/no/sw.js`, scope `/no/`: BARE varsler** — ingen fetch-handler, ingen cache (ETag-«ny versjon» virker som før).
+  `Cache-Control: no-cache` i netlify.toml. Registreres først når barberen slår på varsler. `tag` fra backend: ny hendelse på samme
+  time erstatter den forrige.
+- **Trykk på varselet → kalenderen på dagen** (`openKalender(dag)`): åpent dashbord får `postMessage {type:'bhq-varsel', dato}`,
+  ellers åpnes backendens `url` (`/no/dashboard.html?booking=…&dato=…`), som dashbordet leser og rydder bort. Testvarselet har ingen dato.
+- **Utrulling styres i backend:** alt vises bare når `GET /push/status` sier `tilgjengelig: true` (først `grand-barber`, så alle).
+  Status spørres med `?endpoint=` når enheten har et abonnement; `abonnert` = DENNE enheten.
+- **Kortet på Oversikt** (`#varselKort`, stilen til hjemskjerm-kortet): «Få varsel når noen booker» + «Slå på» / «Ikke nå». ÉN gang
+  per enhet (`bhq-varsel-kort` = 'ferdig' etter «Ikke nå», slått på eller nektet). Aldri samtidig med hjemskjerm-kortet; siden live,
+  «Få din første booking» avgjort.
+- **Konto → Varsler** (`#kontoVarsler`, mellom SMS og Utseende): bryter «Få varsel når noen booker» («Gjelder denne enheten.») og
+  «Send testvarsel» når enheten er påmeldt. Der varsler ikke kan slås på, en tekst i stedet for bryteren: iPhone i Safari (ikke fra
+  Hjem-skjermen) → «Varsler virker når BarberHQ ligger på Hjem-skjermen. Trykk [Del-ikon] Del → Legg til på Hjem-skjerm …» (også i
+  kortet, i stedet for «Slå på»); innebygd nettleser; blokkert; iOS under 16.4.
+- **`Notification.requestPermission()` kalles FØRST i trykket** (ingen `await` før) — iOS krever det.
+- ⚠ `.hs-kort .btn{display:inline-flex}` slår `.hs-kort [hidden]` (samme spesifisitet, lenger ned) → `.hs-kort.vs-kort [hidden]`.
+- ⚠ **Draft:** draftens API-stubb er en service worker på `/`. `/no/sw.js` (scope `/no/`) tar over dashbordet når varsler slås på —
+  i draft-kopien MÅ `/no/sw.js` derfor også svare på API-kallene, ellers går de til prod.
+- Vakt: `node tools/render/varsler.mjs` (push-API-et etterlignet; sw.js kjørt i Node; 320/375 × mørk/lys).
+
 ### Lag story → Info (18.12.2026)
 «Lag story» (`#storyOverlay`) har øverst «Ledige timer | Info» (`.ovs-seg`). Info har TO faner som stegene i Din side (`.dv2-steg`):
 **«Priser»** (`kort=priser`) og **«Åpningstider»** (`kort=tider`). Betalingsmåtene står nederst på Priser og adressen nederst på
