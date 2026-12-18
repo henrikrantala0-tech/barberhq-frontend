@@ -889,7 +889,9 @@ Tittel og tekst kommer ferdige fra backend («Ny booking» / «Avbestilt» / «F
   «På denne telefonen»; «Hva vil du få varsel om?» med to runde avkrysninger (`role=checkbox`, valgt = grønn med svart hake, hele
   raden trykkbar): «Nye bookinger og endringer» = `ved_booking`, «Før hver time» = `for_timen` (kryss → 30, fjernet → null; under
   den «30 min før» / «1 time før», valgt = kant og tekst i `--ink`). Ingen valgt → «Velg minst én for å få varsler.». Nederst
-  «Send testvarsel» og dempet «Skru av» (melder av enheten → kortet fra før påslag; innstillingene røres ikke).
+  bare «Skru av varsler», dempet og venstrestilt (melder av enheten → kortet fra før påslag; innstillingene røres ikke). Ingen
+  testknapp: et vellykket påslag (Konto og kortet på Oversikt) sender selv ETT testvarsel (`sendTestvarsel`, POST /push/test);
+  404/slettet → kortet fra før påslag med beskjed, annen feil → «Fikk ikke sendt et testvarsel. Varslene er skrudd på.».
   **Påslag skriver ingenting** (Henrik 18.12.2026): skjermen viser det som er lagret; første gang gir backend standarden (bookinger
   på, før timen av). Unntak: står begge av ved påslag, settes `ved_booking` på (`etterPaaslag`, både Konto og kortet på Oversikt).
   Innstillingene gjelder BARBEREN (alle enhetene): `GET/PUT /push/innstillinger`, PUT med bare det som er endret, feil → tilbake +

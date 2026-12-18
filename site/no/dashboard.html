@@ -1694,7 +1694,7 @@
   .vs-tid::after{content:'';position:absolute;left:0;right:0;top:-4px;bottom:-4px}   /* trykkflate 44 px uten å endre utseendet */
   .vs-tid[aria-checked="true"]{border-color:var(--ink);color:var(--ink);font-weight:600}
   .vs-ingen{margin-top:6px}
-  .vs-bunn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+  .vs-bunn{display:flex;align-items:center;justify-content:flex-start;margin-top:6px}
   .vs-lenke{appearance:none;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
   .vs-lenke-dempet{font-weight:500;color:var(--mut)}
   .vs-lenke:disabled{opacity:.5;cursor:default}
@@ -3172,7 +3172,8 @@
       <!-- ── VARSLER ── web-push (Henrik 18.12.2026). Vises bare når GET /push/status sier tilgjengelig (utrullingen styres i backend).
            Ingen brytere: FØR påslag ett kort (bjelle, «Få varsel på telefonen», «Skru på varsler»; der varsler ikke kan slås på, en
            tekst i stedet for knappen). ETTER påslag: «Varsler er på», «Hva vil du få varsel om?» med to runde avkrysninger
-           (ved_booking / for_timen, «30 min før» · «1 time før» under «Før hver time»), og «Send testvarsel» · «Skru av». -->
+           (ved_booking / for_timen, «30 min før» · «1 time før» under «Før hver time»), og «Skru av varsler». Ingen testknapp: et
+           vellykket påslag sender selv ett testvarsel (POST /push/test), så barberen ser at varslene kommer fram. -->
       <section class="kt-seksjon" id="kontoVarsler" hidden>
         <h2 class="kt-h">Varsler</h2>
         <div class="kt-kort vs-konto">
@@ -3211,8 +3212,7 @@
             <p class="sett-err vs-feil" id="varselInnstFeil" role="alert" hidden></p>
             <div class="vs-skille"></div>
             <div class="vs-bunn">
-              <button type="button" class="vs-lenke" id="varselTest">Send testvarsel</button>
-              <button type="button" class="vs-lenke vs-lenke-dempet" id="varselSkruAv">Skru av</button>
+              <button type="button" class="vs-lenke vs-lenke-dempet" id="varselSkruAv">Skru av varsler</button>
             </div>
             <p class="sett-err vs-feil" id="varselPaaFeil" role="alert" hidden></p>
           </div>
@@ -10734,7 +10734,7 @@ function meldBorteBrukt(kilde, fra, til){
       [].forEach.call($("#varselTider").children,function(t){ var p=Number(t.dataset.foer)===Number(i.foer); t.setAttribute('aria-checked',p?'true':'false'); t.tabIndex=p?0:-1; t.disabled=_innstOpptatt; });
     }
     $("#varselIngen").hidden=!(harI && !i.hendelser && !i.foer);
-    $("#varselTest").disabled=$("#varselSkruAv").disabled=_opptatt;
+    $("#varselSkruAv").disabled=_opptatt;
   }
 
   // Innstillingene (kontrakten: GET/PUT /push/innstillinger { tilgjengelig, ved_booking, for_timen: null|30|60 }) gjelder BARBEREN,
@@ -10755,9 +10755,23 @@ function meldBorteBrukt(kilde, fra, til){
   // Etter påslag (Henrik 18.12.2026): innstillingene tilbakestilles IKKE — skjermen viser det som er lagret, og frontend skriver
   // ingenting. Første gang gir backend standarden selv (ved_booking på, for_timen av). Unntak: står begge av, settes ved_booking på
   // (ellers ville barberen skrudd på varsler uten å få noen).
+  // Deretter sendes ETT testvarsel automatisk (Henrik 18.12.2026: ingen testknapp), så barberen ser at varslene kommer fram.
   async function etterPaaslag(){
     await hentInnst(); tegn();
     if(_innst && !_innst.hendelser && !_innst.foer) await lagreInnst({ hendelser:true });
+    await sendTestvarsel();
+  }
+  // POST /push/test til denne enheten. 404 / slettet:1 → enheten er ikke påmeldt likevel: kortet fra før påslag, med beskjed.
+  async function sendTestvarsel(){
+    var sub=await abonnement(); if(!sub) return;
+    var r=null, d=null;
+    try{ r=await apiFetch(API+'/test',{ method:'POST', body:JSON.stringify({ endpoint:sub.endpoint }) }); d=r?await r.json().catch(function(){ return null; }):null; }catch(_){}
+    if(r && r.ok && d && d.ok) return;
+    if(r && (r.status===404 || (r.ok && d && d.slettet>0))){
+      _paa=false; _innst=null; var f=$("#varselFeil"); f.textContent='Denne enheten får ikke varsler likevel. Prøv å skru på varsler igjen.'; f.hidden=false; }
+    else if(r && r.status===409){ _tilgj=false; }
+    else { var p=$("#varselPaaFeil"); p.textContent='Fikk ikke sendt et testvarsel. Varslene er skrudd på.'; p.hidden=false; }
+    tegn();
   }
   async function lagreInnst(endring){
     if(!_innst || _innstOpptatt) return;
@@ -10792,7 +10806,7 @@ function meldBorteBrukt(kilde, fra, til){
       tegn(); if(x.ok) etterPaaslag();
     });
   });
-  // «Skru av»: melder av denne enheten → kortet fra før påslag igjen. Innstillingene (barberens) røres ikke.
+  // «Skru av varsler»: melder av denne enheten → kortet fra før påslag igjen. Innstillingene (barberens) røres ikke.
   $("#varselSkruAv").addEventListener('click', function(){
     var feil=$("#varselPaaFeil"); if(_opptatt) return;
     _opptatt=true; feil.hidden=true; tegnKonto();
@@ -10804,20 +10818,6 @@ function meldBorteBrukt(kilde, fra, til){
       if(x.ok){ var k=$("#varselPaa"); if(k && k.checkVisibility && k.checkVisibility()) k.focus(); }
     });
   });
-  $("#varselTest").addEventListener('click', async function(){
-    var feil=$("#varselPaaFeil"); if(_opptatt) return;
-    _opptatt=true; feil.hidden=true; tegnKonto();
-    var sub=await abonnement(), r=null, d=null;
-    try{ r=await apiFetch(API+'/test',{ method:'POST', body:JSON.stringify(sub?{ endpoint:sub.endpoint }:{}) }); d=r?await r.json().catch(function(){ return null; }):null; }catch(_){}
-    _opptatt=false;
-    if(r && r.ok && d && d.ok){ showToast('Testvarsel sendt'); }
-    else if(r && (r.status===404 || (r.ok && d && d.slettet>0))){   // enheten er ikke påmeldt lenger → kortet fra før påslag, med beskjed
-      _paa=false; _innst=null; var f=$("#varselFeil"); f.textContent='Denne enheten får ikke varsler lenger. Skru på varsler igjen.'; f.hidden=false; }
-    else if(r && r.status===409){ _tilgj=false; }
-    else { feil.textContent='Klarte ikke å sende testvarselet. Prøv igjen.'; feil.hidden=false; }
-    tegn();
-  });
-
   // ── Kortet på Oversikt ──
   function oppdaterKort(){
     var kort=$("#varselKort"); if(!kort) return;

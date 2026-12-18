@@ -130,10 +130,12 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   sjekk(await synlig(page, '#varselPaaBoks') && !(await synlig(page, '#varselAv')) && await tekst(page, '#varselPaaBoks .vs-topp') === 'Varsler er på På denne enheten', 'Konto → Varsler (PC, påmeldt): «Varsler er på», «På denne enheten»', await tekst(page, '#varselPaaBoks .vs-topp'));
   sjekk(JSON.stringify(await valg(page)) === '{"booking":"true","foer":"false","tider":null,"ingen":false}' && await tekst(page, '#varselSporsmal') === 'Hva vil du få varsel om?',
     'standard: «Nye bookinger og endringer» krysset av, «Før hver time» ikke, ingen tider', JSON.stringify(await valg(page)));
-  // «Send testvarsel»: POST /push/test med denne enhetens endpoint
-  await page.click('#varselTest'); await page.waitForTimeout(400);
-  const test = kall.find(k => k.p === '/api/dashboard/push/test');
-  sjekk(test && test.body && test.body.endpoint === 'https://push.example/ny' && /Testvarsel sendt/.test(await tekst(page, '.toast') || ''), '«Send testvarsel»: denne enheten, «Testvarsel sendt»', JSON.stringify(test && test.body));
+  // Påslaget («Slå på» i kortet) sendte selv ETT testvarsel til denne enheten; ingen testknapp
+  const tester = () => kall.filter(k => k.p === '/api/dashboard/push/test');
+  sjekk(tester().length === 1 && tester()[0].body && tester()[0].body.endpoint === 'https://push.example/ny', 'påslag fra kortet: ett testvarsel sendt automatisk til denne enheten', JSON.stringify(tester().map(k => k.body)));
+  sjekk(!(await page.$('#varselTest')) && await tekst(page, '#varselPaaBoks .vs-bunn') === 'Skru av varsler'
+    && await page.$eval('#varselSkruAv', b => { const r = b.getBoundingClientRect(), p = b.parentElement.getBoundingClientRect(); return Math.abs(r.left - p.left) < 1 && getComputedStyle(b).color !== getComputedStyle(document.querySelector('.vs-tittel')).color; }),
+    'nederst bare «Skru av varsler», dempet og venstrestilt (ingen «Send testvarsel»)', await tekst(page, '#varselPaaBoks .vs-bunn'));
   // Ny lasting: status spørres med endpoint, og backend sier påmeldt → «Varsler er på»
   await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500); await tilKonto(page);
   const st = kall.filter(k => k.p === '/api/dashboard/push/status').at(-1);
@@ -147,6 +149,7 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   // «Skru på varsler» i Konto → på igjen
   await page.click('#varselPaa'); await page.waitForTimeout(600);
   sjekk(await synlig(page, '#varselPaaBoks') && !puts(kall).length, '«Skru på varsler» i Konto: «Varsler er på», ingenting skrevet til innstillingene');
+  sjekk(tester().length === 2 && await tekst(page, '#varselPaaFeil') === '', '«Skru på varsler» i Konto: ett nytt testvarsel (to i alt), ingen feil', tester().length);
   // Ny lasting: kortet på Oversikt kommer ikke igjen
   await page.evaluate(() => switchPanel('oversikt')); await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(500);
   sjekk(!(await synlig(page, '#varselKort')), 'etter at varsler er slått på: kortet på Oversikt kommer ikke igjen');
@@ -219,11 +222,19 @@ for (const [hvor, klikk] of [['Konto', async page => { await tilKonto(page); awa
   await ctx.close();
 }
 {
-  const { ctx, page, errs } = await apne({ push: { abonnert: true, tillatelse: 'granted', pameldt: ['https://push.example/abc'], testSvar: { status: 200, body: { ok: false, sendt: 0, feilet: 0, slettet: 1 } } } });
-  await tilKonto(page); await page.click('#varselTest'); await page.waitForTimeout(400);
-  sjekk(await tekst(page, '#varselFeil') === 'Denne enheten får ikke varsler lenger. Skru på varsler igjen.' && await synlig(page, '#varselPaa'),
-    'testvarsel: push-tjenesten sa at abonnementet er borte (slettet: 1) → kortet fra før påslag med «Skru på varsler igjen»', await tekst(page, '#varselFeil'));
+  const { ctx, page, errs } = await apne({ push: { testSvar: { status: 200, body: { ok: false, sendt: 0, feilet: 0, slettet: 1 } } } });
+  await tilKonto(page); await page.click('#varselPaa'); await page.waitForTimeout(800);
+  sjekk(await tekst(page, '#varselFeil') === 'Denne enheten får ikke varsler likevel. Prøv å skru på varsler igjen.' && await synlig(page, '#varselPaa'),
+    'automatisk testvarsel: push-tjenesten sa at abonnementet er borte (slettet: 1) → kortet fra før påslag med beskjed', await tekst(page, '#varselFeil'));
   sjekk(errs.length === 0, '1c ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+{
+  const { ctx, page, errs } = await apne({ push: { testSvar: { status: 500, body: { error: 'feil' } } } });
+  await tilKonto(page); await page.click('#varselPaa'); await page.waitForTimeout(800);
+  sjekk(await synlig(page, '#varselPaaBoks') && await tekst(page, '#varselPaaFeil') === 'Fikk ikke sendt et testvarsel. Varslene er skrudd på.',
+    'automatisk testvarsel feiler (500): varslene står på, rolig beskjed', await tekst(page, '#varselPaaFeil'));
+  sjekk(errs.length === 0, '1c-500 ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
 // ── 2. «Ikke nå»: borte for godt (også etter ny lasting); bryteren i Konto står igjen ──
