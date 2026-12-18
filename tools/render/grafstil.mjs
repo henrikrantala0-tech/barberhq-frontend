@@ -312,7 +312,9 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) {
   sjekk('første tegning venter på /profile: Oversikt tegnes rett i Kontur (ingen Gradient-blink)', await page.evaluate(() => document.documentElement.getAttribute('data-grafstil')) === 'kontur'); await ctx.close(); }
 
 // ── 4) gløden og glansen ──
-{ const { ctx, page, errs } = await aapne({ bevegelse:true }); await page.evaluate(() => document.getElementById('chartBars').scrollIntoView({ block:'center' })); await page.waitForTimeout(1600);
+{ const { ctx, page, errs } = await aapne({ bevegelse:true }); await page.evaluate(() => document.getElementById('chartBars').scrollIntoView({ block:'center' }));
+  // Vent på utfallet (stolpene har vokst ferdig og gløden er tonet inn og går), ikke en fast tid — maks 20 s (18.12.2026).
+  await page.waitForFunction(() => { const f = document.querySelector('#chartBars .gs-aktiv .gs-flyt'), i = f && f.querySelector('i'); return f && f.classList.contains('vis') && i.getAnimations().some(a => a.playState === 'running'); }, null, { timeout:20000 }).catch(() => {});
   const kf = await page.evaluate(() => { const ut = {}; for (const sh of document.styleSheets) { let rr; try { rr = sh.cssRules; } catch (e) { continue; } for (const x of rr) if (x.type === 7 && /^gs/.test(x.name)) ut[x.name] = [...new Set([...x.cssRules].flatMap(k => [...k.style]))].join(','); } return ut; });
   sjekk(`gløden: keyframes bare transform/opacity (${Object.keys(kf).join(', ')})`, Object.keys(kf).length === 4 && Object.values(kf).every(v => v.split(',').every(p => p === 'transform' || p === 'opacity')), JSON.stringify(kf));
   const g = await page.evaluate(() => { const i = document.querySelector('#chartBars .gs-aktiv .gs-flyt i'); return { vis:document.querySelector('#chartBars .gs-aktiv .gs-flyt').classList.contains('vis'), anim:getComputedStyle(i).animationName, kjorer:i.getAnimations().map(a => a.playState) }; });
@@ -321,7 +323,8 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) {
   const k = await page.evaluate(() => { const s = document.querySelector('#chartBars .gs-aktiv .gs-straale'); return { vis:getComputedStyle(s).display !== 'none', flyt:getComputedStyle(document.querySelector('#chartBars .gs-aktiv .gs-flyt')).display, anim:[...s.querySelectorAll('i')].map(i => getComputedStyle(i).animationName) }; });
   sjekk('gløden (Kontur): stråle langs bunnkanten (refleks i hjørnene), ikke flyt', k.vis && k.flyt === 'none' && k.anim.join() === 'gsKsB,gsKsV,gsKsH', JSON.stringify(k));
   await page.evaluate(() => document.documentElement.setAttribute('data-grafstil', 'gradient'));
-  await vekst(page); await page.evaluate(() => document.getElementById('trend').scrollIntoView({ block:'center' })); await page.waitForTimeout(1800);
+  await vekst(page); await page.evaluate(() => document.getElementById('trend').scrollIntoView({ block:'center' }));
+  await page.waitForFunction(() => _glans.starter >= 1 && _glans.planlagt === 1, null, { timeout:20000 }).catch(() => {});   // gullet har vokst ferdig → første glans
   const s0 = await page.evaluate(() => ({ ..._glans, el:!!_glans.el, timer:!!_glans.timer, anim:!!_glans.anim }));
   sjekk('glans: første glans rett etter at gullet har vokst ferdig, én timer', s0.starter >= 1 && s0.planlagt === 1, JSON.stringify(s0));
   const maks = [];
@@ -329,7 +332,7 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) {
     await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(n % 3 === 0 ? 1500 : 200); maks.push(await page.evaluate(() => _glans.planlagt)); }
   const kjor = await page.evaluate(() => document.getAnimations().filter(a => a.id === 'gsGlans' && a.playState === 'running').length);
   sjekk(`glans: 8 runder med fane- og periodebytte — aldri mer enn én timer (${maks.join(',')}) og én glans`, Math.max(...maks) <= 1 && kjor <= 1, JSON.stringify([maks, kjor]));
-  await page.waitForTimeout(1600);   // gullet har vokst ferdig etter siste fanebytte → kjeden går
+  await page.waitForFunction(() => _glans.planlagt === 1, null, { timeout:20000 }).catch(() => {});   // gullet har vokst ferdig etter siste fanebytte → kjeden går
   sjekk('glans: kjeden går etter siste fanebytte (én timer)', await page.evaluate(() => _glans.planlagt) === 1);
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable:true, get:() => true }); document.dispatchEvent(new Event('visibilitychange')); });
   sjekk('glans: fanen skjult → ingen timer', await page.evaluate(() => _glans.planlagt) === 0);

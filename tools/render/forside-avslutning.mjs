@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, webkit } from 'playwright';
 import sharp from 'sharp';
-import { REPO, startServer } from './fixtures/forside-felles.mjs';
+import { REPO, startServer, tegnet, stille } from './fixtures/forside-felles.mjs';
 const UT = path.join(REPO, '.render-ut/forside-avslutning'); fs.mkdirSync(UT, { recursive: true });
 const { forside: BASE } = await startServer();
 const UTKAST = path.join(REPO, 'site/no');   // lenkene på siden er relative til site/no/
@@ -23,16 +23,20 @@ async function ny(b, w, h, opt = {}) {
   await page.route('**/*', r => { const u = r.request().url();
     if (u.includes('api.trybarberhq.com/api/dashboard/session') && r.request().method() === 'GET') return r.fulfill({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': r.request().headers()['origin'] || '*', 'access-control-allow-credentials': 'true' }, body: '{}' });
     if (u.includes('trybarberhq.com') || u.includes('/api/')) { prod++; return r.abort(); } return r.continue(); });
-  await page.goto(BASE, { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300);
+  await page.goto(BASE, { waitUntil: 'networkidle' }); await page.evaluate(() => document.fonts.ready); await tegnet(page);
   return { ctx, page };
 }
 const lum = ([r, g, bl]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(bl); };
 const kontrast = (a, c) => { const x = lum(a), y = lum(c); return +((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(2); };
+// Inntoningen i seksjonen er ferdig for delene som er i vinduet: ingen overgang går, og de står i full styrke (maks 20 s —
+// tones de aldri inn, feiler sjekken etterpå med styrken den så). Venter på utfallet, ikke en fast tid (18.12.2026).
+const tonetInn = (page, sel) => page.waitForFunction(sel => [...document.querySelectorAll(sel)].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })
+  .every(e => e.getAnimations().length === 0 && getComputedStyle(e).opacity === '1'), sel, { timeout: 20000 }).catch(() => {});
 // Skroll seksjonen inn (bildet lastes lat), vent på bildet og på inntoningen.
 async function tilSeksjon(page, id) {
-  await page.evaluate(id => document.getElementById(id).scrollIntoView({ block: 'start' }), id); await page.waitForTimeout(250);
+  await page.evaluate(id => document.getElementById(id).scrollIntoView({ block: 'start' }), id); await tegnet(page);
   await page.evaluate(async () => { const b = document.querySelector('.slutt-bilde'); if (b.getBoundingClientRect().top < innerHeight * 2 && !b.complete) await new Promise(r => { b.addEventListener('load', r); b.addEventListener('error', r); }); });
-  await page.waitForTimeout(1300);
+  await tonetInn(page, '#' + id + ' .tone');
 }
 // Boksen til et element, i vinduets koordinater.
 const boks = (page, sel) => page.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; }, sel);
@@ -40,7 +44,7 @@ const boks = (page, sel) => page.evaluate(sel => { const r = document.querySelec
 // nettleseren vinduet like høyt som siden et øyeblikk, heroen (som følger vindushøyden) vokser, og utsnittet treffer feil sted.
 async function iVinduet(page, sel, w, h) {
   const hh = await page.evaluate(sel => Math.ceil(document.querySelector(sel).getBoundingClientRect().height), sel);
-  await page.setViewportSize({ width: w, height: Math.max(h, hh + 20) }); await page.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: 'end' }), sel); await page.waitForTimeout(300);
+  await page.setViewportSize({ width: w, height: Math.max(h, hh + 20) }); await page.evaluate(sel => document.querySelector(sel).scrollIntoView({ block: 'end' }), sel); await stille(page); await tegnet(page);
   return boks(page, sel);
 }
 async function bilde(page, sel, fil, w, h) { const r = await iVinduet(page, sel, w, h); await page.screenshot({ path: path.join(UT, fil), clip: { x: 0, y: r.y, width: w, height: r.h } }); }
@@ -63,7 +67,7 @@ for (const motor of [chromium, webkit]) {
       // er ferdig: uten ikonfonten (08.12.2026) er siden ferdig lastet tidligere, og målingen traff midt i den (0,0075 i stedet for 0).
       await page.waitForFunction(() => [...document.querySelectorAll('.tone')].every(e => e.getAnimations().length === 0), null, { timeout: 5000 });
       m.foer = await page.evaluate(() => ({ klar: document.documentElement.classList.contains('tone-klar'), styrke: [...document.querySelectorAll('.tone')].map(e => +getComputedStyle(e).opacity) }));
-      await tilSeksjon(page, 'vekst'); await page.evaluate(() => document.querySelector('.fyll-lenke').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1300);
+      await tilSeksjon(page, 'vekst'); await page.evaluate(() => document.querySelector('.fyll-lenke').scrollIntoView({ block: 'center' })); await tegnet(page); await tonetInn(page, '#vekst .tone');
       m.etter4 = await page.evaluate(() => [...document.querySelectorAll('#vekst .tone')].map(e => +(+getComputedStyle(e).opacity).toFixed(2)));
       m.animerer = await page.evaluate(() => [...new Set([...document.querySelectorAll('.tone')].flatMap(e => getComputedStyle(e).transitionProperty.split(', ')))].sort().join(', '));
       await tilSeksjon(page, 'slutt'); m.etter5 = await page.evaluate(() => +(+getComputedStyle(document.querySelector('#slutt .tone')).opacity).toFixed(2));
@@ -111,7 +115,7 @@ for (const motor of [chromium, webkit]) {
     if (navn === 'chromium' && w !== 320) { await bilde(page, '#vekst', `seksjon4-${w}.png`, w, h); await bilde(page, 'footer.foot', `footer-${w}.png`, w, h); await bilde(page, '#slutt', `seksjon5-${w}.png`, w, h); }
     const sb = await iVinduet(page, '#slutt', w, h), bb = await boks(page, '.slutt-bilde');
     const felt = await page.evaluate(() => [...document.querySelectorAll('#sluttTittel, .slutt-linje, .slutt-punkter li, .slutt-note')].map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(Number); return { navn: e.id || e.className || e.textContent.trim(), x: Math.max(0, Math.round(r.left)), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), farge: c }; }));
-    const st = await page.addStyleTag({ content: '.slutt-tekst{visibility:hidden!important}' }); await page.waitForTimeout(150);
+    const st = await page.addStyleTag({ content: '.slutt-tekst{visibility:hidden!important}' }); await tegnet(page);
     const { data } = await sharp(await page.screenshot({ clip: { x: 0, y: sb.y, width: w, height: sb.h } })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     const px = (x, y) => { const i = (y * w + x) * 3; return [data[i], data[i + 1], data[i + 2]]; };
     m.kontrast = felt.map(f => { let lysest = [0, 0, 0], l = -1;   // lyseste 8 × 8-felt bak teksten

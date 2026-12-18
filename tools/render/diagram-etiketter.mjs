@@ -74,10 +74,12 @@ for (const shape of ['trial','basis']) {
     const errs=[]; page.on('pageerror', e=>errs.push(e.message));
     await page.route('**/api/**', router(shape));
     await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'networkidle' });
-    await page.waitForTimeout(1600);
+    // Vent på utfallet, ikke en fast tid (18.12.2026): diagrammet er tegnet og minst én stolpe har vokst opp (entréen), maks 20 s.
+    const tegnetDiagram = () => page.waitForFunction(() => [...document.querySelectorAll('#chartBars .cbar-bar')].some(b => b.getBoundingClientRect().height > 0), null, { timeout:20000 }).catch(() => {});
+    await tegnetDiagram();
     for (const [pid,label] of PERIODER) {
       await page.evaluate((p)=>{ const b=document.querySelector('#segs button[data-p="'+p+'"]'); if(b)b.click(); }, pid);
-      await page.waitForTimeout(900);
+      await tegnetDiagram();   // klikket tegner stolpene på nytt med en gang (data fra /stats); venter på at entréen har løftet dem
       const m = await page.evaluate(eval(KOLLISJON), '#chartBars .cbar-lbl');
       // Bekreft at stolpene FAKTISK har data (ikke flate/0) — ellers er «7 etiketter» meningsløst.
       const dat = await page.evaluate(() => {
@@ -98,7 +100,7 @@ for (const shape of ['trial','basis']) {
     }
     // Vekst-fanens «Kunder per måned»-diagram (#trend .mlbl) — samme label-familie, færre punkter.
     await page.evaluate(()=>switchPanel('vekst'));
-    await page.waitForTimeout(1100);
+    await page.waitForSelector('#trend .mlbl', { timeout:20000 }).catch(() => {});
     const mt = await page.evaluate(eval(KOLLISJON), '#trend .mlbl');
     if (shape==='trial') { const tr = page.locator('#trend').first();
       await tr.scrollIntoViewIfNeeded(); await page.waitForTimeout(120);

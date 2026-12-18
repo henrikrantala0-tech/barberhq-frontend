@@ -144,7 +144,8 @@ for (const bredde of [320, 375, 1280]) {
     sjekk(logg.kall.some(x => /attribution\?period=maaned/.test(x)) && !logg.kall.some(x => /siste_12mnd/.test(x)), `${k} Vekst: henter period=maaned (ikke 12 mnd når måneden har tall)`);
     await bilde(page, SEKSJON, `${k}-b-vekst-med-tall-lojalitet-av`);
     if (bredde === 375) {
-      await page.click('#abRader [data-ab-til="#accLoyal"]'); await page.waitForTimeout(900);
+      await page.click('#abRader [data-ab-til="#accLoyal"]');   // vent på utfallet (Vekst-fanen, Lojalitetsprogram åpent), maks 20 s
+      await page.waitForFunction(() => aktivtPanel() === 'vekst' && document.querySelector('#accLoyal .acc-head').getAttribute('aria-expanded') === 'true', null, { timeout: 20000 }).catch(() => {});
       const r = await page.evaluate(() => ({ panel: aktivtPanel(), aapen: document.querySelector('#accLoyal .acc-head').getAttribute('aria-expanded') }));
       sjekk(r.panel === 'vekst' && r.aapen === 'true', `${k} Vekst: «Slå på» → Lojalitetsprogram i Vekst-fanen`, JSON.stringify(r));
     }
@@ -225,7 +226,8 @@ for (const bredde of [320, 375, 1280]) {
     if (bredde !== 1280) { await page.mouse.move(1, 1); await page.addStyleTag({ content: '.bunn-nav{visibility:hidden!important}' });   // sticky bunn-nav ville dekket siste rad; utsnitt i dokumentkoordinater: «AUTOMATIKK» → bunnen av Lojalitetsprogram
       const u = await page.evaluate(() => { const t = document.querySelector('#accPaam').getBoundingClientRect().top + scrollY - 70, b = document.querySelector('#accLoyal').getBoundingClientRect().bottom + scrollY + 16; return { y: t, h: b - t }; });
       await page.screenshot({ path: path.join(OUT, `${k}-g-vekst-fanen-laas.png`), fullPage: true, clip: { x: 0, y: u.y, width: bredde, height: u.h } }); }
-    await page.click('#accRebook .laas-merke'); await page.waitForTimeout(1200);
+    await page.click('#accRebook .laas-merke');   // vent på utfallet (Konto, Vekst-kortet rullet inn), maks 20 s
+    await page.waitForFunction(() => { const v = document.getElementById('kontoVekst').getBoundingClientRect(); return aktivtPanel() === 'abonnement' && v.top < innerHeight && v.bottom > 0; }, null, { timeout: 20000 }).catch(() => {});
     const r = await page.evaluate(() => { const v = document.getElementById('kontoVekst').getBoundingClientRect();
       return { panel: aktivtPanel(), synlig: v.top < innerHeight && v.bottom > 0, aapen: document.querySelector('#accRebook .acc-head').getAttribute('aria-expanded') }; });
     sjekk(r.panel === 'abonnement' && r.synlig, `${k} låse-merket → Konto, Vekst-kortet i synsfeltet`, JSON.stringify(r));
