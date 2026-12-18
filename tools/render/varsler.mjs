@@ -7,7 +7,8 @@
 // Push-API-et i nettleseren etterlignes (addInitScript): serviceWorker.register/getRegistration/ready, pushManager.subscribe/
 // getSubscription, Notification.permission/requestPermission. Ekte push kan ikke testes i Playwright (ingen push-tjeneste).
 // Mock: fixtures/dinside-v2.mjs (dashbordet) + /push/* i formen til backend-kontrakten (docs/kontrakt-web-push.md, grenen web-push:
-// status { tilgjengelig, public_key, abonnert, enheter }, POST 201 / 409 ikke_tilgjengelig, DELETE, POST /test) + /aktivering.
+// status { tilgjengelig, public_key, abonnert, enheter }, POST 201 / 409 ikke_tilgjengelig, DELETE, POST /test, GET/PUT /innstillinger
+// { ved_booking, for_timen: null|30|60 }) + /aktivering.
 // Ingen request når api.trybarberhq.com.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import vm from 'node:vm';
 import { chromium } from 'playwright';
@@ -65,6 +66,7 @@ async function apne({ bredde = 375, tema = 'dark', ua = null, push = {}, iphone 
   // Registrert ETTER Din side-mocken → vinner for disse stiene.
   // Backendens tilstand: påmeldte endpoints (abonnert = DENNE enheten, ut fra ?endpoint=). push.tilgjengelig === false → ikke rullet ut.
   const pameldt = new Set(push.pameldt || []);
+  const innst = { ved_booking: true, for_timen: null, ...(push.innst || {}) };
   const tilgj = () => push.tilgjengelig !== false;
   await page.route(u => /^\/api\/dashboard\/(push\/|aktivering$)/.test(new URL(u).pathname), route => {
     const rq = route.request(), u = new URL(rq.url()), p = u.pathname; let body = null; try { body = rq.postDataJSON(); } catch (_) {}
@@ -80,13 +82,21 @@ async function apne({ bredde = 375, tema = 'dark', ua = null, push = {}, iphone 
       pameldt.add(body.subscription.endpoint); return json({ ok: true, enheter: pameldt.size }, 201); }
     if (p === '/api/dashboard/push/abonnement' && rq.method() === 'DELETE') {
       const n = pameldt.delete(body && body.endpoint) ? 1 : 0; return json({ ok: true, slettet: n }); }
+    if (p === '/api/dashboard/push/innstillinger' && rq.method() === 'GET') return json({ tilgjengelig: tilgj(), ...innst });
+    if (p === '/api/dashboard/push/innstillinger' && rq.method() === 'PUT') {
+      if (!tilgj()) return json({ error: 'Varsler er ikke tilgjengelig ennå.', kode: 'ikke_tilgjengelig' }, 409);
+      if (push.innstFeil) return json({ error: 'feil' }, 500);
+      if (!body || !Object.keys(body).length) return json({ error: 'Tom body.' }, 400);
+      if ('ved_booking' in body && typeof body.ved_booking !== 'boolean') return json({ error: 'ved_booking må være true eller false.' }, 400);
+      if ('for_timen' in body && ![null, 30, 60].includes(body.for_timen)) return json({ error: 'for_timen må være null, 30 eller 60.' }, 400);
+      Object.assign(innst, body); return json({ tilgjengelig: true, ...innst }); }
     if (p === '/api/dashboard/push/test') {
       if (push.testSvar) return json(push.testSvar.body, push.testSvar.status);
       return pameldt.has(body && body.endpoint) ? json({ ok: true, sendt: 1, feilet: 0, slettet: 0 }) : json({ error: 'Denne enheten er ikke påmeldt.', kode: 'ingen_enhet' }, 404); }
     return json({ error: 'ukjent' }, 404);
   });
   await page.goto(url, { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
-  return { ctx, page, errs, m, kall };
+  return { ctx, page, errs, m, kall, innst };
 }
 const synlig = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return !!(e && e.checkVisibility()); }, sel);
 const tekst = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, sel);
@@ -111,7 +121,10 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   sjekk(post && post.body && post.body.subscription && post.body.subscription.endpoint === 'https://push.example/ny' && post.body.enhet === 'PC', 'abonnementet sendes til backend (subscription + enhet)', JSON.stringify(post && post.body));
   sjekk(!(await synlig(page, '#varselKort')) && /Varsler er slått på/.test(await tekst(page, '.pk-toast, .toast') || ''), 'kortet forsvinner, «Varsler er slått på»', await tekst(page, '.toast'));
   await tilKonto(page);
-  sjekk(await synlig(page, '#kontoVarsler') && await page.$eval('#tog-varsel', i => i.checked && !i.disabled) && await kontoTekst(page) === 'Gjelder denne enheten.', 'Konto → Varsler: bryteren står på, «Gjelder denne enheten.»', await kontoTekst(page));
+  sjekk(await synlig(page, '#kontoVarsler') && await page.$eval('#tog-varsel', i => i.checked && !i.disabled) && await tekst(page, '#varselEtikett') === 'Varsler på denne enheten', 'Konto → Varsler: «Varsler på denne enheten» (PC), bryteren står på', await tekst(page, '#varselEtikett'));
+  sjekk(await synlig(page, '#varselHendelserRad') && await synlig(page, '#varselFoerRad') && await page.$eval('#tog-varselHendelser', i => i.checked)
+    && await page.$$eval('#varselFoer [role=radio]', b => b.map(x => x.textContent + (x.getAttribute('aria-checked') === 'true' ? '*' : '')).join('|')) === 'Av*|30 min|1 time',
+    'påmeldt: «Når noen booker, avbestiller eller flytter» (på) og «Før hver time» (Av*) vises');
   // «Send testvarsel»: POST /push/test med denne enhetens endpoint
   sjekk(await synlig(page, '#varselTest'), '«Send testvarsel» vises når enheten er påmeldt');
   await page.click('#varselTest'); await page.waitForTimeout(400);
@@ -124,7 +137,7 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   await bilde(page, 'konto-paa-375-mork', 'Konto → Varsler: på (375 mørk)', '#kontoVarsler');
   // Slå av i Konto → DELETE + unsubscribe
   await page.click('#varselBryterRad'); await page.waitForTimeout(400);
-  sjekk(!(await synlig(page, '#varselTest')), 'av: «Send testvarsel» borte');
+  sjekk(!(await synlig(page, '#varselTest')) && !(await synlig(page, '#varselHendelserRad')) && !(await synlig(page, '#varselFoerRad')), 'av: innstillingene og «Send testvarsel» er borte');
   const del = kall.find(k => k.metode === 'DELETE' && k.p === '/api/dashboard/push/abonnement');
   sjekk(del && del.body && del.body.endpoint === 'https://push.example/ny' && (await page.evaluate(() => window.__pushLogg)).includes('unsubscribe') && !(await page.$eval('#tog-varsel', i => i.checked)),
     'bryteren av: DELETE med endpoint, avmeldt på enheten', JSON.stringify(del && del.body));
@@ -133,6 +146,35 @@ const IOS_FORKLARING = 'Varsler virker når BarberHQ ligger på Hjem-skjermen. T
   sjekk(!(await synlig(page, '#varselKort')), 'etter at varsler er slått på (og av igjen): kortet kommer ikke igjen');
   sjekk(m.prod === 0, 'ingen kall mot trybarberhq.com', m.stoppet.join(' '));
   sjekk(errs.length === 0, '1 ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+// ── 1d. Innstillingene: ved_booking og for_timen lagres med PUT (bare det som er endret); feil → tilbake + melding ──
+{
+  const { ctx, page, errs, kall, innst } = await apne({ ua: IPHONE_UA, iphone: true, push: { standalone: true, abonnert: true, tillatelse: 'granted', pameldt: ['https://push.example/abc'] } });
+  await tilKonto(page);
+  sjekk(await tekst(page, '#varselEtikett') === 'Varsler på denne telefonen' && await page.$eval('#tog-varsel', i => i.checked), 'iPhone (påmeldt): «Varsler på denne telefonen», bryteren på', await tekst(page, '#varselEtikett'));
+  await page.click('#varselHendelserRad .sw'); await page.waitForTimeout(400);
+  const p1 = kall.filter(k => k.metode === 'PUT' && k.p === '/api/dashboard/push/innstillinger').at(-1);
+  sjekk(p1 && JSON.stringify(p1.body) === '{"ved_booking":false}' && innst.ved_booking === false && await page.$eval('#tog-varselHendelser', i => !i.checked), 'bryteren av: PUT { ved_booking:false }', JSON.stringify(p1 && p1.body));
+  await page.click('#varselFoer [data-foer="30"]'); await page.waitForTimeout(400);
+  const p2 = kall.filter(k => k.metode === 'PUT' && k.p === '/api/dashboard/push/innstillinger').at(-1);
+  sjekk(p2 && JSON.stringify(p2.body) === '{"for_timen":30}' && await page.$eval('#varselFoer [data-foer="30"]', b => b.getAttribute('aria-checked') === 'true'), '«30 min»: PUT { for_timen:30 }, valgt', JSON.stringify(p2 && p2.body));
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
+  sjekk(innst.for_timen === 60 && await page.$eval('#varselFoer [data-foer="60"]', b => b.getAttribute('aria-checked') === 'true' && document.activeElement === b), 'piltast: «1 time» (for_timen 60), fokus følger');
+  await page.click('#varselFoer [data-foer="0"]'); await page.waitForTimeout(400);
+  const p3 = kall.filter(k => k.metode === 'PUT' && k.p === '/api/dashboard/push/innstillinger').at(-1);
+  sjekk(p3 && JSON.stringify(p3.body) === '{"for_timen":null}' && innst.for_timen === null, '«Av»: PUT { for_timen:null }', JSON.stringify(p3 && p3.body));
+  await page.click('#varselHendelserRad .sw'); await page.waitForTimeout(400);
+  await bilde(page, 'konto-paa-iphone-375-mork', 'Konto → Varsler, påmeldt (iPhone 375 mørk)', '#kontoVarsler');
+  sjekk(errs.length === 0, '1d ingen JS-feil', errs.join(' | '));
+  await ctx.close();
+}
+{
+  const { ctx, page, errs, innst } = await apne({ push: { abonnert: true, tillatelse: 'granted', pameldt: ['https://push.example/abc'], innstFeil: true } });
+  await tilKonto(page); await page.click('#varselFoer [data-foer="60"]'); await page.waitForTimeout(400);
+  sjekk(await tekst(page, '#varselInnstFeil') === 'Klarte ikke å lagre. Prøv igjen.' && await page.$eval('#varselFoer [data-foer="0"]', b => b.getAttribute('aria-checked') === 'true') && innst.for_timen === null,
+    'lagring feiler (500): valget går tilbake til «Av», «Klarte ikke å lagre. Prøv igjen.»', await tekst(page, '#varselInnstFeil'));
+  sjekk(errs.length === 0, '1d-feil ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
 // ── 1b. Ikke rullet ut (tilgjengelig: false): ingen kort, ingen «Varsler» i Konto ──
@@ -272,6 +314,14 @@ const aktivDag = page => page.evaluate(() => { if (typeof CAL === 'undefined' ||
 // ── 9. Bilder: 320/375 × mørk/lys — kortet (PC/Android/hjemskjerm-app), kortet på iPhone i Safari, Konto ──
 for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light']]) {
   const T = `${bredde} ${tema === 'light' ? 'lys' : 'mørk'}`, n = s => `${s}-${bredde}-${tema === 'light' ? 'lys' : 'mork'}`;
+  { const { ctx, page, errs } = await apne({ bredde, tema, ua: IPHONE_UA, iphone: true, push: { standalone: true, abonnert: true, tillatelse: 'granted', pameldt: ['https://push.example/abc'], innst: { for_timen: 30 } } });
+    await tilKonto(page); await bilde(page, n('c2-konto-paa'), `Konto → Varsler, på (${T})`, '#kontoVarsler');
+    const r2 = await page.$$eval('#kontoVarsler .kt-rad:not([hidden]), #varselFoer', e => e.map(x => { const b = x.getBoundingClientRect(); return Math.round(b.right); }));
+    sjekk(r2.every(x => x <= bredde) && await page.evaluate(() => document.documentElement.scrollWidth) <= bredde, `${T}: Varsler (på) innenfor skjermen`, JSON.stringify(r2));
+    const ol = await page.$$eval('#kontoVarsler .kt-rad:not([hidden]) .kt-rad-topp', r => r.filter(x => x.checkVisibility()).map(x => { const t = x.querySelector('.kt-etikett').getBoundingClientRect(), w = x.querySelector('.sw'); return w ? Math.round(w.getBoundingClientRect().left - t.right) : 99; }));
+    sjekk(ol.length >= 2 && ol.every(x => x >= 4), `${T}: etikettene overlapper ikke bryterne (luft i px)`, JSON.stringify(ol));
+    sjekk(await page.$$eval('#varselFoer [role=radio]', b => new Set(b.map(x => Math.round(x.getBoundingClientRect().top))).size === 1), `${T}: Av · 30 min · 1 time på én linje`);
+    sjekk(errs.length === 0, `${T} (på): ingen JS-feil`, errs.join(' | ')); await ctx.close(); }
   { const { ctx, page, errs } = await apne({ bredde, tema, ua: IPHONE_UA, iphone: true, push: { standalone: true } });
     await bilde(page, n('a-kort'), `Kortet på Oversikt (${T})`, '#varselKort');
     const r = await page.$eval('#varselKort', e => { const b = e.getBoundingClientRect(); return { h: Math.round(b.right), sw: document.documentElement.scrollWidth }; });

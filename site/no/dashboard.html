@@ -1663,7 +1663,15 @@
   .vs-knapper .lnk-quiet{margin-top:0;font-size:13.5px}
   .vs-tekst b{font-weight:600;color:var(--ink)}
   .vs-feil{margin:10px 0 0}
-  #varselTest{margin-top:6px;font-size:13px}
+  #kontoVarsler .kt-rad[hidden]{display:none}   /* .kt-rad{display:block} slår ellers [hidden] */
+  /* Etikettene under Varsler er lange («Når noen booker, avbestiller eller flytter»): de brytes i stedet for å gå under bryteren
+     (.kt-rad-topp .kt-etikett er nowrap for de korte radnavnene ellers i Konto). */
+  #kontoVarsler .kt-rad-topp .kt-etikett{white-space:normal;text-wrap:balance}
+  #kontoVarsler .kt-rad-topp .sw{flex-shrink:0}
+  #varselTest{margin-top:0;min-height:44px;font-size:13.5px}
+  #varselTestRad{padding-top:4px;padding-bottom:4px}
+  .vs-foer{margin:10px 0 0}
+  .vs-innst-feil{margin:0;padding:0 16px 14px}
   #kontoVarsler .kt-under .hs-ic-inline{color:var(--ink)}
   #kontoVarsler .kt-under b{font-weight:600;color:var(--ink)}
   .hs-lenke-reserve{margin-top:12px}
@@ -3137,26 +3145,44 @@
            Logikken er uendret: applyTheme() + localStorage['bhq-theme']. -->
       <!-- ── VARSLER ── web-push (18.12.2026): «Få varsel når noen booker», gjelder denne enheten. Vises bare når GET /push/status sier
            tilgjengelig (utrullingen styres i backend). Bryteren bare der varsler kan slås på; ellers en tekst om hvorfor (iPhone i
-           Safari: legg på Hjem-skjermen; innebygd nettleser; blokkert; for gammel iOS). «Send testvarsel» når enheten er påmeldt. -->
+           Safari: legg på Hjem-skjermen; innebygd nettleser; blokkert; for gammel iOS). Når enheten er påmeldt (Henrik 18.12.2026):
+           «Når noen booker, avbestiller eller flytter» (bryter), «Før hver time» (Av · 30 min · 1 time) og «Send testvarsel». -->
       <section class="kt-seksjon" id="kontoVarsler" hidden>
         <h2 class="kt-h">Varsler</h2>
         <div class="kt-kort">
           <div class="kt-rad" id="varselRad">
             <div class="kt-rad-topp kt-start">
               <span class="kt-tekst">
-                <span class="kt-etikett" id="varselEtikett">Få varsel når noen booker</span>
-                <span class="kt-under" id="varselUnder" data-vs="ok">Gjelder denne enheten.</span>
+                <span class="kt-etikett" id="varselEtikett">Varsler på denne telefonen</span>
                 <span class="kt-under" data-vs="ios-safari" hidden>Varsler virker når BarberHQ ligger på Hjem-skjermen. Trykk <svg class="hs-ic hs-ic-inline" viewBox="0 0 24 24" role="img" aria-label="Del"><path d="M8.5 9.5H7a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5"/><path d="M12 3v11.5M8.5 6.5 12 3l3.5 3.5"/></svg> <b>Del</b> → <b>Legg til på Hjem-skjerm</b>, og åpne BarberHQ derfra.</span>
                 <span class="kt-under" data-vs="innebygd" hidden>Åpne dashbordet i Safari eller Chrome for å få varsler.</span>
                 <span class="kt-under" data-vs="blokkert" hidden>Varsler er slått av for BarberHQ i innstillingene <span id="varselBlokkertHvor">på telefonen</span>.</span>
                 <span class="kt-under" data-vs="ios-gammel" hidden>Telefonen må ha iOS 16.4 eller nyere for varsler.</span>
                 <span class="kt-under" data-vs="mangler" hidden>Denne nettleseren kan ikke vise varsler.</span>
               </span>
-              <label class="sw sw-green" id="varselBryterRad" data-vs="ok"><input type="checkbox" id="tog-varsel" aria-labelledby="varselEtikett" aria-describedby="varselUnder"><span class="sl"></span></label>
+              <label class="sw sw-green" id="varselBryterRad" data-vs="ok"><input type="checkbox" id="tog-varsel" aria-labelledby="varselEtikett"><span class="sl"></span></label>
             </div>
-            <button type="button" class="lnk-quiet" id="varselTest" hidden>Send testvarsel</button>
             <p class="sett-err" id="varselFeil" role="alert" hidden></p>
           </div>
+          <!-- Når enheten er påmeldt: hva den skal få varsel om, og testvarselet. -->
+          <div class="kt-rad" id="varselHendelserRad" hidden>
+            <div class="kt-rad-topp">
+              <span class="kt-tekst"><span class="kt-etikett" id="varselHendelserEtikett">Når noen booker, avbestiller eller flytter</span></span>
+              <label class="sw sw-green"><input type="checkbox" id="tog-varselHendelser" aria-labelledby="varselHendelserEtikett"><span class="sl"></span></label>
+            </div>
+          </div>
+          <div class="kt-rad kt-rad-blokk" id="varselFoerRad" hidden>
+            <span class="kt-etikett" id="varselFoerEtikett">Før hver time</span>
+            <div class="ovs-seg vs-foer" id="varselFoer" role="radiogroup" aria-labelledby="varselFoerEtikett">
+              <button type="button" class="ovs-seg-btn" role="radio" data-foer="0" aria-checked="true" tabindex="0">Av</button>
+              <button type="button" class="ovs-seg-btn" role="radio" data-foer="30" aria-checked="false" tabindex="-1">30 min</button>
+              <button type="button" class="ovs-seg-btn" role="radio" data-foer="60" aria-checked="false" tabindex="-1">1 time</button>
+            </div>
+          </div>
+          <div class="kt-rad" id="varselTestRad" hidden>
+            <button type="button" class="lnk-quiet" id="varselTest">Send testvarsel</button>
+          </div>
+          <p class="sett-err vs-innst-feil" id="varselInnstFeil" role="alert" hidden></p>
         </div>
       </section>
 
@@ -10591,6 +10617,7 @@ function meldBorteBrukt(kilde, fra, til){
    GET /push/status?endpoint=… → { tilgjengelig, public_key, abonnert, enheter }: tilgjengelig false (ikke rullet ut / av) →
    ingen «Varsler» noe sted. POST /push/abonnement { subscription, enhet } (201; 409 ikke_tilgjengelig), DELETE { endpoint },
    POST /push/test { endpoint } (404 ingen_enhet / slettet:1 → enheten må meldes på igjen).
+   GET/PUT /push/innstillinger { ved_booking, for_timen: null|30|60 } — gjelder barberen (alle enhetene). Vises når enheten er påmeldt.
    Tilstand per enhet (stotte()): ok | ios-safari (iPhone, ikke fra Hjem-skjermen) | innebygd | blokkert | ios-gammel | mangler.
    Kortet på Oversikt vises ÉN gang (bhq-varsel-kort = 'ferdig' etter «Ikke nå» eller slått på); bryteren ligger i Konto → Varsler.
    Trykk på et varsel: kalenderen åpnes på dagen (postMessage fra service workeren, eller ?booking=…&dato=… ved ny åpning). */
@@ -10659,8 +10686,52 @@ function meldBorteBrukt(kilde, fra, til){
     sek.querySelectorAll('[data-vs]').forEach(function(el){ el.hidden=(el.getAttribute('data-vs')!==st); });
     $("#varselBlokkertHvor").textContent = (e.iOS||e.android) ? 'på telefonen' : 'i nettleseren';
     var t=$("#tog-varsel"); t.checked=(_paa===true); t.disabled=_opptatt || _paa===null;
-    $("#varselTest").hidden=!(st==='ok' && _paa===true);
+    $("#varselEtikett").textContent='Varsler på '+enhetOrd();
+    // Innstillingene bare når denne enheten er påmeldt (og innstillingene er hentet)
+    var paa=(st==='ok' && _paa===true), harInnst=paa && !!_innst;
+    $("#varselHendelserRad").hidden=!harInnst; $("#varselFoerRad").hidden=!harInnst; $("#varselTestRad").hidden=!paa;
+    if(!paa) $("#varselInnstFeil").hidden=true;
+    if(harInnst){
+      $("#tog-varselHendelser").checked=!!_innst.hendelser; $("#tog-varselHendelser").disabled=_innstOpptatt;
+      [].forEach.call($("#varselFoer").children,function(b){ var p=Number(b.dataset.foer)===Number(_innst.foer||0); b.setAttribute('aria-checked',p?'true':'false'); b.tabIndex=p?0:-1; b.disabled=_innstOpptatt; });
+    }
   }
+  function enhetOrd(){ var e=enhet(); return e.iOS ? (/iPad/.test(navigator.userAgent)?'denne iPaden':'denne telefonen') : e.android ? 'denne telefonen' : 'denne enheten'; }
+
+  // Innstillingene (kontrakten: GET/PUT /push/innstillinger { tilgjengelig, ved_booking, for_timen: null|30|60 }) gjelder BARBEREN,
+  // altså alle enhetene. Her: { hendelser: ved_booking, foer: for_timen (null → 0 = av) }. PUT sender bare det som er endret.
+  var _innst=null, _innstOpptatt=false;
+  function fraSvar(d){ return (d && d.tilgjengelig!==false) ? { hendelser: d.ved_booking!==false, foer: Number(d.for_timen)||0 } : null; }
+  var VARSEL_INNST={
+    hent: async function(){ var r=await apiFetch(API+'/innstillinger'); if(!r||!r.ok) return null; return fraSvar(await r.json()); },
+    lagre: async function(endring){
+      var body={}; if('hendelser' in endring) body.ved_booking=!!endring.hendelser; if('foer' in endring) body.for_timen=endring.foer ? Number(endring.foer) : null;
+      var r=await apiFetch(API+'/innstillinger',{ method:'PUT', body:JSON.stringify(body) });
+      if(r && r.status===409){ _tilgj=false; return { ok:false, borte:true }; }
+      if(!r||!r.ok) return { ok:false };
+      var x=fraSvar(await r.json().catch(function(){ return null; })); return x ? { ok:true, innst:x } : { ok:false };
+    }
+  };
+  async function hentInnst(){ if(_paa!==true) { _innst=null; return; } try{ var x=await VARSEL_INNST.hent(); if(x) _innst=x; }catch(_){} }
+  async function lagreInnst(endring){
+    var forrige=Object.assign({},_innst), feil=$("#varselInnstFeil");
+    Object.assign(_innst,endring); _innstOpptatt=true; feil.hidden=true; tegnKonto();
+    var x={ ok:false }; try{ x=await VARSEL_INNST.lagre(endring); }catch(_){}
+    _innstOpptatt=false;
+    if(x && x.ok){ if(x.innst) _innst=x.innst; }
+    else { _innst=forrige; if(!x || !x.borte){ feil.textContent='Klarte ikke å lagre. Prøv igjen.'; feil.hidden=false; } }
+    tegnKonto();
+  }
+  $("#tog-varselHendelser").addEventListener('change', function(){ if(_innst) lagreInnst({ hendelser:this.checked }); });
+  $("#varselFoer").addEventListener('click', function(e){
+    var b=e.target.closest('[data-foer]'); if(!b || !_innst || Number(b.dataset.foer)===Number(_innst.foer||0)) return;
+    lagreInnst({ foer:Number(b.dataset.foer) }).then(function(){ var n=$('#varselFoer [data-foer="'+(_innst.foer||0)+'"]'); if(n) n.focus(); });
+  });
+  $("#varselFoer").addEventListener('keydown', function(e){   // piltastene flytter valget (radiogruppe), som Lys/Mørk
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(e.key)<0 || !_innst) return; e.preventDefault();
+    var v=[0,30,60], i=v.indexOf(Number(_innst.foer||0)), n=v[(i+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)+v.length)%v.length];
+    lagreInnst({ foer:n }).then(function(){ var b=$('#varselFoer [data-foer="'+(_innst.foer||0)+'"]'); if(b) b.focus(); });
+  });
   $("#tog-varsel").addEventListener('change', function(){
     var t=this, paa=t.checked, feil=$("#varselFeil"); feil.hidden=true;
     _opptatt=true; t.disabled=true;
@@ -10668,7 +10739,7 @@ function meldBorteBrukt(kilde, fra, til){
       _opptatt=false;
       if(paa && x.ok){ skriv(KEY_KORT,'ferdig'); showToast('Varsler er slått på'); }   // slått på → kortet på Oversikt er unødvendig
       if(!x.ok && !x.nektet && !x.borte){ feil.textContent = paa ? FEIL : 'Klarte ikke å slå av varsler. Prøv igjen.'; feil.hidden=false; }
-      tegn();
+      tegn(); hentInnst().then(tegn);
     });
   });
   $("#varselTest").addEventListener('click', async function(){
@@ -10706,7 +10777,7 @@ function meldBorteBrukt(kilde, fra, til){
       if(x.ok){ skriv(KEY_KORT,'ferdig'); showToast('Varsler er slått på'); }
       else if(x.nektet){ skriv(KEY_KORT,'ferdig'); }   // telefonen sa nei → Konto forklarer
       else if(!x.borte){ feil.textContent=FEIL; feil.hidden=false; }
-      tegn();
+      tegn(); if(x.ok) hentInnst().then(tegn);
     });
   });
 
@@ -10726,10 +10797,11 @@ function meldBorteBrukt(kilde, fra, til){
   })();
 
   function tegn(){ tegnKonto(); oppdaterKort(); }
+  function oppfrisk(){ return sjekk().then(hentInnst).then(tegn); }
   tegn();
-  sjekk().then(tegn);
+  oppfrisk();
   // Tillatelsen kan endres i innstillingene mens appen er i bakgrunnen
-  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') sjekk().then(tegn); });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') oppfrisk(); });
 })();
 
 /* ===== KAMPANJEPLAKATER — fullskjerm-editor =====

@@ -883,8 +883,11 @@ Tittel og tekst kommer ferdige fra backend («Ny booking» / «Avbestilt» / «F
 - **Kortet på Oversikt** (`#varselKort`, stilen til hjemskjerm-kortet): «Få varsel når noen booker» + «Slå på» / «Ikke nå». ÉN gang
   per enhet (`bhq-varsel-kort` = 'ferdig' etter «Ikke nå», slått på eller nektet). Aldri samtidig med hjemskjerm-kortet; siden live,
   «Få din første booking» avgjort.
-- **Konto → Varsler** (`#kontoVarsler`, mellom SMS og Utseende): bryter «Få varsel når noen booker» («Gjelder denne enheten.») og
-  «Send testvarsel» når enheten er påmeldt. Der varsler ikke kan slås på, en tekst i stedet for bryteren: iPhone i Safari (ikke fra
+- **Konto → Varsler** (`#kontoVarsler`, mellom SMS og Utseende; Henrik 18.12.2026): øverst «Varsler på denne telefonen» (PC:
+  «denne enheten») med bryter = påmeldingen av enheten. Når den er på: «Når noen booker, avbestiller eller flytter» (bryter,
+  `ved_booking`), «Før hver time» (Av · 30 min · 1 time = `.ovs-seg`, `for_timen` null/30/60) og «Send testvarsel».
+  Innstillingene gjelder BARBEREN (alle enhetene): `GET/PUT /push/innstillinger`, PUT med bare det som er endret, feil → tilbake +
+  «Klarte ikke å lagre. Prøv igjen.». Etikettene brytes (`.kt-rad-topp .kt-etikett` er ellers nowrap i Konto). Der varsler ikke kan slås på, en tekst i stedet for bryteren: iPhone i Safari (ikke fra
   Hjem-skjermen) → «Varsler virker når BarberHQ ligger på Hjem-skjermen. Trykk [Del-ikon] Del → Legg til på Hjem-skjerm …» (også i
   kortet, i stedet for «Slå på»); innebygd nettleser; blokkert; iOS under 16.4.
 - **`Notification.requestPermission()` kalles FØRST i trykket** (ingen `await` før) — iOS krever det.
