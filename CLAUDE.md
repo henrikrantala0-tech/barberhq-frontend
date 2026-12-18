@@ -870,6 +870,28 @@ som åpner arket `#anmBackdrop` («Legg til booking»-skallet). Ingen Vekst-lås
 - **Ingen «Be om anmeldelse» i booking-detaljen** (sak C utgikk 08.12.2026). `/r/*` proxes til backend (netlify.toml).
 - Vakt: `tools/render/anmeldelser.mjs` (mock i kontraktens form, 320/375 × mørk/lys, `fixtures/anmeldelse-qr.svg` = backendens qrSvg).
 
+### Lag story → Info (18.12.2026)
+«Lag story» (`#storyOverlay`) har øverst «Ledige timer | Info» (`.ovs-seg`). Info har TO faner som stegene i Din side (`.dv2-steg`):
+**«Priser»** (`kort=priser`) og **«Åpningstider»** (`kort=tider`). Betalingsmåtene står nederst på Priser og adressen nederst på
+Åpningstider — backend tegner dem, og mangler de, lages kortet uten den delen. Det finnes ingen kort for betaling, adresse eller info
+(400), og ingen tekst om å legge dem inn. Alle planer.
+- **Kontrakt:** backend `docs/kontrakt-info-og-for-du-drar.md`. `GET /api/dashboard/story/info/{data,preview,render}` med `kort`, `tittel`,
+  `lenke` og for Priser `variant=nye`, `skjul_tillegg=1`, `side`. `/data` → `kort.{priser,tider}.{kan_lages, grunn, grunn_tekst, standardtittel}`;
+  priser også `tillegg`, `betaling`, `sider_per_lenke`; tider `adresse`. 409 `{error,kode}` fra `/preview` = kortet kan ikke lages (kode = grunn).
+- **Priser:** «Nye priser» (standardtittelen blir «Nye priser», aldri betaling) og «Vis tillegg» (bare med tillegg). Flere prisbilder blas
+  under forhåndsvisningen («Bilde 1 av 2»); Del/Last ned gjelder bildet som vises. Antallet leses av `sider_per_lenke` når `/data` ble hentet
+  for samme `variant`/`skjul_tillegg`, ellers av det iframen melder (`{type:'info-story', sider}`) — Priser og Nye priser kan ha ulikt antall.
+- **Kan ikke lages:** `varierende_tider` → «Du har varierende tider. Bruk Ledige timer i stedet.» + «Gå til Ledige timer»;
+  `mangler_tjenester` / `mangler_tider` → backendens `grunn_tekst` + lenke til Tjenester & tider (`INFO_GRUNN`).
+- **`/data` hentes på nytt** hver gang Lag story åpnes og hver gang «Info» velges (`hentInfo`) — aldri gjenbrukt. Innom Ledige timer og
+  tilbake: det som står, vises imens og tegnes bare om når svaret er endret; feilet oppfriskning beholder det gamle.
+- **«Prisene er endret»** (Tjenester & tider, `ENDRING_LINJER`): etter lagret prisendring på publisert side åpner «Lag story» rett på
+  Info → Priser med «Nye priser» (`aapneStory({type:'info',kort:'priser',nye:true})`). Vakt: `tools/render/pris-endret.mjs`.
+- Vakt: `node tools/render/info-story.mjs` (testmal; fixturen regner svarene av det som er lagret, så «lagre i Tjenester & tider → ny
+  åpning viser det» er dekket). `INFO_MAL_BACKEND=<backend-mappa>` lager bare bildene, med backendens egen mal.
+- ⚠ En draft-stubb må lagre det barberen lagrer (og tåle at iOS stopper service workeren). 17.12 hadde stubben Info-statusen hardkodet,
+  og det så ut som dashbordet ikke oppdaget en ny betalingsmåte.
+
 ### Kampanjeplakater (Vekst-fanen)
 Fullskjerm-editor (`#plakatOverlay`) i `dashboard.html`, åpnet fra to «Generer plakat»-knapper: én i
 Verving-trekkspillet, én i Lojalitet-trekkspillet (`#loyalLeggTilWrap`, kun når programmet er PÅ).
