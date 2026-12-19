@@ -8,6 +8,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { cdnFraDisk } from './cdn-disk.mjs';
 
 export const REPO = path.resolve(import.meta.dirname, '../../..');
 export const SITE = path.join(REPO, 'site');
@@ -34,7 +35,7 @@ export async function kobleTil(page, teller, { innlogget = false, merke = '' } =
   page.on('response', r => { const u = new URL(r.url()); if (u.hostname === 'localhost' && r.status() >= 400) teller.mangler.push(r.status() + ' ' + u.pathname); });
   await page.route('**/*', r => { const q = r.request(), u = new URL(q.url());
     if (u.hostname === 'localhost') return r.continue();
-    if (/(^|\.)fonts\.(googleapis|gstatic)\.com$|(^|\.)cdn\.jsdelivr\.net$/.test(u.hostname)) return r.continue();
+    if (/(^|\.)fonts\.(googleapis|gstatic)\.com$|(^|\.)cdn\.jsdelivr\.net$/.test(u.hostname)) return cdnFraDisk(r);   // fra disk, ikke nettet hver gang (cdn-disk.mjs)
     if (u.hostname === 'api.trybarberhq.com' && u.pathname === '/api/dashboard/session' && q.method() === 'GET') { teller.sesjon++;
       // Kallet går med credentials: svaret må navngi sidens origin, ellers leser ikke siden det.
       const cors = { 'access-control-allow-origin': q.headers()['origin'] || '*', 'access-control-allow-credentials': 'true' };
