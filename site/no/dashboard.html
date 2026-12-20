@@ -314,6 +314,10 @@
   /* .pause-modal-close og .fokus-x er ute (03.12.2026): de er .lukk-x, alltid 44×44. .fokus-x mistet position:relative da
      utseendet flyttet til .lukk-x, og ::after dekket da en stor flate i fokusmodus og fanget trykk (f.eks. «Lys» i Din side). */
   .verv-btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
+  /* Gjennomgang 20.12.2026 (målt med elementFromPoint): vis passord 26×26, telefonnumrene i Vinn tilbake 19 høye, «Hva vises her?» 29,
+     periodepillene i Rebooking/Verving 32,5, «Avbryt» i Konto 41, «Lag story» 40. .pw-toggle er alt absolute (beholdes). */
+  .wb-phone,.sms-info-i,.kt-avbryt,.segs button,.kl-story,.vk-knapp,#vekst .btn-outline,#vekst .momentum .btn{position:relative}
+  .pw-toggle::after,.wb-phone::after,.sms-info-i::after,.kt-avbryt::after,.segs button::after,.kl-story::after,.vk-knapp::after,#vekst .btn-outline::after,#vekst .momentum .btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
   /* Dialoggjennomgangen (09.12.2026): samme usynlige ::after på kontrollene i ark og dialoger som var under 44 px —
      bryteren og «Svar»/«Rapporter» i anmeldelser, dato- og «+»-knappen i kalenderen, telefonlenka i bookingdetaljer,
      knappene i beskjæring/verving (39 px), story-dagene og «Prøv igjen».
@@ -1827,7 +1831,7 @@
   .sett-num-row{display:flex;align-items:center;gap:12px;padding:14px 0}
   .sett-num-row>label{font-size:13.5px;font-weight:500;letter-spacing:-.01em;flex:1}
   .sett-num-in{display:flex;align-items:center;gap:6px}
-  .sett-num-in input{width:72px;padding:7px 10px;border:1px solid var(--line-2);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink);text-align:right}
+  .sett-num-in input{width:72px;min-height:44px;box-sizing:border-box;padding:7px 10px;border:1px solid var(--line-2);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink);text-align:right}   /* 44 høy (var 39,5; 20.12.2026) — ::after virker ikke på input */
   .sett-num-in input:focus{outline:none;border-color:var(--info)}
   .rpill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;letter-spacing:.01em;white-space:nowrap}
   .rpill.blue{background:rgba(77,139,255,.12);color:#4d8bff}
@@ -2066,7 +2070,7 @@
     .shopnavn{font-size:20px;letter-spacing:-.025em}
     .header-lenke{flex:1 1 0;min-width:44px;display:flex;justify-content:flex-end}
     .header-lenke .pub-field{gap:6px;min-height:44px;cursor:pointer;min-width:0;justify-content:flex-end}
-    .header-lenke .pub-url{flex:0 1 auto;font-size:12.5px;font-weight:500;color:var(--info)}
+    .header-lenke .pub-url{flex:0 1 auto;font-size:12.5px;font-weight:500;color:var(--info);padding-block:13px;margin-block:-13px}   /* trykkflate 44 høy, samme plass (20.12.2026) */
     .top.bare-ikon .header-lenke .pub-url{display:none}
     .top.bare-ikon .header-lenke .pub-copy{width:44px;height:44px}
     .header-lenke .pub-url:hover{text-decoration:none}
