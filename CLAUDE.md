@@ -210,6 +210,10 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
   i volumet `bhq-fe-nm`). Smart App Control blokkerer filer i Playwrights WebKit på Windows, og dommen skifter fra dag til dag
   (16.12: `WebKit2.dll`). **Docker Desktop må kjøre**, ellers blir de vaktene røde. Én vakt for hånd: se `dockerArg` i `for-push.mjs`.
   Vakter med testdata laget av klokka låser tidssonen selv (`process.env.TZ` + `timezoneId`), se `dialoger.mjs`.
+  **Vakter venter på UTFALLET, ikke en fast tid, etter trykk og scroll (18.12.2026).** `forside` og `forside-seksjon3` ble røde med
+  fire vakter samtidig: de ventet 0,5–2,6 s og sjekket så at avspilleren gikk — siden gjorde det riktige, bare senere når maskinen var
+  opptatt. Bruk `waitForFunction`/`vent()` på tilstanden sjekken skal se, med romslig grense (hjelperne `vent`, `stille`, `tegnet`,
+  `inngangFerdig`, `bilderLastet` i `tools/render/fixtures/forside-felles.mjs`). Fast tid bare når tiden ER det som testes.
 - **CSS-vakt før commit som rører CSS:** kjør `node tools/render/css-syntaks.mjs` (alle CSS-filer under `site/` + `<style>` i
   `site/no/*.html`). Nettleseren melder ALDRI fra om en løs `}` — den hopper stille over neste regel. Skjedde i `f8ec896`: en
   rest etter et maskinelt bytte tok stilen fra ingressen i Din side. Vakta feiler ved løs `}`, `{` som ikke lukkes, og kommentar/

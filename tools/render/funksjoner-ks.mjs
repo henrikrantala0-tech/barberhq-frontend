@@ -19,6 +19,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { cdnFraDisk, erCdn } from './fixtures/cdn-disk.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const KILDE = path.resolve(import.meta.dirname, '../klon/kilde/funksjoner');
@@ -43,7 +44,7 @@ async function aapne(W, H, dsf = 2) {
   const page = await ctx.newPage(); const errs = [], ute = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.route('**/*', r => { const u = new URL(r.request().url());
-    if (u.hostname === 'localhost' || /cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(u.hostname)) return r.fallback();
+    if (u.hostname === 'localhost') return r.fallback(); if (erCdn(u.hostname)) return cdnFraDisk(r);   // CDN fra disk: en hengende CDN-forespørsel ga networkidle-tidsavbrudd
     ute.push(r.request().method() + ' ' + u.href); return r.abort(); });
   await page.goto(URL_, { waitUntil:'networkidle' });
   await page.evaluate(() => document.fonts.ready);
@@ -171,7 +172,7 @@ for (const [W, H] of [[375, 812], [1280, 900]]) {
     // a) reload: scroll rett til punktet, last siden på nytt (nettleseren gjenoppretter scrollposisjonen)
     const ctx = await browser.newContext({ viewport:{ width:W, height:H }, deviceScaleFactor:2, ...(W < 700 ? { isMobile:true, hasTouch:true } : {}) });
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
-    await page.route('**/*', r => { const u = new URL(r.request().url()); return (u.hostname === 'localhost' || /cdnjs|jsdelivr|gstatic|googleapis/.test(u.hostname)) ? r.fallback() : r.abort(); });
+    await page.route('**/*', r => { const u = new URL(r.request().url()); return u.hostname === 'localhost' ? r.fallback() : erCdn(u.hostname) ? cdnFraDisk(r) : r.abort(); });
     await page.goto(URL_, { waitUntil:'networkidle' });
     const st = await page.evaluate(() => { const s = ScrollTrigger.getAll().find(s => s.pin && s.pin.id === 'ksPin'); return { a: s.start, b: s.end }; });
     const y = Math.round(st.a + (st.b - st.a) * t / 207);

@@ -17,6 +17,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { cdnFraDisk, erCdn } from './fixtures/cdn-disk.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../../site');
 const OUT  = path.resolve(import.meta.dirname, '../../.render-ut/funksjoner-v2');
@@ -51,7 +52,7 @@ async function aapne({ bredde, reduce = false }) {
   const page = await ctx.newPage(); const errs = [], ute = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.route('**/*', r => { const u = new URL(r.request().url());
-    if (u.hostname === 'localhost' || /cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(u.hostname)) return r.fallback();
+    if (u.hostname === 'localhost') return r.fallback(); if (erCdn(u.hostname)) return cdnFraDisk(r);   // CDN fra disk: en hengende CDN-forespørsel ga networkidle-tidsavbrudd
     ute.push(r.request().method() + ' ' + u.href); return r.abort(); });   // avbrutt = nådde aldri nettet
   await page.goto(URL_, { waitUntil:'networkidle' });
   // Scroll gjennom siden så pin-spacerne og lazy-bildene er på plass, og tilbake.
@@ -196,7 +197,7 @@ for (const bredde of [375]) {
   await r.ctx.close();
   // Ankerlenke inn til siden: funksjoner.html#dineegenside → scenen står i synsfeltet etter lasting.
   const actx = await browser.newContext({ viewport:{ width:1280, height:900 } }); const ap = await actx.newPage();
-  await ap.route('**/*', rr => { const u = new URL(rr.request().url()); return (u.hostname === 'localhost' || /cdnjs|jsdelivr|gstatic|googleapis/.test(u.hostname)) ? rr.fallback() : rr.abort(); });
+  await ap.route('**/*', rr => { const u = new URL(rr.request().url()); return u.hostname === 'localhost' ? rr.fallback() : erCdn(u.hostname) ? cdnFraDisk(rr) : rr.abort(); });
   await ap.goto(URL_ + '#dineegenside', { waitUntil:'networkidle' }); await ap.waitForTimeout(1500);
   const anker = await ap.evaluate(() => { const r = document.getElementById('dineegenside').getBoundingClientRect(); return { top: Math.round(r.top), bunn: Math.round(r.bottom), vh: innerHeight }; });
   sjekk('Ankerlenke #dineegenside: scenen står i synsfeltet', anker.top < anker.vh && anker.bunn > 0, JSON.stringify(anker));

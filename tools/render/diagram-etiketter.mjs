@@ -74,10 +74,18 @@ for (const shape of ['trial','basis']) {
     const errs=[]; page.on('pageerror', e=>errs.push(e.message));
     await page.route('**/api/**', router(shape));
     await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'networkidle' });
-    await page.waitForTimeout(1600);
+    // Vent på utfallet, ikke en fast tid (18.12.2026): entréen (stolpeEntre) er FERDIG — den venter ikke på synlighet lenger, ingen
+    // stolpe står på scaleY(0) og ingen overgang går. «En stolpe har høyde» holder ikke: stolpene står i full høyde et øyeblikk
+    // før entréen setter dem til 0. Maks 20 s.
+    const tegnetDiagram = () => page.waitForFunction(() => { const c = document.getElementById('chartBars'), b = c ? [...c.querySelectorAll('.cbar-bar')] : [];
+      return b.length > 0 && !c._stolpeVenter && b.every(x => !x.style.transform.includes('scaleY(0)') && x.getAnimations().length === 0) && b.some(x => x.getBoundingClientRect().height > 0); }, null, { timeout:20000 }).catch(() => {});
+    await tegnetDiagram();
     for (const [pid,label] of PERIODER) {
       await page.evaluate((p)=>{ const b=document.querySelector('#segs button[data-p="'+p+'"]'); if(b)b.click(); }, pid);
-      await page.waitForTimeout(900);
+      // Klikket tegner stolpene på nytt, og entréen starter ett bilde senere: rett etter klikket står de GAMLE stolpene ferdige. Vent
+      // derfor først på at entréen er i gang (maks 5 s — tegnes de ikke på nytt, går vi videre), så på at den er ferdig.
+      await page.waitForFunction(() => [...document.querySelectorAll('#chartBars .cbar-bar')].some(x => x.style.transform.includes('scaleY(0)') || x.getAnimations().length > 0), null, { timeout:5000 }).catch(() => {});
+      await tegnetDiagram();
       const m = await page.evaluate(eval(KOLLISJON), '#chartBars .cbar-lbl');
       // Bekreft at stolpene FAKTISK har data (ikke flate/0) — ellers er «7 etiketter» meningsløst.
       const dat = await page.evaluate(() => {
@@ -98,7 +106,7 @@ for (const shape of ['trial','basis']) {
     }
     // Vekst-fanens «Kunder per måned»-diagram (#trend .mlbl) — samme label-familie, færre punkter.
     await page.evaluate(()=>switchPanel('vekst'));
-    await page.waitForTimeout(1100);
+    await page.waitForSelector('#trend .mlbl', { timeout:20000 }).catch(() => {});
     const mt = await page.evaluate(eval(KOLLISJON), '#trend .mlbl');
     if (shape==='trial') { const tr = page.locator('#trend').first();
       await tr.scrollIntoViewIfNeeded(); await page.waitForTimeout(120);

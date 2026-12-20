@@ -21,6 +21,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, webkit } from 'playwright';
+import { cdnFraDisk, erCdn } from './fixtures/cdn-disk.mjs';
 
 const REPO = path.resolve(import.meta.dirname, '../..');
 const OUT = path.join(REPO, '.render-ut/funksjoner-anker');
@@ -50,7 +51,7 @@ async function ny(b, profil, opt = {}) {
   const ctx = await b.newContext({ viewport: mobil ? { width: 375, height: 812 } : { width: 1280, height: 800 }, deviceScaleFactor: 1, ...(mobil ? { isMobile: navn !== 'firefox', hasTouch: true } : {}), ...opt });
   const page = await ctx.newPage(); page.on('pageerror', e => feil.push(`${navn} ${profil}: ${e.message}`));
   await page.route('**/*', r => { const u = new URL(r.request().url());
-    if (u.hostname === 'localhost' || /cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(u.hostname)) return r.fallback();
+    if (u.hostname === 'localhost') return r.fallback(); if (erCdn(u.hostname)) return cdnFraDisk(r);   // CDN fra disk: en hengende CDN-forespørsel ga networkidle-tidsavbrudd
     // Menyens innloggingssjekk (GET /api/dashboard/session) besvares her — ikke innlogget. Ingenting når prod.
     if (/\/api\//.test(u.pathname) && r.request().method() === 'GET') { api++; return r.fulfill({ status: 401, contentType: 'application/json', body: '{}' }); }
     ute.push(r.request().method() + ' ' + u.href); return r.abort(); });
