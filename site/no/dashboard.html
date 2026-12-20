@@ -117,7 +117,7 @@
        lys base), dark i html[data-theme="dark"] under. Default-temaet er dark (se <html>-taggen),
        så klokkeikonet er hvitt ut av boksen. Ingen filter/invert-lapp på selve ikonet. */
     color-scheme:light;
-    --bg:#fafafa;--surface:#fff;--ink:#0a0a0a;--ink-2:#3a3a3a;--mut:#7a7a7a;--mut-2:#a8a8a8;
+    --bg:#fafafa;--surface:#fff;--ink:#0a0a0a;--ink-2:#3a3a3a;--mut:#6e6e6e;--mut-2:#a8a8a8;   /* --mut #7a7a7a → #6e6e6e (20.12.2026): 4,11 → 4,89 på --bg */
     --line:#e8e8e8;--line-2:#d8d8d8;
     --good:#1a7a44;--good-bg:#e8f3ec;--bad:#b3261e;--bad-bg:#fbeae9;--info:#1456a8;--info-bg:#e8f0fb;
     /* Gul for påminnelse-prikk i SMS-loggen. Mørkere/mer mettet enn dark-temaet: ren gul
@@ -147,7 +147,8 @@
     --gs-spor:#ececef;--gs-skille:rgba(0,0,0,.06);
     /* Enkeltdager (Tjenester & tider): statusprikkene + valgt dag. Mørk tema = designets verdier nøyaktig;
        her mørkere motstykker så prikkene bærer mot hvit flate (grønn 3,5:1, blå 5,2:1). */
-    --ed-gronn:#1f9d55;--ed-blaa:#2563eb;
+    --ed-gronn:#1f9d55;--ed-blaa:#2563eb;--ed-blaa-tekst:#1d4ed8;
+    --omsetning:#1a7a44;   /* omsetningstallet på Oversikt; mørk = #35d07a som før (20.12.2026: #35d07a på #fafafa var 1,92) */
     /* Statusfylling i dagsirkelen. Lys: mørkt tall på svak fylling (målt 15,5:1 / 14,8:1). */
     --ed-fyll-vanlig:rgba(31,157,85,.16);--ed-fyll-endret:rgba(37,99,235,.14);--ed-tall-fylt:var(--ink);
   }
@@ -258,7 +259,7 @@
   .stat .sub .pct{font-variant-numeric:tabular-nums}
   .v.good{color:var(--good)} .v.bad{color:var(--bad)} .v.info{color:var(--info)}
   .sub.good{color:var(--good)} .sub.bad{color:var(--bad)} .sub.info{color:var(--info)} .sub.mut{color:var(--mut)}
-  .ctx{font-size:12px;color:var(--mut-2);margin:0 2px 26px;letter-spacing:-.01em}
+  .ctx{font-size:12px;color:var(--mut);margin:0 2px 26px;letter-spacing:-.01em}
 
   /* Attribution */
   .block-h{font-size:13px;font-weight:700;letter-spacing:-.01em;margin:0 0 3px}
@@ -398,7 +399,7 @@
   @media(max-width:359px){ .ed-n{--ed-d:34px} }
   .ed-dag.s-faste .ed-n{background:var(--ed-fyll-vanlig);color:var(--ed-tall-fylt)}
   .ed-dag.s-egne .ed-n{background:var(--ed-fyll-endret);color:var(--ed-tall-fylt)}
-  .ed-dag.s-stengt .ed-n{color:var(--mut-2)}
+  .ed-dag.s-stengt .ed-n{color:var(--mut)}
   .ed-dag.idag .ed-n{box-shadow:inset 0 0 0 1.5px var(--ink-2)}
   .ed-dag.ute>span{opacity:.45}
   .ed-dag.vindu{opacity:.6}
@@ -425,7 +426,7 @@
   .ed-fk{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:600;font-style:normal;line-height:1}
   .ed-fk-vanlig{background:var(--ed-fyll-vanlig);color:var(--ed-tall-fylt)}
   .ed-fk-endret{background:var(--ed-fyll-endret);color:var(--ed-tall-fylt)}
-  .ed-fk-stengt{color:var(--mut-2)}
+  .ed-fk-stengt{color:var(--mut)}
   .ed-hint{margin:2px 0 0;font-size:13px;color:var(--mut);line-height:1.5}
   .ed-horisont{margin:8px 0 0;font-size:12.5px;color:var(--mut);line-height:1.5}
   .ed-rad{appearance:none;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 4px;border:0;background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer;border-radius:0}
@@ -453,7 +454,7 @@
   .ed-ark-datoer[hidden]{display:none}
   .ed-jn{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   .ed-jn-btn{appearance:none;min-height:52px;border:1px solid var(--ov-seg-line);border-radius:12px;background:transparent;font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer;transition:border-color .15s,color .15s,background-color .15s}
-  .ed-jn-btn[aria-pressed=true]{border-color:var(--ed-blaa);color:var(--ed-blaa);background:var(--ed-fyll-endret)}
+  .ed-jn-btn[aria-pressed=true]{border-color:var(--ed-blaa);color:var(--ed-blaa-tekst);background:var(--ed-fyll-endret)}
   .ed-jn-btn:disabled{cursor:default}
   .ed-ark-topp{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:36px;margin-bottom:10px}
   .ed-ark-tittel{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
@@ -642,7 +643,8 @@
     --gs-blaa:linear-gradient(to top,rgb(42 74 156/0) 0%,#2a4a9c 25%,#4d8bff 62%,#3fb0ff 100%);
     --gs-blaa-fyll:linear-gradient(to top,rgb(42 74 156/0) 0%,rgb(42 74 156/.24) 25%,rgb(77 139 255/.24) 62%,rgb(63 176 255/.24) 100%);
     --gs-spor:#17191c;--gs-skille:rgba(255,255,255,.055);
-    --ed-gronn:#3ecf7e;--ed-blaa:#4d8bff;
+    --ed-gronn:#3ecf7e;--ed-blaa:#4d8bff;--ed-blaa-tekst:#6ea0ff;
+    --omsetning:#35d07a;
     --ed-fyll-vanlig:rgba(62,207,126,.18);--ed-fyll-endret:rgba(77,139,255,.18);--ed-tall-fylt:#fff;   /* hvitt tall 14,8:1 / 16,1:1 */
   }
   html[data-theme="dark"] .btn{background:#fff;color:#0a0a0a}
@@ -683,7 +685,7 @@
     .bunn-nav-rad{display:flex;width:100%;max-width:480px;margin:0 auto}
     .tab{flex:1;min-height:48px;height:var(--bunn-nav-h);display:flex;flex-direction:column;align-items:center;
       justify-content:center;gap:3px;appearance:none;border:0;background:0;color:var(--mut);cursor:pointer;padding:0;position:relative}
-    .tab[aria-current="page"]{color:#4d8bff;--ac:currentColor}
+    .tab[aria-current="page"]{color:var(--info);--ac:currentColor}
     .tab-lbl{max-width:100%;font-size:10.5px;font-weight:600;line-height:1.15;letter-spacing:-.01em;
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #kontoBunnDot{position:absolute;top:9px;left:calc(50% + 9px);margin:0}
@@ -744,6 +746,7 @@
   .tj-ark .tj-inp{display:block;width:100%;min-width:0;box-sizing:border-box;height:44px;margin:0;padding:0 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line-2);border-radius:8px}
   .tj-ark .tj-inp:focus{outline:none;border-color:var(--info)}
   .tj-ark .tj-inp::placeholder{color:var(--mut)}
+  input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}   /* felles (20.12.2026): nettleserens grå var 4,00 på mørk flate */
   .tj-ark textarea.tj-inp{height:auto;min-height:68px;padding:10px 12px;line-height:1.4;resize:none;overflow:hidden}   /* vokser med teksten (tjBeskVoks) */
   .tj-enhet{position:relative;display:block}
   .tj-ark .tj-enhet .tj-inp{padding-right:44px}
@@ -1757,7 +1760,7 @@
   .sett-hint{font-size:12px;color:var(--mut);margin-top:9px}
   /* Rød, ikke dempet som .sett-hint: dette er en FEIL, ikke en veiledning. Samme farge som
      .svc-err, så de to feiltypene i dashbordet ser like ut. */
-  .sett-err{font-size:12px;color:#c0392b;line-height:1.45;margin:0 0 12px}
+  .sett-err{font-size:12px;color:var(--bad);line-height:1.45;margin:0 0 12px}
   /* Gratis med 0 SMS: dempet lenkelinje under påminnelse-bryteren i Vekst-fanen. Ingen knapp, ingen aksentfarge. */
   .paam-kjop{font-size:12px;color:var(--mut);line-height:1.45;margin:-4px 17px 15px}
   /* Feiltekst rett i et trekkspill-kort (#paamErr, #rebookErr): samme innrykk som tittelen (.acc-head 17px). */
@@ -1767,11 +1770,11 @@
   /* SMS-forhåndsvisning: les-bare boble som ligner en mottatt melding. Ett hjørne stramt
      (nederst venstre) er den vanlige «innkommende»-formen — den signaliserer at teksten er
      noe kunden MOTTAR, ikke et felt barbereren skal fylle ut. */
-  .sms-prev-lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut-2);margin:0 0 8px}
+  .sms-prev-lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
   .sms-bubble{background:var(--surface);border:1px solid var(--line-2);border-radius:14px 14px 14px 4px;
     padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:min(100%,340px);
     white-space:normal;overflow-wrap:anywhere}
-  .sms-prev-note{font-size:11.5px;color:var(--mut-2);line-height:1.5;margin:9px 0 0;max-width:min(100%,340px)}
+  .sms-prev-note{font-size:11.5px;color:var(--mut);line-height:1.5;margin:9px 0 0;max-width:min(100%,340px)}
   /* Står noten FØRST i trekkspillet, må den ha egen luft under — global reset nuller
      p-margin, og avstanden kom tidligere fra .sett-card{margin-bottom} under den. */
   .sett-note-top{margin-bottom:12px}
@@ -1829,7 +1832,7 @@
   .rpill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;letter-spacing:.01em;white-space:nowrap}
   .rpill.blue{background:rgba(77,139,255,.12);color:#4d8bff}
   .rpill.muted{background:var(--line);color:var(--mut)}
-  .rpill.ok{background:rgba(62,207,126,.13);color:#3ecf7e}     /* fase 2: bonus klar ved neste klipp */
+  .rpill.ok{background:rgba(62,207,126,.13);color:var(--good)}     /* fase 2: bonus klar ved neste klipp */
   .rpill.wait{background:rgba(224,132,74,.13);color:#e0844a}   /* pending: verving registrert, venter på oppgjør */
   /* .more-btn er FJERNET — den var byte-identisk med .see-all-btn. Verving-knappene som
      brukte den er intern utvidelse og bruker nå .up-more (rammet boks). (.verv-note er
@@ -1845,6 +1848,10 @@
   #vervMsg:focus{outline:none;border-color:var(--info)}
   .verv-modal-note{font-size:12px;color:var(--mut);margin:10px 0 0}
   .verv-modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  /* Knappene er lånt fra beskjæringen (.crop-btn-*), som alltid er mørk. Her står de på --surface: i lys modus var «Lukk» hvit
+     tekst på hvit flate (1:1, 20.12.2026). Avbryt følger temaet. */
+  .verv-modal .crop-btn-cancel{color:var(--ink);border-color:var(--line-2)}
+  .verv-modal .crop-btn-cancel:hover{border-color:var(--mut)}
   .verv-modal-actions button[disabled]{opacity:.5;cursor:not-allowed}
 
   /* ---- Lojalitetsprogram (Vekst) — read-only oversikt (steg 1) + innstillinger (steg 2) ---- */
@@ -1994,13 +2001,13 @@
      Delt av Rebooking («Send etter») og Verving («Hvem får rabatt?», «Rabatt»). */
   .seg-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
   .seg-line + .seg-line{margin-top:14px}
-  .seg-lead{font-size:12.5px;color:var(--mut-2);flex-shrink:0}
+  .seg-lead{font-size:12.5px;color:var(--mut);flex-shrink:0}
   /* Kontroll-etikett: «Send etter» (Rebooking) skal lese som et VALG, ikke som forklaringsteksten
      over. Hvit + litt større + halvfet (samme retning som #loyalSett sin --ink-override, scopet hit).
      + luft mellom forklaringen (#rebookPreview) og valget. Bevisst KUN Rebooking — Verving beholdt. */
   .seg-lead-ktrl{font-size:13.5px;font-weight:600;color:var(--ink)}
   #rebookPreview + .seg-line{margin-top:16px}
-  .seg-unit{font-size:12.5px;color:var(--mut-2)}
+  .seg-unit{font-size:12.5px;color:var(--mut)}
   /* Verdi-piller (rebooking-intervall + hvem-får-rabatt). En VERDI, ikke en av/på-tilstand.
      Derfor IKKE blå — blå betyr «på» ellers i dashbordet (.sw). Valgt pille markeres med lysere
      ramme + svak flate. Ingen container-boks rundt gruppa (flat, variant B).
@@ -3348,7 +3355,7 @@
   .cal-hour>span{position:absolute;top:-7px;right:8px;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}
   /* Halvtimeetikett: samme plassering/format som timeetiketten (right:8px, tabular), men mindre
      (9px vs 11px) og svakere (opacity .6) så timen leses først. top: 30min×1.8 − 7 = 47px. */
-  .cal-hour>.cal-half{top:47px;font-size:9px;opacity:.6}
+  .cal-hour>.cal-half{top:47px;font-size:9px}
   .cal-days{flex:1;display:flex;min-width:0;align-items:flex-start}   /* kolonnene får innholdets høyde (dag + dagflate), ikke .cal-scroll sin synlige høyde — ellers sluttet kant og bakgrunn midt i dagen */
   .cal-day{flex:1;min-width:0;border-left:1px solid var(--line);display:flex;flex-direction:column}
   .cal-dayhead{height:34px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ink-2);border-bottom:1px solid var(--line);gap:6px}
@@ -3384,13 +3391,13 @@
   .cal-block .blk-top{display:flex;align-items:baseline;gap:5px}
   .cal-block .blk-name{flex:1;min-width:0;font-size:11.5px;font-weight:600;color:var(--ink);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* Tynnere vekt + dempet + tabular-nums (tallene får lik bredde). Navnet forblir det øyet treffer. */
-  .cal-block .blk-time{flex:0 0 auto;font-size:10.5px;font-weight:400;color:var(--mut);line-height:1.2;font-variant-numeric:tabular-nums}
-  .cal-block .blk-svc{display:block;font-size:10.5px;color:var(--mut);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cal-block .blk-time{flex:0 0 auto;font-size:10.5px;font-weight:400;color:var(--ink-2);line-height:1.2;font-variant-numeric:tabular-nums}
+  .cal-block .blk-svc{display:block;font-size:10.5px;color:var(--ink-2);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cal-block.noshow{background:var(--komikke-bg);border-color:var(--komikke);border-left-color:var(--komikke)}   /* «Kom ikke» (samme rød som merkelappen) */
   .cal-block.noshow .blk-name{text-decoration:line-through;color:var(--mut)}
   .cal-day.closed{background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 6px,var(--surface) 6px,var(--surface) 12px)}
-  .cal-head-stengt{color:var(--mut-2);font-weight:500}   /* stengt dag som likevel har bookinger */
-  .cal-closed,.cal-empty{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;color:var(--mut-2);font-size:12.5px;font-weight:500}
+  .cal-head-stengt{color:var(--mut);font-weight:500}   /* stengt dag som likevel har bookinger */
+  .cal-closed,.cal-empty{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12.5px;font-weight:500}
   /* Mobil: én dag full bredde. Desktop (>760): tre side om side. */
   @media(min-width:761px){.cal-days .cal-day:nth-child(n+4){display:none}}
   @media(max-width:760px){.cal-days .cal-day:nth-child(n+2){display:none}}
@@ -4301,7 +4308,7 @@ function kpiCardsHtml(count,rev){
     +'</div>'
     +'<div class="ovs-kpi-kol">'
       +'<span class="ovs-kpi-l" title="Anslaget baseres på fullførte timer × gjennomsnittspris. No-shows og kommende bookinger er ikke inkludert.">Estimert omsetning</span>'
-      +'<span class="ovs-kpi-v" style="color:#35d07a"><span id="estRevValue">'+rev.toLocaleString("no-NO")+'</span><span class="u"> kr</span></span>'
+      +'<span class="ovs-kpi-v" style="color:var(--omsetning)"><span id="estRevValue">'+rev.toLocaleString("no-NO")+'</span><span class="u"> kr</span></span>'
       +'<span class="ovs-kpi-s">fra fullførte timer</span>'
     +'</div>';
 }
