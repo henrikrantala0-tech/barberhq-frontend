@@ -517,7 +517,8 @@
   /* Pause-modal: bunn-ark mobil / sentrert modal desktop (samme idiom som detaljflaten). */
   .pause-modal-backdrop{position:fixed;inset:0;z-index:600;background:rgba(10,10,10,.5);display:flex;align-items:flex-end;justify-content:center}
   .pause-modal-backdrop[hidden]{display:none}
-  .pause-modal{background:var(--surface);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:20px;position:relative;box-shadow:0 -6px 30px rgba(0,0,0,.2);max-height:88vh;overflow-y:auto}
+  /* Bunnarket: luft over iPhone-kanten (hjemlinja) — padding-bottom + safe-area (20.12.2026; før lå Lagre/Ferdig delvis under den). */
+  .pause-modal{background:var(--surface);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));position:relative;box-shadow:0 -6px 30px rgba(0,0,0,.2);max-height:88vh;overflow-y:auto}
   @media(min-width:561px){.pause-modal-backdrop{align-items:center}.pause-modal{border-radius:14px}}
   .pause-modal-close{position:absolute;top:8px;right:8px}   /* utseende: .lukk-x */
   .pause-modal-h{font-size:18px;font-weight:700;letter-spacing:-.02em;padding-right:36px}
@@ -2019,6 +2020,9 @@
      handlingsknappene — Vinn tilbake er ren oversikt. */
   .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:#1a1a1a;color:#fff;font-size:13px;font-weight:500;padding:11px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:500;letter-spacing:-.01em}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* Over iPhone-kanten, og på mobil over bunnmenyen — som .bkn-ok og #edToast (20.12.2026; før lå «Lenke kopiert» oppå menyen). */
+  .toast{bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+  @media(max-width:719px){ .toast{bottom:calc(var(--bunn-nav-h) + env(safe-area-inset-bottom,0px) + 12px)} body.fokus .toast{bottom:calc(26px + env(safe-area-inset-bottom,0px))} }
 
   /* ── Fokusmodus = oppsettet i Din side (page_status='forhandsvist', se applyFokusModus) ──────────────
      Viser KUN «Din side» (dinside-v2.js) til barberen publiserer eller trykker X. Ingenting flyttes —
@@ -3335,7 +3339,7 @@
     font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
   /* ── Rutenett ── */
   .cal-grid{flex:1;display:flex;overflow:hidden;min-height:0}
-  .cal-scroll{flex:1;display:flex;overflow-y:auto;overflow-x:hidden}
+  .cal-scroll{flex:1;display:flex;overflow-y:auto;overflow-x:hidden;padding-bottom:env(safe-area-inset-bottom,0px)}   /* siste time kan rulles over iPhone-kanten */
   .cal-axis{flex-shrink:0;width:46px;position:relative;padding-top:34px}  /* 34px = dayhead-høyde */
   /* Mobil: én dag, ingen dagsoverskrift i tidslinja. Aksen og dagen får samme lille toppluft (i stedet for 34 px
      overskrift), ellers kuttes den første timeetiketten (top:-7px) i overkanten. */
@@ -3393,7 +3397,7 @@
   /* ── Detaljflate: bunn-ark mobil / modal desktop ── */
   .bk-detail-backdrop{position:fixed;inset:0;z-index:600;background:rgba(10,10,10,.5);display:flex;align-items:flex-end;justify-content:center}
   .bk-detail-backdrop[hidden]{display:none}
-  .bk-detail{background:var(--surface);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:20px;position:relative;box-shadow:0 -6px 30px rgba(0,0,0,.2)}
+  .bk-detail{background:var(--surface);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));position:relative;box-shadow:0 -6px 30px rgba(0,0,0,.2)}
   @media(min-width:561px){.bk-detail-backdrop{align-items:center}.bk-detail{border-radius:14px}}
   .bk-detail-close{position:absolute;top:8px;right:8px}   /* utseende: .lukk-x */
   .bk-detail-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;padding-right:36px}
@@ -3513,7 +3517,7 @@
   .story-overlay{position:fixed;inset:0;z-index:1000;background:var(--bg);display:none;flex-direction:column}
   .story-overlay.vis{display:flex}
   body.story-open{overflow:hidden}
-  .story-layout{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:22px;padding:18px;width:100%;max-width:1000px;margin:0 auto;align-items:center}
+  .story-layout{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:22px;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));width:100%;max-width:1000px;margin:0 auto;align-items:center}
   .story-prev-col{flex:0 0 auto}
   .story-prev{position:relative;width:270px;aspect-ratio:9/16;overflow:hidden;border-radius:16px;background:#000;border:1px solid var(--line)}
   .story-frame{position:absolute;top:0;left:0;width:1080px;height:1920px;border:0;transform-origin:0 0;background:#000}

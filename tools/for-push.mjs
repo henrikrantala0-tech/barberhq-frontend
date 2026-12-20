@@ -4,6 +4,7 @@
 //   node tools/for-push.mjs --med a,b       # + disse vaktene (navn i tools/render/, uten .mjs)
 //   node tools/for-push.mjs --vis           # bare list hvilke vakter som ville kjørt, og hvorfor
 //   node tools/for-push.mjs --parallell 1   # én og én (standard 4 om gangen; tidsmålende vakter går alltid alene)
+//   node tools/for-push.mjs --docker 1      # maks Docker-vakter samtidig (standard 2)
 //
 // Hvorfor: 03.12.2026 gikk e08d3a6 (Din side-baren) ut uten at bunn-nav.mjs ble kjørt — den ble rød (96 px tom luft over
 // bunnmenyen på publisert Din side) og lå i prod til neste økt. Vaktene som går PÅ TVERS av fanene kjøres derfor alltid, og
@@ -41,7 +42,8 @@ const ALLTID = ['css-syntaks', 'v1-vakt', 'bunn-nav', 'lukk-x', 'nav-prikk', 'mo
 const KJENT_ROD = [];
 const DIN_SIDE = ['dinside-v2', 'dinside-v2-autolagring', 'dinside-topp', 'dinside-storrelse', 'bildeopplasting'];
 const FILREGLER = [
-  [/^site\/no\/dinside-v2\.(js|css)$/, DIN_SIDE],
+  [/^site\/no\/dinside-v2\.(js|css)$/, [...DIN_SIDE, 'popup-plassering']],
+  [/^tools\/render\/fixtures\/dashbord-full\.mjs$/, ['popup-plassering']],
   [/^site\/no\/funksjoner\.html$/, ['funksjoner-v2', 'funksjoner-ks', 'funksjoner-anker', 'verving-demo']],
   // Forsiden (ny 08.12.2026): siden selv og filene i site/no/forside/. forside-klon holder dashbordklonen og bookingbildene i
   // seksjon 3 like produktet, så den går også når dashbordet, generatorene eller bookingfixturen endres.
@@ -80,6 +82,8 @@ const DASHBORDREGLER = [
   [/fdd|forDuDrar|for-du-drar|meldBorteBrukt/i, ['for-du-drar']],   // «Før du drar» på Oversikt (17.12.2026)
   // Ark og dialoger: fokus inn/tilbake (DialogFokus), 44 px-treff, ingen ring ved trykk (09.12.2026)
   [/DialogFokus|role="(alert)?dialog"|data-dialog-rot|Backdrop|pause-modal|Overlay|Modal|::after|tastatur/i, ['dialoger', 'fokusring']],
+  // Popup-er: meldinger, banner og ark står innenfor skjermen, over iPhone-kanten og bunnmenyen (20.12.2026)
+  [/toast|Toast|bkn-ok|bkLagtTil|nyVersjon|ny-versjon|safe-area|bunn-nav|position:fixed|pause-modal|bk-detail|cal-scroll|story-layout|Backdrop|Overlay|dv2Status/, ['popup-plassering']],
 ];
 
 // ── Hva pushes? ──
@@ -176,12 +180,22 @@ const ALENE = ['kalender-ytelse', 'forside-hjorne', 'siste-bookinger', 'stolper-
 const ANSLAG = { 'dinside-v2': 220, 'plakat-editor': 190, 'ikon-piler': 105, 'story-stress': 90, 'mobil-gjennomgang': 75, 'dinside-v2-autolagring': 65, 'bunn-nav': 47,
   'dinside-topp': 41, 'lag-story': 41, 'bildeopplasting': 40, 'lukk-x': 34, 'tjenester-liste': 35, 'story-fullt': 33 };   // sekunder, én og én (03.12.2026)
 const PARALLELL = Math.max(1, +((arg.find((a, i) => arg[i - 1] === '--parallell')) || 4));
+const DOCKER_MAKS = Math.max(1, +((arg.find((a, i) => arg[i - 1] === '--docker')) || 2));   // WebKit-vakter i Docker samtidig (minne)
 const T0 = Date.now(), res = [];
 const skriv = r => console.log(`  ${r.kode === 0 ? 'grønn' : 'RØD  '}  ${r.v.padEnd(26)} ${(r.ms / 1000).toFixed(1).padStart(6)} s`);
 console.log(`\n${PARALLELL} om gangen${[...valgt.keys()].some(v => ALENE.includes(v)) ? ', tidsmålende vakter alene til slutt' : ''}:`);
 try {
   const ko = [...valgt.keys()].filter(v => !ALENE.includes(v)).sort((a, b) => (ANSLAG[b] || 60) - (ANSLAG[a] || 60));
-  await Promise.all(Array.from({ length: Math.min(PARALLELL, ko.length) }, async () => { for (let v; (v = ko.shift());) { const r = await kjor(v); res.push(r); skriv(r); } }));
+  // Maks DOCKER_MAKS WebKit-vakter (Docker-containere) samtidig (20.12.2026): fire på en gang tok maskinen tom for minne.
+  // En ledig plass tar neste vakt som kan starte nå; er alle som gjenstår Docker-vakter og taket er nådd, venter den.
+  let iDocker = 0; const ledig = []; const vekk = () => { const f = ledig.shift(); if (f) f(); };
+  const neste = async () => { for (;;) { if (!ko.length) return null;
+    const i = ko.findIndex(v => !WEBKIT.has(v) || iDocker < DOCKER_MAKS); if (i >= 0) return ko.splice(i, 1)[0];
+    await new Promise(r => ledig.push(r)); } };
+  await Promise.all(Array.from({ length: Math.min(PARALLELL, ko.length) }, async () => { for (let v; (v = await neste());) {
+    const d = WEBKIT.has(v); if (d) iDocker++;
+    const r = await kjor(v); if (d) { iDocker--; vekk(); } res.push(r); skriv(r); }
+    vekk(); }));
   for (const v of [...valgt.keys()].filter(v => ALENE.includes(v))) { const r = await kjor(v); res.push(r); skriv(r); }
 } finally { rydd(); }
 const rode = res.filter(r => r.kode !== 0);

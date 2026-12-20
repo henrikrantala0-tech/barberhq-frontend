@@ -57,6 +57,8 @@ export const DATA = {
     antall: 1, snitt: 5, snitt_vises_offentlig: false, i_paaminnelse: true },
   smsLogg: [{ id: 1, sendt_at: new Date(Date.now() - 864e5).toISOString(), type: 'paaminnelse', navn: 'Ola Nordmann', status: 'levert' }],
   google: { connected: false, scope_ok: true },
+  recent: [{ id: 11, name: 'Sander Lie', phone: '+4790000011', last_service: 'Skin fade', last_visit_at: new Date(Date.now() - 4 * 864e5).toISOString(), days_since: 4, referral_code: 'sander1' },
+    { id: 12, name: 'Mohammed Ahmed', phone: '+4790000012', last_service: 'Herreklipp', last_visit_at: new Date(Date.now() - 9 * 864e5).toISOString(), days_since: 9, referral_code: 'moha12' }],
   aktivering: { har_bookingside_booking: true, har_booking: true },
   push: { tilgjengelig: true, public_key: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U', abonnert: false, enheter: 0 },
   pushInnst: { tilgjengelig: true, ved_booking: true, for_timen: null },
@@ -92,7 +94,7 @@ export async function installerDashbordMock(page, opts = {}) {
       if (p === '/date-overrides') return json([]);
       if (p === '/push/status') return json(D.push);
       if (p === '/push/innstillinger') return json(D.pushInnst);
-      if (p === '/customers/recent') return json([]);
+      if (p === '/customers/recent') return json({ customers: D.recent });
       if (p === '/booking-settings') return json({ booking_horizon_days: 28, min_varsel_timer: 2 });
     }
     if (p === '/push/innstillinger' && M === 'PUT') { let b2 = {}; try { b2 = rq.postDataJSON(); } catch (_) {} Object.assign(D.pushInnst, b2); return json(D.pushInnst); }
