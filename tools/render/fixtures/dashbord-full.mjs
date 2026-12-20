@@ -41,7 +41,8 @@ export const DATA = {
     months_with_data: [ym(-3), ym(-2), ym(-1)], months: [ym(-5), ym(-4), ym(-3), ym(-2), ym(-1), ym(0)].map((m, i) => ({ ym: m, customers: 20 + i * 4, klipp: 24 + i * 5, nye: 5, gjengangere: 19 + i * 5 })),
     record_customers_month: { ym: ym(-1), customers: 36 }, completed_all_time: 214, current_week_revenue: 6550, best_week_revenue: 13950, best_week_start: '2026-07-13', best_week_approximate: false,
     weekly_revenue: Array.from({ length: 10 }, (_, i) => ({ week_start: new Date(Date.now() - (i + 1) * 7 * 864e5).toISOString().slice(0, 10), revenue: 6000 + i * 900 })) }),
-  attribution: { period: 'maaned', rebooking: { count: 9, revenue: 3150 }, vervet: { count: 3, revenue: 1050 }, recovery: { count: 4, revenue: 1600 }, total: { count: 16, revenue: 5800 } },
+  // Formen Konto → Vekst-kortet leser (lastKontoHentet): { hentetInn: { total, rebooking{aktivert}, vinnTilbake, vervet } }.
+  attribution: { period: 'maaned', hentetInn: { total: { count: 16, revenue: 5800 }, rebooking: { count: 9, revenue: 3150, aktivert: true }, vinnTilbake: { count: 4, revenue: 1600 }, vervet: { count: 3, revenue: 1050 } } },
   momentum: { show: true, overdue: 3, returning: 20 },
   settings: { sms_paaminnelse_enabled: true, sms_rebooking_enabled: false, rebooking_interval_days: 35, rebooking_klare_naa: 23, referral_reward_recipient: 'begge', referral_discount_pct: 20,
     payment_methods: ['Vipps', 'Kontant'], grafstil: 'gradient' },
@@ -95,7 +96,7 @@ export async function installerDashbordMock(page, opts = {}) {
       if (p === '/push/status') return json(D.push);
       if (p === '/push/innstillinger') return json(D.pushInnst);
       if (p === '/customers/recent') return json({ customers: D.recent });
-      if (p === '/booking-settings') return json({ booking_horizon_days: 28, min_varsel_timer: 2 });
+      if (p === '/booking-settings') return json({ cluster_bookings: false, booking_horizon_days: 28 });
     }
     if (p === '/push/innstillinger' && M === 'PUT') { let b2 = {}; try { b2 = rq.postDataJSON(); } catch (_) {} Object.assign(D.pushInnst, b2); return json(D.pushInnst); }
     return route.fallback();

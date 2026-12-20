@@ -132,7 +132,8 @@ export async function gaaTil(page, base, tilstand){
   await page.goto(`${base}/book/${SLUG}?service=svc-skinfade`, { waitUntil:'networkidle' });
   await page.evaluate(() => document.fonts.ready); await vent(400);
   if (tilstand === 'dato') return;
-  await page.click(`.bhq-dv-dag[data-date="${DEMO_DATO}"]`);   // datovelgeren (bhq-dv) siden backend nov. 2026; før .day await vent(400);
+  await page.click(`.bhq-dv-dag[data-date="${DEMO_DATO}"]`); await vent(400);   // datovelgeren (bhq-dv) siden backend nov. 2026; før .day
+  // (vent(400) sto inne i kommentaren over og ble aldri kjørt — funnet 20.12.2026)
   await page.click(`.time[data-label="${DEMO_TID}"]`); await vent(200);
   if (tilstand === 'tid') return;
   await page.click('#flow-to-details'); await vent(500);
