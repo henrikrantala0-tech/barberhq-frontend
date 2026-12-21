@@ -263,6 +263,10 @@ Verifisert på 320/375. **Pushet — ligger sammen med layout-galleriet i `aa7ac
   dro i samme retning — men `git add -A` fra én sesjon sveiper med seg halvferdig arbeid fra
   den andre, og to pusher kan kollidere. Startup-scriptet `C:\start.ps1` åpner én terminal per
   repo. **Blir det flere, steng dem.**
+- **Bakgrunnsprosesser (Henrik 21.12.2026):** start lokale servere, Docker-containere, watchere og lange kjøringer i bakgrunnen
+  BARE når oppgaven trenger dem akkurat da, og stopp dem selv før rapporten leveres (også arbeidstrær og containere fra for-push).
+  Ingen timere som venter på et klokkeslett. Rapporten sier kort hva som kjørte og hvor lenge, og at det er stoppet. Maskinen gikk
+  nesten tom for minne natt til 21.12.2026 med flere Docker-vakter og servere i gang samtidig.
 
 **Arbeidslogger hører ikke hjemme i CLAUDE.md. Bruk git-historikk.**
 
