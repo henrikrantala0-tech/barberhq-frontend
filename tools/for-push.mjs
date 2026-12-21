@@ -63,7 +63,7 @@ const DASHBORDREGLER = [
   [/varsel|Varsel|push|sw\.js|hsKort|oppdaterHjemskjermKort/, ['varsler']],   // web-push (18.12.2026): kortet, Konto → Varsler, trykk på varsel
   [/story|hqDel|ledige-timer|sv-dag|svTrykk/i, ['story-stress', 'lag-story', 'story-fullt', 'story-velg-dager', 'info-story', 'pris-endret']],   // story-velg-dager krever backend med «Velg dager» (origin/main etter backend-push)
   [/plakat|hqDel/i, ['plakat-editor']],
-  [/apiFetch|tidsavbrudd/i, ['tidsavbrudd', 'komma-og-feilstater']],
+  [/apiFetch|tidsavbrudd/i, ['tidsavbrudd', 'komma-og-feilstater', 'bunnmeny-faner']],
   [/konto|abonnement|billing|sms-?pakke|kontoTilstand/i, ['konto-mobil', 'konto-prismodell', 'sms-pakker', 'konto-innstillinger', 'konto-vekst']],
   [/billing|loadBilling|settBilling|skjold/i, ['billing-omlasting']],
   // ovsSiste/sisteListe/_bookingerLastet: «Siste bookinger» og når den vises (3c11d26 traff ingen av de andre ordene)
@@ -80,7 +80,8 @@ const DASHBORDREGLER = [
   [/fdd|forDuDrar|for-du-drar|meldBorteBrukt/i, ['for-du-drar']],   // «Før du drar» på Oversikt (17.12.2026)
   // Ark og dialoger: fokus inn/tilbake (DialogFokus), 44 px-treff, ingen ring ved trykk (09.12.2026)
   [/DialogFokus|role="(alert)?dialog"|data-dialog-rot|Backdrop|pause-modal|Overlay|Modal|::after|tastatur/i, ['dialoger', 'fokusring']],
-  [/bunn-nav|bn-|\.tab\b|tab-lbl|nav-ico|ic-(oversikt|vekst|tjenester|dinside|konto)|__syncBunnNav/, ['bunnmeny']],   // svevende bunnmeny (valg A, 21.12.2026)
+  [/bunn-nav|bn-|\.tab\b|tab-lbl|nav-ico|ic-(oversikt|vekst|tjenester|dinside|konto)|__syncBunnNav/, ['bunnmeny', 'bunnmeny-faner']],   // svevende bunnmeny (valg A, 21.12.2026)
+  [/lastPanel|apneFane|PANEL_FRISK|_panelHentet|_iFlyt|hentetTid/, ['bunnmeny-faner', 'ferske-data', 'siste-bookinger']],   // kallbudsjettet: ingen ny henting innen 30 s, delte kall, 429 (21.12.2026)
 ];
 
 // ── Hva pushes? ──

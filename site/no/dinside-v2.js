@@ -168,8 +168,11 @@
   async function last() {
     ensureByggd();
     S.aktiv = true;
+    // Hentet de siste 30 s (kallbudsjettet, 21.12.2026: raske fanebytter ga 429 fra backendens rate-limiter): vis det som står, ingen
+    // nye kall (/din-side, /images, /preview). Det barberen har endret, er alt lagret og tegnet.
+    if (S.utkast && !S.lastFeilet && S.hentetTid && Date.now() - S.hentetTid < 30000) { visInnhold(); return; }
     // Ulagret utkast beholdes urørt — bare bildene hentes på nytt (de er alltid serverens sannhet).
-    if (S.utkast && ulagret()) { hentBilder(); planleggPreview(0); return; }
+    if (S.utkast && ulagret()) { S.hentetTid = Date.now(); hentBilder(); planleggPreview(0); return; }
     if (S.laster) return;
     S.laster = true; S.lastFeilet = false; visLasting();
     var d = null, r;
@@ -178,7 +181,7 @@
     S.laster = false;
     if (r === null) return;                                    // 401 → apiFetch har sendt til innlogging
     if (!d || d.sidemal !== 'v2') { S.lastFeilet = true; visLasting(); return; }
-    tilordneData(d);
+    tilordneData(d); S.hentetTid = Date.now();
     visInnhold();
     hentBilder();
     planleggPreview(0);
