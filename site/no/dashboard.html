@@ -8985,8 +8985,10 @@ async function loadWinback(){
     const d=await api.winback();          // null = 403/feil (IKKE tom liste) → feilstate. Ekte tom = {no_show:[],lapsed:[]}.
     if(!d){ wbFeil(); return; }
     const ns=d.no_show||[], lap=d.lapsed||[]; // begge grupper (backend consent-filtrert; lapsed kan være tynn/tom → ikke en bug)
-    wbRender(ns, lap);
-    wbFresh=ns.length+lap.length;
+    // Antallet i lista nå, fra backend (antall:{no_show,lapsed} = lengden på listene, som ikke er kappet). Mangler det → lengdene.
+    const tall=(v,l)=>(typeof v==='number'&&v>=0)?v:l.length, ant={no_show:tall(d.antall&&d.antall.no_show,ns), lapsed:tall(d.antall&&d.antall.lapsed,lap)};
+    wbRender(ns, lap, ant);
+    wbFresh=ant.no_show+ant.lapsed;
     updateWbSignals(wbFresh);
   }catch(e){ wbFeil(); } // kast (reject/JSON) → samme feilstate, aldri evig «Laster …»
 }
@@ -9018,7 +9020,7 @@ function wbRowsHtml(list){
         '<div class="wb-name">'+ny+esc(c.name||"–")+'</div>'+
         // Nummeret vises, men er IKKE en handling — den som vil ringe kan lese det.
         '<div class="wb-meta">'+(c.completed_count||0)+' besøk'+   // antall fullførte besøk — «besøk», ikke «klipp» (04.12.2026)
-          (c.phone?'<a class="wb-phone" href="tel:'+esc(c.phone)+'" data-tel="'+esc(c.phone)+'">'+esc(c.phone)+'</a>':'')+'</div>'+
+          (c.phone?'<a class="wb-phone" href="tel:'+esc(c.phone)+'" data-tel="'+esc(c.phone)+'" data-kunde="'+esc(c.customer_id||'')+'">'+esc(c.phone)+'</a>':'')+'</div>'+
       '</div>'+
       '<div class="wb-right"><div class="wb-ctx">'+ctx+'</div></div>'+
     '</div>';
@@ -9033,65 +9035,54 @@ function wbSort(list){
         || (new Date(b.last_booking_at||0)-new Date(a.last_booking_at||0));
   });
 }
-var WB_TAK=50;                          // maks rader i DOM per liste ved første render
-var _wbMainRest=null, _wbEldre=null, _wbEldreRest=null;
-// Renderer grupper opp til et SAMLET tak; returnerer gjenværende rader per gruppe for «Vis flere».
-// Kort-id-en (wb-card-<kind>) lar «Vis flere» appende rett inn i eksisterende kort → ingen dobbel
-// overskrift.
-function wbByggGrupper(grupper, tak){
-  var html='', brukt=0, rest=[];
+// 5 første i HVER gruppe, «Vis alle N» under gruppa (N = hele gruppa) — Henrik 21.12.2026. Erstatter det felles taket på 50
+// rader med én «Vis N til» under alle gruppene.
+var WB_FORST=5;
+var _wbEldre=null, _wbRest={};   // _wbRest[kind] = radene bak «Vis alle N» i den gruppa
+// Hver gruppe: overskrift, kortet med de WB_FORST første, og «Vis alle N» under (bare når gruppa har flere). Kort-id-en
+// (wb-card-<kind>) lar knappen legge resten rett inn i kortet → ingen dobbel overskrift.
+function wbByggGrupper(grupper){
+  var html='';
   grupper.forEach(function(g){
     if(!g.rows.length) return;
-    var plass=Math.max(0, tak-brukt), vis=g.rows.slice(0,plass), igjen=g.rows.slice(plass);
-    if(vis.length){
-      html+=(g.title?'<p class="wb-group-h">'+g.title+'</p>':'')
-           +'<div class="wb-card" id="wb-card-'+g.kind+'">'+wbRowsHtml(vis)+'</div>';
-      brukt+=vis.length;
-    }
-    if(igjen.length) rest.push({kind:g.kind, rows:igjen});
+    var vis=g.rows.slice(0,WB_FORST), igjen=g.rows.slice(WB_FORST);
+    html+=(g.title?'<p class="wb-group-h">'+g.title+'</p>':'')+'<div class="wb-card" id="wb-card-'+g.kind+'">'+wbRowsHtml(vis)+'</div>';
+    if(igjen.length){ _wbRest[g.kind]=igjen; html+='<button class="wb-vismer" type="button" data-wb-alle="'+g.kind+'">Vis alle '+Math.max(g.antall||0,g.rows.length)+'</button>'; }
   });
-  return {html:html, rest:rest};
+  return html;
 }
-function wbAppendRest(rest){
-  (rest||[]).forEach(function(g){
-    var card=document.getElementById('wb-card-'+g.kind);
-    if(card) card.insertAdjacentHTML('beforeend', wbRowsHtml(g.rows));
-  });
+function wbVisAlle(btn){
+  var kind=btn.dataset.wbAlle, card=document.getElementById('wb-card-'+kind), rader=_wbRest[kind];
+  if(card && rader) card.insertAdjacentHTML('beforeend', wbRowsHtml(rader));
+  delete _wbRest[kind]; btn.remove();
 }
-function wbRender(ns,lap){
+function wbRender(ns,lap,ant){
+  ant=ant||{};
   var el=$("#wbList"); if(!el)return;
   ns=wbSort(ns); lap=wbSort(lap);
   var ikkeEldre=function(r){return !r.eldre;}, erEldre=function(r){return r.eldre;};
   var mainGr=[
-    {title:'Møtte ikke opp',            kind:'no_show', rows:ns.filter(ikkeEldre)},
-    {title:'Ikke vært her på en stund', kind:'lapsed',  rows:lap.filter(ikkeEldre)}
+    {title:'Møtte ikke opp',            kind:'no_show', rows:ns.filter(ikkeEldre), antall:ant.no_show},
+    {title:'Ikke vært her på en stund', kind:'lapsed',  rows:lap.filter(ikkeEldre), antall:ant.lapsed}
   ];
   _wbEldre=ns.filter(erEldre).concat(lap.filter(erEldre));   // eldre kan i praksis kun komme fra no_show
   if(!mainGr.some(function(g){return g.rows.length;}) && !_wbEldre.length){
     el.innerHTML='<p class="wb-empty">Ingen å følge opp nå — bra jobba.</p>'; return;
   }
-  var b=wbByggGrupper(mainGr, WB_TAK);   // rendertak: maks 50 rader i DOM, resten bak «Vis N til»
-  var html=b.html;
-  var restN=wbAntall(b.rest);
-  if(restN) html+='<button class="wb-vismer" id="wbMer" type="button">Vis '+restN+' til</button>';
+  _wbRest={};
+  var html=wbByggGrupper(mainGr);
   if(_wbEldre.length) html+='<div class="wb-eldre-seksjon"><button class="wb-eldre-btn2" id="wbEldreBtn" type="button" aria-expanded="false">Over 6 måneder siden ('+_wbEldre.length+')</button><div id="wbEldre" hidden></div></div>';
-  el.innerHTML=html; _wbMainRest=b.rest;
-  var mer=$("#wbMer"); if(mer) mer.addEventListener('click',function(){ wbAppendRest(_wbMainRest); _wbMainRest=null; mer.remove(); });
+  el.innerHTML=html;
   var eb=$("#wbEldreBtn"); if(eb) eb.addEventListener('click',wbToggleEldre);
 }
-function wbAntall(rest){ return (rest||[]).reduce(function(n,g){return n+g.rows.length;},0); }
-// «Over 6 måneder siden» — kollapset som standard; bygges lat ved første åpning, samme 50-tak +
-// egen «Vis N til». Forklaringslinje kun når åpen. Toggle-tekst: lukket = full etikett, åpen = «Skjul».
+// «Over 6 måneder siden» — kollapset som standard; bygges lat ved første åpning, samme regel som gruppene (5 + «Vis alle N»).
+// Forklaringslinje kun når åpen. Toggle-tekst: lukket = full etikett, åpen = «Skjul».
 function wbToggleEldre(){
   var box=$("#wbEldre"), eb=$("#wbEldreBtn"); if(!box||!eb)return;
   if(box.hidden){
     if(!box.dataset.bygd){
-      var b=wbByggGrupper([{title:'', kind:'eldre', rows:_wbEldre}], WB_TAK);
-      var restN=wbAntall(b.rest);
-      box.innerHTML='<p class="wb-eldre-note">Kunder du selv regner som mistet.</p>'+b.html
-        +(restN?'<button class="wb-vismer" id="wbEldreMer" type="button">Vis '+restN+' til</button>':'');
-      box.dataset.bygd='1'; _wbEldreRest=b.rest;
-      var m=$("#wbEldreMer"); if(m) m.addEventListener('click',function(){ wbAppendRest(_wbEldreRest); _wbEldreRest=null; m.remove(); });
+      box.innerHTML='<p class="wb-eldre-note">Kunder du selv regner som mistet.</p>'+wbByggGrupper([{title:'', kind:'eldre', rows:_wbEldre}]);
+      box.dataset.bygd='1';
     }
     box.hidden=false; eb.setAttribute('aria-expanded','true'); eb.textContent='Skjul';
   }else{
@@ -9105,12 +9096,17 @@ function wbToggleEldre(){
 // api.winbackContacted er fjernet i samme slengen. Backend-ruta
 // POST /api/dashboard/winback/:id/contacted finnes fortsatt og er urørt; den har bare
 // ingen kaller igjen i frontend.
+// Logget kontakt (backend docs/kontrakt-vinn-tilbake.md): POST /winback/:id/contacted {kanal:'ring'|'sms'} i det lenka trykkes —
+// venter ikke på svaret (lenka åpnes med en gang; keepalive så kallet overlever at appen går i bakgrunnen). Backend tar kunden ut av
+// lista i 30 dager og bruker kontakten i «Hentet inn». Lista oppdateres ved neste henting. Kopiering på PC er ikke kontakt og logges ikke.
+function wbLoggKontakt(id,kanal){ if(!id||IS_DEMO) return; try{ apiFetch('/api/dashboard/winback/'+encodeURIComponent(id)+'/contacted',{method:'POST',body:JSON.stringify({kanal:kanal}),keepalive:true}).catch(function(){}); }catch(_){} }
 // Telefon i Vinn tilbake: mobil ringer via tel:-lenken (la default gå). Desktop har ingen dialer →
 // preventDefault + kopier til utklippstavla (som lojalitet-lista). Delegert på #wbList (overlever re-render).
 (function(){ var el=$("#wbList"); if(!el)return;
   el.addEventListener('click', async function(e){
+    var alle=e.target.closest('[data-wb-alle]'); if(alle){ wbVisAlle(alle); return; }
     var tel=e.target.closest('.wb-phone'); if(!tel)return;
-    if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return; // mobil → tel: ringer
+    if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches){ wbLoggKontakt(tel.dataset.kunde,'ring'); return; } // mobil → tel: ringer (logges)
     e.preventDefault();                                                             // desktop → kopier
     var ok=await kopierTekst(tel.dataset.tel||''); if(ok)showToast('Nummer kopiert');
   });
