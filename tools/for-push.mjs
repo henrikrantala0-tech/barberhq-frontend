@@ -82,6 +82,7 @@ const DASHBORDREGLER = [
   [/fdd|forDuDrar|for-du-drar|meldBorteBrukt/i, ['for-du-drar']],   // «Før du drar» på Oversikt (17.12.2026)
   // Ark og dialoger: fokus inn/tilbake (DialogFokus), 44 px-treff, ingen ring ved trykk (09.12.2026)
   [/DialogFokus|role="(alert)?dialog"|data-dialog-rot|Backdrop|pause-modal|Overlay|Modal|::after|tastatur/i, ['dialoger', 'fokusring']],
+  [/fdd|forDuDrar|avlys|bkDetalj|story\/info|infoKort|sv-dag|svTrykk|borte/i, ['kanttilfeller']],   // kanttilfeller: lange navn, 0/1/30 kunder, mange tjenester, Borte over nyttår (20.12.2026)
   [/smsTilbud|sms-tilbud|smsLav|sms-lav|sms_saldo|oppdaterSmsTilbud/, ['sms-saldo-oversikt']],   // SMS-saldoen på Oversikt (21.12.2026)
   // Popup-er: meldinger, banner og ark står innenfor skjermen, over iPhone-kanten og bunnmenyen (20.12.2026)
   [/toast|Toast|bkn-ok|bkLagtTil|nyVersjon|ny-versjon|safe-area|bunn-nav|position:fixed|pause-modal|bk-detail|cal-scroll|story-layout|Backdrop|Overlay|dv2Status/, ['popup-plassering']],

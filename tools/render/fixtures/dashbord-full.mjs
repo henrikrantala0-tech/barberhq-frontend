@@ -70,7 +70,10 @@ export async function installerDashbordMock(page, opts = {}) {
   const b = opts.billing || vekst({ sidemal: 'v2', page_status: 'live', publisert_at: new Date(Date.now() - 30 * 864e5).toISOString() });
   const m = await installerDinSideMock(page, { billing: b, story: opts.story });
   const D = { ...DATA, ...(opts.data || {}) }, bk = opts.bookinger || bookinger();
-  if (opts.fdd !== null) await installerForDuDrarMock(page, fddData(opts.fdd || {}));
+  // langtNavn: den nærmeste kommende bookingen (i dag kl 23) får dette navnet (kanttilfeller).
+  if (opts.langtNavn) { const k = bk.filter(b => Date.parse(b.start) > Date.now()).sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0]; if (k) k.name = opts.langtNavn; }
+  // fddFerdig: ferdige data i fixtures/for-du-drar-formen (f.eks. med egne navn); ellers fddData(opts.fdd). null = ingen.
+  if (opts.fdd !== null) await installerForDuDrarMock(page, opts.fddFerdig || fddData(opts.fdd || {}));
   // Registrert ETTER Din side-mocken → vinner for disse stiene; resten faller tilbake dit (catch-all).
   await page.route(u => { const p = new URL(u).pathname; return p.startsWith('/api/dashboard/') && !/\/(din-side|preview|images|billing|for-du-drar|story)(\/|$)/.test(p); }, route => {
     const rq = route.request(), u = new URL(rq.url()), p = u.pathname.replace('/api/dashboard', ''), M = rq.method();
@@ -112,7 +115,9 @@ const KLIENT = path.resolve(import.meta.dirname, '../../../../barberhq-backend/b
 let _server = null;
 export async function dashbordUrl() { if (!_server) _server = await startServer(); return _server.base + '/no/dashboard.html'; }
 export function stoppServer() { if (_server) { _server.server.close(); _server = null; } }
-export async function apneDashbord(browser, { bredde = 375, hoyde = 812, tema = 'dark', hash = '', mock = {}, lagring = null, ctxOpt = {} } = {}) {
+// klokke: fast Date.now() (ISO-streng) — for bilder som skal kunne sammenlignes piksel for piksel (timere går som vanlig).
+// foerGoto(page): flere mocker oppå (registrert sist = vinner), f.eks. installerInfoMock.
+export async function apneDashbord(browser, { bredde = 375, hoyde = 812, tema = 'dark', hash = '', mock = {}, lagring = null, ctxOpt = {}, klokke = null, foerGoto = null } = {}) {
   const mob = bredde < 720;
   const ctx = await browser.newContext({ viewport: { width: bredde, height: hoyde }, deviceScaleFactor: 2, isMobile: mob && browser.browserType().name() !== 'firefox', hasTouch: mob,
     colorScheme: tema === 'light' ? 'light' : 'dark', timezoneId: 'Europe/Oslo', locale: 'nb-NO', ...ctxOpt });
@@ -122,7 +127,9 @@ export async function apneDashbord(browser, { bredde = 375, hoyde = 812, tema = 
   const kort = u => u.replace(/^https?:\/\/localhost:\d+/, '');
   page.on('console', c => { if (c.type() === 'error' || c.type() === 'warning') konsoll.push(c.type() + ': ' + c.text() + (c.location() && c.location().url ? ' @ ' + kort(c.location().url) : '')); });
   page.on('response', r => { if (r.status() >= 400) konsoll.push('http ' + r.status() + ': ' + kort(r.url())); });
-  const m = await installerDashbordMock(page, mock);
+  if (klokke) await page.clock.setFixedTime(new Date(klokke));
+  const m = await installerDashbordMock(page, klokke ? { bookinger: bookinger(Date.parse(klokke)), ...mock } : mock);
+  if (foerGoto) await foerGoto(page);
   await page.goto((await dashbordUrl()) + hash, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => typeof switchPanel === 'function' && document.querySelector('#oversikt'), null, { timeout: 20000 });
   return { ctx, page, m, feil, konsoll };
