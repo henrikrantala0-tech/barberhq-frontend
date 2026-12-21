@@ -91,7 +91,37 @@ for (const [plattform, ua, skille] of [['Android', null, '?'], ['iPhone', IPHONE
   sjekk(!d.feil.length, `${plattform}: ingen JS-feil`, d.feil.join(' | '));
   await d.ctx.close();
 }
-await lagArk(browser, { tittel: 'Vinn tilbake — 5 per gruppe, «Vis alle N», tallet fra backend, «Send melding»', bilder, ut: path.join(UT, 'ARK-vinn-tilbake.png'), kolonner: 4, bredde: 1800,
+// ── 4) «Logget som kontaktet · Angre» (21.12.2026): POST svarer kontakt_id → meldingen med Angre; Angre → DELETE /winback/kontakt/:id →
+//      lista hentes på nytt; 404 → «Kan ikke angres lenger.»; meldingen går bort etter ~6 s (synlig side) ──
+for (const [bredde, tema, utfall] of [[320, 'dark', 200], [375, 'light', 200], [375, 'dark', 404]]) {
+  const d = await apneDashbord(browser, { bredde, hoyde: 760, tema, lagring: { 'bhq-varsel-kort': 'ferdig' }, mock: { fdd: null, data: { winback: data(3, 2) } } });
+  const p = d.page, kall = [], wbGet = []; p.on('request', q => { if (q.method() === 'GET' && new URL(q.url()).pathname === '/api/dashboard/winback') wbGet.push(1); });
+  await p.route(u => /\/api\/dashboard\/winback\/(kontakt\/\d+|[^/]+\/contacted)$/.test(new URL(u).pathname), r => { const q = r.request(), sti = new URL(q.url()).pathname; kall.push(q.method() + ' ' + sti);
+    if (q.method() === 'POST') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ kontakt_id: 77, customer_id: sti.split('/')[4], kanal: 'sms', kontaktet_at: new Date().toISOString(), skjult_til: null }) });
+    if (utfall === 404) return r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Kan ikke angres lenger.' }) });
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ kontakt_id: 77, customer_id: 'x', slettet: true }) }); });
+  await p.waitForTimeout(800); await aapne(p);
+  await p.evaluate(() => document.addEventListener('click', e => { if (e.target.closest('.wb-sms,.wb-phone')) e.preventDefault(); }));
+  const hentFor = wbGet.length;
+  await p.click('#wb-card-lapsed .wb-sms'); await p.waitForTimeout(600);
+  const vist = await p.evaluate(() => { const t = document.getElementById('wbToast'), r = t.getBoundingClientRect(); return { synlig: !t.hidden && r.width > 0, tekst: t.innerText.replace(/\s+/g, ' ').trim(), innenfor: r.left >= 0 && r.right <= innerWidth }; });
+  sjekk(vist.synlig && vist.tekst === 'Logget som kontaktet Angre' && vist.innenfor, `${bredde} ${tema}: «Logget som kontaktet · Angre» vises etter loggingen`, JSON.stringify(vist));
+  const etterLogg = wbGet.length;
+  sjekk(etterLogg === hentFor + 1, `${bredde} ${tema}: lista hentes på nytt etter loggingen (kunden går ut)`, `${hentFor} → ${etterLogg}`);
+  if (utfall === 200 && bredde === 320) { const fil = path.join(UT, `TESTDATA-angre-${bredde}-${tema}.png`); await p.screenshot({ path: fil }); bilder.push({ fil, tekst: `«Logget som kontaktet · Angre» · ${bredde} ${tema === 'dark' ? 'mørk' : 'lys'}` }); }
+  if (utfall === 200 && bredde === 375) { const fil = path.join(UT, `TESTDATA-angre-${bredde}-${tema}.png`); await p.screenshot({ path: fil }); bilder.push({ fil, tekst: `«Logget som kontaktet · Angre» · ${bredde} ${tema === 'dark' ? 'mørk' : 'lys'}` }); }
+  await p.click('#wbAngre'); await p.waitForTimeout(700);
+  const etter = await p.evaluate(() => ({ skjult: document.getElementById('wbToast').hidden, toast: document.getElementById('toast').textContent }));
+  sjekk(kall.includes('DELETE /api/dashboard/winback/kontakt/77'), `${bredde} ${tema}: Angre sletter akkurat den kontakten (DELETE /winback/kontakt/77)`, kall.join(', '));
+  if (utfall === 200) sjekk(etter.skjult && etter.toast === 'Angret' && wbGet.length === etterLogg + 1, `${bredde} ${tema}: Angre → «Angret» og lista hentes på nytt (kunden tilbake)`, JSON.stringify(etter));
+  else sjekk(etter.skjult && etter.toast === 'Kan ikke angres lenger.', `${bredde} ${tema}: for sent (404) → «Kan ikke angres lenger.»`, JSON.stringify(etter));
+  if (utfall === 200) { await p.click('#wb-card-lapsed .wb-sms'); await p.waitForTimeout(600);
+    sjekk(await p.evaluate(() => !document.getElementById('wbToast').hidden), `${bredde} ${tema}: ny logging viser meldingen igjen`);
+    await p.waitForTimeout(6200); sjekk(await p.evaluate(() => document.getElementById('wbToast').hidden), `${bredde} ${tema}: meldingen går bort etter ~6 s`); }
+  sjekk(!d.feil.length, `${bredde} ${tema} Angre: ingen JS-feil`, d.feil.join(' | ')); sjekk(d.m.prod === 0, `${bredde} ${tema} Angre: ingen kall mot prod`);
+  await d.ctx.close();
+}
+await lagArk(browser, { tittel: 'Vinn tilbake — 5 per gruppe, «Vis alle N», tallet fra backend, «Send melding», «Logget som kontaktet · Angre»', bilder, ut: path.join(UT, 'ARK-vinn-tilbake.png'), kolonner: 4, bredde: 1800,
   merknad: 'TESTDATA — mocket API. Kontrakt: backend docs/kontrakt-vinn-tilbake.md (grenen vinn-tilbake-grenser, ikke pushet).' });
 await browser.close(); stoppServer();
 ferdig();

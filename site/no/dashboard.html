@@ -3968,6 +3968,11 @@
     </div>
   </div>
 </div>
+<!-- Vinn tilbake: «Logget som kontaktet · Angre» (wbVisAngre, 21.12.2026) — samme melding som «Lagret · Angre» i Enkeltdager. -->
+<div class="bkn-ok" id="wbToast" role="status" aria-live="polite" hidden>
+  <div class="bkn-ok-tekst"><strong id="wbToastTekst">Logget som kontaktet</strong></div>
+  <button class="bkn-ok-vis" id="wbAngre" type="button">Angre</button>
+</div>
 <div class="bkn-ok ed-toast" id="edToast" role="status" aria-live="polite" hidden>
   <div class="bkn-ok-tekst"><strong id="edToastTekst">Lagret</strong></div>
   <button class="bkn-ok-vis" id="edAngre" type="button">Angre</button>
@@ -9112,7 +9117,32 @@ var WB_ER_IOS=/iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform=
 function wbSmsTekst(c){ var f=String(c.name||'').trim().split(/\s+/)[0]||'', lenke=CONFIG.BARBER_SLUG ? CONFIG.SITE_BASE.replace(/^https?:\/\//,'')+'/'+CONFIG.BARBER_SLUG : '';
   return (f ? 'Hei '+f+'!' : 'Hei!')+' Lenge siden sist. Lyst på en klipp?'+(lenke ? ' Her ser du ledige timer: '+lenke : ''); }
 function wbSmsLenke(c){ var nr=String(c.phone||'').replace(/[^\d+]/g,''); return 'sms:'+nr+(WB_ER_IOS ? '&' : '?')+'body='+encodeURIComponent(wbSmsTekst(c)); }
-function wbLoggKontakt(id,kanal){ if(!id||IS_DEMO) return; try{ apiFetch('/api/dashboard/winback/'+encodeURIComponent(id)+'/contacted',{method:'POST',body:JSON.stringify({kanal:kanal}),keepalive:true}).catch(function(){}); }catch(_){} }
+function wbLoggKontakt(id,kanal){ if(!id||IS_DEMO) return;
+    try{ apiFetch('/api/dashboard/winback/'+encodeURIComponent(id)+'/contacted',{method:'POST',body:JSON.stringify({kanal:kanal}),keepalive:true})
+      .then(function(r){ return r&&r.ok ? r.json() : null; })
+      .then(function(d){ if(!d) return; loadWinback(); if(d.kontakt_id!=null) wbVisAngre(d.kontakt_id); })   // kunden går ut av lista (backend skjult_til)
+      .catch(function(){}); }catch(_){} }
+  // «Logget som kontaktet · Angre» (21.12.2026). Barberen er ofte i Meldinger/Telefon når loggingen lykkes, så de ~6 sekundene telles
+  // først når dashbordet er synlig igjen — men aldri forbi backendens angrefrist (5 min fra loggingen). Angre → DELETE → kunden står i
+  // lista igjen. 404 = for sent («Kan ikke angres lenger.», backendens tekst).
+  var WB_ANGRE_MS=6000, WB_ANGRE_FRIST=5*60*1000, _wbAngre=null;
+  function wbSkjulAngre(){ var t=$("#wbToast"); if(_wbAngre){ clearTimeout(_wbAngre.timer); document.removeEventListener('visibilitychange',_wbAngre.synlig); } _wbAngre=null; if(t) t.hidden=true; }
+  function wbVisAngre(kontaktId){
+    wbSkjulAngre(); var t=$("#wbToast"); if(!t) return;
+    var start=Date.now(), a={ id:kontaktId, timer:0 };
+    a.tell=function(){ clearTimeout(a.timer); a.timer=setTimeout(wbSkjulAngre, Math.max(0, Math.min(WB_ANGRE_MS, start+WB_ANGRE_FRIST-Date.now()))); };
+    a.synlig=function(){ if(document.visibilityState==='visible') a.tell(); };
+    _wbAngre=a; $("#wbToastTekst").textContent='Logget som kontaktet'; $("#wbAngre").hidden=false; t.hidden=false;
+    if(document.visibilityState==='visible') a.tell(); else { a.timer=setTimeout(wbSkjulAngre, WB_ANGRE_FRIST); document.addEventListener('visibilitychange',a.synlig); }
+  }
+  (function(){ var b=$("#wbAngre"); if(!b) return;
+    b.addEventListener('click', async function(){
+      if(!_wbAngre) return; var id=_wbAngre.id; wbSkjulAngre();
+      var r=null, d=null; try{ r=await apiFetch('/api/dashboard/winback/kontakt/'+encodeURIComponent(id),{method:'DELETE'}); d=r?await r.json().catch(function(){ return null; }):null; }catch(_){}
+      if(r&&r.ok){ showToast('Angret'); loadWinback(); return; }
+      showToast(r&&r.status===404 ? ((d&&d.error)||'Kan ikke angres lenger.') : 'Klarte ikke å angre. Prøv igjen.');
+    });
+  })();
 // Telefon i Vinn tilbake: mobil ringer via tel:-lenken (la default gå). Desktop har ingen dialer →
 // preventDefault + kopier til utklippstavla (som lojalitet-lista). Delegert på #wbList (overlever re-render).
 (function(){ var el=$("#wbList"); if(!el)return;
