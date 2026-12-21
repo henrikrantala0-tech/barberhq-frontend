@@ -1,7 +1,7 @@
 // tools/render/bunnmeny.mjs — den svevende bunnmenyen på mobil, valg A fra Henriks skisse (21.12.2026).
 //   node tools/render/bunnmeny.mjs
 // 320 × 568 og 375 × 812 (iPhone-kant 34 px emulert på 375), mørk og lys, hver fane valgt. Sjekker (exit 1 ved avvik):
-//   · menyen: 12 px fra sidene, bunnen = max(12 px, iPhone-kanten − 14 px) over vinduets bunn (≈ 20 px på iPhone, Henrik 21.12.2026), 64 px høy, radius 24; flate/kant per tema
+//   · menyen: 12 px fra sidene, bunnen = max(12 px, iPhone-kanten − 20 px) over vinduets bunn (≈ 14 px på iPhone, Henrik 21.12.2026), 64 px høy, radius 24; flate/kant per tema
 //     (mørk rgba(22,22,22,.92) + uskarphet, kant #2a2a2a; lys #fff, kant #e2e2e2), skygge
 //   · valgt fane: grå pille bak (mørk #2a2a2a, lys #ececec) som dekker fanen; tekst og ikon i --ink; de andre dempet (--mut);
 //     INGEN blå i menyen (ingen farge der blå-kanalen dominerer)
@@ -48,7 +48,11 @@ for (const tema of ['dark', 'light']) for (const [bredde, hoyde, sa] of [[320, 5
     await p.click(`.bunn-nav .tab[data-panel="${fane}"]`); await p.waitForTimeout(450);
     const m = await p.evaluate(MAAL), id = `${T} · ${fane}`;
     if (i === 0) {
-      sjekk(m.venstre === 12 && m.hoyre === 12 && m.bunn === Math.max(12, sa - 14) && m.hoyde === 64 && m.radius === '24px', `${T}: svevende, 12 px fra sidene, ${Math.max(12, sa - 14)} px fra bunnen, 64 høy, radius 24`, JSON.stringify(m));
+      // Ingen del av menyen (rammen, pillen, fanene, ikonene, prikken) nærmere skjermkanten enn 13 px (Henrik 21.12.2026).
+      const naermest = await p.evaluate(() => Math.min(...[...document.querySelectorAll('.bunn-nav, .bunn-nav *')].filter(e => e.getClientRects().length).map(e => innerHeight - e.getBoundingClientRect().bottom)));
+      // Med hjemlinje (iPhone): ≥ 13 px. Uten: nøyaktig 12 px, som rammen (Henriks spesifikasjon «12 px ellers»).
+      sjekk(sa ? naermest >= 13 : naermest >= 12, `${T}: ingen del av menyen under ${sa ? 13 : 12} px fra kanten (nærmest ${Math.round(naermest * 10) / 10} px)`, String(naermest));
+      sjekk(m.venstre === 12 && m.hoyre === 12 && m.bunn === Math.max(12, sa - 20) && m.hoyde === 64 && m.radius === '24px', `${T}: svevende, 12 px fra sidene, ${Math.max(12, sa - 20)} px fra bunnen, 64 høy, radius 24`, JSON.stringify(m));
       sjekk(tema === 'dark' ? (m.flate === 'rgba(22, 22, 22, 0.92)' && m.kant === 'rgb(42, 42, 42)' && m.blur) : (m.flate === 'rgb(255, 255, 255)' && m.kant === 'rgb(226, 226, 226)'), `${T}: flate og kant`, `${m.flate} ${m.kant} blur=${m.blur}`);
       sjekk(m.skygge, `${T}: skygge`);
       // De nye ikonene har ulik form (Vekst 18×10, Konto 16×17); Oversikt skal være like stor som de største av dem (18 px i den lengste retningen).

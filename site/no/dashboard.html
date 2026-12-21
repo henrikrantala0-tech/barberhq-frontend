@@ -665,9 +665,9 @@
      grå pille bak (mørk #2a2a2a, lys #ececec) som GLIR dit med transform (280 ms, myk utbremsing), ikon/tekst i --ink; ikke valgt =
      dempet (--mut). Ingen blå. Redusert bevegelse: ingen glidning. Ved lasting står pillen rett (bunn-nav-stille). ══════════ */
   .bunn-nav{display:none}
-  /* ÉN kilde for plassen menyen tar: høyden, avstanden til skjermkanten (12 px; på iPhone iPhone-kanten − 14 px ≈ 20 px fra kanten, Henrik 21.12.2026 — hele kanten (34) sto for høyt) og
+  /* ÉN kilde for plassen menyen tar: høyden, avstanden til skjermkanten (12 px; på iPhone iPhone-kanten − 20 px ≈ 14 px fra kanten, Henrik 21.12.2026 — hele kanten (34) sto for høyt) og
      summen (= fra skjermens bunn til toppen av menyen). Innholdets bunnluft, meldinger og ark over menyen regnes av --bunn-nav-topp. */
-  :root{--bunn-nav-h:64px;--bunn-nav-bunn:max(12px,calc(env(safe-area-inset-bottom,0px) - 14px));--bunn-nav-topp:calc(var(--bunn-nav-h) + var(--bunn-nav-bunn))}
+  :root{--bunn-nav-h:64px;--bunn-nav-bunn:max(12px,calc(env(safe-area-inset-bottom,0px) - 20px));--bunn-nav-topp:calc(var(--bunn-nav-h) + var(--bunn-nav-bunn))}
   :root{--bn-flate:#fff;--bn-kant:#e2e2e2;--bn-skygge:0 10px 30px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.05);--bn-pille:#ececec}
   html[data-theme="dark"]{--bn-flate:rgba(22,22,22,.92);--bn-kant:#2a2a2a;--bn-skygge:0 12px 34px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);--bn-pille:#2a2a2a}
   @media(max-width:719px){
