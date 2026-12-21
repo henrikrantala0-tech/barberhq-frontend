@@ -175,7 +175,7 @@ for (const bredde of [320, 375]) {
   const { ctx, page, m, errs } = await ny({ bredde, mock: { putForsinkelse: 1500 } });
   // Live side på mobil: statuslinja står fast rett over bunn-navet (ute av flyten). Knappen skal aldri flytte seg.
   const pille = () => page.$eval('#dv2Status', e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e), bn = document.querySelector('.bunn-nav').getBoundingClientRect();
-    return { vis: cs.display !== 'none' && r.height > 0, fast: cs.position === 'fixed', bred: Math.round(r.width) === innerWidth, bunn: Math.round(r.bottom), topp: Math.round(r.top), bnTopp: Math.round(bn.top), iVindu: r.top >= 0 && r.bottom <= innerHeight }; });
+    return { vis: cs.display !== 'none' && r.height > 0, fast: cs.position === 'fixed', bred: Math.round(r.left) === 12 && Math.round(innerWidth - r.right) === 12,   /* svevende (bunnmenyen valg A, 21.12.2026): 12 px fra sidene */ bunn: Math.round(r.bottom), topp: Math.round(r.top), bnTopp: Math.round(bn.top), iVindu: r.top >= 0 && r.bottom <= innerHeight }; });
   const knappTopp = () => page.$eval('#dv2Neste', e => Math.round(e.getBoundingClientRect().top + scrollY));
   const k0 = await knappTopp();
   let pl = await pille();
@@ -184,7 +184,7 @@ for (const bredde of [320, 375]) {
   await page.waitForTimeout(300);
   let st = await status(page); pl = await pille();
   sjekk(st.t === 'Lagrer …', `S ${bredde}: «Lagrer …» mens lagringen pågår`, JSON.stringify(st));
-  sjekk(pl.vis && pl.fast && pl.bred && pl.iVindu && Math.abs(pl.bunn - pl.bnTopp) <= 1, `S ${bredde}: statuslinja står fast rett over bunn-navet, full bredde, synlig uten å rulle`, JSON.stringify(pl));
+  sjekk(pl.vis && pl.fast && pl.bred && pl.iVindu && Math.abs(pl.bnTopp - pl.bunn - 8) <= 1, `S ${bredde}: statuslinja står fast og svever 8 px over bunn-navet, 12 px fra sidene, synlig uten å rulle`, JSON.stringify(pl));
   sjekk(await knappTopp() === k0, `S ${bredde}: knappen flytter seg ikke når statuslinja kommer`);
   await page.screenshot({ path: `${OUT}/${bredde}-lagrer.png` });
   await ventPaa(async () => (await status(page)).t === 'Lagret ✓', 4000);
@@ -237,8 +237,8 @@ for (const [bredde, hoyde] of [[320, 568], [375, 667]]) {
   const r = await page.evaluate(() => { const s = document.getElementById('dv2Status').getBoundingClientRect(), f = document.getElementById('dv2Fonter').getBoundingClientRect(),
     bn = document.querySelector('.bunn-nav').getBoundingClientRect(), bar = document.getElementById('dv2Bar').getBoundingClientRect();
     return { pille: [Math.round(s.top), Math.round(s.bottom)], font: [Math.round(f.top), Math.round(f.bottom)], bnTopp: Math.round(bn.top), barTopp: Math.round(bar.top), h: innerHeight }; });
-  sjekk(r.font[0] >= 0 && r.font[1] <= r.pille[0] && r.pille[0] >= 0 && Math.abs(r.pille[1] - r.bnTopp) <= 1,
-    `S2 ${bredde}×${hoyde}: fontvelgeren og «Lagret ✓» synlige samtidig — statuslinja rett over bunn-navet, ikke oppå velgeren`, JSON.stringify(r));
+  sjekk(r.font[0] >= 0 && r.font[1] <= r.pille[0] && r.pille[0] >= 0 && Math.abs(r.bnTopp - r.pille[1] - 8) <= 1,
+    `S2 ${bredde}×${hoyde}: fontvelgeren og «Lagret ✓» synlige samtidig — statuslinja 8 px over bunn-navet, ikke oppå velgeren`, JSON.stringify(r));
   await page.screenshot({ path: `${OUT}/${bredde}-lagret-etter-fontbytte.png` });
   sjekk(!errs.length, `S2 ${bredde}: ingen JS-feil`, errs.join('; '));
   await ctx.close();
