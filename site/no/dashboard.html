@@ -8979,8 +8979,8 @@ function wbRowsHtml(list){
         '<div class="wb-name">'+ny+esc(c.name||"–")+'</div>'+
         // Nummeret vises, men er IKKE en handling — den som vil ringe kan lese det.
         '<div class="wb-meta">'+(c.completed_count||0)+' besøk'+   // antall fullførte besøk — «besøk», ikke «klipp» (04.12.2026)
-          (c.phone?'<span class="wb-kontakt"><a class="wb-phone" href="tel:'+esc(c.phone)+'" data-tel="'+esc(c.phone)+'" data-kunde="'+esc(c.customer_id||'')+'">'+esc(c.phone)+'</a>'
-            +'<a class="wb-sms" href="'+esc(wbSmsLenke(c))+'" data-kunde="'+esc(c.customer_id||'')+'">Send melding</a></span>':'')+'</div>'+
+          (c.phone?'<span class="wb-kontakt"><a class="wb-phone" href="tel:'+esc(c.phone)+'" data-tel="'+esc(c.phone)+'" data-kunde="'+esc(String(c.customer_id==null?'':c.customer_id))+'">'+esc(c.phone)+'</a>'
+            +'<a class="wb-sms" href="'+esc(wbSmsLenke(c))+'" data-kunde="'+esc(String(c.customer_id==null?'':c.customer_id))+'">Send melding</a></span>':'')+'</div>'+
       '</div>'+
       '<div class="wb-right"><div class="wb-ctx">'+ctx+'</div></div>'+
     '</div>';
@@ -9443,6 +9443,9 @@ function settBilling(d){
   // bare SMS-feltene, og hentet før «Drevet av» + fem Vekst-lister på nytt for hvert klikk.
   var planEndret=!forrige || varFeilet || forrige.effective_plan!==d.effective_plan;
   if(planEndret && typeof oppdaterSkjoldFlater==='function')oppdaterSkjoldFlater();
+  // «N kunder er klare for ny klipp nå» (Rebooking) avhenger av planen (erBasis) — tegnes også når planen lander, ikke bare når
+  // /settings svarer. Før hang det på at et andre /settings-kall tilfeldigvis kom etter billing (21.12.2026).
+  if(typeof visRebookKlare==='function') visRebookKlare();
   if(typeof oppdaterSmsTilbud==='function')oppdaterSmsTilbud();   // tilbudet avhenger av saldo/bryter/avvist
   if(typeof oppdaterPaamVekst==='function')oppdaterPaamVekst();   // Vekst-fanens bryter: av ved Gratis uten SMS
   if(typeof renderForsteBooking==='function')renderForsteBooking();   // vises kun når page_status==='live'
