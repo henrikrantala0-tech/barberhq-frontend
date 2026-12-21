@@ -10297,16 +10297,18 @@ function erStandalone(){
    stegene. Mangler feltet (eldre backend), brukes har_booking som før — det virker uansett hvilken deploy som kommer først.
    Stegene vises KUN når billing sier page_status==='live' OG feltet er false. Kallet feiler, feltene mangler, billing
    ukjent, ingen slug → ingenting (fail-closed: aldri vist på mistanke). Ingen kryss og ingen lagring på serveren.
-   Første bookingside-booking: stegene forsvinner, og «Første booking er inne.» står ÉN gang — bare i en nettleser som
-   har vist stegene (FB_SETT), og aldri igjen etter at linja er vist (FB_INNE). Linja står resten av denne sidevisningen.
+   «Første booking er inne.» (21.12.2026, Henrik): ÉN gang, rett etter barberens første booking noensinne — uansett enhet og
+   innlogging. BACKEND avgjør: vises bare når GET /aktivering gir vis_forste_booking===true, og i det linja vises lagres «sett» på
+   KONTOEN (POST /aktivering/forste-booking-vist). Mangler feltet → aldri (fail-closed). Før lå «sett» i localStorage for hele
+   nettleseren (bhq-fb-sett / bhq-fb-inne-vist): var en ny barber innlogget i samme nettleser, fikk grand-barber linja med
+   hundrevis av bookinger. Nøklene ryddes bort. Linja står resten av denne sidevisningen.
    Mens stegene vises: hjemskjerm-kortet venter, story-inngangen i I DAG skjules (#oversikt.fb-aktiv), Kommende vises
    bare med kommende bookinger (oppdaterOversiktSeksjoner). */
 var _aktivering=null;   // null = ukjent/feilet → seksjonen skjult; ellers {har_booking} (bookingsiden, eller reserve)
 var _aktiveringKjent=false;   // true når GET /aktivering har svart (eller feilet)
 var _fbInneNaa=false;   // «Første booking er inne.» vises i denne sidevisningen
-var FB_SETT='bhq-fb-sett', FB_INNE='bhq-fb-inne-vist';
-function fbLes(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
-function fbSkriv(k){ try{ localStorage.setItem(k,'1'); }catch(_){} }
+var _fbVisForste=false;   // vis_forste_booking fra backend (kontoens «sett» og regelen for «rett etter den første» bor der)
+try{ localStorage.removeItem('bhq-fb-sett'); localStorage.removeItem('bhq-fb-inne-vist'); }catch(_){}   // gamle nettleser-nøkler (før 21.12.2026)
 async function loadAktivering(){
   var d=null;
   try{
@@ -10317,10 +10319,14 @@ async function loadAktivering(){
     : typeof d.har_bookingside_booking==='boolean' ? d.har_bookingside_booking
     : typeof d.har_booking==='boolean' ? d.har_booking : null;
   _aktivering = har===null ? null : {har_booking:har};
+  _fbVisForste = !!d && d.vis_forste_booking===true;
   _aktiveringKjent=true;
   renderForsteBooking();
 }
 function fbLenke(){ return CONFIG.BARBER_SLUG ? CONFIG.SITE_BASE+'/'+CONFIG.BARBER_SLUG : null; }
+// «Sett» på kontoen: neste /aktivering (denne eller en annen enhet) gir vis_forste_booking=false. Feiler kallet, står linja
+// likevel denne gangen — backend avgjør neste gang (den kan da vises én gang til; aldri for en barber med mange bookinger).
+function fbMerkVist(){ if(IS_DEMO) return; try{ apiFetch('/api/dashboard/aktivering/forste-booking-vist',{method:'POST',body:'{}'}).catch(function(){}); }catch(_){} }
 // Låst copy (Henrik 13.10): uten https:// — slik barbereren skriver den selv i en DM.
 function fbSvarmelding(){ return 'Yes 👌 Se ledige tider og book her: '+CONFIG.SITE_BASE.replace(/^https?:\/\//,'')+'/'+CONFIG.BARBER_SLUG; }
 // Hjemskjerm-kortet og stegene vises ALDRI samtidig: kortet venter mens stegene står.
@@ -10337,8 +10343,8 @@ function renderForsteBooking(){
 }
 function fbTegn(kort){
   var a=_aktivering, steg=fbVisStegene();
-  if(steg){ fbSkriv(FB_SETT); $("#fbMelding").textContent=fbSvarmelding(); }
-  else if(a && a.har_booking===true && !_fbInneNaa && fbLes(FB_SETT)==='1' && fbLes(FB_INNE)!=='1'){ _fbInneNaa=true; fbSkriv(FB_INNE); }
+  if(steg){ $("#fbMelding").textContent=fbSvarmelding(); }
+  else if(a && a.har_booking===true && _fbVisForste && !_fbInneNaa){ _fbInneNaa=true; fbMerkVist(); }
   var inne=!steg && _fbInneNaa && !!a && a.har_booking===true;
   $("#fbFull").hidden=!steg;
   $("#fbInne").hidden=!inne;
