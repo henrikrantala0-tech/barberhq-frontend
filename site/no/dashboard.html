@@ -1000,6 +1000,11 @@
   /* «Se SMS-pakker» (#smsTilbudSe) bærer .up-knapp — helt lik «Åpne kalender» (Henrik 30.11). Ingen egne regler. */
   #oversikt .sms-tilbud{margin-top:20px;background:var(--surface);border:1px solid var(--ov-seg-line);border-radius:12px;padding:18px}
   #oversikt .sms-tilbud .ovs-story-linje{margin-top:0}
+  .sms-tilbud-h{margin:0 0 4px;font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink);line-height:1.3}   /* = .hs-kort-h */
+  .sms-tilbud-h[hidden],.sms-lav[hidden],.sms-tilbud-knapper [hidden]{display:none}   /* .lnk-quiet har egen display (slår [hidden]) */
+  #oversikt .sms-lav{margin-top:16px}
+  .sms-lav-fyll{position:relative;appearance:none;border:0;background:0;padding:0;font:inherit;font-weight:600;color:var(--info);cursor:pointer;letter-spacing:inherit}
+  .sms-lav-fyll::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
   /* Kommende + I dag-radene (Oversikt-redesign 17.11): rader uten boks — klokkeslett (44px), navn, tjeneste
      høyrestilt, hårlinje over HVER rad, 13px vertikal padding (~46px rad). */
   .up-gruppe{margin-bottom:8px}
@@ -2347,12 +2352,16 @@
            Tom etter et tidligere kjøp (sms_pakke_kjopt) → «SMS-saldoen er tom …» + «Fyll på». (oppdaterSmsTilbud)
            [oversettelse: sv/da/en] -->
       <div class="sms-tilbud" id="smsTilbud" hidden>
+        <p class="sms-tilbud-h" id="smsTilbudH" hidden>Påminnelsene har stoppet</p>
         <p class="ovs-story-linje" id="smsTilbudLinje"></p>
         <div class="sms-tilbud-knapper">
           <button type="button" class="up-knapp" id="smsTilbudSe">Se SMS-pakker</button>
           <button type="button" class="lnk-quiet" id="smsTilbudIkkeNaa">Ikke nå</button>
         </div>
       </div>
+      <!-- Lav SMS-saldo (sms_saldo_status:'lav' — backendens regel: ≤ 10, eller dekker ikke påminnelsene i morgen og i overmorgen):
+           én dempet linje, ingen boks. Tom saldo → boksen over («Påminnelsene har stoppet»). (oppdaterSmsTilbud, 21.12.2026) -->
+      <p class="ovs-story-linje sms-lav" id="smsLav" hidden><span id="smsLavTekst"></span> <button type="button" class="sms-lav-fyll" id="smsLavFyll">Fyll på</button></p>
     </section>
 
     <!-- «Få din første booking» (27.11.2026, bygget om fra kortet 13.10). Rammefri seksjon rett under I DAG. Vises KUN når
@@ -9719,6 +9728,19 @@ const SMS_TILBUD_MIN_BOOKINGER=3;   // minst 3 ikke-avlyste bookinger i morgen (
 function oppdaterSmsTilbud(){
   var boks=$("#smsTilbud"), linje=$("#smsTilbudLinje"); if(!boks||!linje)return;
   var b=_billing;
+  // Saldovarselet (backend avgjør med SAMME regel som push/e-post-varselet — dashbordet regner ikke selv):
+  //   'tom' → boksen ALLTID (uansett timer i morgen, ingen «Ikke nå»), 'lav' → én dempet linje. Mangler feltet → som før.
+  var st=b?b.sms_saldo_status:undefined, lav=$("#smsLav"), hTom=$("#smsTilbudH"), ikkeNaa=$("#smsTilbudIkkeNaa");
+  if(lav) lav.hidden=true; if(hTom) hTom.hidden=true; if(ikkeNaa) ikkeNaa.hidden=false;
+  if(st==='tom'){
+    var t=Number(b.sms_timer_i_morgen)||0;
+    linje.textContent='SMS-saldoen er tom.'+(t>=1?' '+(t===1?'1 kunde har':t+' kunder har')+' time i morgen.':'');
+    hTom.hidden=false; ikkeNaa.hidden=true; $("#smsTilbudSe").textContent='Fyll på'; boks.hidden=false; return;
+  }
+  if(st==='lav'){
+    var s=Number(b.sms_saldo)||0; $("#smsLavTekst").textContent=(s===1?'1 SMS':s.toLocaleString('no-NO')+' SMS')+' igjen.';
+    lav.hidden=false; boks.hidden=true; return;
+  }
   var avvist=(b&&b.sms_tilbud_avvist_at)?new Date(b.sms_tilbud_avvist_at).getTime():null;
   var nyligAvvist=avvist!=null&&!isNaN(avvist)&&(Date.now()-avvist)<SMS_TILBUD_PAUSE_DAGER*86400000;
   // SMS-saldo igjen (> 0) → aldri tilbud, heller ikke med påminnelsene slått av (Henrik 30.11). Før lå det bare i
@@ -9737,6 +9759,7 @@ function oppdaterSmsTilbud(){
   boks.hidden=false;
 }
 $("#smsTilbudSe").addEventListener("click",function(){ aapneKontoSeksjon('kontoSms'); });
+$("#smsLavFyll").addEventListener("click",function(){ aapneKontoSeksjon('kontoSms'); });
 $("#smsTilbudIkkeNaa").addEventListener("click",async function(){
   _smsTilbudAvvistLokalt=true; oppdaterSmsTilbud();
   if(IS_DEMO)return;
