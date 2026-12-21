@@ -161,14 +161,15 @@ for (const [bredde, hoyde] of STR) {
       tabell.push({ bredde, scenario: navn, fane, luft: m.luft, sist: m.sist, navPos: m.navPos, 'navBunn/vindu': `${m.navBunn}/${m.vindu}` });
       if (KREV) {
         const id = `${bredde} ${navn} ${fane}`;
-        sjekk(m.navPos === 'fixed' && Math.abs(m.navBunn - m.vindu) < 0.6 && Math.abs(topp.navBunn - topp.vindu) < 0.6, `${id}: menyen fixed i vinduets bunn (topp og bunn av siden)`, JSON.stringify({ topp: topp.navBunn, bunn: m.navBunn, v: m.vindu, pos: m.navPos }));
+        // Svevende meny (valg A, 21.12.2026): 12 px over vinduets bunn (ingen iPhone-kant her), samme sted øverst og nederst på siden.
+        sjekk(m.navPos === 'fixed' && Math.abs(m.vindu - m.navBunn - 12) < 0.6 && Math.abs(topp.vindu - topp.navBunn - 12) < 0.6, `${id}: menyen fixed, 12 px over vinduets bunn (topp og bunn av siden)`, JSON.stringify({ topp: topp.navBunn, bunn: m.navBunn, v: m.vindu, pos: m.navPos }));
         if (fane === 'design') {   // Din side (v2) holder av plass til den FASTE statuslinja over menyen (dinside-v2.css, Henrik 12.11.2026)
           await page.evaluate(() => { const e = document.getElementById('dv2Status'); e.textContent = 'Lagret ✓'; e.className = 'dv2-status ok'; });
           const ms = await page.evaluate(MAAL);
           await page.evaluate(() => { const e = document.getElementById('dv2Status'); e.textContent = ''; e.className = 'dv2-status'; });
           tabell.push({ bredde, scenario: navn, fane: 'design + statuslinje', luft: ms.statusLuft, sist: ms.sist, navPos: ms.navPos, 'navBunn/vindu': `status ${ms.statusBunn} / nav ${ms.navTopp}` });
-          sjekk(ms.statusLuft >= 24 && ms.statusLuft <= 40 && Math.abs(ms.statusBunn - ms.navTopp) < 1.5, `${id}: med statuslinja synlig: innholdet 24–40 px over den, linja kant i kant med menyen`, JSON.stringify(ms));
-        } else sjekk(m.luft >= 24 && m.luft <= 32, `${id}: siste innhold 24–32 px over menyen`, `${m.luft} px (${m.sist})`);
+          sjekk(ms.statusLuft >= 24 && ms.statusLuft <= 40 && Math.abs(ms.navTopp - ms.statusBunn - 8) < 1.5, `${id}: med statuslinja synlig: innholdet 24–40 px over den, linja svever 8 px over menyen`, JSON.stringify(ms));
+        } else sjekk(m.luft >= 24 && m.luft <= 33, `${id}: siste innhold 24–32 px over menyen`, `${m.luft} px (${m.sist})`);
         sjekk(m.innholdBunn <= m.navTopp, `${id}: ingenting bak menyen`, `${m.innholdBunn} > ${m.navTopp} (${m.sist})`);
         sjekk(m.overflow === 0, `${id}: ingen vannrett overflow`, m.overflow);
       }

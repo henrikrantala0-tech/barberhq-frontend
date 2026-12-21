@@ -80,6 +80,7 @@ const DASHBORDREGLER = [
   [/fdd|forDuDrar|for-du-drar|meldBorteBrukt/i, ['for-du-drar']],   // «Før du drar» på Oversikt (17.12.2026)
   // Ark og dialoger: fokus inn/tilbake (DialogFokus), 44 px-treff, ingen ring ved trykk (09.12.2026)
   [/DialogFokus|role="(alert)?dialog"|data-dialog-rot|Backdrop|pause-modal|Overlay|Modal|::after|tastatur/i, ['dialoger', 'fokusring']],
+  [/bunn-nav|bn-|\.tab\b|tab-lbl|nav-ico|ic-(oversikt|vekst|tjenester|dinside|konto)|__syncBunnNav/, ['bunnmeny']],   // svevende bunnmeny (valg A, 21.12.2026)
 ];
 
 // ── Hva pushes? ──

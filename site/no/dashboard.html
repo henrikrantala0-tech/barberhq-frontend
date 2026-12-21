@@ -445,7 +445,7 @@
   .ed-ark{position:fixed;left:0;right:0;bottom:0;z-index:115;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -10px 32px rgba(0,0,0,.22);padding:14px 20px calc(18px + env(safe-area-inset-bottom));max-height:72vh;max-height:72dvh;overflow-y:auto;overscroll-behavior:contain;transform:translateY(calc(100% + 24px));visibility:hidden;transition:transform .2s cubic-bezier(.2,.8,.2,1),visibility 0s linear .2s}
   .ed-ark.inn{transform:none;visibility:visible;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
   @media(min-width:720px){ .ed-ark{left:50%;right:auto;width:680px;margin-left:-340px} }
-  @media(max-width:719px){ .ed-ark{bottom:calc(var(--bunn-nav-h) + env(safe-area-inset-bottom));padding-bottom:16px} body.fokus .ed-ark{bottom:0;padding-bottom:calc(16px + env(safe-area-inset-bottom))} }
+  @media(max-width:719px){ .ed-ark{bottom:calc(var(--bunn-nav-topp) + 8px);left:12px;right:12px;border-bottom:1px solid var(--line);border-radius:16px;padding-bottom:16px} body.fokus .ed-ark{bottom:0;padding-bottom:calc(16px + env(safe-area-inset-bottom))} }
   .ed-ark-tekst{min-width:0}
   .ed-ark-datoer,.ed-ark-status{margin:3px 0 0;font-size:13px;line-height:1.45}
   .ed-ark-datoer{color:var(--ink-2)}
@@ -507,7 +507,7 @@
   #edToast{bottom:calc(26px + var(--ed-ark-h,0px));opacity:0;transform:translateX(-50%) translateY(8px);transition:opacity .2s ease-out,transform .2s ease-out,bottom .2s ease-out}
   #edToast.inn{opacity:1;transform:translateX(-50%)}
   @media(min-width:720px){ #edToast{bottom:calc(26px + var(--ed-ark-h,0px))} }
-  @media(max-width:719px){ #edToast{bottom:calc(var(--bunn-nav-h) + env(safe-area-inset-bottom) + var(--ed-ark-h,0px) + 12px)} }
+  @media(max-width:719px){ #edToast{bottom:calc(var(--bunn-nav-topp) + 8px + var(--ed-ark-h,0px) + 12px)} }
   @media(prefers-reduced-motion:reduce){
     .ed-ark,.ed-ark.inn,#edToast{transition:none}
     .ed-dag,.ed-n{transition:none}
@@ -659,34 +659,40 @@
   .ikon.venstre{transform:rotate(180deg)}
   .m-ikon{display:inline-flex;align-items:center;gap:6px}
   .m-ikon[hidden]{display:none}
-  .nav-ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-  /* ══ Bunn-nav (mobil ≤719px — SAMME breakpoint som dropdown byttet på). Full-bredde bar, fixed i
-     bunn; faneraden capper på 480px sentrert (ellers 143px/fane på 719). Flate/kant = kort-tokens
-     (--surface/--line), hairline topplinje, ingen shadow. Aktiv = --info-blekk #4d8bff. ══════════ */
+  .nav-ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  /* ══ Bunnmeny (mobil ≤719px) — valg A fra Henriks skisse (21.12.2026): SVEVENDE meny 12 px fra sidene, over iPhone-kanten,
+     64 px høy, radius 24. Mørk: rgba(22,22,22,.92) + uskarphet bak, kant #2a2a2a, myk skygge; lys: hvit, kant #e2e2e2. Valgt fane =
+     grå pille bak (mørk #2a2a2a, lys #ececec) som GLIR dit med transform (280 ms, myk utbremsing), ikon/tekst i --ink; ikke valgt =
+     dempet (--mut). Ingen blå. Redusert bevegelse: ingen glidning. Ved lasting står pillen rett (bunn-nav-stille). ══════════ */
   .bunn-nav{display:none}
-  /* Bunnmenyens radhøyde, ÉN kilde: fanehøyden, innholdets klaring og «Fullfør siden din»-pillens løft. */
-  :root{--bunn-nav-h:56px}
+  /* ÉN kilde for plassen menyen tar: høyden, avstanden til skjermkanten (12 px, eller iPhone-kanten hvis den er større) og
+     summen (= fra skjermens bunn til toppen av menyen). Innholdets bunnluft, meldinger og ark over menyen regnes av --bunn-nav-topp. */
+  :root{--bunn-nav-h:64px;--bunn-nav-bunn:max(12px,env(safe-area-inset-bottom,0px));--bunn-nav-topp:calc(var(--bunn-nav-h) + var(--bunn-nav-bunn))}
+  :root{--bn-flate:#fff;--bn-kant:#e2e2e2;--bn-skygge:0 10px 30px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.05);--bn-pille:#ececec}
+  html[data-theme="dark"]{--bn-flate:rgba(22,22,22,.92);--bn-kant:#2a2a2a;--bn-skygge:0 12px 34px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.3);--bn-pille:#2a2a2a}
   @media(max-width:719px){
     .nav{display:none}                     /* topp-nav + dropdown erstattes; knappene blir i DOM
                                               (skjult), så switchPanel treffer dem fortsatt */
-    /* Plassen til baren reserveres ÉTT sted: panelets bunnpadding = barhøyde + safe-area + 32px luft (erstatter panelets
-       50px på mobil). Siste seksjon har ingen egen luft (.ovs-sek-sist: 0), så innholdet slutter 32px over baren på alle
-       fanene. Sjekkpillen og Din side-statuslinja har egne regler med plass til seg selv. */
-    .panel{padding-bottom:calc(var(--bunn-nav-h) + env(safe-area-inset-bottom) + 32px)}
-    /* FIXED, ikke sticky (02.12.2026): en sticky bar ligger i flyten og følger dokumentet når iOS bouncer (scroll som
-       kjedes ut av «Siste bookinger», eller sveip forbi toppen/bunnen) — baren løftet seg. Fixed står i ro, og tar
-       ingen plass i flyten, så body trenger ingen flex-kolonne for å holde den nede på korte faner. */
-    .bunn-nav{display:block;position:fixed;left:0;right:0;bottom:0;z-index:120;
-      background:var(--surface);border-top:1px solid var(--line);
-      padding-bottom:env(safe-area-inset-bottom)}   /* hjemindikator-plass (krever viewport-fit=cover) */
-    .bunn-nav-rad{display:flex;width:100%;max-width:480px;margin:0 auto}
-    .tab{flex:1;min-height:48px;height:var(--bunn-nav-h);display:flex;flex-direction:column;align-items:center;
-      justify-content:center;gap:3px;appearance:none;border:0;background:0;color:var(--mut);cursor:pointer;padding:0;position:relative}
-    .tab[aria-current="page"]{color:#4d8bff;--ac:currentColor}
+    /* Plassen til menyen reserveres ÉTT sted: panelets bunnpadding = menyen + avstanden til kanten + 32 px luft. */
+    .panel{padding-bottom:calc(var(--bunn-nav-topp) + 32px)}
+    /* FIXED (står i ro når iOS bouncer). Svevende: 12 px fra sidene, maks 480 px sentrert. */
+    .bunn-nav{display:block;position:fixed;left:12px;right:12px;bottom:var(--bunn-nav-bunn);z-index:120;max-width:480px;margin:0 auto;
+      height:var(--bunn-nav-h);box-sizing:border-box;border-radius:24px;background:var(--bn-flate);border:1px solid var(--bn-kant);box-shadow:var(--bn-skygge);
+      -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+    .bunn-nav-rad{position:relative;display:flex;height:100%;padding:5px;box-sizing:border-box}
+    /* Pillen bak valgt fane: like bred som én fane, flyttes med transform (--bn-i = fanens nummer, settes av syncActive). */
+    .bunn-nav-pille{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 5);border-radius:19px;background:var(--bn-pille);
+      transform:translateX(calc(var(--bn-i,0) * 100%));transition:transform .28s cubic-bezier(.22,.8,.24,1);pointer-events:none}
+    .tab{flex:1;min-width:0;min-height:44px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+      appearance:none;border:0;background:0;color:var(--mut);cursor:pointer;padding:0;position:relative;z-index:1;border-radius:19px;
+      transition:color .28s cubic-bezier(.22,.8,.24,1);-webkit-tap-highlight-color:transparent}
+    .tab[aria-current="page"]{color:var(--ink)}
+    .bunn-nav.bunn-nav-stille .bunn-nav-pille,.bunn-nav.bunn-nav-stille .tab{transition:none}   /* første plassering: ingen glidning */
     .tab-lbl{max-width:100%;font-size:10.5px;font-weight:600;line-height:1.15;letter-spacing:-.01em;
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    #kontoBunnDot{position:absolute;top:9px;left:calc(50% + 9px);margin:0}
+    #kontoBunnDot{position:absolute;top:7px;left:calc(50% + 9px);margin:0}
   }
+  @media(max-width:719px) and (prefers-reduced-motion:reduce){ .bunn-nav-pille,.tab{transition:none} }
   /* Mobil-nav: bunn-navet (≤719px, se .bunn-nav over) erstattet den gamle «Mer»-dropdownen. */
   .fld{margin-bottom:15px;max-width:440px}
   .fld label{display:block;font-size:12px;color:var(--mut);font-weight:500;margin-bottom:6px;letter-spacing:-.01em}
@@ -2019,6 +2025,9 @@
      handlingsknappene — Vinn tilbake er ren oversikt. */
   .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:#1a1a1a;color:#fff;font-size:13px;font-weight:500;padding:11px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:500;letter-spacing:-.01em}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* Over iPhone-kanten, og på mobil over bunnmenyen — som .bkn-ok og #edToast (20.12.2026; før lå «Lenke kopiert» oppå menyen). */
+  .toast{bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+  @media(max-width:719px){ .toast{bottom:calc(var(--bunn-nav-topp) + 12px)} body.fokus .toast{bottom:calc(26px + env(safe-area-inset-bottom,0px))} }
 
   /* ── Fokusmodus = oppsettet i Din side (page_status='forhandsvist', se applyFokusModus) ──────────────
      Viser KUN «Din side» (dinside-v2.js) til barberen publiserer eller trykker X. Ingenting flyttes —
@@ -2213,39 +2222,15 @@
      Tjenester = saks + klokke (telefonrøret byttet ut, se docs «Åpen sak»). Ingen nav ennå. ── -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <!-- Oversikt-ikon (Oversikt-redesign 17.11): fire fliser. Strek 1.75 som de andre (.nav-ico), ikke designets 1.9. -->
+  <!-- Bunnmenyens ikoner (21.12.2026, Henriks skisse): 24×24, strek 1,9 (.nav-ico), runde ender/hjørner, alle 18 px store (3→21).
+       Oversikt er dagens fire fliser skalert fra 16 til 18 px så de er like store som de nye; ingen fyll ved valgt fane. -->
   <symbol id="ic-oversikt" viewBox="0 0 24 24">
-    <rect x="4" y="4" width="6" height="8" rx="1.5"/><rect x="4" y="16" width="6" height="4" rx="1.5"/><rect x="14" y="12" width="6" height="8" rx="1.5"/><rect x="14" y="4" width="6" height="4" rx="1.5"/>
+    <rect x="3" y="3" width="6.75" height="9" rx="1.7"/><rect x="3" y="16.5" width="6.75" height="4.5" rx="1.7"/><rect x="14.25" y="12" width="6.75" height="9" rx="1.7"/><rect x="14.25" y="3" width="6.75" height="4.5" rx="1.7"/>
   </symbol>
-  <symbol id="ic-vekst" viewBox="0 0 24 24">
-    <path d="M3.6 3.3V20.4H21"/>
-    <rect x="6.9" y="12.2" width="3.7" height="8.2" rx="1.2"/>
-    <rect x="11.9" y="7.6" width="3.7" height="12.8" rx="1.2" style="fill:var(--ac,none)"/>
-    <rect x="16.9" y="14.6" width="3.7" height="5.8" rx="1.2"/>
-  </symbol>
-  <!-- Phosphor «scissors» (Fill), MIT. Fylt form (fill=currentColor, stroke=none), 256→24 via
-       scale(0.09375) — tallet skal ikke røres. Ingen --ac-flate: aktiv = kun fargeskift. -->
-  <symbol id="ic-tjenester" viewBox="0 0 24 24">
-    <g transform="scale(0.09375)">
-      <path fill="currentColor" stroke="none" d="M157.73,113.13A8,8,0,0,1,159.82,102L227.48,55.7a8,8,0,0,1,9,13.21l-67.67,46.3a7.92,7.92,0,0,1-4.51,1.4A8,8,0,0,1,157.73,113.13Zm80.87,85.09a8,8,0,0,1-11.12,2.08L136,137.7,93.49,166.78a36,36,0,1,1-9-13.19L121.83,128,84.44,102.41a35.86,35.86,0,1,1,9-13.19l143,97.87A8,8,0,0,1,238.6,198.22ZM80,180a20,20,0,1,0-5.86,14.14A19.85,19.85,0,0,0,80,180ZM74.14,90.13a20,20,0,1,0-28.28,0A19.85,19.85,0,0,0,74.14,90.13Z"/>
-    </g>
-  </symbol>
-  <symbol id="ic-dinside" viewBox="0 0 24 24">
-    <mask id="mk-dinside"><rect width="24" height="24" fill="#fff"/><g fill="none" stroke="#000" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21.15 4.35a1.25 1.25 0 0 0-1.77 0l-4.15 4.15 1.77 1.77 4.15-4.15a1.25 1.25 0 0 0 0-1.77z"/><path d="M15.23 8.5l1.77 1.77-1.14 1.14c-.72.72-1.9.65-2.59-.1-.46-.48-.38-1-.82-1.51.72-.29 1-.47 1.27-.91z"/></g></mask>
-    <g mask="url(#mk-dinside)">
-      <rect x="2.6" y="5.5" width="16.5" height="14.1" rx="2.5"/>
-      <path d="M2.6 9.7h16.5"/>
-      <circle cx="5.7" cy="7.6" r="0.78" fill="currentColor" stroke="none"/>
-      <circle cx="8.4" cy="7.6" r="0.78" fill="currentColor" stroke="none"/>
-    </g>
-    <path d="M5.9 13.3h4.3M5.9 16.6h2.8"/>
-    <path d="M21.15 4.35a1.25 1.25 0 0 0-1.77 0l-4.15 4.15 1.77 1.77 4.15-4.15a1.25 1.25 0 0 0 0-1.77z"/>
-    <path style="fill:var(--ac,none)" d="M15.23 8.5l1.77 1.77-1.14 1.14c-.72.72-1.9.65-2.59-.1-.46-.48-.38-1-.82-1.51.72-.29 1-.47 1.27-.91z"/>
-  </symbol>
-  <symbol id="ic-konto" viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="9.1"/>
-    <circle cx="12" cy="9.6" r="3.15" style="fill:var(--ac,none)"/>
-    <path d="M6.5 19.35a5.75 5.75 0 0 1 11 0"/>
-  </symbol>
+  <symbol id="ic-vekst" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="ic-tjenester" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+  <symbol id="ic-dinside" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="ic-konto" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
 </svg>
 <div class="demo-banner" id="demoBanner" role="alert">
   <strong>Forhåndsvisning.</strong> Tallene og innholdet her er eksempeldata — de viser <strong>ikke</strong> ekte aktivitet.
@@ -3499,7 +3484,7 @@
   .bkn-ok-vis{flex-shrink:0;appearance:none;border:0;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:7px;cursor:pointer;min-height:36px}
   .bkn-ok-vis:hover{background:rgba(255,255,255,.2)}
   .bkn-ok-vis[hidden]{display:none}
-  @media(max-width:719px){.bkn-ok{bottom:calc(var(--bunn-nav-h) + env(safe-area-inset-bottom) + 12px)}.bkn-ok.over-kal{bottom:calc(16px + env(safe-area-inset-bottom))}}
+  @media(max-width:719px){.bkn-ok{bottom:calc(var(--bunn-nav-topp) + 12px)}.bkn-ok.over-kal{bottom:calc(16px + env(safe-area-inset-bottom))}}
   /* ===== KAMPANJEPLAKATER — Lag 1: skjelett + navigasjon ===== */
   /* «Generer plakat» bor inne i Verving- og Lojalitet-trekkspillet (sekundær .btn-outline),
      ikke som egen primærknapp. .plakat-gen gir bare luft over knappen. */
@@ -10194,7 +10179,7 @@ anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel).
     var tabs=Array.from(bar.querySelectorAll('.tab[data-panel]'));
     function syncActive(){
       var id=(typeof aktivtPanel==='function')?aktivtPanel():null;
-      tabs.forEach(function(t){ if(t.dataset.panel===id)t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
+      tabs.forEach(function(t,i){ if(t.dataset.panel===id){ t.setAttribute('aria-current','page'); bar.style.setProperty('--bn-i',i); } else t.removeAttribute('aria-current'); });
     }
     // Kalles fra det SENTRALE panel-bytte-punktet (nav-knapp-handleren). Kan ikke bruke bubbling:
     // dropdown-menyen stopPropagation()-er klikk på de flyttede knappene, så nav.nav-lytting bommer.
@@ -10210,7 +10195,9 @@ anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel).
       }
       switchPanel(t.dataset.panel);
     }); });
-    syncActive();
+    // Ved lasting står pillen rett på valgt fane uten å gli dit (også når hash-rutingen eller Stripe-returen bytter fane like etter).
+    bar.classList.add('bunn-nav-stille'); syncActive();
+    window.addEventListener('load',function(){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ bar.classList.remove('bunn-nav-stille'); }); }); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
@@ -12695,6 +12682,7 @@ window.hqDel = (function(){
      fra aktivt panel. «Tjenester & tider» kortes til «Tjenester» KUN her, ikke i selve fanen. -->
 <nav class="bunn-nav" aria-label="Hovednavigasjon">
   <div class="bunn-nav-rad" role="tablist">
+    <span class="bunn-nav-pille" aria-hidden="true"></span>
     <button class="tab" type="button" role="tab" data-panel="oversikt" aria-current="page"><svg class="nav-ico" aria-hidden="true"><use href="#ic-oversikt"></use></svg><span class="tab-lbl">Oversikt</span></button>
     <button class="tab" type="button" role="tab" data-panel="vekst"><svg class="nav-ico" aria-hidden="true"><use href="#ic-vekst"></use></svg><span class="tab-lbl">Vekst</span></button>
     <button class="tab" type="button" role="tab" data-panel="tjenester"><svg class="nav-ico" aria-hidden="true"><use href="#ic-tjenester"></use></svg><span class="tab-lbl">Tjenester</span></button>
