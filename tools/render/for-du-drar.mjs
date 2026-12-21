@@ -63,7 +63,9 @@ const rader = page => page.$$eval('#forDuDrar .fdd-rad', r => r.map(x => ({ id: 
 const farge = (page, v) => page.evaluate(v => { const x = document.createElement('span'); x.style.color = `var(${v})`; document.getElementById('forDuDrar').appendChild(x);   // --uke-* bor på seksjonen
   const c = getComputedStyle(x).color; x.remove(); return c; }, v);
 const sender = m => m.poster.filter(p => p.sti === '/send');
-const hentPaaNytt = async page => { await page.evaluate(() => { switchPanel('vekst'); switchPanel('oversikt'); }); await page.waitForTimeout(500); };   // fanebytte → lastPanel('oversikt') → loadForDuDrar
+// Ny henting av Oversikt (som når appen kommer i forgrunnen: friskOpp → lastPanel). Ikke fanebytte: en fane som er hentet de siste
+// 30 s, hentes ikke på nytt ved bytte (kallbudsjettet, 21.12.2026).
+const hentPaaNytt = async page => { await page.evaluate(() => lastPanel('oversikt', true)); await page.waitForTimeout(500); };
 const bilder = [];
 async function bilde(page, navn, tekst) {
   await page.evaluate(() => { const s = document.getElementById('forDuDrar'); const a = (s && !s.hidden ? s : document.getElementById('ovsIdag')); window.scrollTo(0, Math.max(0, a.getBoundingClientRect().top + scrollY - 110)); });
