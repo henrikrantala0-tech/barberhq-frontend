@@ -318,6 +318,11 @@ const aktivDag = page => page.evaluate(() => { if (typeof CAL === 'undefined' ||
   await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'bhq-varsel', booking_id: null, dato: null } })));
   await page.waitForTimeout(300);
   sjekk(await aktivDag(page) === null, 'testvarselet (ingen dato): kalenderen åpnes ikke');
+  // SMS-saldoen (backend docs/kontrakt-sms-saldo-varsel.md): ingen dato, url '#konto' → Konto-fanen, også med dashbordet åpent.
+  await page.evaluate(() => switchPanel('oversikt'));
+  await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'bhq-varsel', booking_id: null, dato: null, url: '/no/dashboard.html#konto' } })));
+  await page.waitForTimeout(300);
+  sjekk(await page.evaluate(() => aktivtPanel()) === 'abonnement' && await aktivDag(page) === null, 'varsel uten dato med url #konto (SMS-saldoen): Konto åpnes', await page.evaluate(() => aktivtPanel()));
   sjekk(errs.length === 0, '7 ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
@@ -345,6 +350,14 @@ const aktivDag = page => page.evaluate(() => { if (typeof CAL === 'undefined' ||
   const s2 = lag(['https://trybarberhq.com/no/dashboard.html#oversikt']);
   await s2.kjor('notificationclick', { notification: { close() {}, data: { booking_id: 'b9', dato: '2026-12-19' } } });
   sjekk(s2.apnet.length === 0 && s2.meldt[0] && s2.meldt[0].type === 'bhq-varsel' && s2.meldt[0].dato === '2026-12-19', 'trykk med åpent dashbord: hentes fram og får beskjed', JSON.stringify(s2.meldt));
+  const s4 = lag(['https://trybarberhq.com/no/dashboard.html#oversikt']);
+  await s4.kjor('push', { data: { json: () => ({ title: 'Påminnelsene har stoppet', body: 'SMS-saldoen er tom. Kjøp en pakke for å sende igjen.', hendelse: 'sms_saldo_tom', booking_id: null, dato: null, url: '/no/dashboard.html#konto', tag: 'sms-saldo' }) } });
+  await s4.kjor('notificationclick', { notification: { close() {}, data: s4.vist[0].o.data } });
+  sjekk(s4.vist[0].o.tag === 'sms-saldo' && s4.apnet.length === 0 && s4.meldt[0] && s4.meldt[0].dato === null && s4.meldt[0].url === '/no/dashboard.html#konto', 'SMS-saldoen med åpent dashbord: hentes fram og får url (#konto)', JSON.stringify(s4.meldt));
+  const s5 = lag([]);
+  await s5.kjor('push', { data: { json: () => ({ title: 'SMS-saldoen er snart tom', body: '5 SMS igjen.', hendelse: 'sms_saldo_lav', booking_id: null, dato: null, url: '/no/dashboard.html#konto', tag: 'sms-saldo' }) } });
+  await s5.kjor('notificationclick', { notification: { close() {}, data: s5.vist[0].o.data } });
+  sjekk(s5.apnet[0] === '/no/dashboard.html#konto', 'SMS-saldoen uten åpent dashbord: åpner Konto (url)', s5.apnet[0]);
   sjekk(!/addEventListener\(\s*['"]fetch/.test(kilde) && !/caches\./.test(kilde), 'service workeren har ingen fetch-handler og bruker ingen cache');
 }
 // ── 9. Bilder: 320/375 × mørk/lys — Konto: før påslag, standard, bare før timen (30 min); kortet på Oversikt; iPhone i Safari ──

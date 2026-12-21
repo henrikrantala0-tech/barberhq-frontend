@@ -7,7 +7,7 @@
 //   workeren setter aldri sammen tekst om kunden selv. tag: en ny hendelse på samme time erstatter den forrige.
 // notificationclick: kalenderen åpnes på dagen for timen. Er dashbordet åpent, får det beskjed (postMessage
 //   { type:'bhq-varsel', booking_id, dato }) og hentes fram; ellers åpnes backendens url (/no/dashboard.html?booking=…&dato=…).
-//   Testvarselet har ingen dato: da åpnes bare dashbordet.
+//   Varsler uten dato (testvarselet, SMS-saldoen) går til fanen i url-ens #-del (#oversikt, #konto).
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -42,7 +42,8 @@ self.addEventListener('notificationclick', (e) => {
     const dash = vinduer.find((c) => { try { return new URL(c.url).pathname.startsWith('/no/dashboard'); } catch (_) { return false; } });
     if (dash) {
       try { await dash.focus(); } catch (_) {}
-      dash.postMessage({ type: 'bhq-varsel', booking_id: data.booking_id || null, dato: data.dato || null });
+      // url med: varsler uten dato (SMS-saldoen → '#konto', testvarselet → '#oversikt') bytter til fanen i #-delen (21.12.2026).
+      dash.postMessage({ type: 'bhq-varsel', booking_id: data.booking_id || null, dato: data.dato || null, url: data.url || null });
       return;
     }
     await self.clients.openWindow(adresse(data));

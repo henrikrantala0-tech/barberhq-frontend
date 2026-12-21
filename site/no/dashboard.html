@@ -10778,9 +10778,12 @@ function meldBorteBrukt(kilde, fra, til){
 
   // ── Trykk på et varsel: kalenderen åpnes på dagen (testvarselet har ingen dag → bare dashbordet) ──
   function datoKey(d){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||''); return m ? new Date(+m[1],+m[2]-1,+m[3]).getTime() : null; }
-  function aapneFraVarsel(dato){ var k=datoKey(dato); if(k!=null && typeof openKalender==='function') openKalender(k); }
+  // Med dato: kalenderen på dagen. Uten (testvarselet, SMS-saldoen — backend docs/kontrakt-sms-saldo-varsel.md): fanen i url-ens
+  // #-del (#konto → Konto). Før 21.12.2026 gjorde et varsel uten dato ingenting når dashbordet alt var åpent.
+  function aapneFraVarsel(dato,url){ var k=datoKey(dato); if(k!=null && typeof openKalender==='function'){ openKalender(k); return; }
+    var h=String(url||'').split('#')[1]; h=h?h.toLowerCase():''; if(HASH_TO_PANEL[h]) switchPanel(HASH_TO_PANEL[h]); }
   if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(ev){
-    var d=ev.data; if(d && d.type==='bhq-varsel') aapneFraVarsel(d.dato);
+    var d=ev.data; if(d && d.type==='bhq-varsel') aapneFraVarsel(d.dato,d.url);
   });
   // Åpnet fra et varsel: backendens url = /no/dashboard.html?booking=…&dato=…
   (function(){
