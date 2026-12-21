@@ -380,7 +380,9 @@ for (const w of [320, 375]) {
   const { ctx, page, errs } = await aapne(375, st);
   await page.click('#upLeggTil'); await venteDag(page, 'Ingen bookinger');
   const html = fs.readFileSync(path.join(ROOT, 'no/dashboard.html'), 'utf8');
-  sjekk(!/tegnKal|kal-dag\b|\.kal-(topp|piler|ukedager|dager)|data-mnd|bknIsoDel/.test(html), 'dashbordet har ingen egen kalender-kopi igjen');
+  // tegnKal er tatt ut av mønsteret (21.12.2026): navnet brukes nå av kalenderen i Lag story → «Velg dager» (c53ea5a, 14.12), ikke av
+  // en kopi av bookingkalenderen. De andre merkene (kal-dag, .kal-topp …, data-mnd, bknIsoDel) fanger fortsatt en kopi.
+  sjekk(!/kal-dag\b|\.kal-(topp|piler|ukedager|dager)|data-mnd|bknIsoDel/.test(html), 'dashbordet har ingen egen kalender-kopi igjen');
   sjekk(html.includes('src="/book/_/datovelger.js"') && html.includes('href="/book/_/datovelger.css"'), 'dashbordet laster den delte fila fra /book/_/');
   await page.click('#bkNyDatoKnapp');
   for (let i = 0; i < 12; i++) await page.click('#bkNyKal [data-mon="1"]');

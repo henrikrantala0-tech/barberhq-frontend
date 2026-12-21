@@ -165,7 +165,8 @@ sjekk(rad.every(r => r.idagKnapp === false), 'ingen «I dag»-knapp ved datoen (
 sjekk(rad.every(r => r.skudd !== 'mock1415' || Math.abs(r.nowTop - 567) <= 2), 'kl 14:15: nå-streken står ved (14:15−09:00)·1,8 = 567 px',
   av(r => r.skudd !== 'mock1415' || Math.abs(r.nowTop - 567) <= 2, r => r.nowTop));
 sjekk(rad.every(r => r.timeTekst === '09:00' && r.halvTekst === '09:30'), 'halvtimeetiketter (09:30) mellom timeetikettene (09:00)', av(r => r.timeTekst === '09:00' && r.halvTekst === '09:30', r => `${r.timeTekst}/${r.halvTekst}`));
-sjekk(rad.every(r => r.fs === '11px/9px' && r.op === '1/0.6' && r.akse === 46), 'etiketter 11/9 px, opasitet 1/0,6, aksen 46 px', av(r => r.fs === '11px/9px' && r.op === '1/0.6' && r.akse === 46, r => `${r.fs} ${r.op} ${r.akse}`));
+// Halvtimetallene er ikke lenger dempet (opacity .6 ga kontrast 2,73 — kontrastrettelsen 20.12.2026).
+sjekk(rad.every(r => r.fs === '11px/9px' && r.op === '1/1' && r.akse === 46), 'etiketter 11/9 px, full opasitet, aksen 46 px', av(r => r.fs === '11px/9px' && r.op === '1/1' && r.akse === 46, r => `${r.fs} ${r.op} ${r.akse}`));
 sjekk(rad.every(r => r.timeHHMM), 'heltime på HH:MM-format overalt', av(r => r.timeHHMM, () => 'ikke HH:MM'));
 sjekk(rad.every(r => !r.kollisjon && !r.utafor), 'ingen kollisjon, ingen etikett utenfor aksen', av(r => !r.kollisjon && !r.utafor, r => `kollisjon=${r.kollisjon} utafor=${r.utafor}`));
 sjekk(rad.every(r => r.jsfeil === 'ingen'), 'ingen JS-feil', av(r => r.jsfeil === 'ingen', r => r.jsfeil));

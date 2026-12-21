@@ -119,7 +119,7 @@ for (const bredde of [320, 375]) for (const c of TILFELLER) {
   sjekk(`${tag}: én rad, ingen overflow / pageerror`, m.sammeRad && m.overflow<=0 && errs.length===0, m.overflow+' '+errs.join('|').slice(0,80));
   if (c.id[0]==='A') {
     sjekk(`${tag}: navnet helt i 20px`, m.navnPx===20 && !m.navnKuttet && m.navnTekst===c.shop, m.navnPx+'px kuttet='+m.navnKuttet);
-    sjekk(`${tag}: lenka «/${c.slug}» kortet med «…», tekst synlig`, m.urlSynlig && !m.bareIkon && m.tekst==='/'+c.slug && m.kuttet && m.ellipse==='ellipsis' && m.hoyde<24, 'kuttet='+m.kuttet+' bareIkon='+m.bareIkon);
+    sjekk(`${tag}: lenka «/${c.slug}» kortet med «…», tekst synlig`, m.urlSynlig && !m.bareIkon && m.tekst==='/'+c.slug && m.kuttet && m.ellipse==='ellipsis' && m.hoyde-26<24 /* én linje: boksen har 13+13 px trykkflate (padding-block, 20.12.2026) */, 'kuttet='+m.kuttet+' bareIkon='+m.bareIkon);
   }
   if (c.id[0]==='B') sjekk(`${tag}: navn og «/grand-barber» begge helt`, m.navnPx===20 && !m.navnKuttet && m.urlSynlig && !m.kuttet && !m.bareIkon, m.navnPx+'px '+m.navnKuttet+'/'+m.kuttet+'/'+m.bareIkon);
   if (c.id[0]==='C') {
