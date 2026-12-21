@@ -79,7 +79,7 @@ for (const [plattform, ua, skille] of [['Android', null, '?'], ['iPhone', IPHONE
   const m = await p.evaluate(() => { const r = document.querySelector('#wb-card-lapsed .wb-row'), s = r.querySelector('.wb-sms'), t = r.querySelector('.wb-phone'), sr = s.getBoundingClientRect(), tr = t.getBoundingClientRect();
     return { href: s.getAttribute('href'), navn: r.querySelector('.wb-name').textContent.trim(), tel: t.dataset.tel, kunde: s.dataset.kunde, tekst: s.textContent.trim(),
       sammeLinje: Math.abs(sr.top - tr.top) < 4, innenfor: sr.right <= innerWidth - 8 }; });
-  const fornavn = m.navn.split(/\s+/)[0], vent = `sms:${m.tel}${skille}body=` + encodeURIComponent(`Hei ${fornavn}! Lenge siden sist. Lyst på en klipp? Her ser du ledige timer: trybarberhq.com/grand-barber`);
+  const fornavn = m.navn.split(/\s+/)[0], vent = `sms:${m.tel}${skille}body=` + encodeURIComponent(`Hei ${fornavn}! Lenge siden sist. Klar for en ny klipp? Her ser du ledige timer: trybarberhq.com/grand-barber`);
   sjekk(m.tekst === 'Send melding' && m.href === vent, `${plattform}: «Send melding» åpner Meldinger med nummeret og ferdig tekst (${skille}body=)`, JSON.stringify({ href: m.href, vent }));
   sjekk(m.sammeLinje && m.innenfor, `${plattform} 320: «Send melding» på linje med nummeret, innenfor skjermen`, JSON.stringify(m));
   await p.click('#wb-card-lapsed .wb-sms'); await p.waitForTimeout(500);

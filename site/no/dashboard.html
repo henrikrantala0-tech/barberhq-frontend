@@ -9064,7 +9064,7 @@ function wbToggleEldre(){
 // ord i kundens navn (mangler navn → «Hei!»); lenka = barberens side uten https:// (som «Få din første booking»).
 var WB_ER_IOS=/iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && (navigator.maxTouchPoints||0)>1);
 function wbSmsTekst(c){ var f=String(c.name||'').trim().split(/\s+/)[0]||'', lenke=CONFIG.BARBER_SLUG ? CONFIG.SITE_BASE.replace(/^https?:\/\//,'')+'/'+CONFIG.BARBER_SLUG : '';
-  return (f ? 'Hei '+f+'!' : 'Hei!')+' Lenge siden sist. Lyst på en klipp?'+(lenke ? ' Her ser du ledige timer: '+lenke : ''); }
+  return (f ? 'Hei '+f+'!' : 'Hei!')+' Lenge siden sist. Klar for en ny klipp?'+(lenke ? ' Her ser du ledige timer: '+lenke : ''); }
 function wbSmsLenke(c){ var nr=String(c.phone||'').replace(/[^\d+]/g,''); return 'sms:'+nr+(WB_ER_IOS ? '&' : '?')+'body='+encodeURIComponent(wbSmsTekst(c)); }
 function wbLoggKontakt(id,kanal){ if(!id||IS_DEMO) return;
     try{ apiFetch('/api/dashboard/winback/'+encodeURIComponent(id)+'/contacted',{method:'POST',body:JSON.stringify({kanal:kanal}),keepalive:true})
