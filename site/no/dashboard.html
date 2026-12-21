@@ -201,8 +201,6 @@
      er flex-wrapperen rundt navnet; min-width:0 så den kan gi etter og la navnet krympe/avkortes
      (fitShopnavn font-krymper #barberName mot clientWidth før CSS-ellipsen overtar). */
   .dash-brand{display:flex;align-items:center;min-width:0;min-height:22px}   /* kolonne: navn + dato (Oversikt). stretch → #barberName får hele bredden, så fitShopnavn måler mot den. min-height reserverer bookinglenkas høyde (.pub-copy 22px) */
-  .brand{font-weight:800;font-size:19px;letter-spacing:-.03em}
-  .brand .hq{font-weight:300}
   /* .who (stablet navn+lenke) er fjernet — headeren er nå én rad: .shopnavn + .header-lenke. */
 
   .nav{display:flex;gap:0;border-bottom:1px solid var(--line);margin-top:2px}
@@ -264,16 +262,14 @@
   /* Attribution */
   .block-h{font-size:13px;font-weight:700;letter-spacing:-.01em;margin:0 0 3px}
   .block-s{font-size:12.5px;color:var(--mut);margin-bottom:14px;letter-spacing:-.01em}
-  .attrib{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:30px}
   /* Under 430px: KPI-/attribusjonskort får full bredde. 2-kolonne ble ~170px og trangt på
      375/390; 320 kollapser allerede til 1 via minmax. Dekker 375/390/402. */
   @media(max-width:430px){
-    .stats,.attrib{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr}
   }
   /* Periodevelgeren (.ovs-seg: #segs) holdes på ÉN linje — voktet av
      tools/render/periodepiller.mjs (rader===1 @320/360/375/390). .segs bærer bare verdi-pillene (#rebookPills/#vervRecipient). */
   .src{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:15px 17px}
-  .src .sn{font-size:12px;color:var(--mut);font-weight:500;letter-spacing:-.01em}
   .src .sv{font-size:26px;font-weight:800;letter-spacing:-.04em;margin:5px 0 9px;font-variant-numeric:tabular-nums}
   .src .bar{height:3px;border-radius:99px;background:var(--line);overflow:hidden}
   .src .bar i{display:block;height:100%;background:var(--info)}
@@ -282,10 +278,6 @@
   .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   .row{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line)}
   .row:last-child{border-bottom:0}
-  .row .when{font-variant-numeric:tabular-nums;font-weight:500;min-width:118px;font-size:13px;color:var(--ink-2);letter-spacing:-.01em}
-  /* Venstre-blokk (tid+navn+tjeneste) kan wrappe fritt; høyre-blokk (knapp+tag) ligger ALLTID til høyre, aldri ut av raden */
-  .row-left{flex:1;min-width:0;display:flex;align-items:center;gap:14px}
-  .row-right{flex-shrink:0;display:flex;align-items:center;gap:14px}
   .row .name{flex:1;min-width:0;overflow-wrap:break-word;font-size:14px;font-weight:500}
   .row .svc{font-size:12px;color:var(--mut);font-weight:400}
   /* Feilmelding bor INNE i raden (siste barn, egen full-bredde-linje under knapp+pill via
@@ -298,7 +290,7 @@
   .tag.v{background:#f1f0ec;color:var(--mut)} .tag.avlyst{background:var(--bad-bg);color:var(--bad)}
   .row.avlyst{opacity:.55} .row.avlyst .name{text-decoration:line-through}
   /* No-show: tydelig annerledes enn Fullført (dempet tekst + gjennomstreket navn), men Angre-knappen holdes skarp */
-  .row.noshow .name{text-decoration:line-through;color:var(--mut)} .row.noshow .when{color:var(--mut)}
+  .row.noshow .name{text-decoration:line-through;color:var(--mut)}
   .empty{padding:38px 24px;text-align:center;color:var(--mut)}
   .empty i{font-size:26px;opacity:.5}.empty p{margin-top:8px;font-size:13px}
 
@@ -306,7 +298,6 @@
   .ref{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px}
   .ref h3{font-size:14px;font-weight:700;margin-bottom:6px;letter-spacing:-.01em}
   .ref p{font-size:13px;color:var(--ink-2);margin-bottom:4px}
-  .ref .small{font-size:12px;color:var(--mut)}
 
   /* 44px trykkflate uten å endre visuell størrelse: usynlig ::after sentreres på knappen
      og tvinges til minst 44x44 (min-width/height) mens knappen beholder sin egen størrelse.
@@ -601,8 +592,6 @@
   .saved{font-size:12.5px;color:var(--good);font-weight:600;opacity:0;transition:opacity .2s}.saved.show{opacity:1}
   .loading{padding:26px;text-align:center;color:var(--mut);font-size:13px}
 
-  /* Mobil: stable høyre-blokk vertikalt (tag over knapp) → smalere, gir navnet plass i stedet for tegn-brekk */
-  @media(max-width:560px){.row .when{min-width:auto}.row-right{flex-direction:column-reverse;align-items:flex-end;gap:7px}}
   /* (04.12.2026) Diagrammet scroller ikke lenger på mobil: alle stolpene får plass (.cbar-col min-width:0, gap 8/4/2). Den gamle
      scroll-boksen (.chartbars overflow-x:auto + .cbar-col min-width:28px fra juni) klippet datoen under siste stolpe i «Siste 2 uker»,
      som står noen px utenfor fordi den er sentrert under en smal kolonne — og ga 5–7 px sideveis scroll. Ikke legg overflow tilbake. */
@@ -804,9 +793,6 @@
   .subcard .pln{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
   .subcard .pln b{font-size:26px;font-weight:800;letter-spacing:-.03em}
   .subcard .pln span{font-size:13px;color:var(--mut)}
-  /* Undertittel under hovedtallet («Første trekk [dato].» i Vekst under Stripe-prøve). Egen node fordi den skal stå på
-     EGEN linje — .pln er flex/baseline og ville lagt den ved siden av tallet. */
-  .pln-sub{font-size:13px;color:var(--mut);margin:-2px 0 4px;letter-spacing:-.01em}
   .substatus{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--good);background:var(--good-bg);padding:5px 11px;border-radius:7px;margin-bottom:16px}
   .substatus.bad{color:var(--bad);background:var(--bad-bg)}
   .substatus.mut{color:var(--mut);background:var(--line)}
@@ -931,8 +917,6 @@
   .sms-tilbud[hidden]{display:none}
   .sms-tilbud-knapper{display:flex;align-items:center;gap:14px;margin:8px 0 0}
   .sms-tilbud-knapper .lnk-quiet{margin-top:0;flex-shrink:0}
-  /* Publisering — egen blokk under abonnementskortet. Gjenbruker .subcard/.substatus. */
-  .pubcard{margin-top:22px}
   /* Bookinglenke som ETT dempet felt: bakgrunn ett hakk fra kortflata (--bg mot --surface),
      hårfin kant (--line), samme radius som .subcard (12px). Kopi som ikonknapp helt til høyre.
      min-width:0 på lenka er ikke pynt: uten den nekter flex-barnet å krympe under egen
@@ -963,17 +947,12 @@
   .lnk-quiet{appearance:none;border:0;background:0;font:inherit;font-size:12px;color:var(--mut);
              text-decoration:underline;cursor:pointer;padding:0;margin-top:14px;display:flex;align-items:center;min-height:44px}
   .lnk-quiet:hover{color:var(--ink-2)}
-  /* E-post som REN VISNING — ingen input, fordi det ikke finnes en endre-rute. */
   /* Samme skille som .pw-felt (før passorddelen): E-post-gruppa får topp-border, så Navn-gruppa
      (felt + «Lagre navn») ikke leser sammen med E-post-etiketten. Spacingen KOPIERES fra
      .pw-felt-skillet: 16px over linja (savebar-en har ingen bunn-margin, så margin-top:16px her)
      + 16px under (padding-top:16px) = balansert, ikke en understrek på knappen. */
-  .fld-vis{margin:16px 0;padding-top:16px;border-top:1px solid var(--line)}
-  .fld-vis-l{font-size:12px;color:var(--mut);font-weight:500;margin-bottom:4px;letter-spacing:-.01em}
-  .fld-vis-v{font-size:14px;color:var(--ink);word-break:break-all}
   .pw-felt{padding-top:16px;border-top:1px solid var(--line)}
   .pw-felt .fld{max-width:340px}
-  .pw-tittel{font-size:14px;font-weight:700;color:var(--ink);margin:0 0 12px;letter-spacing:-.01em}
   /* Vis/skjul-øye — samme mønster som logg-inn/opprett-passord, tema-tokens for dashbordet.
      .pw-felt .pw-wrap input hever spesifisiteten så padding-right slår .fld input-shorthanden. */
   .pw-wrap{position:relative}
@@ -981,8 +960,6 @@
   .pw-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--mut);padding:4px;display:flex;align-items:center;transition:color .15s;line-height:0}
   .pw-toggle:hover{color:var(--ink-2)}
   .pw-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .hjelp-p{font-size:13px;color:var(--ink-2);line-height:1.5;margin-bottom:14px}
-  .hjelp-lenke{display:inline-block;text-decoration:none}
   /* row-gap 0: brekker lenkene til to linjer på mobil, bærer min-height:44px allerede trykkflaten —
      en ekstra 18px luke mellom radene ga et hull på ~60px. */
   .konto-lenker{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:22px}
@@ -997,7 +974,6 @@
   .pub-err,.subcard p.pub-err{display:none;color:#c0392b;font-size:13px;margin-top:12px;line-height:1.45;max-width:520px}
     .lthumb{display:block;width:100%;height:auto;border-radius:6px;margin-bottom:8px;background:var(--bg);border:1px solid var(--line);color:var(--ink-2)}
   .idea-err{display:none;color:#c0594a;font-size:13px;margin-top:8px;line-height:1.45}
-  .row .when.t{min-width:52px;font-weight:700;color:var(--info);font-size:14px}
   /* #upcomingList (i I DAG, under «Neste kunde»): vert for boksen med resten av dagen + de neste dagene (se BOKSEN under). */
   #upcomingList{background:none;border:none;padding:0;margin-top:20px}
   #upcomingList:empty{display:none}
@@ -1021,11 +997,6 @@
   /* «Du har N ledige timer i dag/i morgen» + SMS-tilbudets linje: dempet 13.5px (Oversikt-redesign). */
   .ovs-story-linje{margin:12px 0 0;font-size:13.5px;line-height:1.5;color:var(--mut);letter-spacing:-.01em}
   .ovs-story-linje[hidden]{display:none}
-  /* Fullbooket (har_ledige:false): dempet linje i stedet for «Lag story»-lenka. */
-  /* Blå tekstlenke (story-inngangen, «Se lista →»): knapp/lenke uten flate, 44px trykkhøyde. */
-  .ovs-lenke{display:inline-flex;align-items:center;min-height:44px;padding:0;appearance:none;background:none;border:0;font-family:inherit;font-size:13.5px;font-weight:500;color:var(--info);letter-spacing:-.01em;cursor:pointer;text-align:left;text-decoration:none}
-  .ovs-lenke:hover{text-decoration:underline}
-  .ovs-lenke[hidden]{display:none}   /* author display:inline-flex slår ellers UA [hidden] */
   /* «Se SMS-pakker» (#smsTilbudSe) bærer .up-knapp — helt lik «Åpne kalender» (Henrik 30.11). Ingen egne regler. */
   #oversikt .sms-tilbud{margin-top:20px;background:var(--surface);border:1px solid var(--ov-seg-line);border-radius:12px;padding:18px}
   #oversikt .sms-tilbud .ovs-story-linje{margin-top:0}
@@ -1167,13 +1138,6 @@
   .up-more .chev{display:inline-block;width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .12s}
   .up-more .chev.up{transform:translateY(2px) rotate(-135deg)}
   .up-more[hidden]{display:none} /* klasse-display:flex overstyrer ellers UA [hidden] → tvunget skjul (vervSendMore/vervRefMore toggles hidden) */
-  /* «N å følge opp» — en MULIGHET, ikke en advarsel. Skilt fra .up-more på FORM: venstrejustert
-     med prikk (status/oppgave) vs .up-more full bredde sentrert (expand-knapp). Ingen ramme, så
-     den ikke leser som en søster til «Vis mer»-boksen. Blå prikk = «Vinn tilbake»-kategorien. */
-  .wb-nudge{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:6px;padding:11px 0;box-sizing:border-box;background:0;border:0;font:inherit;font-size:12.5px;font-weight:500;color:var(--mut);letter-spacing:-.01em;cursor:pointer;text-align:left}
-  .wb-nudge[hidden]{display:none}
-  .wb-nudge:hover{color:var(--ink-2)}
-  .wb-nudge .wb-dot{width:9px;height:9px;border-radius:50%;background:var(--info);flex:0 0 auto}
   /* Fyller bredden opp til et stolpetak. Var tidligere width:fit-content + margin-inline:auto,
      som ga en fast 46px-per-stolpe-klynge sentrert med 746px dødrom på desktop (326px i 1072px).
      Nå width:100% + .mcol flex:1 (tak 96px) + justify-content:center → stolpene skalerer med
@@ -1448,7 +1412,7 @@
   /* Nøkkeltall: to kolonner med hårlinje imellom. Tallfargene arves (Kunder .info, omsetning #35d07a, gull ved
      rekord) — se kpiCardsHtml. fitKpi() krymper tallet når et stort beløp ikke får plass i kolonnen. */
   .ovs-kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ovs-kpi>.loading,.ovs-kpi>.feil-retry{grid-column:1/-1}
+  .ovs-kpi>.loading{grid-column:1/-1}
   .ovs-kpi-kol{display:flex;flex-direction:column;gap:7px;min-width:0}
   .ovs-kpi-kol+.ovs-kpi-kol{padding-left:20px;border-left:1px solid var(--ov-hair)}
   .ovs-kpi-l,.ovs-kpi-s{font-size:12.5px;color:var(--mut);line-height:1.3}
@@ -1756,11 +1720,8 @@
   html[data-theme="dark"] .sw-green input:checked + .sl{background:#22c55e}
 
   /* ---- Innstillings-kort (Vekst: SMS-knotter · Konto: Utseende) ---- */
-  .sett-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 18px;margin-bottom:16px}
   /* .tog-row/.tog-label/.tog-sub er FJERNET 08.08 sammen med tema-toggelen — de var
      eneste bruksstedet. (Kommentaren ved SMS-trekkspillene nevner dem historisk.) */
-  .sett-pills-row{padding:14px 0;border-bottom:1px solid var(--line)}
-  .sett-pills-row>label{display:block;font-size:13.5px;font-weight:500;letter-spacing:-.01em;margin-bottom:9px}
   .sett-hint{font-size:12px;color:var(--mut);margin-top:9px}
   /* Rød, ikke dempet som .sett-hint: dette er en FEIL, ikke en veiledning. Samme farge som
      .svc-err, så de to feiltypene i dashbordet ser like ut. */
@@ -1779,17 +1740,8 @@
     padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:min(100%,340px);
     white-space:normal;overflow-wrap:anywhere}
   .sms-prev-note{font-size:11.5px;color:var(--mut);line-height:1.5;margin:9px 0 0;max-width:min(100%,340px)}
-  /* Står noten FØRST i trekkspillet, må den ha egen luft under — global reset nuller
-     p-margin, og avstanden kom tidligere fra .sett-card{margin-bottom} under den. */
-  .sett-note-top{margin-bottom:12px}
-  .sett-h{font-size:13px;font-weight:700;letter-spacing:-.01em;margin:26px 0 3px}
-  /* Utseende-kortet i Konto skal ha samme bredde som .subcard over det (520px),
-     ikke strekke seg over hele 1120px-wrappen. Gjelder KUN Konto — Vekst-kortene
-     skal fortsatt være fullbredde. */
-  #abonnement .sett-card{max-width:520px}
 
   /* ---- Vinn-tilbake-liste ---- */
-  .wb-group{margin-bottom:26px}
   .wb-group-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:10px}
   .wb-empty{font-size:13px;color:var(--mut);padding:14px 0}
   /* «Vis N til» — dempet tekstlenke nederst i lista (IKKE rammeknapp), leser som «mer av samme»,
@@ -1814,7 +1766,6 @@
      på desktop; #wbList-handleren kopierer også på desktop (preventDefault der, mobil lar tel: ringe). Egen linje. */
   .wb-phone{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--info);cursor:pointer;user-select:all;letter-spacing:.01em;text-decoration:none}
   .wb-phone:hover{text-decoration:underline}
-  .wb-days{font-size:11.5px;color:var(--mut);margin-top:3px}
   .wb-newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4d8bff;margin-right:7px;vertical-align:middle} /* «Ny» no-show <3d */
   /* ── CONCERN 4 — KUN ≤380px (320-fiks). 390/402 bit-for-bit uendret; alt her ligger med vilje
      i denne media query-en. Plassert ETTER .wb-row/.wb-right så den overstyrer dem. ── */
@@ -1828,8 +1779,6 @@
     .wb-right{max-width:none;text-align:left}
   }
   /* Verving-seksjon (spec 2) + delt blå/dempet pill (også booking-rad-rabatt spec 4) */
-  .sett-num-row{display:flex;align-items:center;gap:12px;padding:14px 0}
-  .sett-num-row>label{font-size:13.5px;font-weight:500;letter-spacing:-.01em;flex:1}
   .sett-num-in{display:flex;align-items:center;gap:6px}
   .sett-num-in input{width:72px;min-height:44px;box-sizing:border-box;padding:7px 10px;border:1px solid var(--line-2);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink);text-align:right}   /* 44 høy (var 39,5; 20.12.2026) — ::after virker ikke på input */
   .sett-num-in input:focus{outline:none;border-color:var(--info)}
@@ -2154,7 +2103,6 @@
   .kt-under{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.5}
   .kt-under-blokk{display:block;margin:8px 0 0}
   .kt-under.pw-forgot-feil{color:var(--bad)}   /* Glemt passord: lenka ble ikke sendt (ikke-2xx/kontaktfeil) */
-  .kt-vokser{flex:1}
   .kt-verdi{flex:1;min-width:0;font-size:14px;color:var(--mut);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .kt-rad-topp .saved{margin:0;flex-shrink:0}
   .kt-rad-topp .saved:not(.show){display:none}   /* .saved er opacity:0 i hvile og ville ellers tatt plass fra verdien */
@@ -3683,11 +3631,6 @@
   .plakat-kort.har-miniatyr .plakat-kort-thumb{opacity:1}
   .plakat-kort.har-miniatyr::after{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.62));pointer-events:none}
   .plakat-kort.har-miniatyr .plakat-kort-navn{position:relative;z-index:1;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55)}
-  .plakat-velg{padding:0 16px 20px}
-  .plakat-velg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .plakat-velg-bilde{aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line);cursor:pointer;padding:0;background:none}
-  .plakat-velg-bilde img{width:100%;height:100%;object-fit:cover;display:block}
-  .plakat-stor{margin:16px auto;width:min(88vw,340px);aspect-ratio:4/5;border:1px solid var(--line);border-radius:16px;background:var(--surface);display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-size:13px;padding:16px}
   .plakat-kontroller{padding:0 16px 40px}
   /* Lag 2 — preview (skalert iframe) + kontroller */
   .plakat-prev{position:relative;width:100%;max-width:340px;margin:16px auto 4px;overflow:hidden;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
@@ -4087,21 +4030,6 @@ async function lagreRequest(path, payload, hva){
   return {ok:false, error:(j&&j.error) || ('Kunne ikke lagre '+hva+' (feil '+r.status+'). Prøv igjen.')};
 }
 
-// Felles knapp-/sikkerhetsnett for lagre- og opplastingshandlere (H2). Knappen gjenopprettes
-// i finally i stedet for duplisert reset. ROT-ÅRSAK til at lagre-knapper hang på «Lagrer …»:
-// apiFetch KASTER ved nettverks-reject, og handlerne resatte knappen først på linja ETTER await — som
-// da aldri kjørte. Her settes knappen (valgfri) til «Lagrer …» og gjenopprettes ALLTID i finally, og
-// en kastet feil vises som synlig melding i stedet for en død knapp / stum opplasting. arbeid() eier
-// selve kallet + suksess-logikken (og sine egne !ok-meldinger for server-feil med tekst).
-// ÉN felles form for alle lagre-knapper — ikke fire ulike try/catch.
-async function medLagreKnapp(arbeid, {btn=null, feil='Fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen.'}={}){
-  const orig = btn ? btn.textContent : '';
-  if(btn){ btn.disabled=true; btn.textContent='Lagrer …'; }
-  try{ await arbeid(); }
-  catch(e){ alert(e&&e.tidsavbrudd?KONTAKT_TIDSAVBRUDD:feil); }   // tidsavbrudd i apiFetch kaster hit → knappen frigjøres i finally
-  finally{ if(btn){ btn.disabled=false; btn.textContent=orig; } }
-}
-
 const DAYS=["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
 const MONTHS=["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
 
@@ -4132,7 +4060,6 @@ const api={
     if(!r||!r.ok)return null;
     return r.json();
   },
-  async bookings(){ const r=await apiFetch('/api/dashboard/bookings'); if(!r)return []; if(!r.ok)return []; return r.json(); },
   // «Sist sett» for den blå prikken: svarer {forrige, sett} og flytter «sett» til nå i samme kall. Feil → null (ingen prikker).
   async oversiktSett(){ let r; try{ r=await apiFetch('/api/dashboard/oversikt/sett',{method:'POST'}); }catch(_){ return null; }
     if(!r||!r.ok) return null; try{ return await r.json(); }catch(_){ return null; } },
@@ -4294,11 +4221,6 @@ function ikonHtml(navn,kl){return '<svg class="ikon'+(kl?' '+kl:'')+'" aria-hidd
 
 let curPeriod="uke";
 
-
-function gradeRate(rate,goodWhenHigh){
-  return goodWhenHigh ? (rate>=50?"good":rate>=30?"info":"bad")
-                      : (rate<=5?"good":rate<=12?"info":"bad");
-}
 
 // Nøkkeltallene (Kunder = Σcount, Estimert omsetning = Σrevenue) som to kolonner. Delt av pill- OG måneds-visning.
 // Tallfargene er ARVET uendret (Oversikt-redesign 17.11): Kunder = .info (blå), omsetning = #35d07a (grønn), gull
@@ -8312,21 +8234,6 @@ function visRebookKlare(){
   var n=Number(_rebookKlare), vis=!erBasis() && !_settingsUkjent && t.dataset.verdi==='0' && n>0;
   p.hidden=!vis; p.textContent=vis ? (n===1 ? '1 kunde er klar' : n+' kunder er klare')+' for ny klipp nå.' : '';
 }
-function bryterSkriv(el, felt, errEl){
-  if(_settingsUkjent){          // klikket nullstilte indeterminate — sett den tilbake
-    el.dataset.verdi='u'; visBryter(el);
-    return;
-  }
-  var forrige=el.dataset.verdi;               // rull tilbake til FORRIGE lagrede, ikke .checked
-  el.dataset.verdi = el.checked ? '1':'0';    // brukerens valg (change har alt flippet .checked)
-  var p={}; p[felt]= el.dataset.verdi==='1';
-  // Synkron disable FØR await — samme racevakt som rebook-pillene (#rebookPills). Uten den kan et
-  // andre klikk mens PUT-en er i lufta fyre en overlappende PUT som lander i svar-rekkefølge i stedet
-  // for klikk-rekkefølge (UI av / server på). Hindrer også at `forrige` fanger en optimistisk verdi.
-  el.disabled=true;
-  lagreSmsInnstilling(p, function(){ el.dataset.verdi=forrige; visBryter(el); }, errEl)
-    .finally(function(){ el.disabled=false; });
-}
 $("#tog-paam").addEventListener("change",function(){ skrivPaaminnelse(this,$("#paamErr")); });   // felles med Konto-bryteren
 $("#tog-rebook").addEventListener("change",function(){
   if(_settingsUkjent){ this.dataset.verdi='u'; visBryter(this); return; }
@@ -9743,7 +9650,7 @@ $("#accPaam").addEventListener("click",function(e){
   aapneKontoSeksjon('kontoSms');
 },true);
 function skrivPaaminnelse(el, errEl){
-  if(_settingsUkjent){ el.dataset.verdi='u'; visBryter(el); return; }   // ukjent → ikke skriv (som bryterSkriv)
+  if(_settingsUkjent){ el.dataset.verdi='u'; visBryter(el); return; }   // ukjent → ikke skriv
   var forrige=el.dataset.verdi==='1', ny=el.checked;
   var begge=[$("#tog-paam"),$("#tog-smsPaam")];
   settPaamBrytere(ny);                                   // speil straks
