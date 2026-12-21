@@ -63,8 +63,8 @@ if (arg === '--prod') {
     const fane = await p.evaluate(() => aktivtPanel());
     sjekk(fane === 'abonnement', `${navn}: dashbordet virker med testdataene (alle fanene, Vinn tilbake ${harWb ? 'med' : 'UTEN'} lista)`, fane);
     sjekk(!ute.length, `${navn}: INGEN forespørsel mot BarberHQ (${nett.length} stoppet av den falske verten — fonter/bilder uten service worker)`, ute.slice(0, 8).join(' | '));
-    // Med service worker sperret kaster dashbordets egen varsler-kode (navigator.serviceWorker.addEventListener uten vern) — gjelder prod
-    // også, ikke draften; står under Utsatt i PLAN.md (21.12.2026). Akkurat den meldingen tåles her, alt annet feiler.
+    // Med service worker sperret kaster Playwrights EGET skript i sandkassede rammer (forhåndsvisningen) — ikke vår kode (dashbordets
+    // varsler-kode tåler uten service worker siden 21.12.2026, vakt: varsler-uten-sw). Akkurat den meldingen tåles her, alt annet feiler.
     const ekte = sw === 'block' ? feil.filter(f => !/^Failed to read the 'serviceWorker' property from 'Navigator'/.test(f)) : feil;
     sjekk(!ekte.length, `${navn}: ingen sidefeil`, ekte.slice(0, 3).join(' | '));
     await ctx.close();

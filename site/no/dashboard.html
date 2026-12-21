@@ -10712,7 +10712,10 @@ function meldBorteBrukt(kilde, fra, til){
   function les(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
   function skriv(k,v){ try{ localStorage.setItem(k,v); }catch(_){} }
   function enhet(){ return window.bhqEnhet||{}; }
-  function harPush(){ return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window); }
+  // Service worker kan finnes som egenskap og likevel KASTE ved bruk (slått av: sandkasse, enkelte nettlesere/moduser). Da skal
+  // Varsler si «Denne nettleseren kan ikke vise varsler.» (tilstand «mangler»), ikke stoppe oppstarten (21.12.2026).
+  function swOk(){ try{ var sw=navigator.serviceWorker; return !!sw && typeof sw.register==='function'; }catch(_){ return false; } }
+  function harPush(){ return swOk() && ('PushManager' in window) && ('Notification' in window); }
   function stotte(){
     var e=enhet();
     if(e.innebygd) return 'innebygd';
@@ -10723,7 +10726,7 @@ function meldBorteBrukt(kilde, fra, til){
   }
   function enhetNavn(){ var e=enhet(); return e.iOS ? (/iPad/.test(navigator.userAgent)?'iPad':'iPhone') : e.android ? 'Android' : 'PC'; }
   function b64TilBytes(s){ var p='='.repeat((4-s.length%4)%4), r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')), u=new Uint8Array(r.length); for(var i=0;i<r.length;i++) u[i]=r.charCodeAt(i); return u; }
-  async function registrering(){ if(!('serviceWorker' in navigator)) return null; try{ return await navigator.serviceWorker.getRegistration('/no/'); }catch(_){ return null; } }
+  async function registrering(){ if(!swOk()) return null; try{ return await navigator.serviceWorker.getRegistration('/no/'); }catch(_){ return null; } }
   async function abonnement(){ var reg=await registrering(); if(!reg||!reg.pushManager) return null; try{ return await reg.pushManager.getSubscription(); }catch(_){ return null; } }
   async function sjekk(){
     var sub=(stotte()==='ok') ? await abonnement() : null;
@@ -10899,9 +10902,9 @@ function meldBorteBrukt(kilde, fra, til){
   // #-del (#konto → Konto). Før 21.12.2026 gjorde et varsel uten dato ingenting når dashbordet alt var åpent.
   function aapneFraVarsel(dato,url){ var k=datoKey(dato); if(k!=null && typeof openKalender==='function'){ openKalender(k); return; }
     var h=String(url||'').split('#')[1]; h=h?h.toLowerCase():''; if(HASH_TO_PANEL[h]) switchPanel(HASH_TO_PANEL[h]); }
-  if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(ev){
+  if(swOk()) try{ navigator.serviceWorker.addEventListener('message', function(ev){
     var d=ev.data; if(d && d.type==='bhq-varsel') aapneFraVarsel(d.dato,d.url);
-  });
+  }); }catch(_){}
   // Åpnet fra et varsel: backendens url = /no/dashboard.html?booking=…&dato=…
   (function(){
     var q=new URLSearchParams(location.search); if(!q.has('booking') && !q.has('dato')) return;
