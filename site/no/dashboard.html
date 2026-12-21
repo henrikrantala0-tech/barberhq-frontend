@@ -10324,16 +10324,23 @@ function erStandalone(){
    stegene. Mangler feltet (eldre backend), brukes har_booking som før — det virker uansett hvilken deploy som kommer først.
    Stegene vises KUN når billing sier page_status==='live' OG feltet er false. Kallet feiler, feltene mangler, billing
    ukjent, ingen slug → ingenting (fail-closed: aldri vist på mistanke). Ingen kryss og ingen lagring på serveren.
-   Første bookingside-booking: stegene forsvinner, og «Første booking er inne.» står ÉN gang — bare i en nettleser som
-   har vist stegene (FB_SETT), og aldri igjen etter at linja er vist (FB_INNE). Linja står resten av denne sidevisningen.
+   «Første booking er inne.» (Henrik 21.12.2026): bare rett etter barberens første booking — GET /aktivering gir forste_booking_at
+   (når den første bookingen fra bookingsiden kom inn; backend grenen forste-booking-at), og linja vises bare når den er under 3 døgn
+   gammel. Er den vist på denne enheten, skjules den her etterpå (localStorage PER BARBER: bhq-fb-inne-vist:<slug>). Mangler feltet →
+   aldri (fail-closed). Ingen kolonne og ingen POST i backend. Før lå «sett» i localStorage for HELE nettleseren og uten tidsgrense
+   (bhq-fb-sett / bhq-fb-inne-vist): var en ny barber innlogget i samme nettleser, fikk grand-barber linja med hundrevis av bookinger.
+   De gamle nøklene ryddes bort. Linja står resten av denne sidevisningen.
    Mens stegene vises: hjemskjerm-kortet venter, story-inngangen i I DAG skjules (#oversikt.fb-aktiv), Kommende vises
    bare med kommende bookinger (oppdaterOversiktSeksjoner). */
 var _aktivering=null;   // null = ukjent/feilet → seksjonen skjult; ellers {har_booking} (bookingsiden, eller reserve)
 var _aktiveringKjent=false;   // true når GET /aktivering har svart (eller feilet)
 var _fbInneNaa=false;   // «Første booking er inne.» vises i denne sidevisningen
-var FB_SETT='bhq-fb-sett', FB_INNE='bhq-fb-inne-vist';
-function fbLes(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
-function fbSkriv(k){ try{ localStorage.setItem(k,'1'); }catch(_){} }
+var _fbForsteAt=null;   // forste_booking_at fra backend (ms), null = ingen / feltet mangler
+var FB_NY_MS=3*864e5;   // «rett etter»: første booking under 3 døgn gammel
+function fbSettNokkel(){ return CONFIG.BARBER_SLUG ? 'bhq-fb-inne-vist:'+CONFIG.BARBER_SLUG : null; }   // per barber, ikke per nettleser
+function fbSettHer(){ var k=fbSettNokkel(); if(!k) return true; try{ return localStorage.getItem(k)==='1'; }catch(_){ return false; } }
+function fbMerkSettHer(){ var k=fbSettNokkel(); if(!k) return; try{ localStorage.setItem(k,'1'); }catch(_){} }
+try{ localStorage.removeItem('bhq-fb-sett'); localStorage.removeItem('bhq-fb-inne-vist'); }catch(_){}   // gamle nettleser-nøkler (før 21.12.2026)
 async function loadAktivering(){
   var d=null;
   try{
@@ -10344,6 +10351,8 @@ async function loadAktivering(){
     : typeof d.har_bookingside_booking==='boolean' ? d.har_bookingside_booking
     : typeof d.har_booking==='boolean' ? d.har_booking : null;
   _aktivering = har===null ? null : {har_booking:har};
+  var fa = d && typeof d.forste_booking_at==='string' ? Date.parse(d.forste_booking_at) : NaN;
+  _fbForsteAt = isNaN(fa) ? null : fa;
   _aktiveringKjent=true;
   renderForsteBooking();
 }
@@ -10364,8 +10373,8 @@ function renderForsteBooking(){
 }
 function fbTegn(kort){
   var a=_aktivering, steg=fbVisStegene();
-  if(steg){ fbSkriv(FB_SETT); $("#fbMelding").textContent=fbSvarmelding(); }
-  else if(a && a.har_booking===true && !_fbInneNaa && fbLes(FB_SETT)==='1' && fbLes(FB_INNE)!=='1'){ _fbInneNaa=true; fbSkriv(FB_INNE); }
+  if(steg){ $("#fbMelding").textContent=fbSvarmelding(); }
+  else if(a && a.har_booking===true && _fbForsteAt!=null && Date.now()-_fbForsteAt < FB_NY_MS && !_fbInneNaa && !fbSettHer()){ _fbInneNaa=true; fbMerkSettHer(); }
   var inne=!steg && _fbInneNaa && !!a && a.har_booking===true;
   $("#fbFull").hidden=!steg;
   $("#fbInne").hidden=!inne;
