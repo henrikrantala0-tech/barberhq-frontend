@@ -1805,6 +1805,11 @@
   /* Telefon i vinn-tilbake: tel:-lenke (mobil ringer på ett trykk). Blå/pointer; user-select:all = merk-for-kopi
      på desktop; #wbList-handleren kopierer også på desktop (preventDefault der, mobil lar tel: ringe). Egen linje. */
   .wb-phone{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--info);cursor:pointer;user-select:all;letter-spacing:.01em;text-decoration:none}
+  /* Nummeret og «Send melding» på én linje (21.12.2026). Begge er lenker; trykkflaten 44 via ::after (.wb-phone fikk den 20.12). */
+  .wb-kontakt{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:16px;row-gap:2px;margin-top:2px}
+  .wb-kontakt .wb-phone{margin-top:0}
+  .wb-sms{position:relative;font-size:13px;font-weight:600;color:var(--info);text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
+  .wb-sms::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
   .wb-phone:hover{text-decoration:underline}
   .wb-days{font-size:11.5px;color:var(--mut);margin-top:3px}
   .wb-newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4d8bff;margin-right:7px;vertical-align:middle} /* «Ny» no-show <3d */
@@ -9020,7 +9025,8 @@ function wbRowsHtml(list){
         '<div class="wb-name">'+ny+esc(c.name||"–")+'</div>'+
         // Nummeret vises, men er IKKE en handling — den som vil ringe kan lese det.
         '<div class="wb-meta">'+(c.completed_count||0)+' besøk'+   // antall fullførte besøk — «besøk», ikke «klipp» (04.12.2026)
-          (c.phone?'<a class="wb-phone" href="tel:'+esc(c.phone)+'" data-tel="'+esc(c.phone)+'" data-kunde="'+esc(c.customer_id||'')+'">'+esc(c.phone)+'</a>':'')+'</div>'+
+          (c.phone?'<span class="wb-kontakt"><a class="wb-phone" href="tel:'+esc(c.phone)+'" data-tel="'+esc(c.phone)+'" data-kunde="'+esc(c.customer_id||'')+'">'+esc(c.phone)+'</a>'
+            +'<a class="wb-sms" href="'+esc(wbSmsLenke(c))+'" data-kunde="'+esc(c.customer_id||'')+'">Send melding</a></span>':'')+'</div>'+
       '</div>'+
       '<div class="wb-right"><div class="wb-ctx">'+ctx+'</div></div>'+
     '</div>';
@@ -9099,12 +9105,20 @@ function wbToggleEldre(){
 // Logget kontakt (backend docs/kontrakt-vinn-tilbake.md): POST /winback/:id/contacted {kanal:'ring'|'sms'} i det lenka trykkes —
 // venter ikke på svaret (lenka åpnes med en gang; keepalive så kallet overlever at appen går i bakgrunnen). Backend tar kunden ut av
 // lista i 30 dager og bruker kontakten i «Hentet inn». Lista oppdateres ved neste henting. Kopiering på PC er ikke kontakt og logges ikke.
+// «Send melding»: Meldinger åpnes med nummeret og ferdig tekst; barberen kan endre den før han sender (Henrik 21.12.2026).
+// sms:-formatet: iPhone/iPad «sms:NUMMER&body=…», Android og resten «sms:NUMMER?body=…». Teksten er URL-kodet. Fornavn = første
+// ord i kundens navn (mangler navn → «Hei!»); lenka = barberens side uten https:// (som «Få din første booking»).
+var WB_ER_IOS=/iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && (navigator.maxTouchPoints||0)>1);
+function wbSmsTekst(c){ var f=String(c.name||'').trim().split(/\s+/)[0]||'', lenke=CONFIG.BARBER_SLUG ? CONFIG.SITE_BASE.replace(/^https?:\/\//,'')+'/'+CONFIG.BARBER_SLUG : '';
+  return (f ? 'Hei '+f+'!' : 'Hei!')+' Lenge siden sist. Lyst på en klipp?'+(lenke ? ' Her ser du ledige timer: '+lenke : ''); }
+function wbSmsLenke(c){ var nr=String(c.phone||'').replace(/[^\d+]/g,''); return 'sms:'+nr+(WB_ER_IOS ? '&' : '?')+'body='+encodeURIComponent(wbSmsTekst(c)); }
 function wbLoggKontakt(id,kanal){ if(!id||IS_DEMO) return; try{ apiFetch('/api/dashboard/winback/'+encodeURIComponent(id)+'/contacted',{method:'POST',body:JSON.stringify({kanal:kanal}),keepalive:true}).catch(function(){}); }catch(_){} }
 // Telefon i Vinn tilbake: mobil ringer via tel:-lenken (la default gå). Desktop har ingen dialer →
 // preventDefault + kopier til utklippstavla (som lojalitet-lista). Delegert på #wbList (overlever re-render).
 (function(){ var el=$("#wbList"); if(!el)return;
   el.addEventListener('click', async function(e){
     var alle=e.target.closest('[data-wb-alle]'); if(alle){ wbVisAlle(alle); return; }
+    var sms=e.target.closest('.wb-sms'); if(sms){ wbLoggKontakt(sms.dataset.kunde,'sms'); return; }   // lenka åpner Meldinger som vanlig
     var tel=e.target.closest('.wb-phone'); if(!tel)return;
     if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches){ wbLoggKontakt(tel.dataset.kunde,'ring'); return; } // mobil → tel: ringer (logges)
     e.preventDefault();                                                             // desktop → kopier

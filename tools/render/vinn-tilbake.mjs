@@ -70,7 +70,28 @@ for (const [bredde, mobil] of [[375, true], [1280, false]]) {
   sjekk(!d.feil.length, `trykk ${mobil ? 'mobil' : 'PC'}: ingen JS-feil`, d.feil.join(' | '));
   await d.ctx.close();
 }
-await lagArk(browser, { tittel: 'Vinn tilbake — 5 per gruppe, «Vis alle N», tallet fra backend', bilder, ut: path.join(UT, 'ARK-vinn-tilbake.png'), kolonner: 4, bredde: 1800,
+// ── 3) «Send melding»: sms: med nummeret og ferdig tekst (fornavn + barberens lenke), riktig format per plattform, logges som «sms» ──
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+for (const [plattform, ua, skille] of [['Android', null, '?'], ['iPhone', IPHONE, '&']]) {
+  const d = await apneDashbord(browser, { bredde: 320, hoyde: 700, tema: 'dark', mock: { fdd: null, data: { winback: data(3, 2) } }, ctxOpt: ua ? { userAgent: ua } : {} });
+  const p = d.page; await p.waitForTimeout(800); await aapne(p);
+  await p.evaluate(() => document.addEventListener('click', e => { if (e.target.closest('.wb-sms,.wb-phone')) e.preventDefault(); }));   // testen: ikke la sms: navigere
+  const m = await p.evaluate(() => { const r = document.querySelector('#wb-card-lapsed .wb-row'), s = r.querySelector('.wb-sms'), t = r.querySelector('.wb-phone'), sr = s.getBoundingClientRect(), tr = t.getBoundingClientRect();
+    return { href: s.getAttribute('href'), navn: r.querySelector('.wb-name').textContent.trim(), tel: t.dataset.tel, kunde: s.dataset.kunde, tekst: s.textContent.trim(),
+      sammeLinje: Math.abs(sr.top - tr.top) < 4, innenfor: sr.right <= innerWidth - 8 }; });
+  const fornavn = m.navn.split(/\s+/)[0], vent = `sms:${m.tel}${skille}body=` + encodeURIComponent(`Hei ${fornavn}! Lenge siden sist. Lyst på en klipp? Her ser du ledige timer: trybarberhq.com/grand-barber`);
+  sjekk(m.tekst === 'Send melding' && m.href === vent, `${plattform}: «Send melding» åpner Meldinger med nummeret og ferdig tekst (${skille}body=)`, JSON.stringify({ href: m.href, vent }));
+  sjekk(m.sammeLinje && m.innenfor, `${plattform} 320: «Send melding» på linje med nummeret, innenfor skjermen`, JSON.stringify(m));
+  await p.click('#wb-card-lapsed .wb-sms'); await p.waitForTimeout(500);
+  const post = d.m.kall.filter(k => k.metode === 'POST' && /\/winback\/.+\/contacted$/.test(k.sti));
+  sjekk(post.length === 1 && post[0].sti === `/api/dashboard/winback/${m.kunde}/contacted` && post[0].body && post[0].body.kanal === 'sms', `${plattform}: trykket logges som kontakt (kanal sms)`, JSON.stringify(post));
+  const t = await p.evaluate(() => { const a = document.querySelector('.wb-sms'); a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let h = 0; for (let d2 = 0; d2 < 30; d2++) { const x = document.elementFromPoint(cx, cy - d2), y = document.elementFromPoint(cx, cy + d2); if (!(x && a.contains(x)) || !(y && a.contains(y))) break; h = d2 * 2 + 1; } return h; });
+  sjekk(t >= 43, `${plattform}: trykkflaten til «Send melding» ≥ 44`, String(t));
+  sjekk(!d.feil.length, `${plattform}: ingen JS-feil`, d.feil.join(' | '));
+  await d.ctx.close();
+}
+await lagArk(browser, { tittel: 'Vinn tilbake — 5 per gruppe, «Vis alle N», tallet fra backend, «Send melding»', bilder, ut: path.join(UT, 'ARK-vinn-tilbake.png'), kolonner: 4, bredde: 1800,
   merknad: 'TESTDATA — mocket API. Kontrakt: backend docs/kontrakt-vinn-tilbake.md (grenen vinn-tilbake-grenser, ikke pushet).' });
 await browser.close(); stoppServer();
 ferdig();
