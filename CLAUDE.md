@@ -686,10 +686,11 @@ Kilde: Henriks `oversikt-vekst` / `oversikt-gratis` / `hentet-inn-vekst-tom` (.d
   `har_booking`. Mens stegene står: hjemskjerm-kortet venter, story-inngangen i I DAG er skjult OG meldes ikke (`slippStoryLinje`
   — `meldVist` bruker ellers opp ukas visning), Kommende vises bare med kommende bookinger. Nøkkeltall er skjult til minst én
   fullført booking (`completed_all_time`, alle barbere). «Første booking er inne.» (grønn, hake) vises
-  ÉN gang, rett etter barberens første booking — uansett enhet og innlogging (Henrik 21.12.2026). BACKEND avgjør: bare når
-  `GET /aktivering` gir `vis_forste_booking:true`, og i det linja vises lagres «sett» på KONTOEN (`POST /aktivering/forste-booking-vist`).
-  Mangler feltet → aldri (fail-closed). ⚠ Før lå «sett» i localStorage for hele nettleseren (`bhq-fb-sett`/`bhq-fb-inne-vist`, ryddes nå
-  bort): grand-barber fikk linja med hundrevis av bookinger etter at en ny barber hadde vært innlogget i samme nettleser. `oppdaterOversiktSeksjoner` setter
+  bare rett etter barberens første booking (Henrik 21.12.2026): `GET /aktivering` gir `forste_booking_at` (første booking fra
+  bookingsiden), og linja vises bare når den er under 3 døgn gammel. Vist på denne enheten → skjult her etterpå (localStorage PER
+  BARBER: `bhq-fb-inne-vist:<slug>`). Mangler feltet → aldri. Ingen kolonne og ingen POST i backend. ⚠ Før lå «sett» i localStorage for
+  hele nettleseren og uten tidsgrense (`bhq-fb-sett`/`bhq-fb-inne-vist`, ryddes nå bort): grand-barber fikk linja med hundrevis av
+  bookinger etter at en ny barber hadde vært innlogget i samme nettleser. `oppdaterOversiktSeksjoner` setter
   `.ovs-sek-sist` på siste synlige seksjon. Vakt: `tools/render/forste-booking.mjs` (også Vekst-rekkefølgen).
 - **SISTE BOOKINGER = dagsgrupper, INGEN egen scroll (03.12.2026, Henrik valgte forslag 2):** ramme uten max-height/overflow-
   scroll. De 3 siste dagene MED bookinger fullt (`SISTE_FULLE_DAGER`; dager uten bookinger telles ikke). Under dem én sentrert pil

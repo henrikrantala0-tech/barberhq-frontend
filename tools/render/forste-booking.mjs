@@ -13,10 +13,10 @@
 //   • kopier → utklippstavla + melding nederst («Svar kopiert» / «Lenke kopiert»), knappeteksten står; «Lag story» åpner
 //     generatoren; INGEN skrivende kall fra seksjonen (POST /aktivering/steg finnes ikke lenger)
 //   • reserve: bare har_booking → som før; 500 / upublisert / mangler felt → ingenting
-//   • rett etter første booking (backend: vis_forste_booking=true): stegene borte, «Første booking er inne.» (grønn, hake) ÉN gang,
-//     «sett» lagres på KONTOEN (POST /aktivering/forste-booking-vist) — reload og en annen enhet → borte; hjemskjerm-kortet kommer
-//   • prod-feilen 21.12.2026: ny innlogging + mange bookinger + gammel nøkkel i nettleseren (bhq-fb-sett fra en annen barber) → ingen
-//     linje, ingenting lagret; uten vis_forste_booking (eldre backend) → aldri linja
+//   • rett etter første booking (forste_booking_at under 3 døgn): stegene borte, «Første booking er inne.» (grønn, hake), én gang per
+//     enhet (sett lagres per barber); en annen barbers «sett» i samme nettleser gjelder ikke; hjemskjerm-kortet kommer
+//   • prod-feilen 21.12.2026: gammel første booking + ny innlogging (med/uten gammel nøkkel) → ingen linje; over 3 døgn → ingen;
+//     uten forste_booking_at → aldri
 //   • Vekst-fanen: «Lag story» (DEL) rett under «Kunder per måned», før Automatikk; uten data er tallene borte, og «Kunder per
 //     uke» står med en tom aktiv stolpe + «Her kommer kundene dine, uke for uke.» over «Lag story» (Henrik 04.12.2026)
 //   • INGEN request mot prod: alt under /api/** mockes, resten avbrytes og telles
@@ -74,7 +74,6 @@ async function nySide(bredde,st,{iphone=false,init={},tema='dark'}={}){
     const req=route.request(), u=new URL(req.url()), p=u.pathname;
     const J=(o,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(o)});
     if(req.method()!=='GET'){ s.skriv.push(req.method()+' '+p);
-      if(p==='/api/dashboard/aktivering/forste-booking-vist' && st.akt) st.akt={...st.akt,vis_forste_booking:false};   // «sett» på kontoen
       return J({ok:true}); }   // besvares lokalt, aldri videre
     if(p==='/api/dashboard/aktivering'){ s.aktKall++; return st.akt.status ? J({},st.akt.status) : J(st.akt); }
     if(p==='/api/dashboard/billing/status') return J(st.billing||billing());
@@ -206,13 +205,16 @@ for(const c of KILDER){
   await ctx.close();
 }
 
-// ── 4) Rett etter første booking ─────────────────────────────────────────────────────────────────────
+// ── 4) Rett etter første booking (Henrik 21.12.2026): GET /aktivering gir forste_booking_at; linja bare når den er under 3 døgn
+// gammel, og vist én gang per enhet (localStorage PER BARBER: bhq-fb-inne-vist:<slug>). Ingen POST.
+const forsteAt = timer => new Date(NAA.getTime() - timer * 36e5).toISOString();
+const NOKKEL = 'bhq-fb-inne-vist:' + SLUG;
 for(const bredde of [320,375,1280]){
-  const st={akt:{har_bookingside_booking:true,har_booking:true,vis_forste_booking:true},bookinger:FORSTE};
+  const st={akt:{har_bookingside_booking:true,har_booking:true,forste_booking_at:forsteAt(2)},bookinger:FORSTE};
   const {ctx,page,s}=await nySide(bredde,st,{iphone:bredde<720});
   const t=await tilstand(page), k=`etter ${bredde}`;
-  sjekk(t.fb&&t.inne&&!t.steg&&norm(t.tekst)==='Første booking er inne.',`${k}: stegene borte, «Første booking er inne.»`,JSON.stringify({fb:t.fb,inne:t.inne,steg:t.steg,tekst:t.tekst}));
-  sjekk(s.skriv.filter(x=>x==='POST /api/dashboard/aktivering/forste-booking-vist').length===1,`${k}: «sett» lagret på kontoen én gang`,s.skriv.join(','));
+  sjekk(t.fb&&t.inne&&!t.steg&&norm(t.tekst)==='Første booking er inne.',`${k}: stegene borte, «Første booking er inne.» (første booking for 2 timer siden)`,JSON.stringify({fb:t.fb,inne:t.inne,steg:t.steg,tekst:t.tekst}));
+  sjekk(!s.skriv.some(x=>/aktivering/.test(x)),`${k}: ingenting skrives til backend`,s.skriv.join(','));
   sjekk(t.rekke.indexOf('forsteBooking')===t.rekke.indexOf('ovsIdag')+1,`${k}: linja står der seksjonen sto`,t.rekke.join(','));
   const m=await page.evaluate(()=>{const p=document.getElementById('fbInne');return {farge:getComputedStyle(p).color,
     good:getComputedStyle(document.documentElement).getPropertyValue('--good').trim(),hake:!!p.querySelector('use[href$="#hake"]')};});
@@ -225,27 +227,28 @@ for(const bredde of [320,375,1280]){
   if(bredde===375) sjekk(/rgb\(62, 207, 126\)/.test(m.farge),`${k}: grønn linje (--good)`,m.farge+' '+m.good);
   await skudd(page,'oversikt-etter',bredde);
   if(bredde===375){
-    const lokalt=await page.evaluate(()=>[localStorage.getItem('bhq-fb-sett'),localStorage.getItem('bhq-fb-inne-vist')]);
+    const lokalt=await page.evaluate(n=>[localStorage.getItem(n),localStorage.getItem('bhq-fb-sett'),localStorage.getItem('bhq-fb-inne-vist')],NOKKEL);
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForSelector('#idagInnhold .idag-tom, #idagInnhold .idag-neste'); await page.waitForTimeout(500);
     const t2=await tilstand(page);
-    sjekk(!t2.fb&&lokalt.every(x=>x===null),`${k}: reload → linja er borte (sett på kontoen), ingenting i nettleseren`,JSON.stringify({lokalt,fb:t2.fb}));
-    // En annen enhet (ny nettleser) etter at linja er vist: kontoen sier sett → ingen linje.
-    const e=await nySide(375,st); const t3=await tilstand(e.page);
-    sjekk(!t3.inne,`${k}: annen enhet etterpå → ingen linje`,JSON.stringify({fb:t3.fb,inne:t3.inne})); await e.ctx.close();
+    sjekk(!t2.fb&&lokalt[0]==='1'&&lokalt[1]===null&&lokalt[2]===null,`${k}: reload → linja er borte (sett på denne enheten, nøkkel per barber)`,JSON.stringify({lokalt,fb:t2.fb}));
+    // En annen barber i samme nettleser med SIN første booking: denne barberens «sett» gjelder ikke ham.
+    const e=await nySide(375,st,{init:{'bhq-fb-inne-vist:en-annen-barber':'1'}}); const t3=await tilstand(e.page);
+    sjekk(t3.inne,`${k}: en annen barbers «sett» i nettleseren skjuler ikke linja`,JSON.stringify({fb:t3.fb,inne:t3.inne})); await e.ctx.close();
   }
   await ctx.close();
 }
 // ── 4b) Prod-feilen 21.12.2026: grand-barber med hundrevis av bookinger fikk «Første booking er inne.» etter ny innlogging, fordi
-// nettleseren hadde bhq-fb-sett fra en ny barber. Ny innlogging + mange bookinger = ingen linje — med og uten den gamle nøkkelen,
-// med vis_forste_booking:false og uten feltet (eldre backend).
-for(const [navn,akt] of [['vis_forste_booking:false',{har_bookingside_booking:true,har_booking:true,vis_forste_booking:false}],['uten feltet',{har_bookingside_booking:true,har_booking:true}]])
+// nettleseren hadde bhq-fb-sett fra en ny barber. Gammel første booking + ny innlogging = ingen linje — med og uten den gamle nøkkelen;
+// også like over 3 døgn, og uten feltet (backend ikke ute ennå).
+for(const [navn,akt] of [['første booking for 200 dager siden',{har_bookingside_booking:true,har_booking:true,forste_booking_at:forsteAt(200*24)}],
+                         ['første booking for 3 døgn og 1 time siden',{har_bookingside_booking:true,har_booking:true,forste_booking_at:forsteAt(73)}],
+                         ['uten forste_booking_at',{har_bookingside_booking:true,har_booking:true}]])
   for(const init of [{},{'bhq-fb-sett':'1'}]){
-    const k=`mange bookinger, ${navn}${init['bhq-fb-sett']?', gammel nøkkel i nettleseren':''}`;
+    const k=`${navn}, ny innlogging${init['bhq-fb-sett']?' + gammel nøkkel i nettleseren':''}`;
     const {ctx,page,s}=await nySide(375,{akt,stats:STATS_MED,bookinger:FORSTE},{init});
     const t=await tilstand(page);
     sjekk(!t.inne&&!t.fb,`${k}: ingen «Første booking er inne.»`,JSON.stringify({fb:t.fb,inne:t.inne}));
-    sjekk(!s.skriv.some(x=>/forste-booking-vist/.test(x)),`${k}: ingenting lagret`,s.skriv.join(','));
     sjekk(await page.evaluate(()=>localStorage.getItem('bhq-fb-sett'))===null,`${k}: den gamle nøkkelen er ryddet bort`);
     sjekk(s.errs.length===0,`${k}: ingen pageerror`,s.errs.join(' | '));
     await ctx.close();
