@@ -61,7 +61,7 @@ async function lib() {
   // = bygg.js fontOpts() (v1-grenen, den storyen bruker): TTF som base64
   const fonts = {};
   for (const [k, f] of [['fraunces', 'Fraunces.ttf'], ['inter', 'Inter.ttf'], ['grotesk', 'SpaceGrotesk.ttf'], ['jakarta', 'PlusJakartaSans.ttf'], ['bebas', 'BebasNeue.ttf'],
-                        ['oswald', 'Oswald.ttf'], ['josefin', 'JosefinSans.ttf'], ['jost', 'Jost.ttf']]) {   // finnes ikke → hoppes over (Josefin/Jost fjernes i backend)
+                        ['oswald', 'Oswald.ttf']]) {   // finnes ikke → hoppes over (nøyaktig fem fonter i v2, Henrik 21.12.2026)
     const fp = path.join(BACKEND, 'fonts', f); if (fs.existsSync(fp)) fonts[k] = `data:font/ttf;base64,${fs.readFileSync(fp).toString('base64')}`;
   }
   _lib = { ...story, buildPalette, fonts };

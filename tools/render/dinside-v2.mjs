@@ -291,7 +291,7 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
   // 2e. Dropdown + ett dynamisk sjappenavn.
   const {ctx,page,errs}=await ny({bredde:375,mock:{}});await stegKnapp(page,1);
   const list=await page.$$eval('#dv2Fonter option',es=>es.map(e=>e.value));
-  sjekk(JSON.stringify(list)===JSON.stringify(['jakarta','bebas','fraunces','oswald','josefin','jost']),'Seks fonter fra serverens valg',list.join(','));
+  sjekk(JSON.stringify(list)===JSON.stringify(['jakarta','bebas','fraunces','oswald','barberhq-signature']),'Nøyaktig fem fonter fra serverens valg (Henrik 21.12.2026)',list.join(','));
   sjekk(await page.locator('#dv2FontProve').count()===1,'Én navneforhåndsvisning under dropdown');
   await page.selectOption('#dv2Fonter','bebas');await page.waitForTimeout(300);
   sjekk(await verdi(page,'#dv2Fonter')==='bebas','Fontvalg i dropdown oppdateres umiddelbart');
@@ -301,19 +301,19 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
   await page.selectOption('#dv2Fonter','fraunces');await page.waitForTimeout(500);
   const fr=await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>!e.closest('#dv2FontProve')&&e.offsetParent!==null&&/Fraunces/i.test(getComputedStyle(e).fontFamily)).map(e=>e.tagName+'.'+e.className).slice(0,5));
   sjekk(!fr.length,'Ingen dashbordtekst i Fraunces utenom fontprøven',fr.join(', '));
-  // Alle seks fontene LASTER (FontFace-status) og er forskjellige filer — en stand-in eller 404 gir NEI. (23.10.2026: Oswald,
-  // Josefin Sans og Jost var stand-ins i mocken og så ut som Bebas/Plus Jakarta i skjermbildene.)
-  const fl=await page.evaluate(()=>[...document.fonts].filter(f=>/PlusJakartaSans|BebasNeue|Fraunces|Oswald|JosefinSans|Jost/.test(f.family)).map(f=>f.family.replace(/['"]/g,'')+':'+f.status));
-  sjekk(['PlusJakartaSans','BebasNeue','Fraunces','Oswald','JosefinSans','Jost'].every(n=>fl.includes(n+':loaded')),'Alle seks fontene lastes (FontFace loaded)',fl.join(', '));
+  // Alle fem fontene LASTER (FontFace-status) og er forskjellige filer — en stand-in eller 404 gir NEI. (23.10.2026: noen fonter var
+  // stand-ins i mocken og så ut som Bebas/Plus Jakarta i skjermbildene.)
+  const fl=await page.evaluate(()=>[...document.fonts].filter(f=>/PlusJakartaSans|BebasNeue|Fraunces|Oswald|BarberHQSignature/.test(f.family)).map(f=>f.family.replace(/['"]/g,'')+':'+f.status));
+  sjekk(['PlusJakartaSans','BebasNeue','Fraunces','Oswald','BarberHQSignature'].every(n=>fl.includes(n+':loaded')),'Alle fem fontene lastes (FontFace loaded)',fl.join(', '));
   // Hver font er lastet (document.fonts.check) og er den som faktisk brukes på prøven når den er valgt. Ikke bredder:
   // to ulike fonter kan måle likt ved tilfeldighet (Jakarta og Fraunces ga begge 260 px, 23.10.2026).
-  const FAM={jakarta:['PlusJakartaSans',700],bebas:['BebasNeue',400],fraunces:['Fraunces',600],oswald:['Oswald',600],josefin:['JosefinSans',700],jost:['Jost',600]};
+  const FAM={jakarta:['PlusJakartaSans',700],bebas:['BebasNeue',400],fraunces:['Fraunces',600],oswald:['Oswald',600],'barberhq-signature':['BarberHQSignature',400]};
   // Ikke document.fonts.check: dashbordet har også v1-fontvelgerens Fraunces fra Google Fonts (ulastet til den brukes), og check()
   // krever at ALLE treff er lastet. Sjekk at fonten v2-prøven laster selv (FontFace med samme familie; vekten kommer fra valg.fonter) har status loaded.
   const ikkeLastet=await page.evaluate(F=>Object.values(F).filter(([n,w])=>![...document.fonts].some(f=>f.family.replace(/['"]/g,'')===n&&f.status==='loaded')).map(([n])=>n),FAM);
-  sjekk(!ikkeLastet.length,'Alle seks fontene er lastet (FontFace loaded)',ikkeLastet.join(', '));
+  sjekk(!ikkeLastet.length,'Alle fem fontene er lastet (FontFace loaded)',ikkeLastet.join(', '));
   const brukt=[];for(const [k,[n]] of Object.entries(FAM)){await page.selectOption('#dv2Fonter',k);await page.waitForTimeout(150);const ff=await page.$eval('#dv2FontProve',el=>getComputedStyle(el).fontFamily.split(',')[0].replace(/['"]/g,'').trim());if(ff!==n)brukt.push(k+'→'+ff);}
-  sjekk(!brukt.length,'Prøven bruker valgt font for alle seks',brukt.join(', '));
+  sjekk(!brukt.length,'Prøven bruker valgt font for alle fem',brukt.join(', '));
   sjekk(!errs.length,'Fontdropdown uten JS-feil',errs.join('; '));await ctx.close();
 }
 {

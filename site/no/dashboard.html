@@ -3344,6 +3344,11 @@
   /* Tynnere vekt + dempet + tabular-nums (tallene får lik bredde). Navnet forblir det øyet treffer. */
   .cal-block .blk-time{flex:0 0 auto;font-size:10.5px;font-weight:400;color:var(--ink-2);line-height:1.2;font-variant-numeric:tabular-nums}
   .cal-block .blk-svc{display:block;font-size:10.5px;color:var(--ink-2);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Kundens notat (21.12.2026): ikon + starten av teksten på én linje; korte blokker bare ikonet i toppraden. */
+  .cal-block .blk-notat{display:flex;align-items:center;gap:4px;margin-top:1px;font-size:10.5px;line-height:1.2;color:var(--ink-2);min-width:0}
+  .cal-block .blk-notat>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cal-block .ntk{flex:0 0 auto;width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--ink-2)}
+  .cal-block .blk-top .ntk{align-self:center}
   .cal-block.noshow{background:var(--komikke-bg);border-color:var(--komikke);border-left-color:var(--komikke)}   /* «Kom ikke» (samme rød som merkelappen) */
   .cal-block.noshow .blk-name{text-decoration:line-through;color:var(--mut)}
   .cal-day.closed{background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 6px,var(--surface) 6px,var(--surface) 12px)}
@@ -3365,6 +3370,9 @@
   .bk-detail-rows>div{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line)}
   .bk-detail-rows dt{color:var(--mut);font-size:13px}
   .bk-detail-rows dd{font-size:13.5px;font-weight:600;text-align:right}
+  /* «Notat fra kunden»: etiketten over, hele teksten under, venstrestilt og brutt (ren tekst, linjeskift beholdes). */
+  .bk-detail-rows>div.bk-notat{flex-direction:column;gap:4px}
+  .bk-detail-rows .bk-notat dd{text-align:left;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
   /* Rabattert pris: original gjennomstreket foran, rabattert som hovedtall (dd er alt bold). */
   .bk-detail-rows dd .pris-fra{text-decoration:line-through;color:var(--mut);font-weight:400;margin-right:6px}
   /* Rabatt-pill på egen linje under navnet — i head-en klemte den navnekolonnen på 320. */
@@ -5745,11 +5753,15 @@ function renderGrid(){
     if(!segs.length)blocks='<div class="cal-empty">Ingen bookinger</div>';
     else blokkLayout(segs,y.min,y.max).forEach(function(o){
       var ns=(effectiveStatus(o.b)==='noshow')?' noshow':'', svc=(o.h>=40)?'<span class="blk-svc">'+esc(o.b.service||'')+'</span>':'';
+      // Kundens notat (kundenotat, ren tekst — esc): plass til en linje (≥ 54 px = 30 min) → ikon + starten av notatet, avkortet;
+      // kortere blokker → bare ikonet ved navnet (21.12.2026).
+      var nt=typeof o.b.kundenotat==='string'&&o.b.kundenotat.trim()?o.b.kundenotat.trim():'', ntLinje=nt&&o.h>=54;
+      var ntIkon=nt&&!ntLinje?NOTAT_IKON:'', ntRad=ntLinje?'<span class="blk-notat">'+NOTAT_IKON+'<span>'+esc(nt)+'</span></span>':'';
       // Start alltid; start–slutt kun når blokka er bred nok (ikke splittet av overlapp) — o.w er
       // bredde i % av kolonnen. >60 = i praksis full bredde → plass til «14:00–14:30». Smale,
       // overlappende blokker viser start alene (minstekravet), så tiden aldri brekker.
       var tid=timeOnly(o.b.start)+((o.w>60&&o.b.end)?'–'+timeOnly(o.b.end):'');
-      blocks+='<div class="cal-block'+ns+'" data-id="'+o.b.id+'" role="button" tabindex="0" aria-label="'+esc(o.b.name+', '+timeOnly(o.b.start)+(o.b.end?'–'+timeOnly(o.b.end):''))+'" style="top:'+o.top+'px;height:'+o.h+'px;left:'+o.left+'%;width:calc('+o.w+'% - 3px);--blk:'+svcFarge(o.b.service_id)+'"><div class="blk-top"><span class="blk-name">'+esc(o.b.name)+'</span><span class="blk-time">'+tid+'</span></div>'+svc+'</div>';
+      blocks+='<div class="cal-block'+ns+'" data-id="'+o.b.id+'" role="button" tabindex="0" aria-label="'+esc(o.b.name+', '+timeOnly(o.b.start)+(o.b.end?'–'+timeOnly(o.b.end):''))+'" style="top:'+o.top+'px;height:'+o.h+'px;left:'+o.left+'%;width:calc('+o.w+'% - 3px);--blk:'+svcFarge(o.b.service_id)+'"><div class="blk-top"><span class="blk-name">'+esc(o.b.name)+'</span>'+ntIkon+'<span class="blk-time">'+tid+'</span></div>'+svc+ntRad+'</div>';
     });
     cols+='<div class="cal-day'+(h.closed?' closed':'')+'" data-key="'+k+'">'+head+'<div class="cal-daybody" style="height:'+dayH+'px">'+lines+blocks+'</div></div>';
   });
@@ -5894,6 +5906,8 @@ function kanAvlyses(b){ return !!b && !IS_DEMO && b.status!=='avlyst' && effecti
 function avlysFornavn(b,svar){ var k=svar&&svar.kunde; var n=(k&&(k.fornavn||k.navn))||(b&&b.name)||''; return String(n).trim().split(/\s+/)[0]||''; }
 var _avlysUkedag=new Intl.DateTimeFormat('nb-NO',{weekday:'long',timeZone:'Europe/Oslo'});
 function avlysNaar(b){ var p=osloParts(b.start); if(p.ugyldig) return ''; return _avlysUkedag.format(new Date(b.start))+' '+p.d+'.'+p.mo+' kl '+timeOnly(b.start); }   // «fredag 18.12 kl 15:00»
+// Notat-ikonet i kalenderblokka (kundenotat, 21.12.2026).
+var NOTAT_IKON='<svg class="ntk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4"/><path d="M8.5 9h7M8.5 12.5h4"/></svg>';
 function avlysHtml(b){
   var a=bkDetalj.avlys, id=esc(String(b.id)), navn=avlysFornavn(b,a&&a.svar);
   if(a&&a.trinn==='ferdig') return '<div class="bk-avlys-bekreft" role="status"><p class="bk-avlyst-ok">Timen er fjernet</p>'
@@ -5957,7 +5971,8 @@ function renderDetalj(id){
   $("#bkDetailBackdrop").innerHTML='<div class="bk-detail" role="dialog" aria-modal="true"><button type="button" class="lukk-x bk-detail-close" aria-label="Lukk">'+LUKK_X_SVG+'</button>'
     +'<div class="bk-detail-head"><span class="bk-detail-name">'+esc(b.name)+'</span><span class="tag '+tagC+'">'+tagT+'</span></div>'
     +(rd?'<div class="bk-detail-badge">'+discountPill(b)+'</div>':'')+tel
-    +'<dl class="bk-detail-rows"><div><dt>Tjeneste</dt><dd>'+esc(b.service||'—')+'</dd></div>'+tilleggRad+'<div><dt>Pris</dt><dd>'+prisHtml+'</dd></div><div><dt>Tid</dt><dd>'+tid+'</dd></div></dl>'
+    +'<dl class="bk-detail-rows"><div><dt>Tjeneste</dt><dd>'+esc(b.service||'—')+'</dd></div>'+tilleggRad
+    +(typeof b.kundenotat==='string'&&b.kundenotat.trim()?'<div class="bk-notat"><dt>Notat fra kunden</dt><dd>'+esc(b.kundenotat.trim())+'</dd></div>':'')+'<div><dt>Pris</dt><dd>'+prisHtml+'</dd></div><div><dt>Tid</dt><dd>'+tid+'</dd></div></dl>'
     +(handling?'<div class="bk-detail-actions">'+handling+'</div>':'')+avlysHtml(b)+'</div>';
   $("#bkDetailBackdrop .bk-detail-close").onclick=lukkDetalj;
 }

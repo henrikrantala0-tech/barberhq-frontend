@@ -28,11 +28,12 @@ export const FONTER = [
   { key: 'bebas',    navn: 'Bebas Neue',        family: "'BebasNeue'",       url: 'https://api.trybarberhq.com/fonts/BebasNeue.woff2',       vekt: 400 },
   { key: 'fraunces', navn: 'Fraunces',          family: "'Fraunces'",        url: 'https://api.trybarberhq.com/fonts/Fraunces.woff2',        vekt: 600 },
   { key: 'oswald',   navn: 'Oswald',            family: "'Oswald'",          url: 'https://api.trybarberhq.com/fonts/Oswald.woff2',          vekt: 600 },
-  { key: 'josefin',  navn: 'Josefin Sans',      family: "'JosefinSans'",     url: 'https://api.trybarberhq.com/fonts/JosefinSans.woff2',     vekt: 600 },
-  { key: 'jost',     navn: 'Jost',              family: "'Jost'",            url: 'https://api.trybarberhq.com/fonts/Jost.woff2',            vekt: 600 },
+  // Signatur (21.12.2026): backendens verdier (grenen signatur-font) — skala 1.1, luft i em (de største fonten trenger), én linje.
+  { key: 'barberhq-signature', navn: 'BarberHQ Signature', family: "'BarberHQSignature'", url: 'https://api.trybarberhq.com/fonts/BarberHQSignature.woff2', vekt: 400, skala: 1.1,
+    luft: { over: 0.25, under: 0.14, venstre: 0.34, hoyre: 0.48 }, en_linje: true },
 ];
-// Fontfilene er kopier av backendens fonts/*.woff2 (origin/main, 23.10.2026) — alle seks, ingen stand-ins. Før lå Oswald,
-// Josefin Sans og Jost som stand-ins (Bebas / Plus Jakarta), så de SÅ like ut i skjermbildene uten at noe var feil i prod.
+// Fontfilene er kopier av backendens fonts/*.woff2 — alle fem, ingen stand-ins. Nøyaktig fem fonter (Henrik 21.12.2026): Plus Jakarta
+// Sans, Bebas Neue, Fraunces, Oswald og BarberHQ Signature.
 
 export const MAKS = { shop: 100, tagline: 60, address: 200, bio: 2000, om: 4000, bilder: { portrett: 1, hero: 1, galleri: 10 } };
 const AKSENTER = [{ key: 'blaa', hex: '#0071e3' }, { key: 'gull', hex: '#b08c32' }, { key: 'roed', hex: '#c81e1e' }, { key: 'egen', hex: null }];
@@ -64,10 +65,12 @@ export function tomTilstand() {
 
 const dinSideShape = t => ({
   profil: { ...t.profil }, utseende: { ...t.utseende }, kontakt: { ...t.kontakt },
+  bookingside: { notatfelt: !!(t.bookingside && t.bookingside.notatfelt) },   // notatfeltet (backend grenen notatfelt, 21.12.2026)
 });
 
 // Serverens validering, forenklet men med samme feltnavn/feilretur som validerDinSide().
 function valider(body, t) {
+  if (body.bookingside && 'notatfelt' in body.bookingside && typeof body.bookingside.notatfelt !== 'boolean') return { felt: 'notatfelt', error: 'notatfelt må være true eller false.' };
   const p = body.profil || {}, u = body.utseende || {}, k = body.kontakt || {};
   for (const f of ['tagline', 'address', 'bio', 'om']) if (typeof p[f] === 'string' && p[f].trim().length > MAKS[f])
     return { felt: f, error: `${{ tagline: 'Spesialiteten', address: 'Adressen', bio: 'Beskrivelsen', om: 'Om-teksten' }[f]} kan være maks ${MAKS[f]} tegn.` };
@@ -163,6 +166,7 @@ export async function installerDinSideMock(page, opts = {}) {
       const f = valider(body || {}, t); if (f) return json(f, 400);
       const b = body || {};
       Object.assign(t.profil, b.profil || {}); Object.assign(t.utseende, b.utseende || {}); Object.assign(t.kontakt, b.kontakt || {});
+      if (b.bookingside) t.bookingside = { ...(t.bookingside || {}), ...b.bookingside };
       for (const k of ['instagram', 'tiktok', 'snapchat']) if (typeof t.kontakt[k] === 'string') t.kontakt[k] = t.kontakt[k].replace(/^https?:\/\/(www\.)?[^/]+\//, '').replace(/^@/, '').replace(/\/$/, '').trim();
       return json({ ok: true, sidemal: 'v2', ...dinSideShape(t), ...billing });
     }

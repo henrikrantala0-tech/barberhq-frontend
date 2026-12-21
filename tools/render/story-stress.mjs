@@ -241,7 +241,7 @@ console.log('\nKjent i malen (backend)');
 { const o = await apne({ mock: { navn: 'Hårfrisørsalongenpåøstbyen' }, kontekst: 'desktop' }); const f = await iframe(o.page);
   KJENT(f.navnBredde > f.navnPlass + 1, 'langt navn i ett ord (standardfonten) går ut av bildet — ordbrytes/krympes ikke', `${f.navnBredde} px på ${f.navnPlass} px`);
   await lastNed(o.page, o.s, 'ett-ord-navn'); await slutt(o, 'ett-ord-navn'); }
-for (const font of ['oswald', 'josefin', 'jost']) { const o = await apne({ mock: { font }, kontekst: 'desktop' }); const f = await iframe(o.page);
+for (const font of ['oswald']) { const o = await apne({ mock: { font }, kontekst: 'desktop' }); const f = await iframe(o.page);
   KJENT(/Jakarta/.test(f.navnFont), `v2-fonten «${font}» blir Plus Jakarta på storyen (storyen kjenner bare fraunces/inter/grotesk/jakarta/bebas)`, f.navnFont);
   await slutt(o, 'kjent'); }
 { const o = await apne({ mock: { palette: 'klassisk', aksent: 'roed' }, kontekst: 'desktop' }); const f = await iframe(o.page);

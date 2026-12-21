@@ -41,7 +41,7 @@
                     contact_phone: '#dv2Telefon' };
   // Autolagringens enheter: ett felt hver, bortsett fra aksent + egen farge, som lagres sammen (backend sjekker paret).
   var GRUPPE = { tagline: 'profil', address: 'profil', bio: 'profil', om: 'profil', aksent: 'utseende', color_mode: 'utseende', font: 'utseende',
-                 instagram: 'kontakt', tiktok: 'kontakt', snapchat: 'kontakt', contact_phone: 'kontakt' };
+                 instagram: 'kontakt', tiktok: 'kontakt', snapchat: 'kontakt', contact_phone: 'kontakt', notatfelt: 'bookingside' };
   var ENHETER = Object.keys(GRUPPE);
   var INPUT = { tagline: '#dv2Tagline', address: '#dv2Address', bio: '#dv2Bio', om: '#dv2Om',
                 instagram: '#dv2Instagram', tiktok: '#dv2Tiktok', snapchat: '#dv2Snapchat', contact_phone: '#dv2Telefon' };
@@ -112,11 +112,12 @@
 
   /* ── Skjema ↔ utkast ── */
   function formFra(d) {
-    var p = d.profil || {}, u = d.utseende || {}, k = d.kontakt || {};
+    var p = d.profil || {}, u = d.utseende || {}, k = d.kontakt || {}, bs = d.bookingside || {};
     return {
       profil:   { tagline: p.tagline || '', address: p.address || '', bio: p.bio || '', om: p.om || '' },
       utseende: { aksent: u.aksent || 'blaa', custom_accent: u.custom_accent || '', color_mode: u.color_mode || 'mork', font: u.font || 'jakarta' },
       kontakt:  { instagram: k.instagram || '', tiktok: k.tiktok || '', snapchat: k.snapchat || '', contact_phone: k.contact_phone || '' },
+      bookingside: { notatfelt: bs.notatfelt === true },   // notatfeltet på bookingsiden (backend bookingside.notatfelt, av som standard)
     };
   }
   function norm(f) {
@@ -254,6 +255,10 @@
             handle('Instagram', 'dv2Instagram', 'instagram') + handle('TikTok', 'dv2Tiktok', 'tiktok') + handle('Snapchat', 'dv2Snapchat', 'snapchat') +
             '<div class="fld" data-felt="contact_phone"><label for="dv2Telefon">Telefon</label><input id="dv2Telefon" aria-describedby="dv2TelefonHjelp" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" placeholder="91 23 45 67"><p class="fld-hint" id="dv2TelefonHjelp">Vises bare i bookingbekreftelsen.</p><p class="fld-err" role="alert" hidden></p></div>' +
             // Hjelpeteksten om publisering står nederst i innholdet på Kontakt (oppsettet), ikke i den faste baren (03.12.2026)
+            // Notatfeltet (21.12.2026): kunden kan skrive et valgfritt notat til barberen i bookingen. Av som standard, lagres med en gang.
+            '<div class="dv2-bryterrad" data-felt="notatfelt"><div class="dv2-bryter-tekst"><label for="dv2Notatfelt">Notatfelt på bookingsiden</label>' +
+              '<p class="fld-hint" id="dv2NotatfeltHjelp">Kundene kan skrive et kort notat til deg når de booker, f.eks. hvordan de vil ha det.</p><p class="fld-err" role="alert" hidden></p></div>' +
+              '<label class="sw sw-green"><input type="checkbox" id="dv2Notatfelt" aria-describedby="dv2NotatfeltHjelp"><span class="sl"></span></label></div>' +
             '<p class="dv2-hjelpelinje" id="dv2Hjelpelinje" hidden>Når du publiserer, går siden live og kundene kan booke.</p>' +
           '</section>' +
           '</div>' +
@@ -382,6 +387,7 @@
     });
     $('#dv2Hex').addEventListener('blur', function () { if (S.utkast) forfall('aksent'); });
     $('#dv2Fonter').addEventListener('change', function (e) { S.utkast.utseende.font = e.target.value; tegnUtseende(); endret('font', 0); });
+    $('#dv2Notatfelt').addEventListener('change', function (e) { S.utkast.bookingside.notatfelt = e.target.checked; endret('notatfelt', 0); });
     // Piltaster i radiogrupper
     ['#dv2Modus', '#dv2Aksenter'].forEach(function (s) {
       $(s).addEventListener('keydown', function (e) {
@@ -524,6 +530,7 @@
     if (u[g][e] === l[g][e]) return;
     if (String(u[g][e]).trim() === String(l[g][e]).trim()) return;   // bare mellomrom: la det barberen skriver stå
     u[g][e] = l[g][e];
+    if (e === 'notatfelt') { $('#dv2Notatfelt').checked = u[g][e] === true; return; }
     if (INPUT[e]) synkFelt(e); else tegnUtseende();
   }
 
@@ -575,6 +582,7 @@
     var u = S.utkast;
     $('#dv2Tagline').value = u.profil.tagline; $('#dv2Address').value = u.profil.address; $('#dv2Bio').value = u.profil.bio; $('#dv2Om').value = u.profil.om;
     $('#dv2Instagram').value = u.kontakt.instagram; $('#dv2Tiktok').value = u.kontakt.tiktok; $('#dv2Snapchat').value = u.kontakt.snapchat; $('#dv2Telefon').value = u.kontakt.contact_phone;
+    $('#dv2Notatfelt').checked = u.bookingside.notatfelt === true;
     var m = maks();
     $('#dv2Tagline').maxLength = m.tagline; $('#dv2Address').maxLength = m.address; $('#dv2Bio').maxLength = m.bio; $('#dv2Om').maxLength = m.om;
     tegnTellere();
@@ -723,6 +731,16 @@
   }
 
   /* ── Fonter (fra valg.fonter — nye fonter legges inn i backend, ikke her) ── */
+  // Én linje (en_linje): navnet krymper til det får plass i prøven (samme regel som bookingsiden). To runder, fordi luften er i em og
+  // krymper med. Kalles når fonten/navnet tegnes og når vinduet endrer størrelse.
+  function krympFontProve() {
+    var navn = $('#dv2FontProve'); if (!navn) return;
+    navn.style.setProperty('--dv2-font-krymp', '1');
+    if (!navn.classList.contains('en-linje') || !navn.clientWidth) return;
+    var k = 1;
+    for (var i = 0; i < 2 && navn.scrollWidth > navn.clientWidth + 0.5; i++) { k = k * navn.clientWidth / navn.scrollWidth; navn.style.setProperty('--dv2-font-krymp', String(Math.max(0.3, k).toFixed(4))); }
+  }
+  window.addEventListener('resize', function () { krympFontProve(); });
   function famNavn(f) { return String(f.family || f.navn || '').replace(/^['"]|['"]$/g, ''); }
   function lastFont(f) {
     if (!f || S.fontStatus[f.key]) return;
@@ -751,6 +769,12 @@
     // fonten ikke lastet (prøven står i Inter), brukes 1.
     var skala = st === 'klar' && Number(f.skala) > 0 ? Number(f.skala) : 1;
     navn.style.setProperty('--dv2-font-skala', String(skala));
+    // Luft og én linje fra backend (valg.fonter[].luft i em, en_linje; 21.12.2026): fonter som tegner utenfor boksen (Signatur: Å-ringen
+    // over, haler under og til venstre) får plass i prøven, så ingenting kolliderer med kanten. luft:null / en_linje:false → som før.
+    var luft = st === 'klar' && f.luft ? f.luft : null;
+    ['over', 'under', 'venstre', 'hoyre'].forEach(function (k) { navn.style.setProperty('--dv2-luft-' + k, luft && Number(luft[k]) > 0 ? Number(luft[k]) + 'em' : '0em'); });
+    navn.classList.toggle('en-linje', st === 'klar' && f.en_linje === true);
+    krympFontProve();
     $('#dv2FontStatus').textContent = st === 'laster' ? 'Laster skrift …' : st === 'feil' ? 'Skriften kunne ikke lastes. Forhåndsvisningen bruker standardskriften.' : '';
   }
 
