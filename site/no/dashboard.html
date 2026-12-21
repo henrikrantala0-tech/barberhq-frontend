@@ -680,9 +680,12 @@
       height:var(--bunn-nav-h);box-sizing:border-box;border-radius:24px;background:var(--bn-flate);border:1px solid var(--bn-kant);box-shadow:var(--bn-skygge);
       -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
     .bunn-nav-rad{position:relative;display:flex;height:100%;padding:5px;box-sizing:border-box}
-    /* Pillen bak valgt fane: like bred som én fane, flyttes med transform (--bn-i = fanens nummer, settes av syncActive). */
+    /* Pillen bak valgt fane: like bred som én fane, står med transform (--bn-i = fanens nummer, settes av syncActive). Bevegelsen
+       er en Web Animation (bnHopp i syncActive): glir forbi målet med et FAST lite stykke og fjærer tilbake (21.12.2026) — derfor
+       ingen CSS-overgang på transform her. */
     .bunn-nav-pille{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / 5);border-radius:19px;background:var(--bn-pille);
-      transform:translateX(calc(var(--bn-i,0) * 100%));transition:transform .28s cubic-bezier(.22,.8,.24,1);pointer-events:none}
+      transform:translateX(calc(var(--bn-i,0) * 100%));pointer-events:none}
+    .tab .nav-ico{transform-origin:50% 50%}
     .tab{flex:1;min-width:0;min-height:44px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
       appearance:none;border:0;background:0;color:var(--mut);cursor:pointer;padding:0;position:relative;z-index:1;border-radius:19px;
       transition:color .28s cubic-bezier(.22,.8,.24,1);-webkit-tap-highlight-color:transparent}
@@ -10177,9 +10180,31 @@ anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel).
   function init(){
     var bar=document.querySelector('.bunn-nav'); if(!bar)return;
     var tabs=Array.from(bar.querySelectorAll('.tab[data-panel]'));
+    // Hoppet (Henrik 21.12.2026): pillen glir fra der den ER (også midt i en animasjon) forbi målet med et fast lite stykke
+    // (BN_FORBI px i bevegelsesretningen, uansett avstand), fjærer tilbake — 320 ms. Ikonet på den nye fanen 1 → 1,06 → 1 i det
+    // pillen lander. Keyframes (ikke en «back»-kurve, som ville vokst med avstanden). Ved lasting (bunn-nav-stille) og redusert
+    // bevegelse: ingen animasjon, pillen står bare på den nye fanen. Den ferdige plasseringen er alltid CSS-en (--bn-i).
+    var pille=bar.querySelector('.bunn-nav-pille'), naaI=-1, BN_MS=320, BN_FORBI=3.5, _bnAnim=null, _bnIkon=null;
+    var rm=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+    function pilleX(){ var t=getComputedStyle(pille).transform; if(!t||t==='none') return 0; var m=t.match(/matrix\(([^)]+)\)/); return m ? parseFloat(m[1].split(',')[4])||0 : 0; }
+    function bnHopp(fra, til){
+      if(!pille || !pille.animate || naaI<0 || bar.classList.contains('bunn-nav-stille') || rm.matches || !bar.getClientRects().length) return;   // fixed: offsetParent er alltid null
+      var start=pilleX(), w=pille.getBoundingClientRect().width, maal=til*w, retning=maal>=start?1:-1;
+      if(_bnAnim) _bnAnim.cancel(); if(_bnIkon) _bnIkon.cancel();
+      _bnAnim=pille.animate([
+        {transform:'translateX('+start+'px)', easing:'cubic-bezier(.3,.7,.4,1)'},
+        {transform:'translateX('+(maal+retning*BN_FORBI)+'px)', offset:.7, easing:'cubic-bezier(.4,0,.4,1)'},
+        {transform:'translateX('+maal+'px)'}
+      ],{duration:BN_MS});
+      var ikon=tabs[til] && tabs[til].querySelector('.nav-ico');
+      if(ikon && ikon.animate) _bnIkon=ikon.animate([{transform:'scale(1)'},{transform:'scale(1)',offset:.55},{transform:'scale(1.06)',offset:.78},{transform:'scale(1)'}],{duration:BN_MS,easing:'ease-out'});
+    }
     function syncActive(){
       var id=(typeof aktivtPanel==='function')?aktivtPanel():null;
-      tabs.forEach(function(t,i){ if(t.dataset.panel===id){ t.setAttribute('aria-current','page'); bar.style.setProperty('--bn-i',i); } else t.removeAttribute('aria-current'); });
+      var ny=tabs.findIndex(function(t){ return t.dataset.panel===id; });
+      if(ny>=0 && ny!==naaI) bnHopp(naaI, ny);
+      tabs.forEach(function(t,i){ if(i===ny){ t.setAttribute('aria-current','page'); bar.style.setProperty('--bn-i',i); } else t.removeAttribute('aria-current'); });
+      if(ny>=0) naaI=ny;
     }
     // Kalles fra det SENTRALE panel-bytte-punktet (nav-knapp-handleren). Kan ikke bruke bubbling:
     // dropdown-menyen stopPropagation()-er klikk på de flyttede knappene, så nav.nav-lytting bommer.
