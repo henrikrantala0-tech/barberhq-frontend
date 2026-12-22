@@ -29,11 +29,11 @@ export const FONTER = [
   { key: 'fraunces', navn: 'Fraunces',          family: "'Fraunces'",        url: 'https://api.trybarberhq.com/fonts/Fraunces.woff2',        vekt: 600 },
   { key: 'oswald',   navn: 'Oswald',            family: "'Oswald'",          url: 'https://api.trybarberhq.com/fonts/Oswald.woff2',          vekt: 600 },
   // Signatur (21.12.2026): backendens verdier (grenen signatur-font) — skala 1.1, luft i em (de største fonten trenger), én linje.
-  { key: 'barberhq-signature', navn: 'BarberHQ Signature', family: "'BarberHQSignature'", url: 'https://api.trybarberhq.com/fonts/BarberHQSignature.woff2', vekt: 400, skala: 1.1,
+  { key: 'barberhq-signature', navn: 'Signature', family: "'BarberHQSignature'", url: 'https://api.trybarberhq.com/fonts/BarberHQSignature.woff2', vekt: 400, skala: 1.1,
     luft: { over: 0.25, under: 0.14, venstre: 0.34, hoyre: 0.48 }, en_linje: true },
 ];
 // Fontfilene er kopier av backendens fonts/*.woff2 — alle fem, ingen stand-ins. Nøyaktig fem fonter (Henrik 21.12.2026): Plus Jakarta
-// Sans, Bebas Neue, Fraunces, Oswald og BarberHQ Signature.
+// Sans, Bebas Neue, Fraunces, Oswald og Signature (nøkkel barberhq-signature).
 
 export const MAKS = { shop: 100, tagline: 60, address: 200, bio: 2000, om: 4000, bilder: { portrett: 1, hero: 1, galleri: 10 } };
 const AKSENTER = [{ key: 'blaa', hex: '#0071e3' }, { key: 'gull', hex: '#b08c32' }, { key: 'roed', hex: '#c81e1e' }, { key: 'egen', hex: null }];
