@@ -29,10 +29,17 @@ const sjekk = (c, t, d = '') => { if (c) ok++; else { feil++; console.log('  FEI
 // Kjent fra backend (Utsatt i PLAN.md 14.12.2026): storyen kaller document.fonts.load('') — ufanget avvisning i iframen. Ikke dashbordets feil.
 const KJENT_JS = /Could not resolve '' as a font/;
 
-const fasit = await storyData({ scenario: 'vanlig' });
+// FAST KLOKKE (22.12.2026): både testdataene og nettleseren står på NU, så utfallet aldri avhenger av dagen vakta kjøres. Før falt «midterste
+// åpne dag» sammen med første dag i neste måned 22.12.2026, og det andre trykket fjernet den. VELG_NU=<ISO> prøver en annen dag.
+const NU = new Date(process.env.VELG_NU || '2026-12-14T09:00:00+01:00');
+const fasit = await storyData({ scenario: 'vanlig', nu: NU });
 if (!fasit.kalender) { console.log(`FEIL  backend-malen (${STORY_MAL_REF}) har ikke «Velg dager» — kjør med STORY_MAL_REF=<backend-gren>, eller vent til backend er ute.`); process.exit(1); }
 const STATUS = Object.fromEntries(fasit.kalender.map(k => [k.dato, k.status]));
 const APNE = fasit.kalender.filter(k => k.status === 'aapen').map(k => k.dato);
+// Tre ulike åpne dager: den andre, en midt i vinduet, og den første i neste måned (ellers den siste). «ny» er en fjerde.
+const SEN = APNE.find(d => d.slice(0, 7) !== APNE[0].slice(0, 7) && d !== APNE[1]) || APNE.at(-1);
+const MIDT = APNE.slice(Math.floor(APNE.length / 2)).concat(APNE).find(d => d !== APNE[1] && d !== SEN), NY = APNE.find(d => ![APNE[1], MIDT, SEN].includes(d));
+if (new Set([APNE[1], MIDT, SEN, NY]).size !== 4 || !NY) { console.log('FEIL  testkalenderen gir ikke fire ulike åpne dager'); process.exit(1); }
 const STENGT = fasit.kalender.find(k => k.status === 'stengt').dato, FULL = fasit.kalender.find(k => k.status === 'full').dato;
 console.log(`mal: ${STORY_MAL_REF} · i dag ${fasit.i_dag} · siste bookbare ${fasit.siste_bookbare} · ${APNE.length} åpne, stengt ${STENGT}, full ${FULL}`);
 
@@ -42,7 +49,7 @@ async function apne({ bredde = 375, tema = 'dark', utenKalender = false, story =
   const ctx = await nett.newContext({ viewport: { width: bredde, height: bredde >= 768 ? 900 : 800 }, deviceScaleFactor: 2, acceptDownloads: true });
   await ctx.addInitScript(t => { try { localStorage.setItem('bhq-theme', t); } catch (_) {} }, tema);
   const page = await ctx.newPage(); const errs = [];
-  if (klokke) await page.clock.install();   // tidsgrensen (15 s) spoles fram i stedet for å ventes på
+  if (klokke) await page.clock.install({ time: NU }); else await ctx.addInitScript(diff => { const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + diff); } static now() { return D.now() + diff; } }; }, NU - Date.now());   // tidsgrensen (15 s) spoles fram i stedet for å ventes på
   // Kjent backend-feil (Utsatt i PLAN.md): storyen i iframen kaller document.fonts.load(''). Chromium: «Could not resolve '' as a font»
   // (KJENT_JS). WebKit sier bare «The string did not match the expected pattern.» — for generelt til å godta på tekst, så kallene telles
   // i alle rammer (init-skriptet), og bare SÅ MANGE slike feil godtas. Flere = en ekte feil (16.12.2026).
@@ -55,9 +62,9 @@ async function apne({ bredde = 375, tema = 'dark', utenKalender = false, story =
     errs.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(0, 3).join(' / '));   // stakken: WebKit-feil sier lite alene
   });
   const kall = []; page.on('request', r => { if (/\/story\/ledige-timer\/(preview|render)/.test(r.url())) kall.push(r.url()); });
-  await installerDinSideMock(page, { story: { scenario: 'vanlig', ...story } });
+  await installerDinSideMock(page, { story: { scenario: 'vanlig', nu: NU, ...story } });
   if (utenKalender) await page.route(u => new URL(u).pathname.endsWith('/story/ledige-timer/data'), async route => {   // eldre backend: ingen kalender i /data
-    const d = await storyData({ scenario: 'vanlig' }); delete d.kalender; delete d.i_dag; delete d.siste_bookbare;
+    const d = await storyData({ scenario: 'vanlig', nu: NU }); delete d.kalender; delete d.i_dag; delete d.siste_bookbare;
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
   });
   await page.goto(URL0, { waitUntil: 'networkidle' }); await page.waitForTimeout(300);
@@ -123,7 +130,7 @@ const klikkDag = async (page, ymd) => {   // blar til riktig måned og trykker p
   sjekk(!(await page.$eval('#storyKontroller .pk-actions button', b => b.disabled)), '1 dag: Del er på');
   await page.screenshot({ path: `${OUT}/d-en-dag-375-mork.png` });
   // 3 dager spredt, valgt i «feil» rekkefølge og over to måneder
-  const sen = APNE.filter(d => d.slice(0, 7) !== APNE[0].slice(0, 7))[0] || APNE.at(-1), midt = APNE[Math.floor(APNE.length / 2)];
+  const sen = SEN, midt = MIDT;
   await tilForsteMnd(page); await klikkDag(page, midt); await klikkDag(page, sen); await ventPreview(page);
   const tre = [APNE[1], midt, sen].sort();
   sjekk(new RegExp(`datoer=${tre.join(',')}(&|$)`).test(decodeURIComponent(kall.at(-1))), '3 dager: datoer= sortert, uansett rekkefølge de ble valgt i', kall.at(-1));
@@ -233,7 +240,7 @@ const VELG_FEIL = /har ikke ledige tider lenger/, VANLIG_FEIL = /Kunne ikke lage
 {
   const { ctx, page, errs, kall } = await apne({ klokke: true, story: { forsinkelse: { preview: 400 } } });
   await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(300);
-  await page.clock.pauseAt(new Date(Date.now() + 2000));   // install() lar klokka gå; nå står den til testen spoler
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2000));   // install() lar klokka gå; nå står den til testen spoler
   const [A, B] = [APNE[1], APNE[2]];
   await klikkDag(page, A); await page.clock.runFor(200);   // A sin lasting har startet; svaret kommer om 400 ms (ekte tid)
   await klikkDag(page, B);                                 // B sin lasting står i klokka (180 ms)
@@ -255,8 +262,8 @@ for (const bredde of [320, 375, 1280]) for (const tema of (bredde === 1280 ? ['d
   await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(200);
   await page.screenshot({ path: n('1-ingen-valgt') });
   await klikkDag(page, APNE[1]); await ventPreview(page); await page.screenshot({ path: n('2-en-dag') });
-  const sen = APNE.filter(d => d.slice(0, 7) !== APNE[0].slice(0, 7))[0] || APNE.at(-1);
-  await tilForsteMnd(page); await klikkDag(page, APNE[Math.floor(APNE.length / 2)]); await klikkDag(page, sen); await ventPreview(page);
+  const sen = SEN;
+  await tilForsteMnd(page); await klikkDag(page, MIDT); await klikkDag(page, sen); await ventPreview(page);
   await tilForsteMnd(page); await page.screenshot({ path: n('3-tre-dager') });
   await klikkDag(page, STENGT); await page.screenshot({ path: n('4-stengt') });
   await tilForsteMnd(page); await klikkDag(page, FULL); await page.screenshot({ path: n('5-full') });
@@ -277,7 +284,7 @@ for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'],
   const { ctx, page, errs, kall } = await apne({ bredde, tema, motor });
   await page.click('.story-modus .pk-seg[data-modus="velg"]'); await page.waitForTimeout(200);
   const blaa = await tokenBlaa(page);
-  const sen = APNE.filter(d => d.slice(0, 7) !== APNE[0].slice(0, 7))[0] || APNE.at(-1), midt = APNE[Math.floor(APNE.length / 2)], ny = APNE.find(d => ![APNE[1], midt, sen].includes(d));
+  const sen = SEN, midt = MIDT, ny = NY;
   await klikkDag(page, APNE[1]); await klikkDag(page, midt); await klikkDag(page, sen); await ventPreview(page);
   await tilForsteMnd(page); await page.screenshot({ path: fil('k-tre-valgt') });
   // Punkt 2: trykk på en valgt dato i kalenderen fjerner bare den
