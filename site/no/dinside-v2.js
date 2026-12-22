@@ -731,14 +731,17 @@
   }
 
   /* ── Fonter (fra valg.fonter — nye fonter legges inn i backend, ikke her) ── */
-  // Én linje (en_linje): navnet krymper til det får plass i prøven (samme regel som bookingsiden). To runder, fordi luften er i em og
-  // krymper med. Kalles når fonten/navnet tegnes og når vinduet endrer størrelse.
+  // Én linje (en_linje): navnet krymper til det får plass MELLOM luften på sidene (samme regel som bookingsiden). Bredden måles på selve
+  // teksten: scrollWidth teller ikke luften til høyre, så siste bokstav stakk ut av boksen (22.12.2026). Luften er i em og krymper med.
+  // Kalles når fonten/navnet tegnes og når vinduet endrer størrelse.
   function krympFontProve() {
     var navn = $('#dv2FontProve'); if (!navn) return;
     navn.style.setProperty('--dv2-font-krymp', '1');
     if (!navn.classList.contains('en-linje') || !navn.clientWidth) return;
-    var k = 1;
-    for (var i = 0; i < 2 && navn.scrollWidth > navn.clientWidth + 0.5; i++) { k = k * navn.clientWidth / navn.scrollWidth; navn.style.setProperty('--dv2-font-krymp', String(Math.max(0.3, k).toFixed(4))); }
+    var c = getComputedStyle(navn), r = document.createRange(); r.selectNodeContents(navn);
+    var em = ['venstre', 'hoyre'].reduce(function (sum, k) { return sum + (parseFloat(navn.style.getPropertyValue('--dv2-luft-' + k)) || 0); }, 0) * parseFloat(c.fontSize);
+    var fast = parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) - em, k = (navn.clientWidth - fast) / (r.getBoundingClientRect().width + em);
+    if (k < 1) navn.style.setProperty('--dv2-font-krymp', String(Math.max(0.3, Math.floor(k * 1000) / 1000)));
   }
   window.addEventListener('resize', function () { krympFontProve(); });
   function famNavn(f) { return String(f.family || f.navn || '').replace(/^['"]|['"]$/g, ''); }

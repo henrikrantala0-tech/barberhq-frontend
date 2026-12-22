@@ -316,6 +316,17 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) for (cons
   sjekk(!brukt.length,'Prøven bruker valgt font for alle fem',brukt.join(', '));
   sjekk(!errs.length,'Fontdropdown uten JS-feil',errs.join('; '));await ctx.close();
 }
+// 2e2. Signature (én linje): teksten holder seg innenfor luften på begge sider, også siste bokstav (22.12.2026: stakk ut på 320).
+for (const bredde of [320,375]) {
+  const {ctx,page,errs}=await ny({bredde,mock:{}});await stegKnapp(page,1);await page.selectOption('#dv2Fonter','barberhq-signature');
+  await page.waitForFunction(()=>/BarberHQSignature/.test(getComputedStyle(document.querySelector('#dv2FontProve')).fontFamily));
+  for (const navn of ['Grand Barber','Blå Ærlig Østkant','Mosjøen Barbershop Østkant']) {
+    const r=await page.evaluate(n=>{const e=document.querySelector('#dv2FontProve');e.textContent=n;window.dispatchEvent(new Event('resize'));const c=getComputedStyle(e),t=document.createRange();t.selectNodeContents(e);
+      const a=t.getBoundingClientRect(),b=e.getBoundingClientRect();return {h:b.right-1-parseFloat(c.paddingRight)-a.right,v:a.left-b.left-1-parseFloat(c.paddingLeft),fs:parseFloat(c.fontSize)};},navn);
+    sjekk(r.h>=-0.5&&r.v>=-0.5&&r.fs>=14,`Signature ${bredde}: «${navn}» innenfor prøveboksen med luft på begge sider`,JSON.stringify(r));
+  }
+  sjekk(!errs.length,`Signature ${bredde}: ingen JS-feil`,errs.join('; '));await ctx.close();
+}
 {
   // 2f. Bilder: rekkefølge, sletting med bekreftelse, tomt galleri, 1:1-crop
   const { ctx, page, m, errs } = await ny({ bredde: 375, mock: {} });
