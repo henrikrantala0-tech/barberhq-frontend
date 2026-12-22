@@ -3152,11 +3152,12 @@
         <div class="kt-kort vs-konto">
           <div class="vs-boks" id="varselAv">
             <div class="vs-topp">
-              <span class="vs-sirkel"><svg class="vs-bjelle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span>
+              <span class="vs-sirkel" id="varselAvSirkel"><svg class="vs-bjelle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span>
               <span class="vs-tekster">
                 <span class="vs-tittel" id="varselAvTittel">Få varsel på telefonen</span>
                 <span class="vs-dempet" data-vs="ok">Når noen booker, og rett før timene dine.</span>
                 <span class="vs-dempet vs-forklaring" data-vs="ios-safari" hidden>Varsler virker når BarberHQ ligger på Hjem-skjermen. Trykk <svg class="hs-ic hs-ic-inline" viewBox="0 0 24 24" role="img" aria-label="Del"><path d="M8.5 9.5H7a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7.5a2 2 0 0 0-2-2h-1.5"/><path d="M12 3v11.5M8.5 6.5 12 3l3.5 3.5"/></svg> <b>Del</b> → <b>Legg til på Hjem-skjerm</b>, og åpne BarberHQ derfra.</span>
+                <span class="vs-dempet" data-vs="safari-annen" hidden>På en annen enhet, eller i appen på Hjem-skjermen.</span>
                 <span class="vs-dempet" data-vs="innebygd" hidden>Åpne dashbordet i Safari eller Chrome for å få varsler.</span>
                 <span class="vs-dempet" data-vs="blokkert" hidden>Varsler er slått av for BarberHQ i innstillingene <span id="varselBlokkertHvor">på telefonen</span>.</span>
                 <span class="vs-dempet" data-vs="ios-gammel" hidden>Telefonen må ha iOS 16.4 eller nyere for varsler.</span>
@@ -10717,15 +10718,24 @@ function meldBorteBrukt(kilde, fra, til){
    POST /push/test { endpoint } (404 ingen_enhet / slettet:1 → enheten må meldes på igjen).
    GET/PUT /push/innstillinger { ved_booking, for_timen: null|30|60 } — gjelder barberen (alle enhetene). Vises når enheten er påmeldt.
    Tilstand per enhet (stotte()): ok | ios-safari (iPhone, ikke fra Hjem-skjermen) | innebygd | blokkert | ios-gammel | mangler.
+   Gjenmelding (22.12.2026): er tillatelsen gitt, men enheten ikke påmeldt lenger, meldes den på igjen av seg selv — bare for kontoen
+   som slo på varsler på DENNE enheten (bhq-varsel-konto = slug), aldri etter «Skru av varsler». En annen konto må slå på selv.
+   iPhone i Safari ser ikke appens abonnement: er enheter over 0, sier Konto «Varsler er på» og kortet på Oversikt vises ikke.
    Kortet på Oversikt vises ÉN gang (bhq-varsel-kort = 'ferdig' etter «Ikke nå» eller slått på); bryteren ligger i Konto → Varsler.
    Trykk på et varsel: kalenderen åpnes på dagen (postMessage fra service workeren, eller ?booking=…&dato=… ved ny åpning). */
 (function(){
   var API='/api/dashboard/push';
-  var KEY_KORT='bhq-varsel-kort';
+  var KEY_KORT='bhq-varsel-kort', KEY_KONTO='bhq-varsel-konto';
   // _tilgj: tilgjengelig for barberen (null = ukjent → ingenting vises). _paa: DENNE enheten er påmeldt (lokalt abonnement OG backend).
-  var _tilgj=null, _paa=null, _opptatt=false, _nokkel=null;
+  // _enheter: påmeldte enheter for barberen i alt. _gjenmelder: gjenmelding pågår (ingen spørsmål vises så lenge).
+  var _tilgj=null, _paa=null, _opptatt=false, _nokkel=null, _enheter=0, _gjenmelder=false, _gjenmeldt=false;
+  // Statuskallene er nummerert. Et svar brukes bare når det er nyere enn det siste som er brukt, og hvert påslag/avslag teller som et
+  // nytt svar — ellers kunne et sent svar fra før påslaget sette «Skru på varsler» tilbake.
+  var _statusNr=0, _statusBrukt=0;
+  function forkastGamleSvar(){ _statusBrukt=++_statusNr; }
   function les(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
   function skriv(k,v){ try{ localStorage.setItem(k,v); }catch(_){} }
+  function slett(k){ try{ localStorage.removeItem(k); }catch(_){} }
   function enhet(){ return window.bhqEnhet||{}; }
   // Service worker kan finnes som egenskap og likevel KASTE ved bruk (slått av: sandkasse, enkelte nettlesere/moduser). Da skal
   // Varsler si «Denne nettleseren kan ikke vise varsler.» (tilstand «mangler»), ikke stoppe oppstarten (21.12.2026).
@@ -10743,15 +10753,48 @@ function meldBorteBrukt(kilde, fra, til){
   function b64TilBytes(s){ var p='='.repeat((4-s.length%4)%4), r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')), u=new Uint8Array(r.length); for(var i=0;i<r.length;i++) u[i]=r.charCodeAt(i); return u; }
   async function registrering(){ if(!swOk()) return null; try{ return await navigator.serviceWorker.getRegistration('/no/'); }catch(_){ return null; } }
   async function abonnement(){ var reg=await registrering(); if(!reg||!reg.pushManager) return null; try{ return await reg.pushManager.getSubscription(); }catch(_){ return null; } }
+  // true = svaret ble brukt; false = feil, eller et nyere svar er alt brukt.
   async function sjekk(){
-    var sub=(stotte()==='ok') ? await abonnement() : null;
+    var nr=++_statusNr, sub=(stotte()==='ok') ? await abonnement() : null;
     try{
       var r=await apiFetch(API+'/status'+(sub?('?endpoint='+encodeURIComponent(sub.endpoint)):''));
-      if(!r||!r.ok){ if(_tilgj===null) _tilgj=false; return; }   // feil → det som sto, står (ukjent → ingenting vises)
+      if(!r||!r.ok){ if(_tilgj===null) _tilgj=false; return false; }   // feil → det som sto, står (ukjent → ingenting vises)
       var d=await r.json();
+      if(nr<_statusBrukt) return false;
+      _statusBrukt=nr;
       _tilgj=!!(d&&d.tilgjengelig); _nokkel=(d&&typeof d.public_key==='string')?d.public_key:null;
-      _paa=!!(sub && d && d.abonnert===true);
-    }catch(_){ if(_tilgj===null) _tilgj=false; }
+      _paa=!!(sub && d && d.abonnert===true); _enheter=Number(d&&d.enheter)||0;
+      return true;
+    }catch(_){ if(_tilgj===null) _tilgj=false; return false; }
+  }
+
+  // Kontoen økta tilhører NÅ (slug). Leses fra backend hver gang: en annen fane kan ha logget inn på en annen konto. null = ukjent.
+  async function innloggetKonto(){ try{ var r=await apiFetch('/api/dashboard/profile'); var p=(r&&r.ok)?await r.json():null; return (p&&typeof p.slug==='string'&&p.slug)||null; }catch(_){ return null; } }
+  async function huskKonto(){ var k=await innloggetKonto(); if(k && _paa===true) skriv(KEY_KONTO,k); }
+  function erDemo(){ return typeof IS_DEMO!=='undefined' && !!IS_DEMO; }
+  // Etter et brukt statussvar. Påmeldt uten husket konto (slått på før 22.12.2026) → husk den. Ikke påmeldt, men tillatelsen er gitt og
+  // SAMME konto slo det på her → meld på igjen, høyst én gang per lasting. Ukjent eller annen konto → ingenting, barberen må trykke selv.
+  async function gjenmeld(){
+    if(erDemo() || _opptatt || _tilgj!==true || stotte()!=='ok') return;
+    if(_paa===true){ if(!les(KEY_KONTO)) await huskKonto(); return; }
+    var konto=les(KEY_KONTO);
+    if(!konto || _gjenmeldt || !_nokkel || Notification.permission!=='granted') return;
+    _opptatt=_gjenmelder=true;
+    var sub=null;
+    try{
+      if(await innloggetKonto()!==konto) return;
+      _gjenmeldt=true;
+      var reg=await navigator.serviceWorker.register('/no/sw.js',{ scope:'/no/' });
+      await navigator.serviceWorker.ready;
+      // Backend kjenner ikke det gamle abonnementet (push-tjenesten kan ha meldt det dødt) → alltid et nytt.
+      var gammel=await reg.pushManager.getSubscription(); if(gammel) await gammel.unsubscribe();
+      sub=await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:b64TilBytes(_nokkel) });
+      var r=await apiFetch(API+'/abonnement',{ method:'POST', body:JSON.stringify({ subscription:sub.toJSON(), enhet:enhetNavn() }) });
+      if(r && r.ok){ forkastGamleSvar(); _paa=true; return; }
+      if(r && r.status===409) _tilgj=false;
+      await sub.unsubscribe();
+    }catch(_){ if(sub && _paa!==true) try{ await sub.unsubscribe(); }catch(e){} }
+    finally{ _opptatt=_gjenmelder=false; }
   }
 
   // Slå på: tillatelsen spørres i SELVE trykket (iOS krever det) — derfor ingen await før requestPermission.
@@ -10767,28 +10810,31 @@ function meldBorteBrukt(kilde, fra, til){
       var r=await apiFetch(API+'/abonnement',{ method:'POST', body:JSON.stringify({ subscription:sub.toJSON(), enhet:enhetNavn() }) });
       if(r && r.status===409){ _tilgj=false; return { ok:false, borte:true }; }   // ikke rullet ut (lenger)
       if(!r||!r.ok){ try{ await sub.unsubscribe(); }catch(_){} return { ok:false, feil:true }; }
-      _paa=true; return { ok:true };
+      forkastGamleSvar(); _paa=true; slett(KEY_KONTO); await huskKonto(); return { ok:true };
     }).catch(function(){ return { ok:false, feil:true }; });
   }
   async function slaaAv(){
-    var sub=await abonnement(); if(!sub){ _paa=false; return { ok:true }; }
+    var sub=await abonnement(); if(!sub){ forkastGamleSvar(); _paa=false; slett(KEY_KONTO); return { ok:true }; }
     var r=null; try{ r=await apiFetch(API+'/abonnement',{ method:'DELETE', body:JSON.stringify({ endpoint:sub.endpoint }) }); }catch(_){}
     if(!r||!r.ok) return { ok:false };
+    slett(KEY_KONTO);   // skrudd av med vilje → aldri på igjen av seg selv
     try{ await sub.unsubscribe(); }catch(_){}
-    _paa=false; return { ok:true };
+    forkastGamleSvar(); _paa=false; return { ok:true };
   }
   var FEIL='Klarte ikke å slå på varsler. Prøv igjen.';
 
   // ── Konto → Varsler ──
   function paaTelefon(){ var e=enhet(); return !!(e.iOS||e.android); }
   function tegnKonto(){
-    var sek=$("#kontoVarsler"); if(!sek) return;
+    var sek=$("#kontoVarsler"); if(!sek || _gjenmelder) return;   // gjenmelding pågår → det som sto, står til den er avgjort
     sek.hidden=(_tilgj!==true); if(sek.hidden) return;
-    var st=stotte(), paa=(st==='ok' && _paa===true);
+    var st=stotte(), paa=(st==='ok' && _paa===true), annen=(st==='ios-safari' && _enheter>0);
+    if(annen) st='safari-annen';
+    $("#varselAvSirkel").classList.toggle('vs-gronn', annen);
     $("#varselAv").hidden=paa; $("#varselPaaBoks").hidden=!paa;
     $("#varselAv").querySelectorAll('[data-vs]').forEach(function(el){ el.hidden=(el.getAttribute('data-vs')!==st); });
     $("#varselBlokkertHvor").textContent = paaTelefon() ? 'på telefonen' : 'i nettleseren';
-    $("#varselAvTittel").textContent = paaTelefon() ? 'Få varsel på telefonen' : 'Få varsel på denne enheten';
+    $("#varselAvTittel").textContent = annen ? 'Varsler er på' : paaTelefon() ? 'Få varsel på telefonen' : 'Få varsel på denne enheten';
     $("#varselHvor").textContent = paaTelefon() ? 'På denne telefonen' : 'På denne enheten';
     $("#varselPaa").disabled = _opptatt || _paa===null;
     if(!paa){ $("#varselInnstFeil").hidden=true; $("#varselPaaFeil").hidden=true; return; }
@@ -10891,8 +10937,8 @@ function meldBorteBrukt(kilde, fra, til){
     var kort=$("#varselKort"); if(!kort) return;
     var st=stotte(), hs=$("#hsKort");
     kort.querySelectorAll('[data-vs]').forEach(function(el){ el.hidden=(el.getAttribute('data-vs')!==st); });
-    var demo=(typeof IS_DEMO!=='undefined'&&IS_DEMO);
-    var vis=_tilgj===true && (st==='ok' || st==='ios-safari') && les(KEY_KORT)!=='ferdig' && !(st==='ok' && _paa!==false)
+    var demo=erDemo();
+    var vis=_tilgj===true && !_gjenmelder && (st==='ok' || (st==='ios-safari' && !_enheter)) && les(KEY_KORT)!=='ferdig' && !(st==='ok' && _paa!==false)
       && !!(_billing && _billing.page_status==='live') && fbAvgjort() && !fbStegeneApne()
       && !(hs && !hs.hidden) && !demo && !document.body.classList.contains('fokus');
     kort.hidden=!vis;
@@ -10930,7 +10976,7 @@ function meldBorteBrukt(kilde, fra, til){
   })();
 
   function tegn(){ tegnKonto(); oppdaterKort(); }
-  function oppfrisk(){ return sjekk().then(hentInnst).then(tegn); }
+  function oppfrisk(){ return sjekk().then(function(brukt){ if(brukt) return gjenmeld(); }).then(hentInnst).then(tegn); }
   tegn();
   oppfrisk();
   // Tillatelsen kan endres i innstillingene mens appen er i bakgrunnen

@@ -68,13 +68,17 @@ async function apne({ bredde = 375, tema = 'dark', ua = null, push = {}, iphone 
   const pameldt = new Set(push.pameldt || []);
   const innst = { ved_booking: true, for_timen: null, ...(push.innst || {}) };
   const tilgj = () => push.tilgjengelig !== false;
-  await page.route(u => /^\/api\/dashboard\/(push\/|aktivering$)/.test(new URL(u).pathname), route => {
+  await page.route(u => /^\/api\/dashboard\/(push\/|aktivering$|profile$)/.test(new URL(u).pathname), async route => {
     const rq = route.request(), u = new URL(rq.url()), p = u.pathname; let body = null; try { body = rq.postDataJSON(); } catch (_) {}
+    if (p === '/api/dashboard/profile') { if (!push.slug || rq.method() !== 'GET') return route.fallback();   // kontoen økta tilhører nå (kan byttes underveis)
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ slug: push.slug, email: 'g@b.no', hasPassword: true, name: 'Test', shop: 'Testsjappa' }) }); }
     kall.push({ metode: rq.method(), p, body, q: u.search });
     const json = (o, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(o) });
     if (p === '/api/dashboard/aktivering') return json({ har_bookingside_booking: true, har_booking: true });
     if (p === '/api/dashboard/push/status') { const ep = u.searchParams.get('endpoint');
-      return json({ tilgjengelig: tilgj(), public_key: tilgj() ? NOKKEL : null, abonnert: !!ep && pameldt.has(ep), enheter: pameldt.size }); }
+      const svar = { tilgjengelig: tilgj(), public_key: tilgj() ? NOKKEL : null, abonnert: !!ep && pameldt.has(ep), enheter: pameldt.size };   // slik det var da spørsmålet kom
+      if (push.tregStatus) await new Promise(r => setTimeout(r, push.tregStatus));
+      return json(svar); }
     if (p === '/api/dashboard/push/abonnement' && rq.method() === 'POST') {
       if (!tilgj()) return json({ error: 'Varsler er ikke tilgjengelig ennå.', kode: 'ikke_tilgjengelig' }, 409);
       if (push.abonnementFeil) return json({ error: 'feil' }, 500);
@@ -96,7 +100,7 @@ async function apne({ bredde = 375, tema = 'dark', ua = null, push = {}, iphone 
     return json({ error: 'ukjent' }, 404);
   });
   await page.goto(url, { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
-  return { ctx, page, errs, m, kall, innst };
+  return { ctx, page, errs, m, kall, innst, pameldt };
 }
 const synlig = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return !!(e && e.checkVisibility()); }, sel);
 const tekst = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }, sel);
@@ -360,6 +364,48 @@ const aktivDag = page => page.evaluate(() => { if (typeof CAL === 'undefined' ||
   sjekk(s5.apnet[0] === '/no/dashboard.html#konto', 'SMS-saldoen uten åpent dashbord: åpner Konto (url)', s5.apnet[0]);
   sjekk(!/addEventListener\(\s*['"]fetch/.test(kilde) && !/caches\./.test(kilde), 'service workeren har ingen fetch-handler og bruker ingen cache');
 }
+// ── 8b. Gjenmelding (22.12.2026): tillatelsen er gitt, men backend kjenner ikke enheten → på igjen av seg selv, BARE for kontoen som
+//       slo det på her (bhq-varsel-konto). Ukjent/annen konto, «Skru av» eller manglende tillatelse → aldri av seg selv. ──
+const poster = kall => kall.filter(k => k.metode === 'POST' && k.p === '/api/dashboard/push/abonnement').length;
+const KONTO = 'bhq-varsel-konto', husket = page => page.evaluate(k => localStorage.getItem(k), KONTO);
+const APP = { ua: IPHONE_UA, iphone: true }, PAA = { standalone: true, abonnert: true, tillatelse: 'granted' };
+for (const [navn, push] of [['abonnementet finnes på telefonen', PAA], ['abonnementet er borte også på telefonen', { standalone: true, tillatelse: 'granted' }]]) {
+  const { ctx, page, errs, kall, pameldt } = await apne({ ...APP, push, lagring: { [KONTO]: 'grand-barber' } });
+  sjekk(poster(kall) === 1 && pameldt.has('https://push.example/ny') && !(await synlig(page, '#varselKort')), `gjenmelding, ${navn}: meldt på igjen med nytt abonnement, intet kort`, poster(kall));
+  sjekk(!(await page.evaluate(() => window.__pushLogg)).includes('requestPermission') && !kall.some(k => k.p === '/api/dashboard/push/test') && !puts(kall).length, `gjenmelding, ${navn}: ingen dialog, intet testvarsel, innstillingene urørt`);
+  await tilKonto(page); sjekk(await synlig(page, '#varselPaaBoks') && !(await synlig(page, '#varselAv')), `gjenmelding, ${navn}: Konto sier «Varsler er på»`);
+  sjekk(errs.length === 0, `gjenmelding, ${navn}: ingen JS-feil`, errs.join(' | ')); await ctx.close();
+}
+for (const [navn, push, lagring] of [['en annen konto slo det på', PAA, { [KONTO]: 'annen-barber' }], ['ukjent hvem som slo det på', PAA, null], ['tillatelsen er ikke gitt', { standalone: true }, { [KONTO]: 'grand-barber' }]]) {
+  const { ctx, page, kall } = await apne({ ...APP, push, lagring }); await tilKonto(page);
+  sjekk(poster(kall) === 0 && await synlig(page, '#varselPaa') && !(await page.evaluate(() => window.__pushLogg)).some(x => /subscribe/.test(x)), `ingen gjenmelding når ${navn}: barberen må trykke selv`, poster(kall));
+  await ctx.close();
+}
+{ // Økta er byttet til en annen konto i en annen fane, og denne fanen kommer i forgrunnen: varslene følger ikke med
+  const push = { ...PAA, slug: 'grand-barber', pameldt: ['https://push.example/abc'] };
+  const { ctx, page, kall, pameldt } = await apne({ ...APP, push });
+  sjekk(await husket(page) === 'grand-barber', 'påmeldt fra før uten husket konto: kontoen huskes', await husket(page));
+  push.slug = 'annen-barber'; pameldt.clear();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(600);
+  sjekk(poster(kall) === 0 && await husket(page) === 'grand-barber', 'annen konto innlogget i en annen fane: ingen gjenmelding, kontoen på enheten står', poster(kall));
+  await tilKonto(page); await page.click('#varselPaa'); await page.waitForTimeout(600);
+  sjekk(poster(kall) === 1 && await husket(page) === 'annen-barber', 'den andre kontoen slår på selv: da er det den som huskes', await husket(page));
+  await page.click('#varselSkruAv'); await page.waitForTimeout(400);
+  sjekk(await husket(page) === null, '«Skru av varsler»: kontoen glemmes');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(500);
+  sjekk(poster(kall) === 1 && await synlig(page, '#varselPaa'), 'etter «Skru av varsler»: aldri på igjen av seg selv', poster(kall)); await ctx.close();
+}
+{ // Backend feiler ved gjenmelding: spørsmålet vises, og det prøves ikke i løkke
+  const { ctx, page, errs, kall } = await apne({ ...APP, push: { ...PAA, abonnementFeil: true }, lagring: { [KONTO]: 'grand-barber' } });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(500); await tilKonto(page);
+  sjekk(poster(kall) === 1 && await page.$eval('#varselPaa', b => b.checkVisibility() && !b.disabled) && !errs.length, 'gjenmelding feiler: ett forsøk per lasting, «Skru på varsler» kan trykkes', poster(kall)); await ctx.close();
+}
+{ // Et statussvar fra FØR påslaget kommer etterpå: det skal ikke slå varslene av på skjermen
+  const push = { standalone: true }; const { ctx, page } = await apne({ ...APP, push }); await tilKonto(page);
+  push.tregStatus = 1200; await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(100); push.tregStatus = 0;
+  await page.click('#varselPaa'); await page.waitForTimeout(500); const rett = await synlig(page, '#varselPaaBoks'); await page.waitForTimeout(1300);
+  sjekk(rett && await synlig(page, '#varselPaaBoks'), 'sent statussvar fra før påslaget: «Varsler er på» står', rett); await ctx.close();
+}
 // ── 9. Bilder: 320/375 × mørk/lys — Konto: før påslag, standard, bare før timen (30 min); kortet på Oversikt; iPhone i Safari ──
 const PAMELDT = ['https://push.example/abc'];
 for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375, 'light']]) {
@@ -392,6 +438,12 @@ for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375
     sjekk(ic >= 14 && ic <= 18, `${T}: Del-ikonet i tekststørrelse`, ic);
     await tilKonto(page); await bilde(page, n('f-konto-iphone-safari'), `Konto, iPhone i Safari (${T})`, '#kontoVarsler');
     sjekk(errs.length === 0, `${T} (Safari): ingen JS-feil`, errs.join(' | ')); await ctx.close(); }
+  // iPhone i Safari, varsler er på en annen enhet: intet kort, Konto sier at de er på og ber ikke om noe (22.12.2026)
+  { const { ctx, page, errs } = await apne({ bredde, tema, ua: IPHONE_UA, iphone: true, push: { ingenPush: true, pameldt: PAMELDT }, lagring: { 'bhq-hjemskjerm-skjult': JSON.stringify({ t: Date.now(), n: 1 }) } });
+    sjekk(!(await synlig(page, '#varselKort')), `${T}: Safari med varsler på en annen enhet: intet kort på Oversikt`);
+    await tilKonto(page); await bilde(page, n('g-konto-safari-annen-enhet'), `Konto, Safari, på en annen enhet (${T})`, '#kontoVarsler');
+    sjekk(await tekst(page, '#varselAv') === 'Varsler er på På en annen enhet, eller i appen på Hjem-skjermen.' && !(await synlig(page, '#varselPaa')), `${T}: Konto sier at varsler er på en annen enhet`, await tekst(page, '#varselAv'));
+    await innenfor(page, 'Safari, annen enhet'); sjekk(errs.length === 0, `${T} (Safari, annen enhet): ingen JS-feil`, errs.join(' | ')); await ctx.close(); }
 }
 const ark = await lagArk(br, { tittel: 'Varsler — kortet på Oversikt og Konto → Varsler (320/375, mørk/lys)', bilder, ut: `${OUT}/ARK-varsler.png`, kolonner: 4,
   merknad: 'TESTDATA. Push-API-et i nettleseren er etterlignet; tekstene og knappene er dashbordets ekte.' });
