@@ -8530,7 +8530,7 @@ function renderReferrals(list){
   }
   var vis=_vervRefsAlle?_vervRefs:_vervRefs.slice(0,VERV_FORST);
   el.innerHTML='<div class="wb-card">'+vis.map(function(r){
-    // Fire tilstander + pending. Kort pill til høyre (scanning), full status i meta (wrapper).
+    // Seks tilstander + pending. Kort pill til høyre (scanning), full status i meta (wrapper).
     var pill, status;
     if(r.status==='pending'){
       // Pending verving: booking gjort, IKKE oppgjort ennå (ingen reward-rad). Backend sender
@@ -8539,10 +8539,16 @@ function renderReferrals(list){
       // {status:'pending', referrer_name, referred_name, discount_pct, bonus_klar_dato}.
       pill='<span class="rpill wait">Venter</span>';
       status='Verving registrert'+(r.bonus_klar_dato?(' · bonus klar '+vervDate(r.bonus_klar_dato)):'');
+    }else if(r.status==='utlopt'){      // ververens bonus ble ikke brukt i tide (backend: bonus_utlop_dato)
+      pill='<span class="rpill muted">Utløpt</span>';
+      status='Bonusen gikk ut'+(r.bonus_utlop_dato?' '+vervDate(r.bonus_utlop_dato):'')+' uten å bli brukt';
+    }else if(r.status==='tak_naadd'){   // ververen hadde alt så mange bonuser til gode som det går an å ha
+      pill='<span class="rpill muted">Ingen bonus</span>';
+      status='Den som vervet, har nådd taket for bonuser';
     }else if(r.status==='brukt'){
       pill='<span class="rpill muted">Brukt</span>';
       status=vervDate(r.created_at);
-    }else if((r.recipient==='begge'||r.recipient==='verver') && !r.brukt_verver_at){
+    }else if(r.status==='utlost' && (r.recipient==='begge'||r.recipient==='verver') && !r.brukt_verver_at){
       // Fase 2: reward utløst, men ververens bonus venter på HENS neste klipp (recipient dekker verver).
       // Skilles fra «Brukt» — dette er tilgjengelig, ikke oppbrukt.
       pill='<span class="rpill ok">Klar</span>';
