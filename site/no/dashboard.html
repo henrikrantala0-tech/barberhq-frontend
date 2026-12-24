@@ -1424,7 +1424,8 @@
   /* Nøkkeltall: to kolonner med hårlinje imellom. Tallfargene arves (Kunder .info, omsetning #35d07a, gull ved
      rekord) — se kpiCardsHtml. fitKpi() krymper tallet når et stort beløp ikke får plass i kolonnen. */
   .ovs-kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ovs-kpi>.loading{grid-column:1/-1}
+  .ovs-kpi>.loading,.ovs-kpi>.wb-empty{grid-column:1/-1}
+  #vekstStats:has(>.wb-empty,>.loading){display:block;background:none;border:0}   /* feil/lasting: bare linja, ingen boks */
   .ovs-kpi-kol{display:flex;flex-direction:column;gap:7px;min-width:0}
   .ovs-kpi-kol+.ovs-kpi-kol{padding-left:20px;border-left:1px solid var(--ov-hair)}
   .ovs-kpi-l,.ovs-kpi-s{font-size:12.5px;color:var(--mut);line-height:1.3}
@@ -4090,7 +4091,8 @@ const api={
   // Ekte, session-basert 90-dagers daily[] + months/rekord/klipp-total — Oversikt-diagram + Vekst-KPI/diagram.
   async statsDaily(){
     const r=await apiFetch('/api/dashboard/stats');
-    if(!r||!r.ok)return{daily:[]}; // 401 → apiFetch har alt redirigert; tom → tom akse, ingen krasj
+    if(!r)return null;                                  // 401 → apiFetch har alt sendt til logg-inn
+    if(!r.ok)throw new Error('stats '+r.status);        // feil er feil, aldri tomme tall (0 kr). Kallerne viser «Prøv igjen»
     return r.json();
   },
   // Momentum (Vekst): { overdue, returning, show }. Feil → null (kortet skjules, ingen melding).
@@ -4106,7 +4108,8 @@ const api={
   // Ekte månedsdata for én vilkårlig måned (Oversikt-diagram + KPI). Sparse days[] — frontend null-fyller.
   async statsMonth(ym){
     const r=await apiFetch('/api/dashboard/stats/month?ym='+encodeURIComponent(ym));
-    if(!r||!r.ok)return null;
+    if(!r)return null;
+    if(!r.ok)throw new Error('stats/month '+r.status);
     return r.json();
   },
   // «Sist sett» for den blå prikken: svarer {forrige, sett} og flytter «sett» til nå i samme kall. Feil → null (ingen prikker).
@@ -4399,11 +4402,30 @@ async function loadNesteLedige(){
 // ÉN kilde for hvilken periode Nøkkeltall viser: settes bare av velgPill/velgMaaned, og loadOversikt leser den —
 // så fanebytte, forgrunn og «Prøv igjen» viser alltid samme periode som knappen (Henrik 30.11).
 var _valgtYm=null;
-// Tidligere måned: GET /stats/month → Nøkkeltall + diagram. Feil (null) → valget og det som står, står. Byttet periode
-// underveis → tegner ikke den gamle måneden oppå.
+// Tallene og diagrammet hører alltid til perioden som er valgt (24.12.2026). Feiler hentingen, står det en feil med «Prøv igjen» —
+// aldri 0 kr, og aldri den forrige perioden under det nye navnet. Tar byttet over 0,3 s, står «Laster …» til tallene er her.
+var _tallNr=0, _tallVist=null;   // nyeste henting vinner · perioden som er tegnet («uke», «2026-10» …), null = ingen
+function tallFlate(tilstand,hent){   // 'ok' (kalles rett før tegning) | 'laster' | 'feil'
+  var graf=$("#chartBars").parentElement;
+  graf.hidden=tilstand==='feil'; graf.style.visibility=tilstand==='laster'?'hidden':'';
+  if(tilstand==='ok') return;
+  _tallVist=null;
+  var rn=$("#rekordNote"); rn.textContent=''; rn.classList.remove('rekord');
+  if(tilstand==='laster') $("#stats").innerHTML='<div class="loading">Laster …</div>';
+  else feilMedRetry($("#stats"),'Klarte ikke å laste tallene.',function(){ tallFlate('laster'); hent(); });
+}
+function tallVenter(periode,nr){
+  if(_tallVist===null || _tallVist===periode) return;
+  setTimeout(function(){ if(nr===_tallNr && _tallVist!==null && _tallVist!==periode) tallFlate('laster'); },300);
+}
+// Tidligere måned: GET /stats/month → Nøkkeltall + diagram. Byttet periode underveis → tegner ikke den gamle måneden oppå.
 async function tegnMaaned(ym,opts){
-  var resp=null; try{ resp=await api.statsMonth(ym); }catch(e){}
-  if(!resp || _valgtYm!==ym) return;
+  var nr=++_tallNr, resp=null, feil=false; tallVenter(ym,nr);
+  try{ resp=await api.statsMonth(ym); }catch(e){ feil=true; }
+  if(_valgtYm!==ym || nr!==_tallNr) return;
+  if(feil){ tallFlate('feil',function(){ tegnMaaned(ym); }); return; }
+  if(!resp) return;   // 401
+  tallFlate('ok'); _tallVist=ym;
   var monthDays=sliceMonth(resp.days||[],ym);
   var totalRev=monthDays.reduce(function(a,d){return a+d.kr;},0);
   var totalCount=monthDays.reduce(function(a,d){return a+d.count;},0);
@@ -4438,20 +4460,24 @@ async function loadOversikt(opts){
   loadNesteLedige();   // uavhengig av stats (fire-and-forget; skjuler seg selv ved 404/feil)
   var stille=!!(opts&&opts.bareVedEndring===true);
   if(_valgtYm){ await tegnMaaned(_valgtYm,{bareVedEndring:stille}); await loadUpcoming(); return; }
-  // M-8: api.statsDaily/bookings degraderer 4xx/5xx til tom akse selv, men en HARD nettverksfeil
-  // (offline/DNS) kaster gjennom apiFetch. Uten try/catch ville #stats bli stående på «Laster …».
-  // Speiler winback/verving/loyalty-loaderne: kast → synlig feil + «Prøv igjen».
+  // 4xx/5xx, nettbrudd og tidsavbrudd kaster → synlig feil + «Prøv igjen», som winback/verving/loyalty.
+  var nr=++_tallNr; tallVenter(curPeriod,nr);
   try{
     const payload=await api.statsDaily();
+    if(payload){
     // Nøkkeltall skjules til minst én fullført booking (27.11.2026). Settes FØR tallene tegnes (fitKpi måler).
     _ovsFullforte = (payload && typeof payload.completed_all_time==='number') ? payload.completed_all_time : null;
     oppdaterOversiktSeksjoner();
     fillMonths(payload.months_with_data); // sync "Tidligere"-dropdown med ekte måneder
     await _grafstilKlar;   // første tegning: vent på barberens grafstil (/profile), maks 1,5 s
-    if(!_valgtYm) tegnPeriode(payload,stille);   // en tidligere måned valgt mens tallene var på vei → ikke tegn pille-perioden oppå
+    // En annen periode valgt mens tallene var på vei → den hentingen tegner.
+    if(!_valgtYm && nr===_tallNr){ tallFlate('ok'); _tallVist=curPeriod; tegnPeriode(payload,stille); }
+    }
   }catch(e){
-    _ovsFullforte=null; oppdaterOversiktSeksjoner();   // feil → seksjonen står med «Prøv igjen»
-    feilMedRetry($("#stats"),'Klarte ikke å laste tallene.',loadOversikt);
+    if(!_valgtYm && nr===_tallNr){
+      _ovsFullforte=null; oppdaterOversiktSeksjoner();   // feil → seksjonen står med «Prøv igjen»
+      tallFlate('feil',loadOversikt);
+    }
   }
   // Bookingene alltid, også når tallene feilet (egen feilhåndtering → egen feilstate i I dag). Ventes på, så
   // oversiktVist(true) tegner «nye siden sist» på ferske bookinger.
@@ -6583,17 +6609,30 @@ function vekstVelg(i){
 
 // bareVedEndring (friskOpp: appen i forgrunnen, datoskifte): like tall på samme dag → KPI og diagram røres ikke (stolpene
 // vokser ikke opp igjen og gull-glansen går videre), som Oversikt. Fanebytte tegner alltid, som før.
-var _vekstSig=null;
+var _vekstSig=null, _vekstNr=0;
 async function loadVekst(opts){
-  var stats=await api.statsDaily(); // EKTE /stats (months/record_customers_month/completed_all_time). Tom {daily:[]} ved feil → KPI 0 / tomt diagram, ingen krasj.
-  var sig=JSON.stringify([osloTodayKey(),stats]);
-  if(!(opts&&opts.bareVedEndring===true&&sig===_vekstSig)){
-    _vekstSig=sig;
-    renderVekstKpi(stats);
-    renderMonthChart(stats);
+  var nr=++_vekstNr, stats=null, feil=false; // EKTE /stats (months/record_customers_month/completed_all_time)
+  try{ stats=await api.statsDaily(); }catch(e){ feil=true; }
+  if(nr!==_vekstNr) return;                  // en nyere henting tegner
+  if(feil) visVekstFeil();
+  else if(stats){
+    var sig=JSON.stringify([osloTodayKey(),stats]);
+    if(!(opts&&opts.bareVedEndring===true&&sig===_vekstSig)){
+      _vekstSig=sig;
+      renderVekstKpi(stats);
+      renderMonthChart(stats);
+    }
   }
   loadMomentum();       // basis + synlig → skjold på #momentumCard
   skjoldVekstFlater();   // basis → skjold på rebooking/vinn tilbake/verving-accordionene
+}
+
+// Feil → én linje med «Prøv igjen» der tallene står, uten diagram. Aldri 0 kunder eller en tom graf (24.12.2026).
+function visVekstFeil(){
+  _vekstSig=null; glansStopp(); vekstVelg(-1);
+  ['#vekstTrendH','#trendSub','#trend','#vekstTomLinje'].forEach(function(s){ var x=$(s); if(x) x.hidden=true; });
+  var w=$("#vekstStats"); if(!w) return; w.hidden=false;
+  feilMedRetry(w,'Klarte ikke å laste tallene.',function(){ w.innerHTML='<div class="loading">Laster …</div>'; loadVekst(); });
 }
 
 /* ---- Anmeldelser (08.12.2026) ----
@@ -7699,7 +7738,7 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
     if(!ym){ _valgtYm=null; mBtn.innerHTML=DENNE; curPeriod='maaned'; loadOversikt(); return; }   // inneværende måned = pill-modus 'maaned'
     _valgtYm=ym;   // loadOversikt (fanebytte, forgrunn) leser denne → knappen og tallene viser alltid samme måned
     mBtn.innerHTML=esc(maanedKort(ym))+ikonHtml('chevron','ned');
-    await tegnMaaned(ym);                    // rører IKKE Kommende (som før); feil: la valget stå, ingen krasj
+    await tegnMaaned(ym);                    // rører IKKE Kommende (som før); feil: valget står, tallene viser «Prøv igjen»
   }
   pills.forEach(function(b){ b.addEventListener('click',function(){ velgPill(b); }); });
   mBtn.addEventListener('click',function(e){ e.stopPropagation();

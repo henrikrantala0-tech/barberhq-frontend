@@ -70,6 +70,7 @@ const DASHBORDREGLER = [
   [/billing|loadBilling|settBilling|skjold/i, ['billing-omlasting']],
   // ovsSiste/sisteListe/_bookingerLastet: «Siste bookinger» og når den vises (3c11d26 traff ingen av de andre ordene)
   [/oversikt|ovs-|idag|kom-boks|siste-?book|forsteBooking|ovsSiste|sisteListe|_bookingerLastet/i,['oversikt-redesign', 'siste-bookinger', 'kom-dagskille', 'idag-topp', 'forste-booking', 'oversikt-kort', 'ferske-data']],
+  [/tallFlate|tallVenter|statsDaily|statsMonth|tegnMaaned|visVekstFeil/, ['tall-feil']],   // feil vises som feil, aldri 0 kr (24.12.2026)
   [/kalender|calOverlay|cal-|dagstrip|komIkke|kom-ikke/i, ['kalender-ytelse', 'kalender-dagstripe', 'kalender-tz-dst', 'kom-ikke', 'kalender-dagstrip', 'kalender-nastrek', 'ferske-data']],
   [/renderBarChart|chartBars|cbar|#trend|mlbl|stolpe/i, ['diagram-etiketter', 'grafstil', 'stolper-dybde']],   // x-akse-etikettene, grafstilene og entréen i Oversikt- og Vekst-grafene
   [/grafstil|gs-|glans/i, ['grafstil', 'konto-mobil']],   // Konto → Utseende → Grafstil og stolpenes stil/glød (04.12.2026)
