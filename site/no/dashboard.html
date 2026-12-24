@@ -5501,7 +5501,7 @@ function settDagskille(v){ var ny=(typeof v==='string'&&/^\d{2}:\d{2}/.test(v))?
   // Til før Fra er ugyldig — som før støtten kom, aldri et gjettet klokkeslett.
   if(typeof renderHoursList==='function' && Array.isArray(hours) && hours.length && $("#hoursList .day-wrap")) renderHoursList();
   if(window.Enkeltdager&&Enkeltdager.dagskilleEndret) Enkeltdager.dagskilleEndret();
-  var bn=$("#bkNyBackdrop"); if(bn&&!bn.hidden&&typeof sjekkNy==='function') sjekkNy();
+  var bn=$("#bkNyBackdrop"); if(bn&&!bn.hidden&&typeof sjekkNy==='function'){ bknFoelgArbeidsdag(); sjekkNy(); }
   if(_bookingerLastet) renderUpcoming(); }
 function dagskilleMin(){ return DAGSKILLE?hmMin(DAGSKILLE):null; }
 // Hentes én gang ved oppstart. Feil → null (som en backend uten støtte: Til før Fra er ugyldig).
@@ -5522,7 +5522,7 @@ function arbeidstidFor(k){
   return row&&!row.is_closed?{open:String(row.open_time||'').slice(0,5),close:String(row.close_time||'').slice(0,5)}:null;
 }
 function hentNattTider(){ if(_nattP) return; _nattP=Promise.all([apiFetch('/api/dashboard/hours').then(function(r){ return r&&r.ok?r.json():null; }).catch(function(){ return null; }), hentAvvik()])
-  .then(function(s){ _nattHours=Array.isArray(s[0])?s[0]:[]; if(_bookingerLastet){ settIdagDato(); renderUpcoming(); } }); }
+  .then(function(s){ _nattHours=Array.isArray(s[0])?s[0]:[]; if(_bookingerLastet){ settIdagDato(); renderUpcoming(); } bknFoelgArbeidsdag(); }); }
 // «I dag» på Oversikt (Henrik 15.12.2026): før dagskiftet er det fortsatt i går når arbeidstiden i går gikk forbi midnatt, eller når
 // en natt-time fra i går ikke er over. For alle andre skifter dagen ved midnatt, som før.
 function arbeidsIdagKey(){
@@ -5983,7 +5983,7 @@ $("#bkDetailBackdrop").addEventListener('click',function(e){if(e.target===this)l
 
 // Innganger + resize-render
 (function(){var a=$("#calOpenUpcoming");if(a)a.onclick=function(){openKalender('today');};
-  var n=$("#upLeggTil");if(n)n.onclick=function(){aapneNyBooking(osloTodayKey(),'oversikt');};
+  var n=$("#upLeggTil");if(n)n.onclick=function(){aapneNyBooking(null,'oversikt');};
   })();
 window.addEventListener('resize',function(){if(CAL.open)renderGrid();});
 
@@ -6000,6 +6000,15 @@ window.addEventListener('resize',function(){if(CAL.open)renderGrid();});
 var BKNY={fra:null,dato:null,dag:null,token:0,tjenester:null,lagrer:false,konflikt:null,okT:null};
 function bknPad(n){return String(n).padStart(2,'0');}
 function bknIdag(){return osloTodayStr();}
+// Om natta (før dagskiftet) er natten etter i går fortsatt mulig å legge inn: et klokkeslett før dagskiftet hører til kvelden før
+// (bknStartDato), så uten gårsdagen havnet 00:45 «i dag» et helt døgn for sent (24.12.2026). Bare nattetidene er åpne på gårsdagen.
+function bknMin(){var s=dagskilleMin(), idag=bknIdag(); return (s!=null&&osloNowMin()<s)?edPluss(idag,-1):idag;}
+function bknArbeidsdag(){var d=keyTilDato(arbeidsIdagKey()), min=bknMin(); return d<min?min:d;}   // «i dag» som Oversikt og kalenderen
+// Skjemaet åpnet uten valgt dag følger arbeidsdagen når dagskiftet eller arbeidstidene kommer sent. Har barberen valgt dato, står den.
+function bknFoelgArbeidsdag(){
+  if(!BKNY.auto||$("#bkNyBackdrop").hidden)return;
+  var d=bknArbeidsdag(); if(d!==$("#bkNyDato").value)settNyDato(d);
+}
 function bknMaks(){   // samme dato neste år (29.02 → 28.02), Oslo-kalender
   var p=osloParts(new Date()), d=(p.mo===2&&p.d===29)?28:p.d;
   return (p.y+1)+'-'+bknPad(p.mo)+'-'+bknPad(d);
@@ -6052,11 +6061,12 @@ function bknStartDato(dato,tid){
 function bknValgt(){   // det barberen har fylt inn nå
   var dato=$("#bkNyDato").value, tid=$("#bkNyTid").value, sid=$("#bkNySvc").value;
   var svc=(BKNY.tjenester||[]).find(function(s){return String(s.id)===sid;})||null;
-  var datoOk=!!dato&&dato>=bknIdag()&&dato<=bknMaks();
+  var datoOk=!!dato&&dato>=bknMin()&&dato<=bknMaks();
   var startDato=bknStartDato(dato,tid);   // = dato, eller dagen etter når tiden er natten etter
-  var s=(datoOk&&tid)?osloTilMs(startDato,tid):null;
+  var passert=datoOk&&!!tid&&startDato<bknIdag();   // gårsdagen: bare natten etter kan legges inn
+  var s=(datoOk&&tid&&!passert)?osloTilMs(startDato,tid):null;
   var e=(s!=null&&svc)?s+svc.min*60000:null;
-  return {dato:dato,startDato:startDato,natt:startDato!==dato,tid:tid,svc:svc,datoOk:datoOk,s:s,e:e,navn:$("#bkNyNavn").value.trim(),tlf:$("#bkNyTlf").value.trim()};
+  return {dato:dato,startDato:startDato,natt:startDato!==dato,tid:tid,svc:svc,datoOk:datoOk,passert:passert,s:s,e:e,navn:$("#bkNyNavn").value.trim(),tlf:$("#bkNyTlf").value.trim()};
 }
 function bknKollisjon(v){   // første tatte booking som overlapper [s,e) — halvåpent som tstzrange i backend
   if(v.e==null||!BKNY.dag||BKNY.dato!==v.dato)return null;
@@ -6090,7 +6100,8 @@ function sjekkNy(){
   var datoTekst=(v.dato&&!v.datoOk)?'Velg en dato fra i dag og inntil ett år fram.':'';
   df.textContent=datoTekst; df.hidden=!datoTekst;
   var tekst='', feil=false;
-  if(v.datoOk&&v.tid&&v.s==null){ tekst='Klokkeslettet finnes ikke denne dagen (sommertid).'; feil=true; }
+  if(v.passert){ tekst='Denne tiden har passert. Velg en tid før '+DAGSKILLE+', eller en senere dato.'; feil=true; }
+  else if(v.datoOk&&v.tid&&v.s==null){ tekst='Klokkeslettet finnes ikke denne dagen (sommertid).'; feil=true; }
   else if(kol){
     var b=kol.b, hvem=esc(b.name||'en kunde')+', '+bknTidsrom(kol)+(b.service?' · '+esc(b.service):'');
     tekst=(BKNY.konflikt&&String(BKNY.konflikt.id)===String(b.id))
@@ -6112,7 +6123,7 @@ function sjekkNy(){
 async function hentNyDag(dato,stille){
   var tok=++BKNY.token; BKNY.dato=dato;
   if(!stille){BKNY.dag=null;tegnNyDag('laster');sjekkNy();}
-  if(!dato||dato<bknIdag()||dato>bknMaks()){BKNY.dag=null;$("#bkNyDag").innerHTML='';sjekkNy();return;}
+  if(!dato||dato<bknMin()||dato>bknMaks()){BKNY.dag=null;$("#bkNyDag").innerHTML='';sjekkNy();return;}
   var r,d=null;
   try{ r=await apiFetch('/api/dashboard/bookings/dag?dato='+encodeURIComponent(dato)); if(r&&r.ok)d=await r.json(); }catch(e){ r=undefined; }
   if(tok!==BKNY.token)return;        // en nyere dato er valgt i mellomtiden — dette svaret er utdatert
@@ -6161,10 +6172,10 @@ function bknKalAapne(){
   if(!window.BhqDatovelger){   // fila kom ikke (API nede / nettverk): si det, ikke vis en tom ramme
     _bknDv=null; rot.innerHTML='<p class="bkn-kal-feil">Klarte ikke å laste datovelgeren. Last inn siden på nytt.</p>';
   } else {
-    var inn={min:bknIdag,maks:bknMaks,idag:bknIdag,valgt:valgt,maaned:valgt.slice(0,7)};
+    var inn={min:bknMin,maks:bknMaks,idag:bknArbeidsdag,valgt:valgt,maaned:valgt.slice(0,7)};
     if(_bknDv) _bknDv.oppdater(inn);
     else _bknDv=BhqDatovelger.lag(rot,Object.assign(inn,{vedValg:function(dato){
-      settNyDato(dato); bknKalLukk(); $("#bkNyDatoKnapp").focus({preventScroll:true});
+      BKNY.auto=false; settNyDato(dato); bknKalLukk(); $("#bkNyDatoKnapp").focus({preventScroll:true});
     }}));
   }
   rot.hidden=false; $("#bkNyDatoKnapp").setAttribute('aria-expanded','true');
@@ -6175,8 +6186,9 @@ function bknTidVisning(){var f=$("#bkNyTid");f.parentNode.classList.toggle('tom'
 function aapneNyBooking(dagKey,fra){
   BKNY.okt=(BKNY.okt||0)+1;           // ny økt: et lagre-svar fra en tidligere åpning skal ikke styre denne
   BKNY.fra=fra; BKNY.konflikt=null; BKNY.lagrer=false;
-  var idag=bknIdag(), dato=(dagKey!=null)?keyTilDato(dagKey):idag;
-  if(dato<idag)dato=idag;            // kalenderen kan stå på en passert dag — datoer før i dag tas ikke imot
+  BKNY.auto=(dagKey==null);           // ingen valgt dag → arbeidsdagen (om natta kvelden før, når den gikk forbi midnatt)
+  var dato=(dagKey!=null)?keyTilDato(dagKey):bknArbeidsdag();
+  if(dato<bknMin()){dato=bknArbeidsdag();BKNY.auto=true;}   // kalenderen kan stå på en passert dag — den tas ikke imot
   if(dato>bknMaks())dato=bknMaks();
   $("#bkNyForm").reset(); visNyFeil(''); visTlfFeil('');
   $("#bkNyDato").value=dato; bknDatoVisning(); bknKalLukk();

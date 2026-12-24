@@ -18,6 +18,9 @@
 //  6. Enkeltdager: én dag «Slutter 01:00 natt til onsdag», flere «… neste dag», ugyldig → feil og Lagre av; backend avviser → teksten.
 //  7. Legg til booking: tirsdag 00:00 → «Natt til onsdag 30. desember», sendt { dato:'2026-12-30', klokkeslett:'00:00' };
 //     backendens 400-tekst vises; 14:00 → samme dato, ingen natt-linje.
+//  7b. Legg til booking onsdag 00:20 (tirsdag åpen til 01:00): tirsdag er forvalgt, 00:45 sendes som 30.12 (ikke 31.12); 14:00 på
+//     tirsdag er passert og sperret; onsdag kan velges og gir natt til torsdag. Tirsdag 23:20: 00:45 sendes også som 30.12. Vanlig arbeidstid: onsdag forvalgt, tirsdag valgbar
+//     til 05:00. Onsdag 05:30: tirsdag sperret. 7c: dagskillet kommer sent → forvalget følger etter, men aldri over et eget valg.
 //  8. Uten dagskille fra backend (404): alt som før (Til før Fra ugyldig, 00:00 = samme dato). 8b: dagskillet kommer sent (3 s) →
 //     Faste tider og et åpent Enkeltdager-ark går fra «som før» til natt-linja uten at noe trykkes.
 //  9. 320/375/1280 (+ lys 375): ingen horisontal overflyt, ingen JS-feil.
@@ -35,6 +38,7 @@ const browser = await chromium.launch();
 let feil = 0, ok = 0, prod = 0;
 const sjekk = (c, t, d = '') => { if (c) ok++; else { feil++; console.log('  FEIL  ' + t + (d !== '' ? '  ' + String(d).slice(0, 260) : '')); } };
 const TZ = 'Europe/Oslo';
+const DV_FIL = path.resolve(import.meta.dirname, '../../../barberhq-backend/barberhq-backend/src/klient/datovelger.js');   // bare lest
 console.log(`backend dagskille.js: ${D.ref} · DAGSKILLE ${D.DAGSKILLE}`);
 
 let n = 1;
@@ -177,6 +181,65 @@ for (const [bredde, tema] of [[320, 'dark'], [375, 'dark'], [1280, 'dark'], [375
     await page.fill('#bkNyTid', '14:00'); await page.waitForTimeout(100);
     sjekk(await tekst(page, '#bkNyNatt') === null && await page.evaluate(() => bknValgt().startDato) === '2026-12-29', `${t} 7 14:00: samme dato, ingen natt-linje`);
     sjekk(errs.length === 0, `${t} 7 ingen JS-feil`, errs.join(' | ')); await ctx.close(); }
+}
+// 7b. Legg til booking etter midnatt: natten som pågår, ikke neste
+const DV = fs.existsSync(DV_FIL) ? fs.readFileSync(DV_FIL, 'utf8').replace('__IKON_chevronVenstre__', '‹').replace('__IKON_chevronHoyre__', '›') : null;
+sjekk(!!DV, '7b fant backendens datovelger', DV_FIL);
+const medVelger = async page => { await page.addScriptTag({ content: DV }); };
+const dagAv = (page, d) => page.$eval('#bkNyKal [data-date="' + d + '"]', b => b.disabled);
+for (const bredde of [320, 375, 1280]) {
+  const { ctx, page, errs, skriv } = await side({ bredde, naa: '2026-12-29T23:20:00Z' }); await medVelger(page);
+  await page.click('#upLeggTil'); await page.waitForTimeout(600);
+  sjekk(await page.$eval('#bkNyDato', e => e.value) === '2026-12-29', bredde + ' 7b onsdag 00:20: tirsdag er forvalgt', await page.$eval('#bkNyDato', e => e.value));
+  await page.fill('#bkNyTid', '14:00'); await page.fill('#bkNyNavn', 'Test Natt'); await page.waitForTimeout(150);
+  sjekk(/har passert/.test(await tekst(page, '#bkNyUnder') || '') && await page.$eval('#bkNyLagre', b => b.disabled), bredde + ' 7b tirsdag 14:00 er passert: tekst, Lagre av', await tekst(page, '#bkNyUnder'));
+  await bilde(page, '7b-passert-' + bredde);
+  await page.fill('#bkNyTid', '01:15'); await page.waitForTimeout(150);
+  sjekk(await tekst(page, '#bkNyNatt') === 'Natt til onsdag 30. desember' && !(await page.$eval('#bkNyLagre', b => b.disabled)), bredde + ' 7b 01:15: «Natt til onsdag 30. desember», Lagre på', await tekst(page, '#bkNyNatt'));
+  sjekk(await overflyt(page) <= 0, bredde + ' 7b ingen horisontal overflyt', await overflyt(page));
+  await bilde(page, '7b-natt-' + bredde);
+  await page.click('#bkNyLagre'); await page.waitForTimeout(400);
+  const post = skriv.find(s => s.p === '/api/dashboard/bookings/manuell');
+  sjekk(post && post.body.dato === '2026-12-30' && post.body.klokkeslett === '01:15', bredde + ' 7b sendt 30.12 kl. 01:15, ikke 31.12', JSON.stringify(post && post.body));
+  await page.click('#bkNyDatoKnapp'); await page.waitForTimeout(150);
+  sjekk(await dagAv(page, '2026-12-28') && !(await dagAv(page, '2026-12-29')) && !(await dagAv(page, '2026-12-30')), bredde + ' 7b datovelgeren: mandag sperret, tirsdag og onsdag åpne');
+  await page.click('#bkNyKal [data-date="2026-12-30"]'); await page.waitForTimeout(400);
+  sjekk(await page.evaluate(() => bknValgt().startDato) === '2026-12-31', bredde + ' 7b onsdag valgt: 01:15 er natt til torsdag');
+  sjekk(errs.length === 0, bredde + ' 7b ingen JS-feil', errs.join(' | ')); await ctx.close();
+}
+{ const { ctx, page } = await side({ naa: '2026-12-29T23:20:00Z', natt: false, bookinger: RAA.filter(b => !/Natt/.test(b.name)) }); await medVelger(page);
+  await page.click('#upLeggTil'); await page.waitForTimeout(600); await page.click('#bkNyDatoKnapp');
+  sjekk(await page.$eval('#bkNyDato', e => e.value) === '2026-12-30' && !(await dagAv(page, '2026-12-29')), '7b vanlig arbeidstid 00:20: onsdag forvalgt, tirsdag kan velges'); await ctx.close(); }
+{ const { ctx, page } = await side({ naa: '2026-12-30T04:30:00Z' }); await medVelger(page);
+  await page.click('#upLeggTil'); await page.waitForTimeout(600); await page.click('#bkNyDatoKnapp');
+  sjekk(await page.$eval('#bkNyDato', e => e.value) === '2026-12-30' && await dagAv(page, '2026-12-29'), '7b onsdag 05:30: onsdag forvalgt, tirsdag sperret'); await ctx.close(); }
+// Før midnatt: tirsdag 23:20 legges 00:45 inn på kvelden som pågår → natt til onsdag, og gårsdagen er sperret
+for (const bredde of [320, 375]) {
+  const { ctx, page, errs, skriv } = await side({ bredde, naa: '2026-12-29T22:20:00Z', bookinger: RAA.filter(b => !/Natt/.test(b.name)) }); await medVelger(page);
+  await page.click('#upLeggTil'); await page.waitForTimeout(600);
+  await page.fill('#bkNyTid', '00:45'); await page.fill('#bkNyNavn', 'Test Natt'); await page.waitForTimeout(150);
+  sjekk(await page.$eval('#bkNyDato', e => e.value) === '2026-12-29' && await tekst(page, '#bkNyNatt') === 'Natt til onsdag 30. desember', bredde + ' 7b tirsdag 23:20, 00:45: tirsdag, «Natt til onsdag 30. desember»', await tekst(page, '#bkNyNatt'));
+  await bilde(page, '7b-foer-midnatt-' + bredde);
+  await page.click('#bkNyDatoKnapp'); await page.waitForTimeout(150);
+  sjekk(await dagAv(page, '2026-12-28'), bredde + ' 7b tirsdag 23:20: mandag er sperret');
+  await page.click('#bkNyDatoKnapp'); await page.click('#bkNyLagre'); await page.waitForTimeout(400);
+  const post = skriv.find(s => s.p === '/api/dashboard/bookings/manuell');
+  sjekk(post && post.body.dato === '2026-12-30' && post.body.klokkeslett === '00:45', bredde + ' 7b tirsdag 23:20: sendt 30.12 kl. 00:45', JSON.stringify(post && post.body));
+  // skjemaet står åpent over midnatt: samme valg, samme natt
+  await page.clock.setFixedTime(new Date('2026-12-29T23:20:00Z')); await page.fill('#bkNyTid', '01:15'); await page.waitForTimeout(150);
+  sjekk(await page.evaluate(() => bknValgt().startDato) === '2026-12-30' && !(await page.$eval('#bkNyLagre', b => b.disabled)), bredde + ' 7b skjemaet åpent over midnatt: fortsatt natt til onsdag, Lagre på');
+  sjekk(errs.length === 0, bredde + ' 7b før midnatt: ingen JS-feil', errs.join(' | ')); await ctx.close();
+}
+// 7c. Dagskillet kommer etter at skjemaet er åpnet
+for (const eget of [false, true]) {
+  const { ctx, page } = await side({ naa: '2026-12-29T23:20:00Z', dagskilleMs: 4000 }); await medVelger(page);
+  await page.route('**/api/dashboard/bookings/dag*', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"bookinger":[],"pauser":[]}' }));
+  await page.click('#upLeggTil'); await page.waitForTimeout(200);
+  const foer = await page.$eval('#bkNyDato', e => e.value);
+  if (eget) { await page.click('#bkNyDatoKnapp'); await page.click('#bkNyKal [data-date="2026-12-30"]'); }
+  await page.waitForFunction(() => DAGSKILLE, null, { timeout: 8000 }); await page.waitForTimeout(600);
+  const etter = await page.$eval('#bkNyDato', e => e.value);
+  sjekk(foer === '2026-12-30' && etter === (eget ? '2026-12-30' : '2026-12-29'), '7c sent dagskille: ' + (eget ? 'eget valg står' : 'forvalget følger til tirsdag'), foer + ' → ' + etter); await ctx.close();
 }
 // 8. Uten dagskille fra backend: som før
 { const { ctx, page, errs } = await side({ naa: '2026-12-28T09:00:00Z', dagskille: false });
