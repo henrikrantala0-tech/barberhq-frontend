@@ -1,0 +1,3 @@
+// Kontaktark av bildefiler:  node ark.mjs <ut.png> <bredde> <kol> <fil> <fil> …
+import { ark } from './felles.mjs';
+const [ut, br, kol, ...f] = process.argv.slice(2); await ark(f, ut, { bredde: +br, kol: +kol });
