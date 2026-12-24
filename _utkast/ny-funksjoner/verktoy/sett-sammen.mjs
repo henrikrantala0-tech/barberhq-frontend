@@ -1,0 +1,26 @@
+// Setter sammen site/no/funksjoner.html av side.html (malen) og meny, footer og menyskript fra dagens side (main), uendret.
+//   node sett-sammen.mjs
+import fs from 'node:fs'; import path from 'node:path'; import { execSync } from 'node:child_process';
+const REPO = path.resolve(import.meta.dirname, '../../..');
+const gml = execSync('git show main:site/no/funksjoner.html', { cwd: REPO, encoding: 'utf8', maxBuffer: 64e6 }).replace(/\r\n/g, '\n');
+const mal = fs.readFileSync(path.join(import.meta.dirname, '../side.html'), 'utf8').replace(/\r\n/g, '\n');
+const mellom = (fra, til, med = true) => { const i = gml.indexOf(fra); if (i < 0) throw new Error('fant ikke ' + fra.slice(0, 50)); const j = gml.indexOf(til, i); if (j < 0) throw new Error('fant ikke slutt ' + til.slice(0, 50)); return gml.slice(i, med ? j + til.length : j); };
+const NAVCSS = [mellom('.nav{position:sticky', '\n.btn{', false), mellom('.foot{border-top', '\n@media', false),
+  '@media(max-width:760px){\n  .nav-links{display:none}.nav-burger{display:flex}\n  .nav-wrap{padding:0 16px}.nav .logo img{height:19px}\n}'].join('\n')
+  .replace(/,\.btn-fill:focus-visible/g, '').replace(/\n\.btn-[^\n]*/g, '');
+const NAVJS = gml.slice(gml.lastIndexOf('<script>\n/* «Mitt dashbord»'), gml.indexOf('</body>')).trim();
+const burger = `<script>
+var nav=document.getElementById('nav'), burger=document.getElementById('nav-burger');
+function menyApen(paa){ nav.classList.toggle('open',paa); burger.setAttribute('aria-expanded',String(nav.classList.contains('open'))); }
+burger.setAttribute('aria-expanded','false'); burger.setAttribute('aria-controls','nav-panel');
+burger.addEventListener('click',function(){ menyApen(); });
+document.querySelectorAll('#nav-panel a').forEach(function(a){ a.addEventListener('click',function(){ menyApen(false); }); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&nav.classList.contains('open')){ menyApen(false); burger.focus(); } });
+function navLinje(){ nav.classList.toggle('scrolled',window.scrollY>10); } navLinje();
+window.addEventListener('scroll',navLinje,{passive:true});
+</script>
+`;
+const deler = { BESKRIVELSE: 'Se hva BarberHQ gjør for deg: egen bookingside, kalender, nøkkeltall og SMS-påminnelser, og verktøyene som får kundene tilbake.',
+  NAVCSS, NAV: mellom('<nav class="nav" id="nav">', '\n</nav>'), FOOTER: mellom('<footer class="foot">', '</footer>'), NAVJS: burger + NAVJS };
+const ut = mal.replace(/\{\{(\w+)\}\}/g, (_, n) => { if (!(n in deler)) throw new Error('ukjent ' + n); return deler[n]; });
+fs.writeFileSync(path.join(REPO, 'site/no/funksjoner.html'), ut); console.log('skrev', ut.length, 'tegn');

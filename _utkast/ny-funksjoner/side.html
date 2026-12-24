@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="no" class="no-js">
+<head>
+<!-- «film-paa» settes før første tegning, så siden aldri blinker fra vanlige seksjoner til film. Feiler film.js, tas den bort igjen. -->
+<script>(function(d){d.classList.remove('no-js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&innerHeight>=440)d.classList.add('film-paa');})(document.documentElement)</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="format-detection" content="telephone=no">
+<title>Funksjoner – BarberHQ</title>
+  <link rel="canonical" href="https://trybarberhq.com/no/funksjoner.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BarberHQ">
+  <meta property="og:locale" content="nb_NO">
+  <meta property="og:title" content="Funksjoner – BarberHQ">
+  <meta property="og:description" content="{{BESKRIVELSE}}">
+  <meta property="og:url" content="https://trybarberhq.com/no/funksjoner.html">
+  <meta property="og:image" content="https://trybarberhq.com/no/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Funksjoner – BarberHQ">
+  <meta name="twitter:description" content="{{BESKRIVELSE}}">
+  <meta name="twitter:image" content="https://trybarberhq.com/no/icons/og-image.png">
+  <link rel="icon" href="icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+  <link rel="manifest" href="icons/site.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="{{BESKRIVELSE}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="funksjoner-film/side-gull.webp" fetchpriority="high">
+<link rel="stylesheet" href="funksjoner-film/film.css">
+<style>
+{{NAVCSS}}
+</style>
+</head>
+<body>
+
+{{NAV}}
+
+<!-- FILMEN. Uten JS og med redusert bevegelse er dette vanlige seksjoner under hverandre. Med JS legger film.js klassen «film-paa»
+     på <html>: scenene ligger oppå hverandre i et lerret som står fast, og scrollposisjonen styrer alt (film.js).
+     Innholdet er demobarberen Grand Barber med oppdiktede kunder. SMS- og varseltekstene er produktets egne maler. -->
+<main class="film" id="film">
+ <div class="lerret" id="lerret">
+  <div class="glo" aria-hidden="true"></div>
+
+  <section class="sc sc-hero" data-sc="hero">
+    <div class="tx">
+      <h1><span class="l"><span>Fra ny booking</span></span> <span class="l"><span>til fast kunde.</span></span></h1>
+      <p>Følg én time gjennom BarberHQ.</p>
+    </div>
+  </section>
+
+  <section class="sc sc-side" data-sc="side">
+    <div class="tx">
+      <h2><span class="l"><span>Siden er din.</span></span></h2>
+      <p>Navnet ditt, fargen din og bildene dine. Ingen andre barbere.</p>
+    </div>
+    <div class="vis sider" role="img" aria-label="Den samme bookingsiden i tre utseender: gull på svart, rød på hvit og blå på svart.">
+      <img class="ark ark3" src="funksjoner-film/side-blaa.webp" width="975" height="2065" alt="">
+      <img class="ark ark2" src="funksjoner-film/side-lys.webp" width="975" height="2065" alt="">
+      <img class="ark ark1" src="funksjoner-film/side-gull.webp" width="975" height="2065" alt="">
+    </div>
+  </section>
+
+  <section class="sc sc-varsel" data-sc="varsel">
+    <div class="tx">
+      <h2><span class="l"><span>Ny booking.</span></span></h2>
+      <p>Du får varsel på mobilen, og timen står alt i kalenderen.</p>
+    </div>
+    <div class="vis statisk varsel"><img src="icons/icon-192.png" width="40" height="40" alt=""><span><b>Ny booking</b>Jonas, fredag 15:00, Skinfade</span></div>
+  </section>
+
+  <section class="sc sc-kal" data-sc="kal">
+    <div class="tx">
+      <h2><span class="l"><span>Hele dagen</span></span> <span class="l"><span>på ett sted.</span></span></h2>
+      <p>Legg inn timer selv, og steng dagene du har fri.</p>
+    </div>
+    <div class="vis kal" id="kal" role="img" aria-label="Kalenderen i dashbordet, fredag 29. januar, full av timer fra 10 til 17."></div>
+  </section>
+
+  <section class="sc sc-tall" data-sc="tall">
+    <div class="tall" id="tall">
+      <div class="tallpar"><span class="tl">Kunder</span><b class="tv blaa" id="tKunder">91</b><span class="tl">fullførte timer</span></div>
+      <div class="tallpar"><span class="tl">Estimert omsetning</span><b class="tv gronn"><span id="tKr">35 124</span><small> kr</small></b><span class="tl">fra fullførte timer</span></div>
+    </div>
+    <div class="vis statisk stolper" id="stolper" role="img" aria-label="Stolpediagram for siste to uker."></div>
+    <div class="tx">
+      <h2><span class="l"><span>Full oversikt</span></span> <span class="l"><span>over kunder</span></span> <span class="l"><span>og inntekt.</span></span></h2>
+    </div>
+  </section>
+
+  <section class="sc sc-story" data-sc="story">
+    <div class="tx">
+      <h2><span class="l"><span>Ledige timer?</span></span> <span class="l"><span>Del dem.</span></span></h2>
+      <p>Lag story henter tidene rett fra kalenderen.</p>
+    </div>
+    <img class="vis statisk storybilde" src="funksjoner-film/story.webp" width="720" height="1280" loading="lazy" alt="Story med ledige timer for Grand Barber, dag for dag.">
+  </section>
+
+  <section class="sc sc-sms" data-sc="sms">
+    <div class="tx">
+      <h2><span class="l"><span>Påminnelse</span></span> <span class="l"><span>på SMS.</span></span></h2>
+      <p>Kunden får én SMS dagen før timen.</p>
+    </div>
+    <p class="vis statisk boble">Hei Jonas! Minner om timen din hos Grand Barber i morgen kl 15:00.</p>
+  </section>
+
+  <section class="sc sc-reb" data-sc="reb" aria-labelledby="fkH">
+    <span class="anker" id="fa-kunder-tilbake"></span>
+    <div class="tx">
+      <h2 id="fkH"><span class="l"><span>Få kunder</span></span> <span class="l"><span>tilbake.</span></span></h2>
+      <p>Går det for lang tid, får kunden en SMS med lenke til siden din.</p>
+    </div>
+    <p class="vis statisk boble">Hei Jonas! Klar for ny time hos Grand Barber? <u>trybarberhq.com/grand-barber</u></p>
+  </section>
+
+  <section class="sc sc-vinn" data-sc="vinn">
+    <div class="tx">
+      <h2><span class="l"><span>Se hvem som</span></span> <span class="l"><span>er borte.</span></span></h2>
+      <p>Over 60 dager siden sist, eller møtte ikke opp. Send en melding selv.</p>
+    </div>
+    <ul class="vis liste" id="liste">
+      <li><b>Aksel Moen</b><span>no-show 22. januar</span><i>Send melding</i></li>
+      <li><b>Emil Haugen</b><span>sist her 14. november, 76 dager siden</span><i>Send melding</i></li>
+      <li><b>Karim Haddad</b><span>sist her 9. november, 81 dager siden</span><i>Send melding</i></li>
+      <li><b>Sindre Holm</b><span>sist her 2. november, 88 dager siden</span><i>Send melding</i></li>
+      <li><b>Oskar Lund</b><span>sist her 24. oktober, 97 dager siden</span><i>Send melding</i></li>
+    </ul>
+  </section>
+
+  <section class="sc sc-verv" data-sc="verv">
+    <div class="tx">
+      <h2><span class="l"><span>Kunder tar</span></span> <span class="l"><span>med kunder.</span></span></h2>
+      <p>De deler sin egen lenke. Du velger rabatten, og begge kan få den.</p>
+    </div>
+    <div class="vis verv" aria-hidden="true">
+      <div class="node n1"><em>E</em><b>Emil</b><i>15 %</i></div><div class="traad"><span></span></div><div class="node n2"><em>N</em><b>Vennen</b><i>15 %</i></div>
+    </div>
+  </section>
+
+  <section class="sc sc-lojal" data-sc="lojal">
+    <div class="tx">
+      <h2><span class="l"><span>Gi dem en grunn</span></span> <span class="l"><span>til å bli.</span></span></h2>
+      <p>Ett stempel per klipp. Fullt kort gir gratis eller rabattert klipp.</p>
+    </div>
+    <div class="vis stempler" id="stempler" role="img" aria-label="Stempelkort med ti av ti klipp."></div>
+  </section>
+
+  <section class="sc sc-plan" data-sc="plan">
+    <div class="tx">
+      <h2><span class="l"><span>Start gratis.</span></span></h2>
+      <p>Legg til Vekst når du vil.</p>
+    </div>
+    <div class="planer">
+      <div class="plan plan-g"><h3>Gratis</h3><p class="pris"><b>0 kr</b></p>
+        <ul><li>Egen bookingside</li><li>Kalender</li><li>Varsler på mobilen</li><li>Nøkkeltall</li><li>Lag story</li><li>Anmeldelser</li><li>SMS-påminnelser <small>med SMS-pakke</small></li></ul></div>
+      <div class="plan plan-v"><h3>Vekst</h3><p class="pris"><b>179 kr</b> <span>/mnd eks. mva</span></p>
+        <ul><li>Alt i Gratis</li><li>100 SMS hver måned</li><li>Automatisk rebooking</li><li>Vinn tilbake</li><li>Verving</li><li>Lojalitetsprogram</li><li>Før du drar <small>SMS før ferien din</small></li></ul></div>
+    </div>
+    <div class="cta-rad"><a class="cta" id="cta" href="kom-i-gang.html">Kom i gang gratis</a><p class="cta-note">Ingen kort. Ingen binding.</p></div>
+  </section>
+
+  <canvas class="graf" id="graf" aria-hidden="true"></canvas>
+  <div class="storttall" id="storttall" aria-hidden="true"><b></b><span></span></div>
+  <div class="timen" id="timen" aria-hidden="true"></div>
+ </div>
+</main>
+
+{{FOOTER}}
+
+<script src="funksjoner-film/film.js" onerror="document.documentElement.classList.remove('film-paa')"></script>
+{{NAVJS}}
+</body>
+</html>

@@ -1,12 +1,12 @@
 // tools/funksjoner/bilder.mjs — bildene på funksjoner.html: den EKTE bookingsiden i tre utseender og den ekte «Ledige timer»-storyen.
-//   node tools/funksjoner/bilder.mjs [<mappe>]        standard: site/no/funksjoner/
+//   node tools/funksjoner/bilder.mjs [<mappe>]        standard: site/no/funksjoner-film/
 // Bookingsiden rendres lokalt med backendens egne fyll-funksjoner (som tools/render/fixtures/v2-fasit.mjs), storyen med backendens mal
 // (tools/render/fixtures/story.mjs). Backend leses bare. Ingenting når prod: alt utenfor localhost avbrytes.
 // Innholdet er demobarberen Grand Barber (TESTDATA). Profilbildet er et monogram, ikke et ansikt.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 import { chromium } from 'playwright'; import sharp from 'sharp';
 import { storyHtml, renderPng } from '../render/fixtures/story.mjs';
-const REPO = path.resolve(import.meta.dirname, '../..'), UT = path.resolve(process.argv[2] || path.join(REPO, 'site/no/funksjoner')); fs.mkdirSync(UT, { recursive: true });
+const REPO = path.resolve(import.meta.dirname, '../..'), UT = path.resolve(process.argv[2] || path.join(REPO, 'site/no/funksjoner-film')); fs.mkdirSync(UT, { recursive: true });
 const BACKEND = process.env.BHQ_BACKEND || path.resolve(REPO, '../barberhq-backend/barberhq-backend');
 const fyll = createRequire(path.join(BACKEND, 'fyll.cjs'))(path.join(BACKEND, 'fyll.cjs'));
 const TJ = [['skinfade', 'Skinfade', 350, 30], ['saksklipp', 'Saksklipp', 399, 30], ['barn', 'BarneKlipp', 300, 30], ['skjegg', 'Skjegg', 150, 15, true]]
@@ -37,7 +37,7 @@ for (const u of UTSEENDER) {
   const png = await p.screenshot(); await sharp(png).webp({ quality: 82, effort: 6 }).toFile(path.join(UT, `side-${u[0]}.webp`)); if (feil.length) console.log('pageerror', u[0], feil); await ctx.close();
 }
 server.close();
-const st = await storyHtml({ scenario: 'vanlig', nu: new Date('2027-01-28T19:00:00+01:00'), aksent: 'blaa', color_mode: 'mork', font: 'jakarta' }, { dager: 4 });
+const st = await storyHtml({ scenario: 'vanlig', nu: new Date('2027-01-29T18:30:00+01:00'), aksent: 'blaa', color_mode: 'mork', font: 'jakarta' }, { dager: 4 });
 const r = await renderPng(b, st.html, { ventFit: true }); await b.close();
 await sharp(r.png || r.buf || r.bilde || r).resize(720).webp({ quality: 84, effort: 6 }).toFile(path.join(UT, 'story.webp'));
 console.log(JSON.stringify(maal, null, 1)); for (const f of fs.readdirSync(UT)) console.log(f, (fs.statSync(path.join(UT, f)).size / 1024).toFixed(0) + ' kB');
