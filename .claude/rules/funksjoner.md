@@ -11,7 +11,7 @@ paths:
 
 - Siden viser det produktet faktisk gjør, med produktets egne tekster og ekte bilder av bookingsiden og storyen.
 - Én idé per scene, kort overskrift og høyst to linjer. Selg ikke med at kundene booker selv.
-- Gratis og Vekst står hver for seg på slutten. SMS-påminnelser på Gratis krever SMS-pakke.
+- Gratis og Vekst er to kort med små ikoner på slutten (valgt 24.12.2026). SMS-påminnelser på Gratis krever SMS-pakke.
 
 ## Slik henger det sammen
 
@@ -20,7 +20,8 @@ paths:
 - Avslutningen (`#slutten`) ligger i vanlig flyt etter lerretet. Legges den inn i lerretet, blir det tomt før footeren på høye skjermer.
 - `#timen` er timen som skifter form. Formene står i rekkefølge i `ap`.
 - Alle tall i stolpene kommer fra `DAGER`. Tallene øverst er summen av dagene, og 29. januar er kalenderdagen. Vakta regner etter.
-- Periodevelgeren og boksen med dagen følger Oversikt i dashbordet. Endres de der, endre dem her.
+- Periodevelgeren, antall dager og boksen med dagen følger Oversikt i dashbordet. Endres de der, endre dem her. Vakta kjører
+  dashbordets `sliceDaily` og sammenligner.
 - Bildene lages med `node tools/funksjoner/bilder.mjs` fra backend-malene. Endres bookingsiden, lag dem på nytt.
 - Uten JS, med redusert bevegelse og på skjermer under 440 px høyde er scenene vanlige seksjoner. Nytt innhold må virke der også.
 

@@ -38,6 +38,12 @@ const HVILE = [['hero', 0], ['side', .62], ['varsel', 1.36], ['kal', 2.0], ['tal
   const priser = [300, 350, 399, 500], gaar = (n, kr) => n === 0 ? kr === 0 : priser.some(p => kr >= p && gaar(n - 1, kr - p));   // er beløpet mulig med så mange klipp?
   sjekk('stolpene: 29 dager, søndager og 1. januar er stengt, og hver dag går opp (kunder × priser, nye ≤ kunder)', alle.length === 29 && alle.every((d, i) => ((i % 7 === 2 || !i) ? !d[0] && !d[1] : d[0] > 0) && d[2] <= d[0] && gaar(d[0], d[1])), alle.filter((d, i) => !gaar(d[0], d[1])));
   sjekk('stolpene: periodene er uke, to uker og måneden så langt, som i dashbordet', PER.uke === 22 && PER['2uker'] === 15 && PER.maaned === 0 && ['Siste uke', 'Siste 2 uker', 'Denne måneden', 'Denne mnd'].every(s => synlig.includes(s) && les(path.join(SITE, 'no/dashboard.html')).includes(s)), PER);
+  // Dagene i hver periode er dem dashbordet selv regner ut når i dag er fredag 29. januar 2027
+  { const d = les(path.join(SITE, 'no/dashboard.html')), kode = d.slice(d.indexOf('function sliceDaily('), d.indexOf('// Måneds-variant av sliceDaily')), naa = Date.parse('2027-01-29T12:00:00Z');
+    const Dato = class extends Date { constructor(...a) { if (a.length) super(...a); else super(naa); } }, slice = new Function('Date', 'DAYS', kode + '; return sliceDaily;')(Dato, ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']);
+    const o = Object.keys(PER).map(p => { const x = slice([], p); return { p, dashbord: x.length, her: alle.length - PER[p], fra: x[0].dlabel.slice(4), til: x.at(-1).dlabel.slice(4), start: String(PER[p] + 1).padStart(2, '0') + '.01' }; });
+    sjekk('stolpene: like mange dager som Oversikt i dashbordet viser (7, 14 og måneden så langt)', o.length === 3 && o.every(x => x.dashbord === x.her && x.fra === x.start && x.til === '29.01') && o.find(x => x.p === '2uker').her === 14, o); }
+  sjekk('avslutningen: to kort, sju funksjoner med ikon i hvert', (html.match(/class="pk pk-[gv]"/g) || []).length === 2 && (html.match(/<li><i class="ik"><svg/g) || []).length === 14 && !/KORT-->/.test(html));
   sjekk('kalenderen: ingen timer oppå hverandre', dag.every((d, i) => !i || +d[1] >= +dag[i - 1][2]));
   const dash = les(path.join(SITE, 'no/dashboard.html')); sjekk('verving: teksten kunden deler er dashbordets', dash.includes("'Bruk denne lenken og få '+p+'% hos '+shop+': '+lenke") && html.includes('Bruk denne lenken og få 15% hos Grand Barber: '));
   // Backend: ved siden av repoet, eller ved siden av hovedrepoet når vakta kjører fra et arbeidstre

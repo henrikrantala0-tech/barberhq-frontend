@@ -29,7 +29,3 @@ fs.writeFileSync(path.join(REPO, 'site/no/funksjoner.html'), ut); console.log('s
 const bytt = (t, par) => par.reduce((t, [a, b]) => { if (t.split(a).length !== 2) throw new Error('ikke nøyaktig ett treff på ' + a.slice(0, 70)); return t.replace(a, () => b); }, t);
 const disk = bytt(ut, [[NAVJS, ''], ['<meta charset="UTF-8">', '<meta charset="UTF-8"><base href="../../site/no/"><meta name="robots" content="noindex">']]);
 fs.writeFileSync(path.join(REPO, '_utkast/ny-funksjoner/vis.html'), disk); console.log('skrev vis.html');
-// Kort B, bare som utkast: samme side med en annen avslutning (kort-b.html har stilene og kortene)
-const b = path.join(REPO, '_utkast/ny-funksjoner/kort-b.html');
-if (fs.existsSync(b)) { const t = fs.readFileSync(b, 'utf8').replace(/\r\n/g, '\n'), i = disk.indexOf('<!--KORT-->'), j = disk.indexOf('<!--/KORT-->'), [stil, kort] = t.split('<!--KORT-->');
-  fs.writeFileSync(path.join(REPO, '_utkast/ny-funksjoner/vis-b.html'), bytt(disk.slice(0, i) + '<!--KORT-->' + kort + disk.slice(j), [['</head>', stil + '</head>']])); console.log('skrev vis-b.html'); }

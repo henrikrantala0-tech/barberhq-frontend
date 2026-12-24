@@ -59,14 +59,14 @@ A er valgt fordi overskriften sier hva siden handler om. B har den tyngste åpni
 Hero A er valgt. Hero B bygges ikke lenger.
 1. **Tre barbere:** Grand Barber (ekte logo, monogrammet er ute), BarberHQ (B-merket for lys bunn) og FadesByNoah (bilde, skrift, tekst og adresse fra video 2). De ligger trappevis, så alle logoer og navn synes i første bilde på alle bredder. Så tørkes siden fra barber til barber og ender på Grand Barber, der timen bookes. Knappen er derfor gull, og timen blir blå fra kalenderen.
 2. **Gløden:** laget på canvas i nettleseren med støy før avrunding, så ingen bildekomprimering er med. Like strekk i gløden gikk fra 4–33 px til 1–2 px (`verktoy/strekk.mjs`). Første forsøk hadde en rett kant på ett nivå. Den er løst opp.
-3. **Stolpene:** lyset kommer fra hver stolpe (høyde² og stolpens farge) og speiles i gulvet. Boks og periodevelger som i Oversikt. Ett datasett for 1.–29. januar: uke 46, to uker 91, måned 171 kunder. Trykk på stolper og perioder virker, også uten film.
-4. **Slutten:** ut av lerretet, inn i vanlig flyt. Kort A (ikoner) ligger på siden, kort B (biter av produktet) i `kort-b.html`. Forsiden har ingen priskort, så familien er `priser.html` og Vekst-kortet i Konto.
+3. **Stolpene:** lyset kommer fra hver stolpe (høyde² og stolpens farge) og speiles i gulvet. Boks og periodevelger som i Oversikt. Ett datasett for 1.–29. januar: uke 46, to uker 91, måned 171 kunder. Trykk på stolper og perioder virker, også uten film. Antall dager er sjekket mot dashbordets egen `sliceDaily`: 7, 14 og 29. (Den gamle versjonen hadde en stiplet «L» som så ut som dag 15.)
+4. **Slutten:** ut av lerretet, inn i vanlig flyt. Henrik valgte kort A (ikoner). Kort B (biter av produktet) er fjernet, og ligger i 58c82c7. Forsiden har ingen priskort, så familien er `priser.html` og Vekst-kortet i Konto.
 5. **Tomrommet:** siste scene fylte alltid hele skjermhøyden mens innholdet sto øverst. Det var 22–261 px før, avhengig av skjermen. Nå 80 px på alle.
 6. **Verving:** fra to sirkler til et nettverk der kameraet går ut. Ni av nodene legger seg som de ni første stemplene.
 
 Også rettet: tallet over stemplene sto for lavt (en variabel het det samme som et spor), og overskriftene brøt til tre linjer over ca. 1500 px.
 
-**Målt:** 375 × 812 er 5 598 px (49 % av den gamle). Med kort B ca. 360 px mer. CPU-en strupt til en firedel: 95 % av bildene under 26 ms på mobil (22 ms før rettelsene), verste 47 ms. Uten struping under 18 ms. Ikke prøvd på en ekte telefon.
+**Målt:** 375 × 812 er 5 598 px (49 % av den gamle). CPU-en strupt til en firedel: 95 % av bildene under 26 ms på mobil (22 ms før rettelsene), verste 47 ms. Uten struping under 18 ms. Ikke prøvd på en ekte telefon.
 
 ## Når siden er godkjent
 `site/no/funksjoner.html` er kilden fra da av. `side.html` og `sett-sammen.mjs` er bare for utkastet (skriptet henter meny og footer fra den gamle siden på `main`).
