@@ -347,6 +347,9 @@ const aktivDag = page => page.evaluate(() => { if (typeof CAL === 'undefined' ||
   sjekk(s1.vist[0] && s1.vist[0].t === 'Avbestilt' && s1.vist[0].o.body === 'Ola, i dag 15:00, Skinfade' && s1.vist[0].o.tag === 'booking-b9', 'push: tittel, tekst og tag fra backend brukes som de er', JSON.stringify(s1.vist[0]));
   await s1.kjor('notificationclick', { notification: { close() {}, data: s1.vist[0].o.data } });
   sjekk(s1.apnet[0] === '/no/dashboard.html?booking=b9&dato=2026-12-19', 'trykk uten åpent dashbord: backendens url (kalenderen på dagen)', s1.apnet[0]);
+  sjekk(s1.vist[0].o.renotify === true, 'nytt varsel på samme time gir lyd igjen (renotify)', JSON.stringify(s1.vist[0].o));
+  const s6 = lag([]); await s6.kjor('push', { data: { json: () => ({ title: 'Ny booking', body: 'Ola' }) } });
+  sjekk(s6.vist[0].o.renotify === false && s6.vist[0].o.tag === undefined, 'uten tag: ikke renotify (ellers TypeError, og varselet uteblir)', JSON.stringify(s6.vist[0].o));
   const s3 = lag([]);
   await s3.kjor('push', { data: { json: () => ({ title: 'Varsler er på', body: 'Du får beskjed når en kunde booker, avbestiller eller flytter.', hendelse: 'test', booking_id: null, dato: null, url: '/no/dashboard.html#oversikt', tag: 'test' }) } });
   await s3.kjor('notificationclick', { notification: { close() {}, data: s3.vist[0].o.data } });

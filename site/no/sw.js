@@ -21,6 +21,7 @@ self.addEventListener('push', (e) => {
     icon: '/no/icons/icon-192.png?v=2',
     badge: '/no/icons/icon-192.png?v=2',
     tag,   // samme time på nytt (avbestilt, flyttet) → erstatter det forrige varselet
+    renotify: !!tag,   // …men med lyd og vibrering hver gang. Bare med tag: uten kaster nettleseren feil, og varselet uteblir
     data,
   }));
 });
