@@ -54,6 +54,7 @@
     for (var n in p) { if (n === 'fn') continue; a = Math.min(a, p[n][0][0]); b = Math.max(b, p[n][p[n].length - 1][0]); if (TR.indexOf(n) >= 0) tr.push(n); }
     spor.push({ el: el, p: p, a: a, b: b, tr: tr, skjul: !(valg && valg.synlig), sist: {}, forrige: null });
   }
+  var HVIL = 'translate3d(0px,0px,0px)';
   function f2(v) { return Math.round(v * 100) / 100; }
   function skriv(q, t) {
     var side = t <= q.a ? -1 : t >= q.b ? 1 : 0; if (side && q.forrige === side) return; q.forrige = side;
@@ -65,6 +66,7 @@
       if ('ty' in v) s = 'translate3d(0,' + f2(v.ty) + '%,0)'; else s = 'translate3d(' + f2(v.x || 0) + 'px,' + f2(v.y || 0) + 'px,' + f2(v.z || 0) + 'px)';
       if (v.rx) s += ' rotateX(' + f2(v.rx) + 'deg)'; if (v.ry) s += ' rotateY(' + f2(v.ry) + 'deg)'; if (v.rz) s += ' rotateZ(' + f2(v.rz) + 'deg)';
       if ('s' in v && v.s !== 1) s += ' scale(' + Math.round(v.s * 1e4) / 1e4 + ')'; if ('sx' in v || 'sy' in v) s += ' scale(' + Math.round((v.sx == null ? 1 : v.sx) * 1e4) / 1e4 + ',' + Math.round((v.sy == null ? 1 : v.sy) * 1e4) / 1e4 + ')';
+      if (s === HVIL || s === 'translate3d(0,0%,0)') s = 'none';   // i ro: ingen egen flate, så teksten tegnes skarpt (will-change låste den til en halv piksel)
       if (l.t !== s) { l.t = s; st.transform = s; }
     }
     if ('w' in v) { var w = f2(v.w) + 'px', h = f2(v.h) + 'px'; if (l.w !== w) { l.w = w; st.width = w; } if (l.h !== h) { l.h = h; st.height = h; } }
@@ -79,7 +81,7 @@
     $$('p', tx).forEach(function (p) { var o = [], y = [];
       if (inn > 0) { o.push([inn + .06, 0], [inn + .15, 1]); y.push([inn + .06, 18], [inn + .15, 0, 'ut']); } else { o.push([0, 1]); y.push([0, 0]); }
       if (ut) { o.push([ut, 1], [ut + .06, 0]); y.push([ut, 0], [ut + .07, -14, 'inn']); } K(p, { o: o, y: y }, { synlig: 1 }); });
-    K(tx, { v: [[inn - .02, 0], [inn + .08, 1], [ut || 99, 1], [(ut || 99) + .09, 0]], fn: function (v, t, st) { st.setProperty('--skygge', f2(v.v)); } });
+    K(tx, { v: [[inn ? inn - .02 : -2, 0], [inn ? inn + .08 : -1, 1], [ut || 99, 1], [(ut || 99) + .09, 0]], fn: function (v, t, st) { st.setProperty('--skygge', f2(v.v)); } });
   }
 
   /* ---------- Stolpene (canvas): sylindere på et mørkt gulv, sett av et kamera som går rundt dem ---------- */
@@ -138,10 +140,10 @@
     timen.innerHTML = ''; flater = {};
     var P = B ? { hero: 'midt', side: 'midt', varsel: 'midt hoyre', kal: 'midt', tall: 'bunn', story: 'midt hoyre', sms: 'bunn', reb: 'bunn', vinn: 'midt hoyre', verv: 'midt', lojal: 'midt', plan: 'topp' }
       : { hero: 'topp', side: 'topp', varsel: 'bunn', kal: 'bunn', tall: 'bunn', story: 'topp', sms: 'bunn', reb: 'bunn', vinn: 'topp', verv: 'bunn', lojal: 'bunn', plan: 'topp' };
-    for (var n in P) plass(n, P[n]);
+    var l0 = lerret.getBoundingClientRect().top; for (var n in P) { var tx = $('.tx', plass(n, P[n])), y0 = tx.getBoundingClientRect().top - l0; tx.style.transform = 'translateY(' + f2(Math.round(y0) - y0) + 'px)'; }   // hele piksler, ellers blir teksten uskarp
     var under = function (n) { var t = $('[data-sc="' + n + '"] .tx'); return t.offsetTop + t.offsetHeight; }, over = function (n) { return $('[data-sc="' + n + '"] .tx').offsetTop; };
 
-    tekst('hero', 0, .17); tekst('side', .25, .88); tekst('varsel', B ? 1.15 : 1.03, 1.45); tekst('kal', 1.57, 2.13); tekst('tall', 2.27, 2.97); tekst('story', B ? 3.09 : 3.03, 3.39);
+    tekst('hero', 0, .17); tekst('side', .25, B ? 1.01 : .88); tekst('varsel', B ? 1.15 : 1.03, 1.45); tekst('kal', 1.57, 2.13); tekst('tall', 2.23, 2.97); tekst('story', B ? 3.09 : 3.03, 3.39);
     tekst('sms', B ? 3.53 : 3.50, 3.80); tekst('reb', 3.90, 4.29); tekst('vinn', 4.36, B ? 4.66 : 4.70); tekst('verv', 4.79, 5.20); tekst('lojal', 5.28, 5.70); tekst('plan', 5.77, 0);
 
     /* 0–1,1: bookingsiden. Tre utseender i vifte → én side → fargen tørker over → kameraet går ned til knappen. */
@@ -207,9 +209,9 @@
 
     /* Lista: SMS-en blir raden til Emil */
     var liste = $('#liste'), lb = B ? sp - 12 : W - 2 * m; liste.style.width = lb + 'px'; var ly = B ? H * .24 : under('vinn') + (lav ? 10 : 26), lix = m;
-    K(liste, { x: [[4.3, lix], [4.31, lix]], y: [[4.3, ly], [4.82, ly - 22, 'lin']], o: [[4.34, 0], [4.36, 1], [4.70, 1], [4.77, 0]] });
+    K(liste, { x: [[4.3, lix], [4.31, lix]], y: [[4.3, ly], [4.82, ly - 22, 'lin']], o: [[4.34, 0], [4.36, 1], [4.70, 1], [4.77, 0]] }, { synlig: 1 });
     var rader = $$('li', liste), li = rader[1], rad = { x: lix - 12, y: ly + li.offsetTop + 2 - 10, w: lb + 24, h: li.offsetHeight - 4, r: 14 };
-    rader.forEach(function (r, i) { var a = 4.36 + i * .032; K(r, { y: [[a, 90 + i * 24], [a + .15, 0, 'ut']], o: i === 1 ? [[4.47, 0], [4.50, 1]] : [[a, 0], [a + .1, 1], [4.60, 1], [4.66, .32]] }); });
+    rader.forEach(function (r, i) { var a = 4.36 + i * .032; K(r, { y: [[a, 90 + i * 24], [a + .15, 0, 'ut']], o: i === 1 ? [[4.47, 0], [4.50, 1]] : [[a, 0], [a + .1, 1], [4.60, 1], [4.66, .32]] }, { synlig: 1 }); });
 
     /* Verving: raden blir kunden, og kunden tar med seg en venn */
     var vb = $('.verv'), vw2 = B ? sp - 20 : Math.min(W - 2 * m, brett ? 560 : 340), nd = B ? 148 : brett ? 140 : 96; rot.style.setProperty('--nd', nd + 'px'); vb.style.width = vw2 + 'px'; var vx = B ? W - m - vw2 : (W - vw2) / 2, vy = B ? H * .5 - 50 : NAV + (over('verv') - NAV) * .56 - 72;
@@ -220,7 +222,7 @@
     K(lenke, { x: [[4.90, 0], [5.06, vw2 - lk, 'io']], y: [[4.90, 24], [4.97, 0, 'ut']], o: [[4.90, 0], [4.96, 1]] });
 
     /* Lojalitet: ti stempler. Det tiende er timen, og de ni andre flyr til punktene i lista. */
-    var sb = B ? sp - 20 : Math.min(W - 2 * m, brett ? 560 : 340); stempler.style.width = sb + 'px'; var hs2 = stempler.offsetHeight, stx = B ? W - m - sb : (W - sb) / 2, sty2 = B ? H * .5 - hs2 / 2 + 30 : NAV + (over('lojal') - NAV) * .58 - hs2 / 2, kt = $('.korttall');
+    var sb = B ? sp - 20 : Math.min(W - 2 * m, brett ? 560 : 340); sb = 5 * Math.floor((sb - 48) / 5) + 48; stempler.style.width = sb + 'px'; var hs2 = stempler.offsetHeight, stx = Math.round(B ? W - m - sb : (W - sb) / 2), sty2 = Math.round(B ? H * .5 - hs2 / 2 + 30 : NAV + (over('lojal') - NAV) * .58 - hs2 / 2), kt = $('.korttall');
     K(kt, { x: [[5.2, stx], [5.21, stx]], y: [[5.26, sty2 - kt.offsetHeight - 6], [5.38, sty2 - kt.offsetHeight - 34, 'ut']], o: [[5.26, 0], [5.34, 1], [5.70, 1], [5.76, 0]], v: [[5.36, 0], [5.375, 1], [5.61, 10, 'lin']],
       fn: function (v) { var s = String(Math.floor(v.v + .001)); if (this.s !== s) { this.s = s; $('b', kt).textContent = s; kt.classList.toggle('fullt', s === '10'); } } });
     stempler.style.transform = ''; var st = $$('.stp', stempler), pl = $('.planer'), lav2 = H < 620; if (!B) { var pad = Math.max(3, Math.min(13, (H - 560) / 7 * .5 - 11 + 5)); pl.style.setProperty('--lp', f2(pad) + 'px'); } pl.style.top = (under('plan') + (B ? 34 : lav2 ? 12 : 26)) + 'px';
@@ -241,12 +243,12 @@
 
     /* Formene til timen, i rekkefølge: [t fra, t til, form] */
     var p0 = prikk(0), p1 = prikk(1), ap = [[1.085, kn], [1.12, kn], [1.28, va], [1.46, va], [1.64, blk], [1.645, blk], [2.955, tom], [3.16, sm], [3.42, sm], [3.60, s1], [3.77, s1], [3.86, p0], [3.861, p0], [4.02, p1], [4.13, s2], [4.29, s2], [4.47, rad], [4.70, { x: rad.x, y: rad.y - 13, w: rad.w, h: rad.h, r: 14 }], [4.86, kr], [5.20, kr], [5.36, t10], [5.70, t10], [5.93, ct], [5.96, ct]];
-    var T = { x: [], y: [], w: [], h: [], r: [] }; ap.forEach(function (a) { for (var q in T) T[q].push([a[0], a[1][q], a[0] === 4.02 ? 's' : 'io']); });
+    var T = { x: [], y: [], w: [], h: [], r: [] }; ap.forEach(function (a) { for (var q in T) T[q].push([a[0], q === 'x' || q === 'y' ? Math.round(a[1][q]) : a[1][q], a[0] === 4.02 ? 's' : 'io']); });
     T.o = [[1.084, 0], [1.085, 1], [1.640, 1], [1.645, 0], [2.95, 0], [2.96, 1], [5.955, 1], [5.965, 0]]; T.rz = [[2.96, 0], [3.16, B ? -5 : -4], [3.40, B ? -3 : -2], [3.58, 0]]; K(timen, T);
     var u = pw / 390, vis = function (n, a, b, c, d) { K(flater[n], { o: [[a, 0], [b, 1], [c, 1], [d, 0]] }); };
     flate('knapp', '<span>Velg dato og tid</span>', 'background:#0071e3;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:' + 15 * u + 'px'); K(flater.knapp, { o: [[1.12, 1], [1.22, 0]] });
-    flate('varsel', '<div class="varsel" style="width:' + vw + 'px;height:' + vh + 'px;max-width:none;border-radius:0;' + (B ? 'font-size:18px;gap:16px;padding:0 20px' : '') + '"><img src="icons/icon-192.png" alt="" ' + (B ? 'style="width:52px;height:52px;border-radius:13px"' : '') + '><span><b>Ny booking</b>Jonas, fredag 15:00, Skinfade</span></div>', 'background:#1d1d21;box-shadow:inset 0 0 0 1px #33333a'); vis('varsel', 1.13, 1.22, 1.50, 1.58);
-    flate('blk', '<div class="blk" style="--b:#4d8bff;left:0;right:auto;top:0;width:' + (KW - 44) + 'px;height:' + jh + 'px;transform:scale(' + ks + ');transform-origin:0 0">' + blkHtml(j) + '</div>', 'background:#17223a'); vis('blk', 1.50, 1.58, 1.8, 1.81);
+    flate('varsel', '<div class="varsel" style="width:' + vw + 'px;height:' + vh + 'px;max-width:none;border-radius:0;' + (B ? 'font-size:18px;gap:16px;padding:0 20px' : '') + '"><img src="icons/icon-192.png" alt="" ' + (B ? 'style="width:52px;height:52px;border-radius:13px"' : '') + '><span><b>Ny booking</b>Jonas, fredag 15:00, Skinfade</span></div>', 'background:#1d1d21;box-shadow:inset 0 0 0 1px #33333a'); vis('varsel', 1.13, 1.22, 1.52, 1.58); K($('.varsel', flater.varsel), { o: [[1.45, 1], [1.515, 0]] }, { synlig: 1 });
+    flate('blk', '<div class="blk" style="--b:#4d8bff;left:0;right:auto;top:0;width:' + (KW - 44) + 'px;height:' + jh + 'px;transform:scale(' + ks + ');transform-origin:0 0">' + blkHtml(j) + '</div>', 'background:#17223a'); vis('blk', 1.50, 1.56, 1.8, 1.81); $$('.blk>*', flater.blk).forEach(function (e) { K(e, { o: [[1.545, 0], [1.60, 1]] }, { synlig: 1 }); });
     flate('story', '<img src="funksjoner-film/story.webp" alt="" style="width:100%;height:auto;display:block">', 'background:#dfe8fa;box-shadow:inset 0 0 0 2px #4d8bff'); K(flater.story, { o: [[2.95, 0], [2.951, 1], [3.50, 1], [3.51, 0]] }); K($('img', flater.story), { o: [[2.99, 0], [3.09, 1]] }, { synlig: 1 });
     var bob = 'padding:' + (B ? '20px 26px' : '14px 18px') + ';font-size:' + (B ? 21 : 16.5) + 'px;line-height:1.42;letter-spacing:-.01em;width:' + bw + 'px';
     flate('sms1', '<p style="' + bob + '">Hei Jonas! Minner om timen din hos Grand Barber i morgen kl 15:00.</p>', 'background:#28282e'); vis('sms1', 3.42, 3.49, 3.77, 3.81);
@@ -292,6 +294,7 @@
   function rydd() { $$('[style]', lerret).forEach(function (e) { ['transform', 'opacity', 'visibility', 'clipPath', 'width', 'height', 'top', 'left', 'right'].forEach(function (p) { if (!e.closest('#kal') || e.id === 'kal') e.style[p] = ''; }); });
     kal.style.height = KH + 'px'; $('#tKunder').textContent = KUNDER; $('#tKr').textContent = tusen(KR); var an = $('#fa-kunder-tilbake'), s = $('.sc-reb'); if (an && an.parentNode !== s) s.insertBefore(an, s.firstChild); }
 
+  window.bhqFilm = { framme: function () { return !paa || naa === maalT(); } };   // for vaktene: utjevningen har nådd scrollposisjonen
   start();
   if (paa && location.hash === '#fa-kunder-tilbake') { var y = film.offsetTop + ANKER * U; window.scrollTo(0, y); naa = maalT(); tegn(naa); }
   window.addEventListener('scroll', vekk, { passive: true });

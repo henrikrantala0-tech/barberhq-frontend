@@ -44,12 +44,11 @@ const DIN_SIDE = ['dinside-v2', 'dinside-v2-autolagring', 'dinside-topp', 'dinsi
 const FILREGLER = [
   [/^site\/no\/dinside-v2\.(js|css)$/, [...DIN_SIDE, 'popup-plassering']],
   [/^tools\/render\/fixtures\/dashbord-full\.mjs$/, ['popup-plassering']],
-  [/^site\/no\/funksjoner\.html$/, ['funksjoner-v2', 'funksjoner-ks', 'funksjoner-anker', 'verving-demo']],
+  [/^site\/no\/(funksjoner\.html|funksjoner-film\/)/, ['funksjoner-film', 'funksjoner-anker']],   // «Følg én time», ny 24.12.2026
   // Forsiden (ny 08.12.2026): siden selv og filene i site/no/forside/. forside-klon holder dashbordklonen og bookingbildene i
   // seksjon 3 like produktet, så den går også når dashbordet, generatorene eller bookingfixturen endres.
   [/^site\/no\/(index\.html|forside\/)/, ['forside', 'forside-seksjon3', 'forside-hjorne', 'forside-avslutning', 'forside-klon', 'funksjoner-anker']],
   [/^(site\/no\/dashboard\.html|tools\/forside\/)/, ['forside-klon']],
-  [/^tools\/klon\//, ['funksjoner-ks']],   // klonemotoren: bare funksjoner.html bruker den nå (forsidens klon er borte)
   [/^tools\/render\/fixtures\/v2-fasit\.mjs$/, ['forside-klon']],
   [/^site\/no\/ikoner\.svg$/, ['ikon-piler']],
   [/^site\/no\/bildesjekk\.js$/, ['bildeopplasting', 'plakat-editor', 'onboarding-grenser', ...DIN_SIDE]],   // felles bildesjekk (03.12.2026)
@@ -75,7 +74,7 @@ const DASHBORDREGLER = [
   [/kalender|calOverlay|cal-|dagstrip|komIkke|kom-ikke/i, ['kalender-ytelse', 'kalender-dagstripe', 'kalender-tz-dst', 'kom-ikke', 'kalender-dagstrip', 'kalender-nastrek', 'ferske-data']],
   [/renderBarChart|chartBars|cbar|#trend|mlbl|stolpe/i, ['diagram-etiketter', 'grafstil', 'stolper-dybde']],   // x-akse-etikettene, grafstilene og entréen i Oversikt- og Vekst-grafene
   [/grafstil|gs-|glans/i, ['grafstil', 'konto-mobil']],   // Konto → Utseende → Grafstil og stolpenes stil/glød (04.12.2026)
-  [/vekst|stolpe|winback|verving|lojalitet|loyal/i, ['vekst-liste', 'grafstil', 'skjold', 'lojalitetsprogram', 'vekst-403-feilstate', 'verving-demo', 'rebooking-klare']],
+  [/vekst|stolpe|winback|verving|lojalitet|loyal/i, ['vekst-liste', 'grafstil', 'skjold', 'lojalitetsprogram', 'vekst-403-feilstate', 'funksjoner-film', 'rebooking-klare']],
   [/renderReferrals|rpill|vervRef/, ['verving-status']],   // utløpt, tak nådd og «Klar» (24.12.2026)
   [/winback|wbRender|wbVisAlle|wb-|wbLoggKontakt/i, ['vinn-tilbake']],   // 5 per gruppe, «Vis alle N», antall og logget kontakt (21.12.2026)
   [/enkeltdager|edArk|arbeidstid|tjenest|services/i, ['enkeltdager', 'tjenester-liste']],

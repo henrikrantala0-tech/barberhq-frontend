@@ -7,7 +7,7 @@ body{background:#0a0a0a;color:#fff;font-family:'Inter',-apple-system,system-ui,s
 @media(min-width:900px){:root{--m:max(48px,calc((100vw - 1036px)/2));--f:clamp(48px,4.95vw,74px)}}
 
 .film{position:relative}
-.tx h1,.tx h2{font-size:var(--f);font-weight:800;letter-spacing:-.05em;line-height:1.02}
+.tx h1,.tx h2{font-size:var(--f);font-weight:800;letter-spacing:-.05em;line-height:1.02;line-height:round(1.02em,1px)}   /* hele piksler: skarp tekst når linjene flyttes */
 .tx h1 .l,.tx h2 .l{display:block}
 .tx h1 .l>span,.tx h2 .l>span{display:inline-block}
 .tx p{color:var(--dus);font-size:clamp(16px,4.4vw,19px);line-height:1.45;margin-top:14px;max-width:21em;letter-spacing:-.01em;text-wrap:pretty}
@@ -112,7 +112,7 @@ html:not(.film-paa) .cta-rad{margin-top:32px;max-width:420px}
 html:not(.film-paa) :is(.graf,.storttall,.timen,.glo){display:none}
 .anker{display:block;height:0;scroll-margin-top:84px}
 @media(min-width:900px){html:not(.film-paa) .sc:not(.sc-hero):not(.sc-plan){display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
-  html:not(.film-paa) .sc-tall .tx{order:0;margin:0}html:not(.film-paa) .sc .vis{margin-top:0}html:not(.film-paa) .anker{grid-column:1/-1}}
+  html:not(.film-paa) .sc-tall .tx{order:0;margin:0;grid-column:1;grid-row:1}html:not(.film-paa) .sc-tall .tall{grid-column:1;grid-row:2}html:not(.film-paa) .sc-tall .stolper{grid-column:2;grid-row:1/3}html:not(.film-paa) .sc-lojal .tx{grid-row:1/3}html:not(.film-paa) .sc-lojal{row-gap:20px!important}html:not(.film-paa) .sc .vis{margin-top:0}html:not(.film-paa) .anker{grid-column:1/-1}}
 
 /* ---------- Filmen ---------- */
 .film-paa .film{margin-top:-69px;height:calc(100vh + var(--spor,3400px));height:calc(100lvh + var(--spor,3400px))}
@@ -121,8 +121,7 @@ html:not(.film-paa) :is(.graf,.storttall,.timen,.glo){display:none}
 .film-paa .anker{position:absolute;left:0;top:var(--anker,0);scroll-margin-top:0}
 .film-paa .statisk{display:none}
 .film-paa .tx{position:absolute;left:var(--m);right:var(--m);z-index:6}
-.film-paa .tx .l{overflow:hidden;overflow:clip;overflow-clip-margin:.02em;padding:.03em .06em .16em 0;margin-bottom:-.16em}
-.film-paa .tx .l>span,.film-paa .tx p{will-change:transform,opacity}
+.film-paa .tx .l{overflow:hidden;overflow:clip;overflow-clip-margin:.02em;padding:2px .06em 10px 0;margin-bottom:-10px}
 .film-paa .topp .tx{top:calc(69px + 3.6svh)}
 .film-paa .bunn .tx{bottom:calc(5svh + env(safe-area-inset-bottom,0px))}
 .film-paa .bunn .tx::before{content:"";position:absolute;z-index:-1;left:calc(-1*var(--m));right:calc(-1*var(--m));top:-90px;bottom:-140px;background:linear-gradient(to bottom,transparent,#0a0a0ae6 90px,#0a0a0a 150px);opacity:var(--skygge,0)}
@@ -132,14 +131,12 @@ html:not(.film-paa) :is(.graf,.storttall,.timen,.glo){display:none}
 .film-paa .ark{position:absolute;left:0;top:0;height:auto;border-radius:22px;box-shadow:0 0 0 1px #2c2c30;transform-origin:50% 50%;backface-visibility:hidden}
 .film-paa .kalrom{position:absolute;inset:0;perspective:1200px}
 .film-paa .kal{transform-origin:50% 50%}
-.film-paa .kal .blk{will-change:transform,opacity}
 .film-paa .graf{position:absolute;left:0;top:0;width:100%;height:100vh;height:100svh;pointer-events:none}
 .film-paa .tall{position:absolute;left:var(--m);top:calc(69px + 3.6svh);z-index:3}
 .film-paa .storttall{position:absolute;left:0;top:0;font-weight:800;letter-spacing:-.075em;line-height:.8;white-space:nowrap}
 .film-paa .storttall b{display:block;font-size:var(--st,190px);font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
 .film-paa .storttall span{display:block;font-size:clamp(17px,4.8vw,24px);letter-spacing:-.02em;line-height:1.2;font-weight:500;color:var(--dus);margin-top:20px}
 .film-paa .liste,.film-paa .stempler,.film-paa .verv{max-width:none}
-.film-paa .liste li{will-change:transform,opacity}
 .film-paa .timen{position:absolute;left:0;top:0;z-index:5;overflow:hidden;contain:strict;will-change:transform,width,height}
 .film-paa .timen>div{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
 .film-paa .planer{position:absolute;left:var(--m);right:var(--m);z-index:4}

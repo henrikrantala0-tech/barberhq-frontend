@@ -24,3 +24,14 @@ const deler = { BESKRIVELSE: 'Se hva BarberHQ gjør for deg: egen bookingside, k
   NAVCSS, NAV: mellom('<nav class="nav" id="nav">', '\n</nav>'), FOOTER: mellom('<footer class="foot">', '</footer>'), NAVJS: burger + NAVJS };
 const ut = mal.replace(/\{\{(\w+)\}\}/g, (_, n) => { if (!(n in deler)) throw new Error('ukjent ' + n); return deler[n]; });
 fs.writeFileSync(path.join(REPO, 'site/no/funksjoner.html'), ut); console.log('skrev', ut.length, 'tegn');
+
+// Hero B, bare som utkast: sidene ligger flatt som en vei innover i bildet, og overskriften står nederst. Resten av filmen er den samme.
+const bytt = (t, par) => par.reduce((t, [a, b]) => { if (t.split(a).length !== 2) throw new Error('hero B: ikke nøyaktig ett treff på ' + a.slice(0, 70)); return t.replace(a, () => b); }, t);
+const js = bytt(fs.readFileSync(path.join(REPO, 'site/no/funksjoner-film/film.js'), 'utf8').replace(/\r\n/g, '\n'), [
+  ["{ hero: 'topp', side: 'topp'", "{ hero: 'bunn', side: 'topp'"], ["{ hero: 'midt', side: 'midt'", "{ hero: 'bunn', side: 'midt'"],
+  ["var hy = B ? H * .60 : under('hero') + ph * .47,", "var hy = B ? H * .50 : NAV + (H - NAV) * .34,"],
+  ["[[0, 0, 0], [-pw * .64, -34, -260], [pw * .72, 44, -300]] : [[0, 0, 0], [-W * .47, 50, -190], [W * .50, 74, -230]];", "[[pw * .06, 10, 60], [pw * 1.04, -150, -40], [pw * 2.0, -300, -160]] : [[W * .04, 0, 90], [W * .78, -170, -20], [-W * .76, 170, 40]];"],
+  ["var hs = [{ rx: B ? 8 : 30, ry: B ? -22 : 0, rz: B ? 3 : -9 }, { rx: B ? 8 : 30, ry: B ? -22 : 0, rz: B ? 3 : -9 }, { rx: B ? 8 : 30, ry: B ? -22 : 0, rz: B ? 3 : -9 }];", "var hs = [0, 0, 0].map(function () { return { rx: 50, ry: 0, rz: -26 }; });"] ]);
+fs.writeFileSync(path.join(REPO, '_utkast/ny-funksjoner/film-b.js'), js);
+fs.writeFileSync(path.join(REPO, '_utkast/ny-funksjoner/hero-b.html'), bytt(ut, [['<meta charset="UTF-8">', '<meta charset="UTF-8"><base href="../../site/no/"><meta name="robots" content="noindex">'], ['funksjoner-film/film.js"', '../../_utkast/ny-funksjoner/film-b.js"'],
+  ['<h1><span class="l"><span>Fra ny booking</span></span> <span class="l"><span>til fast kunde.</span></span></h1>', '<h1><span class="l"><span>Alt mellom</span></span> <span class="l"><span>klippene.</span></span></h1>'], ['<p>Følg én time gjennom BarberHQ.</p>', '<p>Booking, kalender, tall og SMS. Følg én time gjennom BarberHQ.</p>']])); console.log('skrev hero B');
