@@ -37,7 +37,7 @@ for (const u of UTSEENDER) {
   const png = await p.screenshot(); await sharp(png).webp({ quality: 82, effort: 6 }).toFile(path.join(UT, `side-${u[0]}.webp`)); if (feil.length) console.log('pageerror', u[0], feil); await ctx.close();
 }
 server.close();
-const st = await storyHtml({ scenario: 'vanlig', nu: new Date('2027-01-29T18:30:00+01:00'), aksent: 'blaa', color_mode: 'mork', font: 'jakarta' }, { dager: 4 });
+const st = await storyHtml({ scenario: 'vanlig', nu: new Date('2027-01-29T18:30:00+01:00'), aksent: 'blaa', color_mode: 'lys', font: 'jakarta' }, { dager: 4 });
 const r = await renderPng(b, st.html, { ventFit: true }); await b.close();
 await sharp(r.png || r.buf || r.bilde || r).resize(720).webp({ quality: 84, effort: 6 }).toFile(path.join(UT, 'story.webp'));
 console.log(JSON.stringify(maal, null, 1)); for (const f of fs.readdirSync(UT)) console.log(f, (fs.statSync(path.join(UT, f)).size / 1024).toFixed(0) + ' kB');

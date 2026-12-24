@@ -6,7 +6,7 @@ const gml = execSync('git show main:site/no/funksjoner.html', { cwd: REPO, encod
 const mal = fs.readFileSync(path.join(import.meta.dirname, '../side.html'), 'utf8').replace(/\r\n/g, '\n');
 const mellom = (fra, til, med = true) => { const i = gml.indexOf(fra); if (i < 0) throw new Error('fant ikke ' + fra.slice(0, 50)); const j = gml.indexOf(til, i); if (j < 0) throw new Error('fant ikke slutt ' + til.slice(0, 50)); return gml.slice(i, med ? j + til.length : j); };
 const NAVCSS = [mellom('.nav{position:sticky', '\n.btn{', false), mellom('.foot{border-top', '\n@media', false),
-  '@media(max-width:760px){\n  .nav-links{display:none}.nav-burger{display:flex}\n  .nav-wrap{padding:0 16px}.nav .logo img{height:19px}\n}'].join('\n')
+  '@media(max-width:760px){\n  .nav-links{display:none}.nav-burger{display:flex}\n  .nav-wrap{padding:0 16px}.nav .logo img{height:19px}\n  .foot-top{gap:28px;padding-bottom:28px}\n  .foot-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 24px;padding-top:32px}\n  .foot-wrap{padding:44px 24px 28px}\n}'].join('\n')
   .replace(/,\.btn-fill:focus-visible/g, '').replace(/\n\.btn-[^\n]*/g, '');
 const NAVJS = gml.slice(gml.lastIndexOf('<script>\n/* «Mitt dashbord»'), gml.indexOf('</body>')).trim();
 const burger = `<script>
