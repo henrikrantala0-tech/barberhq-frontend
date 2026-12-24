@@ -19,6 +19,10 @@
 <link rel="icon" href="icons/favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<script>
+/* Temaet settes før noe males (24.12.2026): ellers åpnet dashbordet mørkt og skiftet til lyst når skriptet nederst kjørte. */
+(function(){ try{ var t=localStorage.getItem('bhq-theme'); if(t==='light'||t==='dark') document.documentElement.setAttribute('data-theme',t); }catch(e){} })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;800&display=swap" rel="stylesheet">
@@ -590,6 +594,20 @@
   .gcal.gcal-warn #gcalStatus{color:var(--bad);font-weight:500}
   .savebar{display:flex;align-items:center;gap:13px;margin-top:14px}
   .saved{font-size:12.5px;color:var(--good);font-weight:600;opacity:0;transition:opacity .2s}.saved.show{opacity:1}
+  /* Lasteikonet når dashbordet åpnes (24.12.2026). Dekker alt til sesjonen er bekreftet og første fane er lastet, så en utlogget
+     barber aldri ser dashbordet. Samme bakgrunn som dashbordet. Hjulet kommer først etter 0,3 s. Styres av Aapner (rett etter <body>). */
+  .aapner{position:fixed;inset:0;z-index:3000;background:var(--bg);touch-action:none}
+  .aapner [hidden]{display:none}
+  .aapner-hjul{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;animation:aapnerInn .15s ease-out .3s both}
+  .aapner-hjul svg{display:block;width:100%;height:100%;fill:none;stroke-width:13}
+  .aapner-spor{stroke:var(--ink);opacity:.13}
+  .aapner-bue{stroke:#4d8bff;stroke-dasharray:100 163.9;transform-origin:50px 50px;animation:aapnerRundt 1s linear infinite}
+  .aapner-tekst{position:absolute;left:20px;right:20px;top:calc(50% + 44px);margin:0;text-align:center;font-size:14px;color:var(--mut)}
+  .aapner-feil{position:absolute;left:20px;right:20px;top:50%;transform:translateY(-50%);text-align:center}
+  .aapner-feil p{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--ink)}
+  @keyframes aapnerInn{from{opacity:0}}
+  @keyframes aapnerRundt{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){ .aapner-bue{animation:none} }
   .loading{padding:26px;text-align:center;color:var(--mut);font-size:13px}
 
   /* (04.12.2026) Diagrammet scroller ikke lenger på mobil: alle stolpene får plass (.cbar-col min-width:0, gap 8/4/2). Den gamle
@@ -2186,6 +2204,31 @@
 <link rel="stylesheet" href="dinside-v2.css">
 </head>
 <body>
+<div class="aapner" id="aapner">
+  <div class="aapner-hjul" id="aapnerHjul" role="img" aria-label="Laster"><svg viewBox="0 0 100 100" aria-hidden="true"><mask id="aapnerSnitt" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><rect x="46.5" y="-10" width="7" height="120" transform="rotate(20 50 50)" fill="#000"/></mask><g mask="url(#aapnerSnitt)"><circle class="aapner-spor" cx="50" cy="50" r="42"/><circle class="aapner-bue" cx="50" cy="50" r="42"/></g></svg></div>
+  <p class="aapner-tekst" id="aapnerTekst" role="status"></p>
+  <div class="aapner-feil" id="aapnerFeil" role="alert" hidden><p>Klarte ikke å åpne dashbordet.<br>Sjekk nettet og prøv igjen.</p><button type="button" class="btn" id="aapnerIgjen">Prøv igjen</button></div>
+</div>
+<script>
+/* Aapner: åpningen av dashbordet. Står her, ikke nederst, så tidene (5 s: tekst, 15 s: feil) går også når resten av siden er treg.
+   ferdig() = vis dashbordet · feilet() = feilmelding med «Prøv igjen» · naarVist(f) = kjør f når dashbordet synes (stolper, tell-opp).
+   Kalles av aapneDashbord() nederst i siden. Aldri en evig rundgang: etter 15 s vises dashbordet hvis sesjonen er bekreftet, ellers feilen. */
+var Aapner=(function(){
+  var el=document.getElementById('aapner'), hjul=document.getElementById('aapnerHjul'), tekst=document.getElementById('aapnerTekst'), feil=document.getElementById('aapnerFeil'), igjen=document.getElementById('aapnerIgjen');
+  var t5, t15, borte=false, vent=[];
+  function stopp(){ clearTimeout(t5); clearTimeout(t15); }
+  function start(){
+    stopp(); feil.hidden=true; hjul.hidden=false; tekst.textContent='';
+    t5=setTimeout(function(){ tekst.textContent='Dette tar litt lenger enn vanlig'; },5000);
+    t15=setTimeout(function(){ if(typeof _sesjonOk!=='undefined' && _sesjonOk) ferdig(); else feilet(); },15000);
+  }
+  function feilet(){ if(borte) return; stopp(); hjul.hidden=true; tekst.textContent=''; feil.hidden=false; igjen.focus({preventScroll:true}); }
+  function ferdig(){ if(borte) return; borte=true; stopp(); el.remove(); vent.forEach(function(f){ f(); }); vent=[]; }
+  igjen.addEventListener('click',function(){ start(); if(typeof aapneDashbord==='function') aapneDashbord(); else location.reload(); });
+  start();
+  return { ferdig:ferdig, feilet:feilet, naarVist:function(f){ if(borte) f(); else vent.push(f); } };
+})();
+</script>
 <!-- ── Bunn-nav ikonsprite (kilde: docs/bunn-nav/ikoner-sprite.svg). Usynlig (0×0); definerer fem
      symboler. Aktiv fane setter --ac:currentColor → hvert ikons utpekte flate fylles (én regel).
      Tjenester = saks + klokke (telefonrøret byttet ut, se docs «Åpen sak»). Ingen nav ennå. ── -->
@@ -4011,6 +4054,7 @@ function feilTekst(r,standard){ return (r&&r.kontaktfeil)?r.melding:standard; }
 //  · 429: vent Retry-After (sekunder, maks 10) eller 2 s, og prøv ÉN gang til i stillhet. Feiler det igjen, går 429 videre som før.
 var _iFlyt=new Map();
 function _vent(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+var _tilInnlogging=false;   // 401: på vei til logg-inn → lasteikonet står (aldri et glimt av dashbordet, og ingen feilmelding)
 async function apiFetch(path,opts={}){
   const delbar=!opts.body&&!opts.signal&&!opts.raw401&&(!opts.method||String(opts.method).toUpperCase()==='GET');
   if(delbar){
@@ -4056,7 +4100,7 @@ async function _apiFetch(path,opts={},forsok=0){
   }
   // Feilet kall, eller et vellykket skrivekall (data kan ha endret seg i en annen fane) → neste fanebesøk henter på nytt.
   if(typeof _panelHentet==='object' && (!r.ok || (init.method&&init.method.toUpperCase()!=='GET'))) _panelHentet={};
-  if(r.status===401&&!raw401){location.href='/no/logg-inn.html';return null;}
+  if(r.status===401&&!raw401){_tilInnlogging=true;location.href='/no/logg-inn.html';return null;}
   if(r.ok&&init.method&&init.method.toUpperCase()!=='GET'&&typeof ulagretLagret==='function')ulagretLagret();
   return r;
 }
@@ -4444,8 +4488,7 @@ function tegnPeriode(payload,stille){
   // lag 3: tell-opp begge KPI kun første render (leses FØR renderBarChart flipper chartEntered)
   if(!chartEntered && !prefersReduced()){
     $("#kpiCount").textContent="0"; $("#estRevValue").textContent="0"; // start på 0 (samme frame, ingen flash)
-    countUp($("#kpiCount"), totalCount, 600, false);
-    countUp($("#estRevValue"), totalRev, 600, true);
+    Aapner.naarVist(function(){ countUp($("#kpiCount"), totalCount, 600, false); countUp($("#estRevValue"), totalRev, 600, true); });
   }
   applyRekord(payload); // lag 4: fotnote + gull-tilstand (gull-klasse sameksisterer med tell-opp)
   renderWeekInsight(payload); // batch 2: «X kr unna» / persentil — overstyrer fotnoten i SAMME linje (#rekordNote)
@@ -4761,7 +4804,8 @@ function stolpeEntre(beholder){
       _stolpeIO.unobserve(e.target); stolpeSpill(e.target);
     });
   },{threshold:0.3});
-  _stolpeIO.unobserve(beholder); _stolpeIO.observe(beholder);   // ny observe → nytt førstesvar, også for samme element
+  // ny observe → nytt førstesvar, også for samme element. Først når dashbordet synes: bak lasteikonet ville stolpene vokst usett.
+  Aapner.naarVist(function(){ _stolpeIO.unobserve(beholder); _stolpeIO.observe(beholder); });
 }
 function stolpeSpill(beholder){
   beholder._stolpeVenter=false;
@@ -10358,14 +10402,26 @@ async function velgGrafstil(st){
 /* init */
 initTheme();
 initChartTouch(); // lag 2: koble pointer-events på #chartBars (én gang; overlever innerHTML-rebuild)
-loadProfil(); // fyller header-navn + profil-fane ved sideload
-loadOversikt();
+var _aapneNr=0;   // «Prøv igjen» → en ny runde; svar fra den forrige teller ikke
+aapneDashbord();
 setTimeout(function(){ oversiktVist(); },0);   // etter hash-rutingen: bare når Oversikt faktisk er fanen
+// Henter alt dashbordet trenger ved åpning, og fjerner lasteikonet når sesjonen er bekreftet, planen er kjent og første fane er
+// lastet. Feiler profilen (nettbrudd, 5xx, tidsavbrudd), vises feilen med «Prøv igjen», som kjører dette på nytt. Feiler noe annet, har
+// det sin egen feilmelding inne i dashbordet.
+async function aapneDashbord(){
+var nr=++_aapneNr, profil=loadProfil(); // fyller header-navn + profil-fane ved sideload
+var tall=loadOversikt();
 loadAktivering(); // «Få din første booking»: har_bookingside_booking (reserve har_booking); vises først når billing sier live
 loadPayment(); // betalingsmetoder (Tjenester-fanen) fra innstillings-loaderen
 // Oversikt-nudgen (ferske no-shows) fylles av loadWinback — men FØRST etter at plan er kjent, så
 // erBasis()-guarden virker og basis ikke henter kundedata ved sideload (init-race lukket).
-loadBilling().then(applyBillingReturn).finally(function(){ loadWinback(); loadForDuDrar(); });   // «Før du drar»: planen må være kjent // abonnementsstatus → retur-flagg → nudge
+var plan=loadBilling().then(applyBillingReturn).finally(function(){ loadWinback(); loadForDuDrar(); });   // «Før du drar»: planen må være kjent // abonnementsstatus → retur-flagg → nudge
+try{ await profil; }catch(e){ console.error('loadProfil', e); }
+if(nr!==_aapneNr || _tilInnlogging) return;
+if(!_sesjonOk){ Aapner.feilet(); return; }
+try{ await Promise.all([plan, aktivtPanel()==='oversikt' ? tall : null]); }catch(e){ console.error('aapneDashbord', e); }
+if(!_tilInnlogging) Aapner.ferdig();
+}
 anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel). Stripe-retur over
               // kjører async etterpå og kan overstyre til Konto — det er tilsiktet.
 

@@ -65,6 +65,7 @@ const DASHBORDREGLER = [
   [/varsel|Varsel|push|sw\.js|hsKort|oppdaterHjemskjermKort/, ['varsler', 'varsler-uten-sw']],   // web-push (18.12.2026): kortet, Konto → Varsler, trykk på varsel; uten service worker (21.12.2026)
   [/story|hqDel|ledige-timer|sv-dag|svTrykk/i, ['story-stress', 'lag-story', 'story-fullt', 'story-velg-dager', 'info-story', 'pris-endret']],   // story-velg-dager krever backend med «Velg dager» (origin/main etter backend-push)
   [/plakat|hqDel/i, ['plakat-editor']],
+  [/[aA]apner|aapneDashbord|_sesjonOk|_tilInnlogging/, ['aapning', 'uinnlogget', 'stolper-dybde']],   // lasteikonet når dashbordet åpnes (24.12.2026)
   [/apiFetch|tidsavbrudd/i, ['tidsavbrudd', 'komma-og-feilstater', 'bunnmeny-faner']],
   [/konto|abonnement|billing|sms-?pakke|kontoTilstand/i, ['konto-mobil', 'konto-prismodell', 'sms-pakker', 'konto-innstillinger', 'konto-vekst']],
   [/billing|loadBilling|settBilling|skjold/i, ['billing-omlasting']],
