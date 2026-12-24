@@ -29,7 +29,7 @@ const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI
 await new Promise(r => server.listen(0, r)); const PORT = server.address().port;
 
 const browser = await chromium.launch();
-let feil = 0, apiForsok = 0, apiMocket = 0;
+let feil = 0, apiFerdig = 0, lekket = 0; const mocket = new WeakSet();   // et kall som avbrytes av ny lasting, når verken mocken eller prod
 const sjekk = (ok, t) => { console.log((ok ? 'OK   ' : 'FEIL ') + t); if (!ok) feil++; };
 
 async function side(bredde = 375, userAgent) {
@@ -37,10 +37,10 @@ async function side(bredde = 375, userAgent) {
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   const st = { etag: '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-ssl"', headStatus: 200, head: 0, lastinger: 0, profilPut: 0 };
   page.on('request', q => { const u = new URL(q.url());
-    if (u.hostname === 'api.trybarberhq.com') apiForsok++;
     if (u.pathname === '/no/dashboard.html' && q.method() === 'GET' && q.resourceType() === 'document') st.lastinger++; });
+  page.on('response', r => { if (new URL(r.url()).hostname !== 'api.trybarberhq.com') return; apiFerdig++; if (!mocket.has(r.request())) lekket++; });
   await page.route('**/*', route => { const req = route.request(); const u = new URL(req.url()); const p = u.pathname;
-    if (u.hostname === 'api.trybarberhq.com') apiMocket++;
+    if (u.hostname === 'api.trybarberhq.com') mocket.add(req);
     if (u.hostname === 'localhost' && p === '/no/dashboard.html' && req.method() === 'HEAD') {
       st.head++; return route.fulfill({ status: st.headStatus, headers: st.headStatus === 200 ? { ETag: st.etag } : {}, body: '' }); }
     if (u.hostname === 'localhost' && !p.startsWith('/api/')) return route.continue();
@@ -138,7 +138,7 @@ for (const bredde of [320, 375]) { // H — iPhone: hjemskjerm-kortet og «Ny ve
   sjekk(st.lastinger === 1, `H ${bredde}: ingen ny lasting (ulagret navn)`);
   sjekk(errs.length === 0, `H ${bredde}: JS-feil ${errs.join(' | ')}`); await page.close();
 }
-sjekk(apiForsok === apiMocket,`alle ${apiForsok} kall mot api.trybarberhq.com besvart av mocken — ingen nådde prod`);
+sjekk(apiFerdig > 0 && lekket === 0, `alle ${apiFerdig} besvarte kall mot api.trybarberhq.com kom fra mocken — ingen nådde prod`);
 await browser.close(); server.close();
 console.log(feil ? `${feil} FEIL` : 'Alt grønt — bilder i ' + OUT);
 process.exit(feil ? 1 : 0);

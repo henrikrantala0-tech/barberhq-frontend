@@ -76,6 +76,7 @@ const DASHBORDREGLER = [
   [/vekst|stolpe|winback|verving|lojalitet|loyal/i, ['vekst-liste', 'grafstil', 'skjold', 'lojalitetsprogram', 'vekst-403-feilstate', 'verving-demo', 'rebooking-klare']],
   [/winback|wbRender|wbVisAlle|wb-|wbLoggKontakt/i, ['vinn-tilbake']],   // 5 per gruppe, «Vis alle N», antall og logget kontakt (21.12.2026)
   [/enkeltdager|edArk|arbeidstid|tjenest|services/i, ['enkeltdager', 'tjenester-liste']],
+  [/saveHours|hoursList|htBekreft|_ulagret|timerLagret|loadArbeidstider/, ['arbeidstider-lagring', 'tjenester-pause-refetch', 'fanebytte-ulagret', 'ny-versjon']],   // lagring av faste tider (24.12.2026)
   [/dinside|din side|#design\b/i, DIN_SIDE],
   [/\bheader\b|topband|shopnavn/i, ['header-lenke']],   // \b: «headers» i apiFetch skal ikke telle
   [/anmeld|anmBackdrop|anm-/i, ['anmeldelser']],   // Vekst-raden og arket med anmeldelser (08.12.2026)

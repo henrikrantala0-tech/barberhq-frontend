@@ -49,10 +49,12 @@ async function nySide(){
     if(p==='/api/dashboard/preview') return route.fulfill({status:200,contentType:'text/html',body:'<html></html>'});
     return json(/images|recent|referrals|winback|rebooking|bookings/.test(p)?[]:{});
   });
+  await page.clock.install();
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`,{waitUntil:'networkidle'});
   await page.waitForTimeout(300);
   return {page,errs,get,put};
 }
+const etter30s=page=>page.clock.fastForward(31000);   // PANEL_FRISK_MS (21.12.2026): en fane hentet siste 30 s hentes ikke på nytt
 const fane=async(page,id)=>{ await page.$eval(`.nav button[data-panel="${id}"]`,b=>b.click()); await page.waitForTimeout(400); };
 const rapport=[];
 const push=(n,f,errs)=>rapport.push({sjekk:n,resultat:f.length?'✗ '+f.join(' | '):'OK ✓',jsfeil:errs.length?errs.join('; '):'ingen'});
@@ -67,13 +69,13 @@ const skriv=async(page,sel,verdi)=>{ await page.fill(sel,verdi); };   // fill gi
   const startSel='#hoursList input[data-f="start"][data-i="1"]';
   await skriv(page,startSel,'08:00');
   const g0={svc:get['/api/dashboard/services']||0,hrs:get['/api/dashboard/hours']||0};
-  await fane(page,'design'); await fane(page,'tjenester');
+  await fane(page,'design'); await etter30s(page); await fane(page,'tjenester');
   const f=[];
   const pris=await page.$eval('#tjArkPris',e=>e.value);
   if(pris!=='399') f.push(`pris etter fanebytte «${pris}»`);
   const start=await page.$eval(startSel,e=>e.value); if(start!=='08:00') f.push(`åpningstid «${start}»`);
   const g1={svc:get['/api/dashboard/services']||0,hrs:get['/api/dashboard/hours']||0};
-  if(g1.hrs>g0.hrs+1) f.push(`GET /hours ${g0.hrs}→${g1.hrs}`);
+  if(g1.hrs>g0.hrs) f.push(`GET /hours ${g0.hrs}→${g1.hrs}`);
   push('pris + åpningstid overlever fanebytte',f,errs); await page.close();
 }
 // 6+7: uten endringer hentes på nytt; etter lagring hentes på nytt
@@ -81,7 +83,7 @@ const skriv=async(page,sel,verdi)=>{ await page.fill(sel,verdi); };   // fill gi
   const {page,errs,get,put}=await nySide();
   await fane(page,'tjenester');
   const a=get['/api/dashboard/services']||0;
-  await fane(page,'oversikt'); await fane(page,'tjenester');
+  await fane(page,'oversikt'); await etter30s(page); await fane(page,'tjenester');
   const f=[];
   const b=get['/api/dashboard/services']||0; if(b<=a) f.push('uten endringer: ikke hentet på nytt');
   await page.click('#hovedList .tj-rad [data-tj="rediger"]');
@@ -89,7 +91,7 @@ const skriv=async(page,sel,verdi)=>{ await page.fill(sel,verdi); };   // fill gi
   await page.$eval('#tjArkLagre',x=>x.click()); await page.waitForTimeout(600);
   if(!put.includes('/api/dashboard/services')) f.push('lagring ble ikke sendt');
   const c=get['/api/dashboard/services']||0;
-  await fane(page,'oversikt'); await fane(page,'tjenester');
+  await fane(page,'oversikt'); await etter30s(page); await fane(page,'tjenester');
   const d=get['/api/dashboard/services']||0; if(d<=c) f.push('etter vellykket lagring: ikke hentet på nytt ved fanebytte');
   push('uten endringer / etter lagring: hentes på nytt',f,errs); await page.close();
 }

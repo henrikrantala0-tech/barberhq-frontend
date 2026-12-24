@@ -3927,6 +3927,20 @@
     </div>
   </div>
 </div>
+<!-- «Lagre arbeidstider» når endringen gjør at bookinger havner utenfor (PUT /hours dry_run). Skallet er pause-modalens. -->
+<div class="pause-modal-backdrop" id="htBekreft" role="dialog" aria-modal="true" aria-labelledby="htBekreftH" hidden>
+  <div class="pause-modal">
+    <button class="lukk-x pause-modal-close" id="htBekreftX" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p class="pause-modal-h" id="htBekreftH"></p>
+    <div class="ed-adv-liste" id="htBekreftListe"></div>
+    <p class="ed-adv-s" id="htBekreftTekst"></p>
+    <p class="ed-feil" id="htBekreftFeil" role="alert" hidden></p>
+    <div class="at-bekr-knapper">
+      <button type="button" class="btn-outline" id="htBekreftAvbryt">Avbryt</button>
+      <button type="button" class="btn" id="htBekreftOk">Lagre likevel</button>
+    </div>
+  </div>
+</div>
 <!-- Vinn tilbake: «Logget som kontaktet · Angre» (wbVisAngre, 21.12.2026) — samme melding som «Lagret · Angre» i Enkeltdager. -->
 <div class="bkn-ok" id="wbToast" role="status" aria-live="polite" hidden>
   <div class="bkn-ok-tekst"><strong id="wbToastTekst">Logget som kontaktet</strong></div>
@@ -4062,7 +4076,7 @@ async function lagreRequest(path, payload, hva){
   if(!r) return {ok:false};                                   // 401 → siden bytter til logg-inn
   if(r.ok) return {ok:true, res:r};
   const j=await r.json().catch(()=>null);
-  return {ok:false, error:(j&&j.error) || ('Kunne ikke lagre '+hva+' (feil '+r.status+'). Prøv igjen.')};
+  return {ok:false, avvist:r.status===400||r.status===409, error:(j&&j.error) || ('Kunne ikke lagre '+hva+' (feil '+r.status+'). Prøv igjen.')};
 }
 
 const DAYS=["Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag","Søndag"];
@@ -4138,15 +4152,27 @@ const api={
       return{day:(wd+6)%7,on:!d.is_closed,start:(d.open_time||'09:00').slice(0,5),end:(d.close_time||'17:00').slice(0,5),breaks:bs};
     });
   },
-  async saveHours(d){
+  hoursPayload(d){
     const days=d.map(h=>({weekday:(h.day+1)%7,is_closed:!h.on,open_time:h.start,close_time:h.end}));
     // Pauser: kun for ÅPNE dager med komplett pause (både fra og til satt). Uferdige hoppes over
     // — barbereren møter ingen feil på en halvutfylt pause. weekday pr. pause (UI day → backend).
     const breaks=[];
     d.forEach(h=>{ if(!h.on)return; const p=h.breaks&&h.breaks[0]; if(p&&p.start&&p.end) breaks.push({weekday:(h.day+1)%7,start_time:p.start,end_time:p.end}); });
-    // Via felles lagreRequest → aldri stille: 409/400 med {error} vises ordrett, øvrige ikke-2xx
-    // (f.eks. 403) får generisk melding m/statuskode, nettverksfeil fanges. Se lagreRequest.
-    return lagreRequest('/api/dashboard/hours', {days,breaks}, 'arbeidstidene');
+    return {days,breaks};
+  },
+  // Via felles lagreRequest → aldri stille: 409/400 med {error} vises ordrett, øvrige ikke-2xx
+  // (f.eks. 403) får generisk melding m/statuskode, nettverksfeil fanges. Se lagreRequest.
+  async saveHours(payload){ return lagreRequest('/api/dashboard/hours', payload, 'arbeidstidene'); },
+  // Bookingene som havner utenfor disse tidene (dry_run lagrer ingenting) → {ok,berorte} | {ok:false,error?} | null (401).
+  // error = backend avviste tidene (vises ordrett). Uten error er sjekken ukjent: da skal ingenting lagres.
+  // Backend legger timer som treffer en pause i samme liste, men en slik pause kan ikke lagres «likevel» (409). Med
+  // utenPauser=true er bare åpningstiden med, så lagreArbeidstider kan skille dem.
+  async sjekkHours(payload,utenPauser){
+    let r,j=null;
+    try{ r=await apiFetch('/api/dashboard/hours',{method:'PUT',body:JSON.stringify({days:payload.days,breaks:utenPauser?[]:payload.breaks,dry_run:true})}); if(r)j=await r.json(); }catch(e){ if(!r)return {ok:false}; }
+    if(!r)return null;
+    if(r.ok&&j&&j.dry_run===true&&Array.isArray(j.berorte))return {ok:true,berorte:j.berorte};
+    return {ok:false,error:(r.status>=400&&r.status<500&&j&&typeof j.error==='string'&&j.error)||''};
   },
   // «Samle bookinger» + bookinghorisont → {cluster_bookings, booking_horizon_days}. Feil → null
   // (kontrollene forblir av + feiltekst; ALDRI en oppdiktet verdi som ser lagret ut).
@@ -6888,15 +6914,23 @@ function feilMedRetry(el,tekst,fn){
   el.innerHTML='<div class="wb-empty">'+tekst+' <button type="button" class="retry-lenke">Prøv igjen</button></div>';
   var b=el.querySelector('.retry-lenke'); if(b)b.addEventListener('click',fn);
 }
+var _timerHent=0;
 async function loadArbeidstider(){
+  var nr=++_timerHent;
   // M-6: arbeidstider er redigerbare og re-lagres → en stille fallback til falske tider ved GET-feil
   // kunne overskrive ekte tider ved neste «Lagre». Deaktivér lagring til en EKTE GET har lyktes; ved
   // feil vis feilstate + «Prøv igjen», aldri oppdiktede tider.
   var btn=$("#saveHours"); if(btn)btn.disabled=true;
   var h=null;
   try{ h=await api.hours(); }catch(e){ h=null; }
+  if(nr!==_timerHent)return;   // en nyere henting (f.eks. etter lagring) bestemmer
+  // Barberen har endret noe mens kallet gikk → det står. Bare den lagrede kopien (Enkeltdager) oppdateres.
+  if(_ulagret.timer){
+    if(h){ _fasteLagret=JSON.parse(JSON.stringify(h)); if(window.Enkeltdager)Enkeltdager.fasteEndret(); }
+    oppdaterTidFeil(); loadGoogleStatus(); return;
+  }
   if(!h){ feilMedRetry($("#hoursList"),'Klarte ikke å laste arbeidstidene.',loadArbeidstider); loadGoogleStatus(); return; }
-  hours=h; _ulagret.timer=false;
+  hours=h;
   _fasteLagret=JSON.parse(JSON.stringify(h));   // Enkeltdager leser LAGREDE tider, ikke det som redigeres
   if(btn)btn.disabled=false;
   renderHoursList();
@@ -7083,7 +7117,7 @@ window.Enkeltdager=(function(){
   function veksle(ymd){ if(!kanVelges(ymd))return; if(ED.valgt.has(ymd))ED.valgt.delete(ymd); else ED.valgt.add(ymd); utvalgEndret(); }
   // Regel B (Henrik 26.11): det barberen har valgt/skrevet blir stående mens arket er åpent og gjelder alle valgte
   // dager. Utvalget tømt → alt nullstilles (neste åpning forhåndsutfylles på nytt).
-  function utvalgEndret(){ ED.vent=null; if(!ED.valgt.size)nullstill(); oppdaterCeller(); tegnListe(); oppdaterArk(); }
+  function utvalgEndret(){ ED.vent=null; visFeil(''); if(!ED.valgt.size)nullstill(); oppdaterCeller(); tegnListe(); oppdaterArk(); }
   function nullstill(){ ED.valgt.clear(); ED.valg=null; ED.valgBruker=false; ED.rort=false; ED.vanlige=false; ED.vent=null; }
 
   // ── Arket ──
@@ -7250,7 +7284,7 @@ window.Enkeltdager=(function(){
     var datoer=sortertValg(); if(!datoer.length)return;
     var plan=planlegg(h,datoer);
     if(!plan.put.length&&!plan.del.length){ nullstill(); oppdaterCeller(); tegnListe(); oppdaterArk(); return; }   // ingenting endres
-    ED.forsok=h; visFeil(''); settOpptatt(true);
+    visFeil(''); settOpptatt(true);
     var berorte=null;
     try{
       var svar=await Promise.all([
@@ -7265,7 +7299,7 @@ window.Enkeltdager=(function(){
       svar.forEach(function(s){ s.data.berorte.forEach(function(b){ if(!sett[b.id]){ sett[b.id]=1; berorte.push(b); } }); });
     }catch(_){
       settOpptatt(false);
-      visFeil('Klarte ikke å sjekke bookingene.',function(){ bekreft(ED.forsok); });
+      visFeil('Klarte ikke å sjekke bookingene.',lagreValgt);   // leser feltene på nytt: tidene kan være endret siden forsøket
       return;
     }
     if(berorte.length){ ED.vent={h:h,plan:plan}; settOpptatt(false); visAdvarsel(berorte); return; }
@@ -7380,7 +7414,7 @@ window.Enkeltdager=(function(){
     var r=await kall('PUT',{days:stengteDager(),breaks:[]},'/api/dashboard/hours');
     ok.textContent='Sett som stengt';
     if(!r.ok){ ok.disabled=false; bekreftFeil(r.error||'Kunne ikke lagre arbeidstidene. Prøv igjen.'); return; }
-    MODUS.lokal=null; lukkBekreft();
+    MODUS.lokal=null; lukkBekreft(); _ulagret.timer=false;   // alle dager er lagret som stengt: ulagrede endringer i Faste tider gjelder ikke lenger
     await loadArbeidstider();   // ny lagret kopi → modus «varierer», Enkeltdager tegnes mot stengte ukedager
   }
   el('atModus').addEventListener('click',function(e){
@@ -7429,20 +7463,21 @@ window.Enkeltdager=(function(){
   // Hurtigvalg fyller bare feltene (og velger Jobber) — lagrer ingenting. «Vanlige tider» viser teksten i feltene.
   el('edChips').addEventListener('click',function(e){
     var c=e.target.closest('.ed-chip'); if(!c||ED.opptatt)return;
-    ED.rort=true; ED.valg='apen'; ED.valgBruker=true;
+    ED.rort=true; ED.valg='apen'; ED.valgBruker=true; visFeil('');
     if(c.dataset.vanlige){ ED.vanlige=true; }
     else { ED.vanlige=false; fra.value=c.dataset.open; til.value=c.dataset.close; }
     oppdaterArk();
   });
   // Trykk på «Vanlige tider» i feltene → tilbake til klokkeslett (tomme, barberen skriver selv).
-  el('edVanlige').addEventListener('click',function(){ ED.vanlige=false; ED.rort=true; fra.value=''; til.value=''; oppdaterArk(); try{ fra.focus(); }catch(_){} });
-  function tidEndret(){ ED.rort=true; tegnChips(); tegnPause(); tegnLagreKnapp(); }
+  el('edVanlige').addEventListener('click',function(){ ED.vanlige=false; ED.rort=true; visFeil(''); fra.value=''; til.value=''; oppdaterArk(); try{ fra.focus(); }catch(_){} });
+  function tidEndret(){ ED.rort=true; visFeil(''); tegnChips(); tegnPause(); tegnLagreKnapp(); }
   fra.addEventListener('input',tidEndret); til.addEventListener('input',tidEndret);
   fra.addEventListener('change',tidEndret); til.addEventListener('change',tidEndret);
-  el('edLagre').addEventListener('click',function(){
+  function lagreValgt(){   // det som står i arket NÅ
     if(el('edLagre').disabled)return;
     bekreft(ED.valg==='stengt'?{closed:true}:ED.vanlige?{vanlige:true}:{closed:false,open:fra.value,close:til.value});
-  });
+  }
+  el('edLagre').addEventListener('click',lagreValgt);
   el('edAvbryt').addEventListener('click',function(){ ED.vent=null; oppdaterArk(); });
   el('edLagreLikevel').addEventListener('click',function(){ var v=ED.vent; if(!v||ED.opptatt)return; lagre(v.h,v.plan); });
   el('edAngre').addEventListener('click',angre);
@@ -7460,6 +7495,7 @@ window.Enkeltdager=(function(){
   }
   return {
     last:last,
+    bookingRader:bookingRader, antallTekst:antallTekst,   // delt med «Lagre arbeidstider»
     fasteEndret:function(){ if(!alleStengt())MODUS.lokal=null; tegnModus(); if(ED.klar)tegnAlt(); else tegn(); },
     horisontEndret:function(){ if(ED.klar){ oppdaterCeller(); tegnHorisont(); } },
     // Dagskillet kom (sent) fra backend: åpent ark regner gyldighet og «Slutter … natt til …» på nytt.
@@ -7808,10 +7844,84 @@ $("#pauseBackdrop").addEventListener("click",e=>{if(e.target===e.currentTarget)c
 $("#pauseModalList").addEventListener("change",e=>{const i=+e.target.dataset.pm; if(isNaN(i))return;
   if(e.target.type==="checkbox"){hours[i].breaks=e.target.checked?[standardPause(hours[i].start,hours[i].end)]:[]; renderPauseModal();}
   else if(e.target.dataset.pmf){hours[i].breaks=hours[i].breaks||[]; if(!hours[i].breaks[0])hours[i].breaks[0]={start:'',end:''}; hours[i].breaks[0][e.target.dataset.pmf]=e.target.value;}});
-$("#saveHours").addEventListener("click",async()=>{const btn=$("#saveHours");btn.disabled=true;btn.textContent="Lagrer …";$("#hoursErr").textContent="";
-  const res=await api.saveHours(hours);btn.disabled=false;btn.textContent="Lagre arbeidstider";oppdaterTidFeil();
-  if(res.ok){await loadArbeidstider();/* refetch: ufullstendige pauser (start uten slutt) droppes i payloaden (api.saveHours) men blir stående lokalt → speil backend, som saveSvc/savePay. Ellers viser pause-modalen en fantompause til full reload. */ const s=$("#hoursSaved");s.classList.add("show");setTimeout(()=>s.classList.remove("show"),1800);}
-  else if(res.error){$("#hoursErr").textContent=res.error;}});   // 409 booking-kollisjon / 400 validering — ordrett
+// «Lagre arbeidstider» (24.12.2026): dry_run først. Bookinger som havner utenfor PÅ GRUNN AV endringen vises, og barberen velger;
+// ingenting avlyses. Kan bookingene ikke sjekkes, lagres ingenting. Tidene leses én gang ved trykket: endres noe mens kallene går,
+// lagres det som ble sjekket, og resten står som ulagret (_timerNr).
+var _timerNr=0, _htVent=null;
+function timerFeil(tekst,igjen){
+  const f=$("#hoursErr"); f.textContent=tekst||''; f.style.display=tekst?'block':'none';   // .pub-err er skjult i CSS: teksten alene synes ikke
+  if(tekst&&igjen){ f.textContent=tekst+' '; const b=document.createElement('button'); b.type='button'; b.className='retry-lenke'; b.textContent='Prøv igjen'; b.addEventListener('click',lagreArbeidstider); f.appendChild(b); }
+}
+function timerKnapp(opptatt){ const btn=$("#saveHours"); btn.textContent=opptatt?"Lagrer …":"Lagre arbeidstider"; btn.disabled=opptatt; if(!opptatt)oppdaterTidFeil(); }
+// Timer som alt lå utenfor (f.eks. lagt inn av barberen selv) skal ikke varsles hver gang: trekk fra det de lagrede tidene gir.
+// Kan ikke det sjekkes, vises alle — heller én for mye enn én for lite.
+async function nyeBerorte(berorte){
+  let h=null; try{ h=await api.hours(); }catch(e){}
+  const foer=h?await api.sjekkHours(api.hoursPayload(h),true):null;
+  if(!foer||!foer.ok)return berorte;
+  return berorte.filter(b=>!foer.berorte.some(f=>String(f.id)===String(b.id)));
+}
+// Timer som en av pausene legger seg oppå. Backend avviser da ALL lagring (409), så her finnes det ikke noe «Lagre likevel».
+// alle = sjekken med pauser, utenfor = sjekken uten. En time kan være begge deler: derfor også klokkeslettene.
+function pauseTreff(payload,alle,utenfor){
+  const min=t=>+t.slice(0,2)*60+ +t.slice(3,5), ute=new Set(utenfor.map(b=>String(b.id)));
+  return alle.filter(b=>{
+    if(!ute.has(String(b.id)))return true;
+    const dag=payload.days.find(d=>d.weekday===new Date(b.dato+'T12:00:00Z').getUTCDay());
+    let fra=min(timeOnly(b.start)), til=min(timeOnly(b.end)); if(til<=fra)til+=1440;
+    return payload.breaks.some(p=>{ if(!dag||p.weekday!==dag.weekday)return false; const s=min(p.start_time), e=min(p.end_time); return [0,1440].some(x=>s+x<til&&e+x>fra); });
+  });
+}
+async function lagreArbeidstider(){
+  if($("#saveHours").disabled)return;
+  const payload=api.hoursPayload(hours), nr=_timerNr;
+  timerKnapp(true); timerFeil('');
+  const alle=await api.sjekkHours(payload), s=alle&&alle.ok&&payload.breaks.length&&alle.berorte.length?await api.sjekkHours(payload,true):alle;
+  if(!s){ timerKnapp(false); return; }   // 401 → logg-inn
+  if(!s.ok){ timerKnapp(false); if(s.error)timerFeil(s.error); else timerFeil('Klarte ikke å sjekke bookingene. Ingenting er lagret.',true); return; }
+  const iPause=pauseTreff(payload,alle.berorte,s.berorte);
+  if(iPause.length){ timerKnapp(false); aapneTimerBekreft(iPause,payload,nr,true); return; }
+  const berorte=s.berorte.length?await nyeBerorte(s.berorte):[];
+  if(berorte.length){ timerKnapp(false); aapneTimerBekreft(berorte,payload,nr); return; }
+  const res=await api.saveHours(payload); timerKnapp(false);
+  if(res.ok) await timerLagret(nr); else if(res.error) timerFeil(res.error);   // 409 booking-kollisjon / 400 validering — ordrett
+}
+// Refetch: ufullstendige pauser (start uten slutt) droppes i payloaden, men blir stående lokalt → speil backend, som saveSvc/savePay.
+// Ellers viser pause-modalen en fantompause til full reload.
+async function timerLagret(nr){
+  if(_timerNr===nr)_ulagret.timer=false;
+  await loadArbeidstider();
+  const s=$("#hoursSaved"); s.classList.add("show"); setTimeout(()=>s.classList.remove("show"),1800);
+}
+// kanIkke=true: tidene kan ikke lagres (pause oppå en time). Da sier dialogen hva barberen må gjøre, og har bare «Lukk».
+function timerKanIkke(paa){
+  $("#htBekreftOk").hidden=paa; $("#htBekreftAvbryt").textContent=paa?'Lukk':'Avbryt';
+  $("#htBekreftTekst").textContent=paa?'Ingenting er lagret. Velg en annen tid på pausen, eller fjern timen i kalenderen først.':'Bookingene avlyses ikke automatisk.';
+}
+function aapneTimerBekreft(berorte,payload,nr,kanIkke){
+  _htVent=kanIkke?null:{payload:payload,nr:nr}; timerKanIkke(!!kanIkke);
+  $("#htBekreftH").textContent=kanIkke?(berorte.length===1?'Pausen treffer en booking':'Pausen treffer '+berorte.length+' bookinger'):Enkeltdager.antallTekst(berorte.length); $("#htBekreftListe").innerHTML=Enkeltdager.bookingRader(berorte);
+  const f=$("#htBekreftFeil"); f.hidden=true; f.textContent='';
+  $("#htBekreft").hidden=false; document.body.style.overflow='hidden'; $("#htBekreftListe").scrollTop=0;
+}
+function lukkTimerBekreft(){ if($("#htBekreftOk").disabled)return; _htVent=null; $("#htBekreft").hidden=true; document.body.style.overflow=''; }
+$("#htBekreftOk").addEventListener("click",async()=>{
+  const v=_htVent, ok=$("#htBekreftOk"), av=$("#htBekreftAvbryt"), x=$("#htBekreftX"), f=$("#htBekreftFeil"); if(!v||ok.disabled)return;
+  ok.disabled=av.disabled=x.disabled=true; ok.textContent='Lagrer …'; f.hidden=true;
+  const res=await api.saveHours(v.payload);
+  ok.disabled=av.disabled=x.disabled=false; ok.textContent='Lagre likevel';
+  if(!res.ok){
+    if(res.error){ f.textContent=res.error; f.hidden=false; }
+    if(res.avvist){ _htVent=null; ok.hidden=true; av.textContent='Lukk'; $("#htBekreftTekst").textContent='Ingenting er lagret.'; }   // backend sier nei til selve tidene: et nytt trykk hjelper ikke
+    (res.avvist?av:ok).focus({preventScroll:true}); return;   // en deaktivert knapp mister fokus
+  }
+  lukkTimerBekreft(); await timerLagret(v.nr);
+});
+$("#htBekreftAvbryt").addEventListener("click",lukkTimerBekreft);
+$("#htBekreftX").addEventListener("click",lukkTimerBekreft);
+$("#htBekreft").addEventListener("click",e=>{if(e.target===e.currentTarget)lukkTimerBekreft();});
+$("#htBekreft").addEventListener("keydown",e=>{if(e.key==='Escape'){e.stopPropagation();lukkTimerBekreft();}});
+$("#saveHours").addEventListener("click",lagreArbeidstider);
 
 // ── Ulagrede endringer per område (fanebytte) ──
 // Fanebyttet lastet Tjenester (tjenester + tider) og Din side (profil + design) på nytt HVER gang, så en
@@ -7821,7 +7931,8 @@ $("#saveHours").addEventListener("click",async()=>{const btn=$("#saveHours");btn
 // Egne flagg i stedet for _ulagrede (DOM-basert): listene tegnes på nytt ved hver endring, og palettvalg er
 // klikk, ikke input — begge falt ut av den sporingen.
 var _ulagret={svc:false,timer:false,navn:false};
-function merkUlagret(k){ _ulagret[k]=true; }
+function merkUlagret(k){ _ulagret[k]=true; if(k==='timer')_timerNr++; }
+function ulagretOmraade(){ return _ulagret.svc||_ulagret.timer||_ulagret.navn; }   // brytere og pauser gir ingen _ulagrede
 // Tjenester: et åpent tjenesteark setter _ulagret.svc (tjSettUlagret) — se «Tjenester + betaling».
 $("#hoursList").addEventListener('input',function(){ merkUlagret('timer'); });
 $("#pauseModalList").addEventListener('change',function(){ merkUlagret('timer'); });
@@ -10319,7 +10430,7 @@ function harUlagret(){
     if(!etag)return;                                          // feilet sjekk: ingenting skjer
     if(!_etag){ _etag=etag; return; }                         // oppstarten feilet: dette blir utgangspunktet
     if(etag===_etag)return;
-    if(!harUlagret()){ location.reload(); return; }
+    if(!harUlagret()&&!ulagretOmraade()){ location.reload(); return; }
     if(stripe)stripe.hidden=false;
   }
   window.nyVersjonSjekk=sjekk;
@@ -12551,18 +12662,20 @@ window.hqDel = (function(){
   function stengBorte(dager, sig, bekreftet){
     if(_borteStenger) return;
     _borteStenger=true; _borteFeil=''; tegnBorteInfo();
+    var fra=st.borte.fra, til=st.borte.til;   // perioden det trykkes på: velges en ny dato mens kallet går, gjelder fortsatt denne
     var put=function(dry){ return apiFetch('/api/dashboard/date-overrides',{ method:'PUT', body:JSON.stringify(dry ? { dates:dager, closed:true, dry_run:true } : { dates:dager, closed:true }) })
       .then(function(r){ if(!r||!r.ok) throw 0; return r.json().catch(function(){ return {}; }); }); };
     (bekreftet ? Promise.resolve(null) : put(true)).then(function(dry){
       if(borteSig()!==sig) return 'avbrutt';
-      var n=dry && Array.isArray(dry.berorte) ? dry.berorte.length : 0;
+      if(dry && !Array.isArray(dry.berorte)) throw 0;   // uleselig sjekk: ingenting stenges
+      var n=dry ? dry.berorte.length : 0;
       if(dry && n>0){ _borteBekreft={ dager:dager, berorte:n }; return 'bekreft'; }
       return put(false).then(function(){
         dager.forEach(function(d){ if(_kal && _kal.status[d]!==undefined) _kal.status[d]='stengt'; AVVIK.map[d]={closed:true,open_time:null,close_time:null}; });
         if(_borteData && _borteData.sig===sig){ dager.forEach(function(d){ if(_borteData.dager[d]) _borteData.dager[d].aapen=false; }); _borteData.aapne=[]; }
         hentAvvik(true);              // Tjenester & tider (Enkeltdager) og bookingkalenderen ser stengingen
         _borteStengt=sig; _borteBekreft=null;
-        meldBorteBrukt('steng_dagene', st.borte.fra, st.borte.til);   // «Før du drar» på Oversikt
+        meldBorteBrukt('steng_dagene', fra, til);   // «Før du drar» på Oversikt
       });
     }).catch(function(){ _borteFeil='Klarte ikke å stenge dagene. Prøv igjen.'; })
       .then(function(){ _borteStenger=false; if(st.modus==='borte'){ tegnBorte(); tegnBorteInfo(); } });

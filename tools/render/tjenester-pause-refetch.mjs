@@ -45,6 +45,7 @@ await page.route('**/api/**', route => {
   if (p === '/api/dashboard/hours') {
     if (m !== 'GET') {   // PUT: backend lagrer nøyaktig payloaden (frontend har alt droppet ufullstendige pauser)
       const body = JSON.parse(route.request().postData() || '{}');
+      if (body.dry_run) return J({ ok:true, dry_run:true, berorte:[] });   // sjekken før lagring lagrer ingenting
       putBreaks = body.breaks || [];
       hoursState = { days: body.days || [], breaks: body.breaks || [] };
       return J({ ok:true });

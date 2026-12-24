@@ -148,6 +148,25 @@ const klasser = (page, ymd) => page.$eval(`.sv-dag[data-ymd="${ymd}"]`, b => b.c
   sjekk(errs.length === 0, '2 ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
+// ── 2b. Bookingsjekken gir et uleselig svar: ingenting stenges (24.12.2026). 2c. Ny dato mens stengingen går: fraværet er perioden som ble stengt ──
+for (const svar of ['{"ok":tr', '{"ok":true,"dry_run":true}']) {
+  const { ctx, page, errs } = await apne(); const puts = [];
+  await page.route(u => new URL(u).pathname === '/api/dashboard/date-overrides', r => { if (r.request().method() === 'GET') return r.fallback(); puts.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 200, contentType: 'application/json', body: svar }); });
+  await tilBorte(page); await dag(page, MAN); await dag(page, TOR); await ventInfo(page);
+  await page.click('.bt-info .btn');
+  await page.waitForFunction(() => /Klarte ikke å stenge dagene/.test(document.querySelector('.bt-info').textContent), null, { timeout: 10000 }).catch(() => null);
+  sjekk(puts.length === 1 && puts[0].dry_run === true && /Klarte ikke å stenge dagene/.test(await info(page)), '2b uleselig bookingsjekk: ingenting stenges, feilen vises', JSON.stringify(puts));
+  sjekk(errs.length === 0, '2b ingen JS-feil', errs.join(' | ')); await ctx.close();
+}
+{
+  const { ctx, page, errs } = await apne(); const perioder = [];
+  page.on('request', r => { if (r.method() === 'POST' && /for-du-drar\/periode/.test(r.url())) perioder.push(JSON.parse(r.postData())); });
+  await page.route(u => new URL(u).pathname === '/api/dashboard/date-overrides', async r => { if (r.request().method() !== 'GET' && !JSON.parse(r.request().postData()).dry_run) await new Promise(x => setTimeout(x, 900)); return r.fallback(); });
+  await tilBorte(page); await dag(page, MAN); await dag(page, TOR); await ventInfo(page);
+  await page.click('.bt-info .btn'); await page.waitForTimeout(350); await dag(page, LØR); await page.waitForTimeout(1500);
+  sjekk(perioder.length === 1 && perioder[0].fra === MAN && perioder[0].til === TOR, '2c ny dato under stengingen: fraværet meldes for perioden som ble stengt', JSON.stringify(perioder));
+  sjekk(errs.length === 0, '2c ingen JS-feil', errs.join(' | ')); await ctx.close();
+}
 // ── 3. Feil: stenging feiler, backendens 400-tekst ──
 {
   const { ctx, page, errs } = await apne({ story: { feil: { steng: true } } });

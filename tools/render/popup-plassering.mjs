@@ -59,6 +59,9 @@ const POPUPER = [
   { navn: 'pauser', type: 'ark', rot: '#pauseBackdrop', foer: async p => { await fane(p, 'tjenester'); await p.click('#pauseBtn'); await synlig(p, '#pauseBackdrop'); await p.waitForTimeout(300); } },
   { navn: 'tjenestearket', type: 'ark', rot: '#tjArk', foer: async p => { await fane(p, 'tjenester'); await p.click('.tj-rad .tj-knapp[data-tj="rediger"]'); await synlig(p, '#tjArk'); await p.waitForTimeout(300); } },
   { navn: 'varierer-bekreft', type: 'ark', rot: '#atBekreft', foer: async p => { await fane(p, 'tjenester'); await p.click('#atModus [data-modus="varierer"]'); await synlig(p, '#atBekreft'); await p.waitForTimeout(500); } },
+  { navn: 'arbeidstider-varsel', type: 'ark', rot: '#htBekreft', foer: async p => { let n = 0; await fane(p, 'tjenester');   // 12 timer utenfor: lista skal rulle, knappene stå synlige
+      await p.route('**/api/dashboard/hours', r => r.request().method() === 'PUT' ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, dry_run: true, berorte: n++ % 2 ? [] : Array.from({ length: 12 }, (_, i) => ({ id: 'x' + i, name: 'Kristoffer Alexander Østensen-Grimstad', service: 'Skinfade', dato: '2027-01-08', start: '2027-01-08T16:30:00Z', end: '2027-01-08T17:00:00Z' })) }) }) : r.fallback());
+      await p.click('#saveHours'); await synlig(p, '#htBekreft'); await p.waitForTimeout(400); } },
   { navn: 'enkeltdager-arket', type: 'ark', rot: '#edArk', foer: async p => { await fane(p, 'tjenester'); await synlig(p, '#edGrid .ed-dag');
       await p.evaluate(() => { const d = [...document.querySelectorAll('#edGrid .ed-dag')].filter(x => !x.disabled && !x.classList.contains('forbi')); (d[10] || d[0]).scrollIntoView({ block: 'center' }); (d[10] || d[0]).click(); });
       await synlig(p, '#edArk'); await p.waitForTimeout(400); } },

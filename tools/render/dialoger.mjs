@@ -147,6 +147,9 @@ const DIALOGER = [
   { navn: 'legg-til-booking', foer: p => fane(p, 'oversikt'), aapner: '#upLeggTil', rot: '#bkNyBackdrop', lukk: '#bkNyLukk', webkit: true },
   { navn: 'tjenestearket', foer: p => fane(p, 'tjenester'), aapner: '#tjListe-h .tj-knapp[data-tj="rediger"], .tj-rad .tj-knapp[data-tj="rediger"]', rot: '#tjArk', lukk: '#tjArkLukk' },
   { navn: 'varierer', foer: p => fane(p, 'tjenester'), aapner: '#atModus [data-modus="varierer"]', rot: '#atBekreft', lukk: '#atBekreftX' },
+  // Varselet før «Lagre arbeidstider»: testdataene har en pause, så det går tre kall: nye tider med og uten pause (én time), så de gamle (ingen)
+  { navn: 'arbeidstider-varsel', foer: async p => { let n = 0; await fane(p, 'tjenester'); await p.route('**/api/dashboard/hours', r => r.request().method() === 'PUT' ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, dry_run: true, berorte: n++ % 3 === 2 ? [] : [{ id: 'x', name: 'Test', dato: '2027-01-08', start: '2027-01-08T16:30:00Z', end: '2027-01-08T17:00:00Z' }] }) }) : r.fallback()); },
+    aapner: '#saveHours', rot: '#htBekreft', lukk: '#htBekreftX' },
   { navn: 'meld-fra', foer: p => fane(p, 'abonnement'), aapner: '#meldFraApne', rot: '#meldArk', lukk: '#meldLukk' },
   { navn: 'anmeldelser', foer: p => fane(p, 'vekst'), aapner: '#anmRad', rot: '#anmBackdrop', lukk: '#anmLukk', webkit: true },
   { navn: 'kalender', foer: p => fane(p, 'oversikt'), aapner: '#calOpenUpcoming', rot: '#calOverlay', lukk: '#calClose', webkit: true },
@@ -276,7 +279,7 @@ await wk.close();
 {
   const src = fs.readFileSync(path.join(ROOT, 'no/dashboard.html'), 'utf8');
   sjekk(/window\.DialogFokus=/.test(src), 'Statisk: DialogFokus finnes i dashboard.html');
-  const roter = ['pauseBackdrop', 'bkNyBackdrop', 'tjArk', 'atBekreft', 'meldArk', 'anmBackdrop', 'calOverlay', 'bkDetailBackdrop', 'vervModal', 'plakatOverlay', 'storyOverlay', 'cropModal'];
+  const roter = ['pauseBackdrop', 'bkNyBackdrop', 'tjArk', 'atBekreft', 'htBekreft', 'meldArk', 'anmBackdrop', 'calOverlay', 'bkDetailBackdrop', 'vervModal', 'plakatOverlay', 'storyOverlay', 'cropModal'];
   const uten = roter.filter(id => { const m = src.match(new RegExp(`<[a-z]+\\b[^>]*id="${id}"[^>]*>`)); return !m || !/role="(alert)?dialog"|data-dialog-rot/.test(m[0]); });
   sjekk(!uten.length, 'Statisk: alle dialogrøttene er merket (role=dialog / data-dialog-rot)', uten.join(', '));
   sjekk(/lag\.className='pk-crop'; lag\.setAttribute\('role','dialog'\)/.test(src) && /lag\.className='pk-bildevelg'; lag\.setAttribute\('role','dialog'\)/.test(src),
