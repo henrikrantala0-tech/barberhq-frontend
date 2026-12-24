@@ -204,7 +204,9 @@ const ovs = await B.page.evaluate(() => { const c = document.getElementById('cha
   return { rullY, sidehoyde: document.documentElement.scrollHeight, kunder: document.getElementById('kpiCount').textContent, oms: document.getElementById('estRevValue').textContent, note: (document.getElementById('rekordNote') || {}).textContent || '',
     idag: document.getElementById('ovsIdag').innerText.replace(/\s*\n\s*/g, ' | '), grafH: c.style.getPropertyValue('--graf-h'), stolper: [...c.querySelectorAll('.cbar-col')].map(k => { const s = k.querySelector('.stolpe'); return k.querySelector('.cbar-lbl').innerText.replace(/\s+/g, ' ') + ' ' + s.style.height + (k.classList.contains('idag') ? ' (i dag)' : ''); }),
     idagStolpe: idag ? { h: idag.offsetHeight, klasse: idag.className } : null }; });
-await B.page.evaluate(y => scrollTo(0, y), ovs.rullY); await B.page.waitForTimeout(400);
+await B.page.evaluate(y => scrollTo(0, y), ovs.rullY);
+// Stolpene vokser først når de synes. Vent til de er ferdige og ryddet, ellers fryses klonen midt i animasjonen, uten gløden på dagens stolpe.
+await B.page.waitForFunction(() => { const c = document.getElementById('chartBars'); return !c._stolpeVenter && c.querySelector('.gs-glod.vis') && [...c.querySelectorAll('.stolpe')].every(s => !s.style.transform && !s.style.transition); }, null, { timeout: 10000 }); await B.page.waitForTimeout(800);
 await B.page.screenshot({ path: path.join(UT, 'TESTDATA-ekte-dashbord-oversikt.png') });
 await B.page.evaluate(() => scrollTo(0, 0)); await B.page.waitForTimeout(200);
 const fb = await B.page.evaluate(fangst, 'body');
