@@ -10538,12 +10538,17 @@ function oppdaterOversiktSeksjoner(){
      POST /api/dashboard/for-du-drar/send { customer_ids:[…] } → { ok, sendt, i_ko, hoppet_over, hvorfor, sendes_fra, kunder:[{ customer_id, utfall, grunn }] }
           utfall: 'sendt' | 'i_ko' (sendes av serveren senere; grunn utenfor_vindu, dagstak, manedstak, opptatt …) | 'hoppet_over' (har_booket,
           uten_samtykke, ugyldig_nummer, sending_feilet …). Feil: { error } vises under knappene (409 også når sms.kan_sendes er false).
+          Høyst 100 kunder per kall (FDD_PER_KALL) → flere kall etter hverandre. Kallet kan ta rundt 15 s, derfor lengre ventetid.
+          Uteblir svaret, vet vi ikke hva som er sendt: lista hentes på nytt, og det kan ikke sendes igjen før den er lest (24.12.2026).
+          Backend sender høyst 50 om dagen (FDD_PER_DAG, delt med rebooking-SMS). Teksten sier hvor mange som er sendt i dag og hvor
+          mange som venter, og aldri «sendt» om dem som står i kø.
      POST /api/dashboard/for-du-drar/periode { fra, til, kilde:'delt'|'lastet_ned'|'steng_dagene' }   (Lag story → Borte; alle planer)
      POST /api/dashboard/for-du-drar/skjul { skjult:true|false } → { ok, skjult }
    Gratis: ingen del og ingen henting. Dashbordet setter aldri sammen SMS-teksten selv, og viser aldri telefonnumre her.
    Alle på lista er valgt; trykk på en rad tar kunden ut (_fddUt, huskes i økta). Én knapp sender til de valgte, etter en bekreftelse i siden.
    Skjult svar har antall 0: antallet huskes derfor i økta (_fddAntallSist); etter ny lasting står linja uten tall. */
 var _fdd=null, _fddSig='', _fddUt={}, _fddSend=null, _fddAntallSist=0, _fddSist=null, FDD_YMD=/^\d{4}-\d{2}-\d{2}$/;
+var FDD_PER_KALL=100, FDD_PER_DAG=50;   // backend: MAKS_PER_KALL og SMS_BARBER_DAILY_CAP (kontrakt-for-du-drar.md)
 var FDD_MND=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
 function fddKort(ymd){ return +ymd.slice(8)+'. '+FDD_MND[+ymd.slice(5,7)-1].slice(0,3); }
 function fddSpenn(fra,til){   // «27.–30. des» / «31. des – 2. jan» / «27. des» (som Borte-storyen)
@@ -10575,11 +10580,39 @@ function fddPleier(c){
 // Hoppet over med en grunn barberen bør vite om (SMS-en kunne ikke sendes). De andre grunnene — har booket, ikke sagt ja, har fått
 // meldingen, står ikke på lista — forklarer seg selv: kunden går ut av lista.
 var FDD_KUNNE_IKKE={ugyldig_nummer:1,sending_feilet:1,for_lang:1,testdata:1,mangler_avmelding:1,mangler_telefon:1};
-// Når køen går ut: tidsvinduet er stengt → «i morgen kl 09:00»; ellers etter grunnen i svaret fra siste sending (kontraktens ordlyd).
-function fddKoNaar(d){
-  var v=fddVenter(d); if(v) return v;
-  var g=_fddSist && _fddSist.ko;
-  return g==='dagstak' ? 'i morgen' : g==='manedstak' ? 'når det er plass' : 'om litt';
+// Hvor mange det er plass til FØR barberen drar (køen slettes den dagen han drar): resten av dagen i dag + 50 for hver hele dag etter.
+// Et øvre tall: rebooking-SMS bruker av de samme 50. iDag=0 når dagens grense er nådd eller det ikke sendes før i morgen.
+function fddPlass(d,iDag){
+  var per=fddPeriode(d), dager=per ? Math.round((Date.parse(per.fra+'T12:00:00Z')-Date.parse(fddIdag()+'T12:00:00Z'))/864e5) : 0;
+  return iDag+FDD_PER_DAG*Math.max(0,dager-1);
+}
+function fddSendtIdag(d){ return fddMed(d,'sendt').filter(function(c){ var t=new Date(c.sendt_at||''); return !isNaN(t.getTime()) && t.toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'})===fddIdag(); }).length; }
+// Så mange kan sendes i dag, høyst. 0 når vinduet først åpner i morgen.
+function fddIgjenIdag(d){ return /^i morgen/.test(fddVenter(d)) ? 0 : Math.max(0,FDD_PER_DAG-fddSendtIdag(d)); }
+// Ingen flere SMS rekker å gå ut før barberen drar → «Send» tilbys ikke (backend ville slettet køen usendt).
+function fddForSent(d){ var igjen=fddIgjenIdag(d), iKo=fddMed(d,'i_ko').length; return fddPlass(d,igjen)-iKo<=0; }
+// Spørsmålet før sending: sier fra når ikke alle kan sendes i dag.
+function fddSpoersmaal(d,n){
+  var v=fddVenter(d), iKo=fddMed(d,'i_ko').length, igjen=Math.max(0,fddIgjenIdag(d)-iKo), sent=n+iKo>fddPlass(d,fddIgjenIdag(d)) ? ' Noen rekker ikke å få den før du drar.' : '';
+  if(fddForSent(d)) return 'Flere SMS rekker ikke å gå ut før du drar.';
+  var spm='Sende SMS til '+fddAnt(n);
+  if(v) return spm+'? '+(n+iKo>FDD_PER_DAG ? 'De går ut fra '+v+', høyst '+FDD_PER_DAG+' om dagen.' : 'De sendes '+v+'.')+sent;
+  if(n<=igjen) return spm+' nå?';
+  return spm+'? '+(igjen ? 'Opptil '+igjen+' går ut i dag, resten de neste dagene.' : 'Ingen flere går ut i dag. De går ut de neste dagene.')+sent;
+}
+// Linja når noen står i kø: «50 SMS er sendt. 70 venter og går ut de neste dagene.» Grunnen kjennes bare fra svaret på siste sending;
+// etter ny lasting sier vi ikke mer enn vi vet.
+function fddKoTekst(d){
+  var n=fddMed(d,'i_ko').length, sendt=fddSendt(d).antall, v=fddVenter(d), g=(_fddSist && _fddSist.ko)||'', igjen=g==='dagstak' ? 0 : fddIgjenIdag(d), plass=fddPlass(d,igjen), naar;
+  var start=(sendt ? sendt+' SMS er sendt. ' : '')+n+(sendt ? ' venter' : ' SMS venter');
+  if(g==='for_kort') return start+'. De sendes ikke så lenge du er borte i under 7 dager.';
+  if(g==='manedstak') return start+'. Grensen for måneden er nådd, så de sendes når det er plass igjen.';
+  if(!plass) return start+'. Du drar i morgen, så de blir ikke sendt.';
+  naar= v ? (n>FDD_PER_DAG ? 'fra '+v+', høyst '+FDD_PER_DAG+' om dagen' : v)
+    : n<=igjen ? (g ? 'om litt' : 'så snart det går')
+    : n<=igjen+FDD_PER_DAG ? (igjen ? 'i dag og i morgen' : 'i morgen')
+    : 'de neste dagene';
+  return start+' og går ut '+naar+'.'+(n>plass ? ' Noen rekker ikke å få den før du drar.' : '');
 }
 function fddIdag(){ return new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Oslo'}); }   // «ÅÅÅÅ-MM-DD» (osloTodayKey er et tidsstempel)
 function fddAnt(n){ return n===1 ? '1 kunde' : n+' kunder'; }
@@ -10608,6 +10641,7 @@ async function loadForDuDrar(){
   var r, d=null;
   try{ r=await apiFetch('/api/dashboard/for-du-drar'); if(r&&r.ok) d=await r.json(); }catch(e){ d=null; }
   if(r===null) return;                             // 401 → logg-inn
+  if(!d && _fddSend) return;                       // midt i en sending: en feilet henting skal ikke fjerne delen og det den sier
   d=(d&&typeof d==='object')?d:null;               // feil → ingen seksjon (aldri en påstand uten dekning)
   var sig=JSON.stringify(d);
   if(sig===_fddSig) return;                        // like data (forgrunn, 5 minutter) → ingenting tegnes på nytt
@@ -10652,63 +10686,79 @@ function tegnForDuDrar(){
 // Under lista: linja om dem som ikke har sagt ja til SMS, knappen (eller bekreftelsen), og det som er i kø og sendt.
 function fddTegnFot(){
   var fot=$("#fddFot"); if(!fot) return;
-  var d=_fdd, kunder=fddKunder(d), n=fddValgte(d).length, sendt=fddSendt(d), iKo=fddMed(d,'i_ko').length, venter=fddVenter(d), uten=fddFull(d) ? (Number(d.uten_samtykke)||0) : 0, ut='';
-  if(_fddSend && !n) _fddSend=null;                // ingen valgt lenger → ingen bekreftelse
+  var d=_fdd, kunder=fddKunder(d), n=fddValgte(d).length, sendt=fddSendt(d), iKo=fddMed(d,'i_ko').length, uten=fddFull(d) ? (Number(d.uten_samtykke)||0) : 0, ut='';
+  if(_fddSend && _fddSend.trinn==='bekreft' && !n) _fddSend=null;   // ingen valgt lenger → ingen bekreftelse
   var a=_fddSend, sender=!!(a && a.trinn==='sender');
-  if(kunder.length){
+  if(a && a.trinn==='ukjent'){   // svaret uteble: ikke noe «Send» før vi vet hva som er sendt
+    ut+='<div class="fdd-bekreft"><p class="fdd-spm" role="alert">Noe gikk galt. Noen kan ha fått SMS-en.</p>'
+      +'<button type="button" class="btn fdd-sendknapp" data-fdd="sjekk"'+(a.henter?' disabled':'')+'>'+(a.henter?'Sjekker …':'Sjekk hva som er sendt')+'</button></div>';
+  } else if(kunder.length){
     if(uten>0) ut+='<p class="fdd-uten">'+(uten===1?'1 kunde til har':uten+' kunder til har')+' ikke sagt ja til SMS.</p>';
-    ut+= a ? '<div class="fdd-bekreft" data-bekreftelse><p class="fdd-spm" id="fddSpm">Sende SMS til '+fddAnt(n)+(venter?'? De sendes '+venter+'.':' nå?')+'</p>'
+    ut+= a ? '<div class="fdd-bekreft" data-bekreftelse><p class="fdd-spm" id="fddSpm">'+(sender?'Sender SMS. Dette kan ta litt tid.':esc(fddSpoersmaal(d,n)))+'</p>'
         +'<div class="at-bekr-knapper"><button type="button" class="btn-outline" data-fdd="avbryt"'+(sender?' disabled':'')+'>Avbryt</button>'
-        +'<button type="button" class="btn" data-fdd="ja" aria-describedby="fddSpm"'+(sender?' disabled':'')+'>'+(sender?'Sender …':'Send')+'</button></div>'
+        +(!sender && fddForSent(d) ? '' : '<button type="button" class="btn" data-fdd="ja" aria-describedby="fddSpm"'+(sender?' disabled':'')+'>'+(sender?'Sender …':'Send')+'</button>')+'</div>'
         +(a.feil?'<p class="fld-err" role="alert">'+esc(a.feil)+'</p>':'')+'</div>'
       : '<button type="button" class="btn fdd-sendknapp" id="fddSend"'+(n?'':' disabled')+'>'+(n?'Send til '+fddAnt(n):'Velg hvem som skal få SMS')+'</button>';   // ingen valgt: grå (.btn:disabled) og ikke trykkbar
   }
   if(_fddSist && _fddSist.ikke>0) ut+='<p class="fdd-sendt-linje fdd-ikke">Kunne ikke sendes til '+fddAnt(_fddSist.ikke)+'</p>';   // siste sending: ugyldig nummer o.l.
-  if(iKo>0) ut+='<p class="fdd-sendt-linje fdd-ko">Sendes til '+fddAnt(iKo)+' '+fddKoNaar(d)+'</p>';   // valgt, men ikke sendt ennå (tidsvinduet, tak)
-  if(sendt.antall>0) ut+='<p class="fdd-sendt-linje">Sendt til '+fddAnt(sendt.antall)+(sendt.dato?' '+sendt.dato:'')+'</p>';
+  if(_fddSist && _fddSist.usikker) ut+='<p class="fdd-sendt-linje fdd-status" role="status">'+(iKo>0 || sendt.antall>0 ? 'Noe gikk galt underveis. Dette er det som er sendt nå.' : 'Noe gikk galt. Ingen SMS er sendt.')+'</p>';
+  if(iKo>0) ut+='<p class="fdd-sendt-linje fdd-ko">'+esc(fddKoTekst(d))+'</p>';   // valgt, men ikke sendt ennå (tidsvinduet, tak)
+  // står noen i kø, sier linja over også hvor mange som er sendt
+  if(!iKo && sendt.antall>0) ut+='<p class="fdd-sendt-linje">Sendt til '+fddAnt(sendt.antall)+(sendt.dato?' '+sendt.dato:'')+'</p>';
   fot.innerHTML=ut;
 }
 async function fddSendNaa(){
-  if(_fddSend && _fddSend.trinn==='sender') return;
+  if(_fddSend && _fddSend.trinn!=='bekreft') return;
   var ids=fddValgte(_fdd).map(function(c){ return c.customer_id; }); if(!ids.length) return;
-  _fddSend={trinn:'sender'}; fddTegnFot();
-  var r, j=null;
-  try{ r=await apiFetch('/api/dashboard/for-du-drar/send',{method:'POST',body:JSON.stringify({customer_ids:ids})}); }catch(_){ r=undefined; }
-  if(r===null) return;                             // 401 → logg-inn
-  if(r){ try{ j=await r.json(); }catch(_){ j=null; } }
-  if(!r || !r.ok){
-    _fddSend={trinn:'bekreft',feil:(j && typeof j.error==='string' && j.error.trim()) || 'Kunne ikke sende. Prøv igjen.'};
-    fddTegnFot(); return;
+  _fddSend={trinn:'sender'}; _fddSist=null; fddTegnFot();
+  // Høyst 100 per kall. Stopper ved første avvisning (feil) eller uteblitte svar (ukjent); det som alt er besvart, står.
+  var utfall={}, ikke=0, ko='', feil='', ukjent=false;
+  for(var i=0; i<ids.length && !feil && !ukjent; i+=FDD_PER_KALL){
+    var r=undefined, j=null;
+    try{ r=await apiFetch('/api/dashboard/for-du-drar/send',{method:'POST',body:JSON.stringify({customer_ids:ids.slice(i,i+FDD_PER_KALL)}),timeout:API_TIMEOUT_TUNG_MS}); if(r) j=await r.json(); }catch(_){ j=null; }
+    if(r===null) return;                           // 401 → logg-inn
+    if(r && r.ok && j && Array.isArray(j.kunder)) j.kunder.forEach(function(u){
+      if(!u || !u.customer_id) return;
+      utfall[u.customer_id]=u.utfall;
+      if(u.utfall==='hoppet_over' && FDD_KUNNE_IKKE[u.grunn]) ikke++;
+      if(u.utfall==='i_ko' && (!ko || u.grunn==='dagstak')) ko=u.grunn||'';
+    });
+    else if(r && r.status>=400 && r.status<500) feil=(j && typeof j.error==='string' && j.error.trim()) || 'Kunne ikke sende. Prøv igjen.';   // avvist: ingenting er sendt i dette kallet
+    else ukjent=true;                              // nettbrudd, tidsavbrudd, 5xx eller uleselig: SMS-er kan ha gått ut
   }
-  // Svaret sier hva som skjedde med hver kunde: sendt → «Sendt til N kunder 17.12», i_ko → «Sendes til N kunder …», hoppet_over
-  // → ut av lista til det ferske svaret kommer (kunne SMS-en ikke sendes, sier en egen linje fra). Det ferske svaret hentes rett etter.
-  _fddSend=null;
-  var utfall={}, ikke=0, ko='';
-  (j && Array.isArray(j.kunder) ? j.kunder : []).forEach(function(u){
-    if(!u || !u.customer_id) return;
-    utfall[u.customer_id]=u.utfall;
-    if(u.utfall==='hoppet_over' && FDD_KUNNE_IKKE[u.grunn]) ikke++;
-    if(u.utfall==='i_ko' && !ko) ko=u.grunn||'';
-  });
+  // Svaret sier hva som skjedde med hver kunde: sendt, i_ko (sendes senere) eller hoppet_over → ut av lista til det ferske svaret kommer
+  // (kunne SMS-en ikke sendes, sier en egen linje fra). Kunder uten et svar beholder statusen sin.
   _fddSist={ ikke:ikke, ko:ko };
   if(_fdd && Array.isArray(_fdd.kunder)){
     var naa=new Date().toISOString();
     _fdd.kunder=_fdd.kunder.filter(function(c){ return !(c && utfall[c.customer_id]==='hoppet_over'); });
     _fdd.kunder.forEach(function(c){
-      if(!c || ids.indexOf(c.customer_id)<0) return;
-      if(utfall[c.customer_id]==='i_ko') c.status='i_ko'; else { c.status='sendt'; c.sendt_at=naa; }
+      var u=c && utfall[c.customer_id];
+      if(u==='i_ko') c.status='i_ko'; else if(u==='sendt'){ c.status='sendt'; c.sendt_at=naa; }
     });
   }
   _fddSig='';
+  if(ukjent){ fddSjekkSendt(); return; }
+  _fddSend=feil ? {trinn:'bekreft',feil:feil} : null;
   tegnForDuDrar();
   loadForDuDrar();
+}
+// Svaret på sendingen uteble: hent lista på nytt og vis hva som faktisk er sendt. Feiler det også, står «Sjekk hva som er sendt».
+async function fddSjekkSendt(){
+  _fddSend={trinn:'ukjent',henter:true}; tegnForDuDrar();
+  var r, d=null;
+  try{ r=await apiFetch('/api/dashboard/for-du-drar',{signal:new AbortController().signal}); if(r&&r.ok) d=await r.json(); }catch(_){ d=null; }   // signal: aldri et delt svar fra før sendingen
+  if(r===null) return;
+  if(!d || typeof d!=='object'){ if(_fddSend) _fddSend={trinn:'ukjent'}; fddTegnFot(); return; }
+  _fdd=d; _fddSig=JSON.stringify(d); _fddSend=null; _fddSist=Object.assign({ikke:0,ko:''},_fddSist,{usikker:true});
+  tegnForDuDrar();
 }
 (function(){
   var sek=$("#forDuDrar"); if(!sek) return;
   sek.addEventListener('click',function(e){
     var rad=e.target.closest('.fdd-rad');
     if(rad){   // trykk på en rad tar kunden ut (eller inn igjen) — raden tegnes ikke på nytt
-      if(_fddSend && _fddSend.trinn==='sender') return;
+      if(_fddSend && _fddSend.trinn!=='bekreft') return;   // sender, eller vet ikke hva som er sendt
       var id=rad.dataset.id, ut=!_fddUt[id];
       if(ut) _fddUt[id]=true; else delete _fddUt[id];
       rad.setAttribute('aria-checked', ut?'false':'true');
@@ -10718,6 +10768,7 @@ async function fddSendNaa(){
     var h=e.target.closest('[data-fdd]');
     if(h && h.dataset.fdd==='avbryt'){ _fddSend=null; fddTegnFot(); var s=$("#fddSend"); if(s) s.focus({preventScroll:true}); return; }
     if(h && h.dataset.fdd==='ja'){ fddSendNaa(); return; }
+    if(h && h.dataset.fdd==='sjekk'){ fddSjekkSendt(); return; }
     if(e.target.closest('#fddSkjul') && _fdd){
       var skjul=!_fdd.skjult;
       // «Skjul» → én linje. «Vis»: åpnes med en gang når lista fortsatt ligger i minnet; ellers står linja til GET har svart

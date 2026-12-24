@@ -8,7 +8,7 @@
 // «Vis alle»), navn + «N uker siden sist» (+ « · pleier hver 10.» når backend gir kundens eget intervall; bare TALLET har farge: gul 4–5 uker, oransje 6–7, rød fra 8, kontrast ≥ 4,5:1 i begge temaene), alle valgt med rund hake til høyre; trykk på en rad tar kunden ut (og inn igjen) uten skrivekall;
 // «2 kunder til har ikke sagt ja til SMS.» (dempet); én hvit knapp «Send til 7 kunder» → bekreftelsen «Sende SMS til 7 kunder nå?» med «Avbryt»
 // og «Send» → POST /send { customer_ids } én gang; etterpå «Sendt til 7 kunder 17.12» (dempet); nye kunder senere vises med samme knapp;
-// utenfor tidsvinduet (09:00–21:30) legges de i kø: «De sendes i morgen kl 09:00» / «Sendes til 7 kunder i morgen kl 09:00»; feil fra backend vises under knappene; «Skjul» → én linje med «Vis»; Gratis: ingen del og ingen henting; ikke aktiv / tom liste uten noe sendt /
+// utenfor tidsvinduet (09:00–21:30) legges de i kø: «De sendes i morgen kl 09:00» / «7 SMS venter og går ut i morgen kl 09:00.»; mer enn 50 om dagen, over 100 kunder og uteblitt svar: del 4d–4h; feil fra backend vises under knappene; «Skjul» → én linje med «Vis»; Gratis: ingen del og ingen henting; ikke aktiv / tom liste uten noe sendt /
 // fra = i dag / feil → ingenting; Lag story → Borte lagrer perioden (POST /periode). Chromium 320/375 × mørk/lys + 1280 + WebKit 375 (for-push: Docker).
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { chromium, webkit } from 'playwright';
@@ -57,11 +57,12 @@ const deler = page => page.evaluate(() => { const s = document.getElementById('f
   return { h: t('fddH'), skjul: t('fddSkjul'), tekst: t('fddTekst'), melding: g('fddMelding').hidden ? null : t('fddMeldingTekst'), rader: g('fddListe').children.length,
     uten: s.querySelector('.fdd-uten')?.textContent || '', knapp: g('fddSend')?.textContent || '', av: !!g('fddSend')?.disabled, spm: s.querySelector('.fdd-spm')?.textContent || '',
     bekr: [...s.querySelectorAll('.fdd-bekreft button')].map(b => b.textContent + (b.disabled ? ' (av)' : '')), feil: s.querySelector('.fdd-bekreft .fld-err')?.textContent || '',
-    sendt: s.querySelector('.fdd-sendt-linje:not(.fdd-ko):not(.fdd-ikke)')?.textContent || '', ko: s.querySelector('.fdd-ko')?.textContent || '', ikke: s.querySelector('.fdd-ikke')?.textContent || '', skjult: s.classList.contains('fdd-skjult'), hoyde: Math.round(s.getBoundingClientRect().height),
+    sendt: s.querySelector('.fdd-sendt-linje:not(.fdd-ko):not(.fdd-ikke):not(.fdd-status)')?.textContent || '', ko: s.querySelector('.fdd-ko')?.textContent || '', ikke: s.querySelector('.fdd-ikke')?.textContent || '', skjult: s.classList.contains('fdd-skjult'), hoyde: Math.round(s.getBoundingClientRect().height),
     sammeLinje: Math.abs(g('fddH').getBoundingClientRect().top - g('fddSkjul').getBoundingClientRect().top) <= 8 }; });
 const rader = page => page.$$eval('#forDuDrar .fdd-rad', r => r.map(x => ({ id: x.dataset.id, navn: x.querySelector('.up-name').textContent, sist: x.querySelector('.fdd-sist')?.textContent || '', valgt: x.getAttribute('aria-checked') === 'true' })));
 const farge = (page, v) => page.evaluate(v => { const x = document.createElement('span'); x.style.color = `var(${v})`; document.getElementById('forDuDrar').appendChild(x);   // --uke-* bor på seksjonen
   const c = getComputedStyle(x).color; x.remove(); return c; }, v);
+const status = page => page.evaluate(() => document.querySelector('#forDuDrar .fdd-status')?.textContent || '');
 const sender = m => m.poster.filter(p => p.sti === '/send');
 // Ny henting av Oversikt (som når appen kommer i forgrunnen: friskOpp → lastPanel). Ikke fanebytte: en fane som er hentet de siste
 // 30 s, hentes ikke på nytt ved bytte (kallbudsjettet, 21.12.2026).
@@ -193,7 +194,7 @@ for (const [bredde, tema] of [[320, 'dark'], [375, 'dark'], [320, 'light'], [375
   sjekk((await deler(page)).spm === 'Sende SMS til 3 kunder? De sendes i morgen kl 09:00.', 'utenfor tidsvinduet: «Sende SMS til 3 kunder? De sendes i morgen kl 09:00.»', (await deler(page)).spm);
   await trykk('#forDuDrar [data-fdd="ja"]'); await page.waitForTimeout(700);
   const d = await deler(page);
-  sjekk(d && d.ko === 'Sendes til 3 kunder i morgen kl 09:00' && !d.sendt && d.rader === 0 && !d.knapp && sender(m).length === 1, 'etterpå: «Sendes til 3 kunder i morgen kl 09:00» (dempet), ikke «Sendt til»', JSON.stringify(d));
+  sjekk(d && d.ko === '3 SMS venter og går ut i morgen kl 09:00.' && !d.sendt && d.rader === 0 && !d.knapp && sender(m).length === 1, 'etterpå: «3 SMS venter og går ut i morgen kl 09:00.» (dempet), ikke «Sendt til»', JSON.stringify(d));
   m.data.kunder.forEach(k => { k.status = 'sendt'; k.sendt_at = new Date().toISOString(); }); m.data = { ...m.data, sms: { ...m.data.sms, vindu: { ...m.data.sms.vindu, apent: true, apner: null } } };
   await hentPaaNytt(page);
   sjekk((await deler(page)).sendt === `Sendt til 3 kunder ${DM}` && !(await deler(page)).ko, 'når køen er sendt: «Sendt til 3 kunder»', JSON.stringify(await deler(page)));
@@ -219,7 +220,7 @@ for (const [bredde, tema] of [[320, 'dark'], [375, 'dark'], [320, 'light'], [375
   const { ctx, page, errs, trykk } = await apne({ data: fddData({ antall: 4 }), fdd: { kunneIkke: [1], koGrunn: [2, 'dagstak'] } });
   await trykk('#fddSend'); await trykk('#forDuDrar [data-fdd="ja"]'); await page.waitForTimeout(700);
   const d = await deler(page), r = await rader(page);
-  sjekk(d && d.sendt === `Sendt til 2 kunder ${DM}` && d.ko === 'Sendes til 1 kunde i morgen' && d.ikke === 'Kunne ikke sendes til 1 kunde', 'blandet utfall: «Sendt til 2 kunder», «Sendes til 1 kunde i morgen» (dagstak), «Kunne ikke sendes til 1 kunde»', JSON.stringify(d));
+  sjekk(d && !d.sendt && d.ko === '2 SMS er sendt. 1 venter og går ut i morgen.' && d.ikke === 'Kunne ikke sendes til 1 kunde', 'blandet utfall: «2 SMS er sendt. 1 venter og går ut i morgen.» (dagstak), «Kunne ikke sendes til 1 kunde»', JSON.stringify(d));
   sjekk(r.length === 1 && r[0].navn === FDD_NAVN[1] && d.knapp === 'Send til 1 kunde', 'den SMS-en ikke kunne sendes til, står på lista igjen (backend: klar)', JSON.stringify(r));
   sjekk(errs.length === 0, '2d2 ingen JS-feil', errs.join(' | '));
   await ctx.close();
@@ -265,7 +266,8 @@ for (const [uten, tekst] of [[1, '1 kunde til har ikke sagt ja til SMS.'], [0, '
 {   // 500 uten grunn
   const { ctx, page, errs, trykk } = await apne({ data: fddData({ antall: 3 }), fdd: { sendFeil: { status: 500 } } });
   await trykk('#fddSend'); await trykk('#forDuDrar [data-fdd="ja"]'); await page.waitForTimeout(500);
-  sjekk((await deler(page)).feil === 'Kunne ikke sende. Prøv igjen.', 'feil uten grunn: «Kunne ikke sende. Prøv igjen.»', (await deler(page)).feil);
+  const d = await deler(page);   // 5xx: SMS-er kan ha gått ut før feilen → lista leses på nytt før noe sies (24.12.2026)
+  sjekk(await status(page) === 'Noe gikk galt. Ingen SMS er sendt.' && d.rader === 3 && d.knapp === 'Send til 3 kunder' && !d.sendt, '500: lista hentes på nytt, og sier at ingenting er sendt', JSON.stringify({ d, s: await status(page) }));
   sjekk(errs.length === 0, '4b ingen JS-feil', errs.join(' | '));
   await ctx.close();
 }
@@ -281,6 +283,52 @@ for (const [uten, tekst] of [[1, '1 kunde til har ikke sagt ja til SMS.'], [0, '
   sjekk(sender(m).length === 1 && sender(m)[0].body.customer_ids.length === 3 && d.sendt === `Sendt til 3 kunder ${DM}`, 'ÉTT kall selv med flere trykk, og «Sendt til 3 kunder» etterpå', JSON.stringify({ n: sender(m).length, d }));
   sjekk(errs.length === 0, '4c ingen JS-feil', errs.join(' | '));
   await ctx.close();
+}
+// ── 4d–4h (24.12.2026). Taket på 50 om dagen, over 100 kunder, og svar som uteblir. ──
+const send = async (page, trykk) => { await trykk('#fddSend'); await page.waitForTimeout(100); const spm = (await deler(page)).spm; await trykk('#forDuDrar [data-fdd="ja"]'); await page.waitForTimeout(900); return spm; };
+const ukjent = page => page.evaluate(() => { const b = document.querySelector('#forDuDrar [data-fdd="sjekk"]'); return b ? { t: document.querySelector('#forDuDrar .fdd-spm').textContent, b: b.textContent, send: !!document.getElementById('fddSend') || !!document.querySelector('#forDuDrar [data-fdd="ja"]') } : null; });
+for (const [bredde, tema] of [[320, 'dark'], [375, 'dark'], [375, 'light']]) {   // 4d: 120 kunder → to kall, 50 sendt i dag, 70 i kø
+  const { ctx, page, errs, m, trykk } = await apne({ bredde, tema, data: fddData({ antall: 120 }), fdd: { tak: 50 } }), t = `4d ${bredde} ${tema}`;
+  await trykk('#fddSend'); await page.waitForTimeout(100); await page.evaluate(() => document.getElementById('fddFot').scrollIntoView({ block: 'center' })); await page.waitForTimeout(100); await page.screenshot({ path: `${OUT}/TESTDATA-spm-120-${bredde}-${tema}.png` });
+  sjekk((await deler(page)).spm === 'Sende SMS til 120 kunder? Opptil 50 går ut i dag, resten de neste dagene.', `${t}: spørsmålet sier hvor mange i dag og hvor mange som venter`, (await deler(page)).spm);
+  await trykk('#forDuDrar [data-fdd="ja"]'); await page.waitForTimeout(1200); const d = await deler(page), kall = sender(m).map(p => p.body.customer_ids.length);
+  sjekk(kall.join() === '100,20' && new Set(sender(m).flatMap(p => p.body.customer_ids)).size === 120, `${t}: to kall (100 + 20), hver kunde én gang`, kall.join());
+  sjekk(d.ko === '50 SMS er sendt. 70 venter og går ut de neste dagene.' && !d.sendt && d.rader === 0, `${t}: «50 SMS er sendt. 70 venter …», aldri «Sendt til 120»`, JSON.stringify(d));
+  await page.evaluate(() => document.getElementById('fddFot').scrollIntoView({ block: 'center' })); await page.waitForTimeout(100); await page.screenshot({ path: `${OUT}/TESTDATA-ko-${bredde}-${tema}.png` });
+  sjekk(!errs.length && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${t}: ingen JS-feil eller overflyt`, errs.join(' | ')); await ctx.close();
+}
+{   // 4e: backend rakk 40 av 60 på ett kall → 10 til i dag, 10 i morgen. Etter ny lasting påstår vi ikke mer enn vi vet.
+  const { ctx, page, errs, trykk } = await apne({ data: fddData({ antall: 60 }), fdd: { frist: 40 } });
+  const spm = await send(page, trykk); sjekk(spm === 'Sende SMS til 60 kunder? Opptil 50 går ut i dag, resten de neste dagene.', '4e spørsmålet', spm);
+  sjekk((await deler(page)).ko === '40 SMS er sendt. 20 venter og går ut i dag og i morgen.', '4e: 40 sendt, 20 venter', (await deler(page)).ko);
+  await page.evaluate(() => { _fddSist = null; _fdd.kunder.filter(k => k.status === 'i_ko').slice(5).forEach(k => { _fdd.kunder.splice(_fdd.kunder.indexOf(k), 1); }); tegnForDuDrar(); });
+  sjekk((await deler(page)).ko === '40 SMS er sendt. 5 venter og går ut så snart det går.', '4e: ukjent grunn → «så snart det går»', (await deler(page)).ko); sjekk(!errs.length, '4e ingen JS-feil', errs.join()); await ctx.close();
+}
+{   // 4f: barberen drar snart. 2 dager igjen (i dag + i morgen) gir plass til 100. Drar i morgen og dagens grense nådd → ikke noe «Send».
+  let a = await apne({ data: fddData({ antall: 120, fraOm: 2 }) }); await a.trykk('#fddSend'); await a.page.waitForTimeout(100);
+  sjekk(/resten de neste dagene\. Noen rekker ikke å få den før du drar\.$/.test((await deler(a.page)).spm), '4f: sier at noen ikke rekker å få den', (await deler(a.page)).spm);
+  await a.page.evaluate(() => [...document.querySelectorAll('#forDuDrar .fdd-rad')].slice(100).forEach(r => r.click())); await a.page.waitForTimeout(100);
+  sjekk((await deler(a.page)).spm === 'Sende SMS til 100 kunder? Opptil 50 går ut i dag, resten de neste dagene.', '4f: velger han bort 20 i spørsmålet, forsvinner advarselen', (await deler(a.page)).spm);
+  await a.page.evaluate(() => document.querySelectorAll('#forDuDrar .fdd-rad')[100].click()); await a.page.setViewportSize({ width: 320, height: 800 }); for (const b of [320, 375]) { await a.page.setViewportSize({ width: b, height: 800 }); await a.page.evaluate(() => document.getElementById('fddFot').scrollIntoView({ block: 'center' })); await a.page.waitForTimeout(120); await a.page.screenshot({ path: `${OUT}/TESTDATA-rekker-ikke-${b}-dark.png` }); }
+  await a.ctx.close();
+  a = await apne({ data: fddData({ antall: 53, fraOm: 1, sendt: 50 }) }); await a.trykk('#fddSend'); await a.page.waitForTimeout(100); const d = await deler(a.page);
+  sjekk(d.spm === 'Flere SMS rekker ikke å gå ut før du drar.' && d.bekr.join() === 'Avbryt', '4f: drar i morgen, dagens grense nådd → ikke noe «Send»', JSON.stringify(d)); sjekk(!a.errs.length, '4f ingen JS-feil'); await a.ctx.close();
+}
+{   // 4g: svaret på kall 2 uteblir, men backend sendte. Lista hentes på nytt og viser det som faktisk er sendt; ingen sendes to ganger.
+  const { ctx, page, errs, m, trykk } = await apne({ data: fddData({ antall: 120 }), fdd: { tak: 50, mist: [2] } });
+  await send(page, trykk); await page.waitForTimeout(400); const d = await deler(page);
+  sjekk(sender(m).length === 2 && await status(page) === 'Noe gikk galt underveis. Dette er det som er sendt nå.' && /^50 SMS er sendt\. 70 venter og går ut/.test(d.ko) && !d.sendt && !(await ukjent(page)), '4g uteblitt svar: fersk liste vises', JSON.stringify({ d, s: await status(page) }));
+  sjekk(!errs.length, '4g ingen JS-feil', errs.join()); await ctx.close();
+}
+for (const bredde of [320, 375]) {   // 4h: både svaret og den nye hentingen uteblir → vi vet ikke. Ikke noe «Send» før lista er lest.
+  const { ctx, page, errs, m, trykk } = await apne({ bredde, data: fddData({ antall: 7 }), fdd: { mist: [1] } }); let nede = true;
+  await page.route(u => new URL(u).pathname === '/api/dashboard/for-du-drar', r => nede ? r.abort() : r.fallback());
+  await send(page, trykk); let u = await ukjent(page);
+  sjekk(u && u.t === 'Noe gikk galt. Noen kan ha fått SMS-en.' && u.b === 'Sjekk hva som er sendt' && !u.send, `4h ${bredde}: vet ikke → bare «Sjekk hva som er sendt»`, JSON.stringify(u));
+  await page.evaluate(() => document.getElementById('fddFot').scrollIntoView({ block: 'center' })); await page.waitForTimeout(100); await page.screenshot({ path: `${OUT}/TESTDATA-ukjent-${bredde}-dark.png` });
+  await hentPaaNytt(page); u = await ukjent(page); sjekk(!!u && !u.send, `4h ${bredde}: en feilet oppfriskning fjerner ikke meldingen`);
+  nede = false; await trykk('#forDuDrar [data-fdd="sjekk"]'); await page.waitForTimeout(400); const d = await deler(page);
+  sjekk(sender(m).length === 1 && d.sendt === `Sendt til 7 kunder ${DM}` && !(await ukjent(page)), `4h ${bredde}: etter sjekken vises det som er sendt, uten nytt kall`, JSON.stringify(d)); sjekk(!errs.length, `4h ${bredde} ingen JS-feil`, errs.join()); await ctx.close();
 }
 // ── 5. Gratis: ingen del og ingen henting ──
 {

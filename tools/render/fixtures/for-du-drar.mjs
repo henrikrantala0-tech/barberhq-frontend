@@ -48,6 +48,8 @@ export { NAVN as FDD_NAVN, UKER as FDD_UKER };
 
 // o: { feil (GET-status), sendFeil: { status, error? }, sendVent (ms før svaret), hoppOver: [kundenummer] (har booket i mellomtiden),
 //      kunneIkke: [kundenummer] (ugyldig_nummer — står på lista igjen etterpå), koGrunn: [kundenummer, grunn] (i_ko med den grunnen),
+//      tak (dagens SMS-er: når så mange er sendt, blir resten stående i kø med grunn dagstak), frist (så mange rekker backend per kall,
+//      resten i_ko/opptatt), mist: [kallnummer] (backend behandler kallet, men svaret kommer aldri fram),
 //      aapen (det uskjulte svaret når testen starter skjult) }
 export async function installerForDuDrarMock(page, data, o = {}) {
   const m = { data, poster: [], gets: 0 };
@@ -73,6 +75,8 @@ export async function installerForDuDrarMock(page, data, o = {}) {
       if (!m.data.aktiv) return svar(409, { error: 'Ingen aktiv Borte-periode.' });
       const ids = Array.isArray(body?.customer_ids) ? body.customer_ids : null;
       if (!ids || !ids.length) return svar(400, { error: 'customer_ids må være en liste med minst én kunde.' });
+      if (ids.length > 100) return svar(400, { error: 'Høyst 100 kunder per sending.' });
+      let iKallet = 0; const sendtNaa = () => m.data.kunder.filter(k => k.status === 'sendt').length;
       const stengt = m.data.sms.vindu.apent === false, hopp = (o.hoppOver || []).map(kundeId), naa = new Date().toISOString();
       const kunder = ids.map(id => { const k = m.data.kunder.find(x => x.customer_id === id);
         if (!k || hopp.includes(id)) return { customer_id: id, utfall: 'hoppet_over', grunn: k ? 'har_booket' : 'ikke_pa_lista' };
@@ -80,8 +84,11 @@ export async function installerForDuDrarMock(page, data, o = {}) {
         if ((o.kunneIkke || []).map(kundeId).includes(id)) return { customer_id: id, utfall: 'hoppet_over', grunn: 'ugyldig_nummer' };
         if (o.koGrunn && kundeId(o.koGrunn[0]) === id) { k.status = 'i_ko'; return { customer_id: id, utfall: 'i_ko', grunn: o.koGrunn[1] }; }
         if (stengt) { k.status = 'i_ko'; return { customer_id: id, utfall: 'i_ko', grunn: 'utenfor_vindu' }; }
-        k.status = 'sendt'; k.sendt_at = naa; return { customer_id: id, utfall: 'sendt', grunn: null }; });
+        if (o.tak != null && sendtNaa() >= o.tak) { k.status = 'i_ko'; return { customer_id: id, utfall: 'i_ko', grunn: 'dagstak' }; }
+        if (o.frist != null && iKallet >= o.frist) { k.status = 'i_ko'; return { customer_id: id, utfall: 'i_ko', grunn: 'opptatt' }; }
+        iKallet++; k.status = 'sendt'; k.sendt_at = naa; return { customer_id: id, utfall: 'sendt', grunn: null }; });
       m.data = { ...m.data, kunder: m.data.kunder.filter(k => !hopp.includes(k.customer_id)) }; m.data.antall = m.data.kunder.length;
+      if ((o.mist || []).includes(m.poster.filter(p => p.sti === '/send').length)) return route.abort();
       const tell = u => kunder.filter(k => k.utfall === u).length;
       return svar(200, { ok: true, sendt: tell('sendt'), i_ko: tell('i_ko'), hoppet_over: tell('hoppet_over'), hvorfor: { i_ko: {}, hoppet_over: {} }, sendes_fra: stengt ? m.data.sms.vindu.apner : null, kunder });
     }
