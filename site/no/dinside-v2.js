@@ -880,7 +880,7 @@
       if (JSON.stringify(norm(S.utkast)) === sendt) { S.utkast = kopi(S.lagret); fyllFelter(); tegnUtseende(); }
       fjernFeil();
       if (typeof erBillingShape === 'function' && erBillingShape(d) && typeof settBilling === 'function') settBilling(d);
-      if (typeof loadProfil === 'function') loadProfil();     // Konto → «Lagre navn» sender lagrede verdier: ikke la dem bli utdatert
+      if (typeof loadProfil === 'function') loadProfil();     // headernavnet og Konto følger det som er lagret
       var p = d.publisering || {};
       if (p.publisert) { tegnKnapper(); visBekreftelse(); return; }
       if (p.melding) { S.statusTekst = p.melding; S.statusType = 'info'; }          // lagret, men ikke publisert — som backend skriver den

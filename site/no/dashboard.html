@@ -8026,7 +8026,7 @@ async function loadProfilInnhold(){
   if(typeof renderForsteBooking==='function')renderForsteBooking();   // lenka i steg 1/2 trenger sluggen
   if(p.isDemo&&!IS_DEMO){IS_DEMO=true;applyDemoMode();}
   // Navnefeltet (Konto) fylles bare uten ulagrede endringer. Lagret-tilstanden (_lagretNavn/_lagretProfil) følger
-  // alltid serveren; _lagretProfil sendes med når Konto lagrer navnet (PUT /profile tar hele profilen).
+  // alltid serveren.
   var _uk=(typeof _ulagret==='object'&&_ulagret)||{};
   if(!_uk.navn){ $("#pf-name").value=p.name||""; oppdaterProfilTellere(); }
   _lagretNavn=(p.name||"").trim(); oppdaterNavnVerdi();   // Konto → Navn-raden
@@ -8288,8 +8288,8 @@ Object.keys(PROFIL_MAKS).forEach(function(id){
 });
 // Konto → «Lagre navn»: KUN navnet endres. Før lagret knappen hele profilen fra feltene i Din side (ulagret
 // bio-utkast ble publisert) og kjørte /settings først — avviste den et gammelt telefonnummer, havnet feilen i
-// den skjulte Din side-fanen og navnet ble aldri lagret. Nå: PUT /profile med nytt navn + lagrede verdier,
-// ingen /settings, og feil i #navnErr i samme rad.
+// den skjulte Din side-fanen og navnet ble aldri lagret. Nå: PUT /profile { name } (24.12.2026) — backend skriver bare
+// feltene som er sendt, så butikknavn, adresse og bio fra en annen enhet står. Ingen /settings, og feil i #navnErr i samme rad.
 async function lagreNavn(){
   var btn=$("#saveNavn"), err=$("#navnErr"), navn=$("#pf-name").value;
   function visFeil(t){ err.textContent=t; err.hidden=!t; }
@@ -8297,7 +8297,7 @@ async function lagreNavn(){
   if(!_lagretProfil){ visFeil('Profilen er ikke lastet. Last siden på nytt og prøv igjen.'); return; }
   var orig=btn.textContent; btn.disabled=true; btn.textContent='Lagrer …';
   try{
-    var r=await apiFetch('/api/dashboard/profile',{method:'PUT',body:JSON.stringify(Object.assign({},_lagretProfil,{name:navn}))});
+    var r=await apiFetch('/api/dashboard/profile',{method:'PUT',body:JSON.stringify({name:navn})});
     if(r===null) return;                                          // 401 → apiFetch sender til logg-inn
     if(!r.ok){ var d=await r.json().catch(function(){return{};}); visFeil((d&&d.error)||'Kunne ikke lagre navnet. Prøv igjen.'); return; }
     _lagretProfil.name=navn; _ulagret.navn=false;

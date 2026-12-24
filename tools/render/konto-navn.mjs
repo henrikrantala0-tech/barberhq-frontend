@@ -1,7 +1,7 @@
 // tools/render/konto-navn.mjs — «Lagre navn» i Konto endrer KUN navnet (14.10.2026).
-// PUT /profile skriver alle fem feltene (backend full erstatning), så hver lagring sender sine egne felt + de sist
-// LAGREDE verdiene for resten — aldri ulagret tekst fra en annen fane.
-//   1. «Lagre navn» → ÉN PUT /profile med nytt navn og de LAGREDE verdiene for resten; ingen /settings. Navnefeltet har maxlength 100.
+// PUT /profile skriver bare feltene som er sendt (backend 24.12.2026), så «Lagre navn» sender bare { name }.
+//   1. «Lagre navn» → ÉN PUT /profile { name }; ingen /settings. Mocken lagrer som backend: butikknavn, adresse, slagord og bio
+//      som er endret på en annen enhet etter at siden ble åpnet, står urørt. Navnefeltet har maxlength 100.
 //      Raden lukkes, Navn-verdien viser det nye navnet.
 //   2. PUT /profile 400 → backendens melding i #navnErr i Konto; raden står åpen; fanen er fortsatt Konto.
 //   3. Nettverksfeil → «Fikk ikke kontakt med serveren …» i #navnErr; knappen tilbake.
@@ -28,7 +28,7 @@ const browser=await chromium.launch();
 async function nySide(bredde,profilSvar='ok'){
   const page=await browser.newPage({viewport:{width:bredde,height:900},deviceScaleFactor:2});
   const errs=[], dialoger=[]; page.on('pageerror',e=>errs.push(e.message)); page.on('dialog',d=>{ dialoger.push(d.message()); d.dismiss(); });
-  const logg=[];
+  const logg=[], lagret={...PROFIL};   // «serveren»: PUT skriver bare feltene som er sendt
   page.on('request',q=>{ if(new URL(q.url()).hostname==='api.trybarberhq.com') prodForsok++; });
   await page.route(u=>u.hostname==='api.trybarberhq.com',r=>{ prodFanget++; return r.abort(); });
   await page.route('**/api/**',async route=>{
@@ -39,17 +39,18 @@ async function nySide(bredde,profilSvar='ok'){
     if(m==='PUT'&&p==='/api/dashboard/profile'){ logg.push({kall:'profile',body:JSON.parse(req.postData()||'{}')});
       if(profilSvar==='nett') return route.abort('failed');
       if(profilSvar===400) return json({error:'Navnet er for langt (maks 100 tegn).',felt:'name'},400);
+      for(const k of ['name','shop','address','tagline','bio']) if(k in logg.at(-1).body) lagret[k]=logg.at(-1).body[k];
       return json({ok:true}); }
     if(m!=='GET') return json({},500);
     if(p==='/api/dashboard/billing/status') return json(billing);
-    if(p==='/api/dashboard/profile') return json(PROFIL);
+    if(p==='/api/dashboard/profile') return json(lagret);
     if(p==='/api/dashboard/aktivering') return json({har_booking:true,steg:{}});
     if(p==='/api/dashboard/preview') return route.fulfill({status:200,contentType:'text/html',body:'<html></html>'});
     return json(/images|bookings|recent|services|hours|referrals|winback|rebooking/.test(p)?[]:{});
   });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`,{waitUntil:'networkidle'});
   await page.waitForTimeout(300);
-  return {page,errs,dialoger,logg};
+  return {page,errs,dialoger,logg,lagret};
 }
 const aapneNavn=async page=>{ await page.$eval('button[data-panel="abonnement"]',b=>b.click()); await page.waitForTimeout(200);
   await page.$eval('[data-endre="radNavn"]',b=>b.click()); await page.waitForTimeout(150); };
@@ -57,9 +58,10 @@ const navnErr=page=>page.$eval('#navnErr',e=>(!e.hidden&&e.offsetParent!==null)?
 const rapport=[]; const bilder=[];
 const push=(n,f,errs)=>rapport.push({sjekk:n,resultat:f.length?'✗ '+f.join(' | '):'OK ✓',jsfeil:errs.length?errs.join('; '):'ingen'});
 
-// 1. «Lagre navn» sender bare navnet + lagrede verdier
+// 1. «Lagre navn» sender bare navnet
 {
-  const {page,errs,dialoger,logg}=await nySide(375);
+  const {page,errs,dialoger,logg,lagret}=await nySide(375);
+  const annen={shop:'Ny Butikk',address:'Nygata 2',tagline:'Nytt slagord',bio:'Ny bio'}; Object.assign(lagret,annen);   // endret på en annen enhet
   await aapneNavn(page);
   const ml=await page.$eval('#pf-name',e=>e.maxLength);
   await page.fill('#pf-name','Nytt Navn');
@@ -69,8 +71,9 @@ const push=(n,f,errs)=>rapport.push({sjekk:n,resultat:f.length?'✗ '+f.join(' |
   if(logg.map(x=>x.kall).join()!=='profile') f.push(`kall: ${logg.map(x=>x.kall).join()}`);
   const b=(logg[0]||{}).body||{};
   if(b.name!=='Nytt Navn') f.push(`name ${b.name}`);
-  if(b.bio!=='Lagret bio') f.push(`bio sendt «${b.bio}»`);
-  if(b.shop!=='Saxe Cuts'||b.address!=='Storgata 1'||b.tagline!=='Fades') f.push(`andre felt ${JSON.stringify(b)}`);
+  if(Object.keys(b).join()!=='name') f.push(`andre felt sendt ${JSON.stringify(b)}`);
+  for(const k in annen) if(lagret[k]!==annen[k]) f.push(`${k} overskrevet: «${lagret[k]}»`);
+  if(lagret.name!=='Nytt Navn') f.push('navnet ikke lagret');
   if(!(await page.$eval('#radNavnRed',e=>e.hidden))) f.push('raden ikke lukket');
   if(await page.$eval('#navnVerdi',e=>e.textContent.trim())!=='Nytt Navn') f.push('Navn-verdien ikke oppdatert');
   if(dialoger.length) f.push(`alert ${dialoger.join()}`);
