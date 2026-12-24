@@ -119,8 +119,10 @@
      på <html>: scenene ligger oppå hverandre i et lerret som står fast, og scrollposisjonen styrer alt (film.js).
      Innholdet er demobarberen Grand Barber med oppdiktede kunder. SMS- og varseltekstene er produktets egne maler. -->
 <main class="film" id="film">
+ <div class="bane">
  <div class="lerret" id="lerret">
-  <div class="glo" aria-hidden="true"></div>
+  <canvas class="glo" aria-hidden="true"></canvas>
+  <canvas class="lys" id="lys" aria-hidden="true"></canvas>
 
   <section class="sc sc-hero" data-sc="hero">
     <div class="tx">
@@ -134,10 +136,12 @@
       <h2><span class="l"><span>Siden er din.</span></span></h2>
       <p>Navnet ditt, fargen din og bildene dine. Ingen andre barbere.</p>
     </div>
-    <div class="vis sider" role="img" aria-label="Den samme bookingsiden i tre utseender: gull på svart, rød på hvit og blå på svart.">
-      <img class="ark ark3" src="funksjoner-film/side-blaa.webp" width="975" height="2065" alt="">
+    <div class="vis sider" role="img" aria-label="Bookingsidene til tre barbere: Grand Barber i gull på svart, BarberHQ i blått på hvitt og FadesByNoah i rødt på svart.">
+      <img class="ark ark0" src="funksjoner-film/side-gull.webp" width="975" height="2065" alt="">
+      <img class="ark ark3" src="funksjoner-film/side-noah.webp" width="975" height="2065" alt="">
       <img class="ark ark2" src="funksjoner-film/side-lys.webp" width="975" height="2065" alt="">
       <img class="ark ark1" src="funksjoner-film/side-gull.webp" width="975" height="2065" alt="">
+      <span class="sveip"><i></i></span>
     </div>
   </section>
 
@@ -158,11 +162,21 @@
   </section>
 
   <section class="sc sc-tall" data-sc="tall">
+    <div class="segs" id="segs" role="group" aria-label="Periode">
+      <button type="button" data-p="uke" aria-pressed="false">Siste uke</button>
+      <button type="button" data-p="2uker" aria-pressed="true">Siste 2 uker</button>
+      <button type="button" data-p="maaned" aria-pressed="false"><span class="lang">Denne måneden</span><span class="kort">Denne mnd</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
     <div class="tall" id="tall">
       <div class="tallpar"><span class="tl">Kunder</span><b class="tv blaa" id="tKunder">91</b><span class="tl">fullførte timer</span></div>
       <div class="tallpar"><span class="tl">Estimert omsetning</span><b class="tv gronn"><span id="tKr">35 124</span><small> kr</small></b><span class="tl">fra fullførte timer</span></div>
     </div>
-    <div class="vis statisk stolper" id="stolper" role="img" aria-label="Stolpediagram for siste to uker."></div>
+    <div class="graffelt">
+      <div class="stolper" id="stolper" role="img" aria-label="Stolpediagram med omsetning per dag."></div>
+      <div class="treff" id="treff"></div>
+      <i class="hud-strek" id="hudStrek"></i><i class="hud-caret" id="hudCaret"></i>
+      <div class="hud" id="hud"><span class="hud-dag" id="hudDag"></span><span class="hud-linje"><b id="hudKr"></b> <span id="hudKunder"></span></span><span class="hud-piller"><i class="ny" id="hudNye"></i><i class="igjen" id="hudIgjen"></i></span></div>
+    </div>
     <div class="tx">
       <h2><span class="l"><span>Full oversikt</span></span> <span class="l"><span>over kunder</span></span> <span class="l"><span>og inntekt.</span></span></h2>
     </div>
@@ -214,7 +228,7 @@
     </div>
     <div class="vis verv" aria-hidden="true">
       <p class="lenke">Bruk denne lenken og få 15% hos Grand Barber: <u>trybarberhq.com/grand-barber</u></p>
-      <div class="node n1"><em>E</em><b>Emil</b><i>15 %</i></div><div class="traad"><span></span></div><div class="node n2"><em>Ny</em><b>Vennen</b><i>15 %</i></div>
+      <div class="statisk node n1"><em>E</em><b>Emil</b><i>15 %</i></div><div class="statisk traad"><span></span></div><div class="statisk node n2"><em>Ny</em><b>Vennen</b><i>15 %</i></div>
     </div>
   </section>
 
@@ -227,24 +241,50 @@
     <div class="vis stempler" id="stempler" role="img" aria-label="Stempelkort med ti av ti klipp."></div>
   </section>
 
-  <section class="sc sc-plan" data-sc="plan">
+  <canvas class="graf" id="graf" aria-hidden="true"></canvas>
+  <div class="storttall" id="storttall" aria-hidden="true"><b></b><span></span></div>
+  <div class="timen" id="timen" aria-hidden="true"></div>
+  <i class="trykkring" aria-hidden="true"></i><i class="trykkring" aria-hidden="true"></i>
+  <svg class="pil" id="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2l6.2 18.5 3.3-7.7 7.7-3.3z"/></svg>
+ </div>
+ </div>
+
+ <!-- Avslutningen ligger i vanlig flyt etter lerretet. Timen (#timen) lander på knappen. -->
+ <section class="slutten" id="slutten" data-sc="plan">
     <div class="tx">
       <h2><span class="l"><span>Start gratis.</span></span></h2>
       <p>Legg til Vekst når du vil.</p>
     </div>
+<!--KORT-->
     <div class="planer">
-      <div class="plan plan-g"><h3>Gratis</h3><p class="pris"><b>0 kr</b></p>
-        <ul><li>Egen bookingside</li><li>Kalender</li><li>Varsler på mobilen</li><li>Nøkkeltall</li><li>Lag story</li><li>Anmeldelser</li><li>SMS-påminnelser <small>med SMS-pakke</small></li></ul></div>
-      <div class="plan plan-v"><h3>Vekst</h3><p class="pris"><b>179 kr</b> <span>/mnd eks. mva</span></p>
-        <ul><li>Alt i Gratis</li><li>100 SMS hver måned</li><li>Rebooking</li><li>Vinn tilbake</li><li>Verving</li><li>Lojalitetsprogram</li><li>Før du drar <small>SMS før ferien din</small></li></ul></div>
+      <div class="pk pk-g"><div class="pk-inn"><div class="pk-flate">
+        <h3>Gratis</h3><p class="pris"><b>0 kr</b></p>
+        <ul>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.8" width="12" height="18.4" rx="2.8"/><path d="M9.2 7.2h5.6M9.2 10.4h3.4"/><rect x="9" y="15" width="6" height="2.9" rx="1" fill="currentColor" stroke="none"/></svg></i><span>Egen bookingside</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.8"/><path d="M3.5 9.8h17M8 3v3.6M16 3v3.6"/><path d="M7.6 13.6h4.2M7.6 16.8h7.4"/></svg></i><span>Kalender</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10.2a6 6 0 0 1 12 0c0 5.2 2 6.6 2 6.6H4s2-1.4 2-6.6z"/><path d="M10 20.2a2.2 2.2 0 0 0 4 0"/></svg></i><span>Varsler på mobilen</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6.5M12 20V4M19 20V9.5" stroke-width="3.4"/></svg></i><span>Nøkkeltall</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.8" width="12" height="18.4" rx="2.8"/><path d="M12 8.6v6.8M8.6 12h6.8"/></svg></i><span>Lag story</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17l-5.3 2.9 1.1-6L3.4 9.7l6-.8z"/></svg></i><span>Anmeldelser</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8v6.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.5 4v-4A2.6 2.6 0 0 1 4 13.2z"/><path d="M8.2 8.6h7.6M8.2 11.7h4.6"/></svg></i><span>SMS-påminnelser <small>med SMS-pakke</small></span></li>
+        </ul>
+        <a class="cta" id="cta" href="kom-i-gang.html">Kom i gang gratis</a><p class="cta-note">Ingen kort. Ingen binding.</p>
+      </div></div></div>
+      <div class="pk pk-v"><div class="pk-inn"><canvas class="kortglod" aria-hidden="true"></canvas><div class="pk-flate">
+        <h3>Vekst</h3><p class="pris"><b>179 kr</b> <span>/mnd eks. mva</span></p>
+        <ul>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.6l4.8 4.8L19.5 7" stroke-width="2.6"/></svg></i><span>Alt i Gratis</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8v6.4a2.8 2.8 0 0 1-2.8 2.8H11l-4.5 4v-4A2.6 2.6 0 0 1 4 13.2z"/><path d="M8.2 8.6h7.6M8.2 11.7h4.6"/></svg></i><span>100 SMS hver måned</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5A8 8 0 1 0 17.8 17.5"/><path d="M20.4 6.2v5.4h-5.4"/></svg></i><span>Rebooking</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="7.8" r="3.6"/><path d="M8 20c.3-4 2.8-6.2 6.5-6.2s6.2 2.2 6.5 6.2"/><path d="M8.2 9.8H2.8M5.2 7.2L2.6 9.8l2.6 2.6"/></svg></i><span>Vinn tilbake</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.8"/><circle cx="18" cy="5.8" r="2.8"/><circle cx="18" cy="18.2" r="2.8"/><path d="M8.5 10.7l7-3.6M8.5 13.3l7 3.6"/></svg></i><span>Verving</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="M8.2 12.3l2.7 2.7 5-5.4"/></svg></i><span>Lojalitetsprogram</span></li>
+          <li><i class="ik"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12.5" rx="2.6"/><path d="M8.8 7.5V5.8a2 2 0 0 1 2-2h2.4a2 2 0 0 1 2 2v1.7M3.5 13h17"/></svg></i><span>Før du drar <small>SMS før ferien din</small></span></li>
+        </ul>
+      </div></div></div>
     </div>
-    <div class="cta-rad"><a class="cta" id="cta" href="kom-i-gang.html">Kom i gang gratis</a><p class="cta-note">Ingen kort. Ingen binding.</p></div>
-  </section>
-
-  <canvas class="graf" id="graf" aria-hidden="true"></canvas>
-  <div class="storttall" id="storttall" aria-hidden="true"><b></b><span></span></div>
-  <div class="timen" id="timen" aria-hidden="true"></div>
- </div>
+<!--/KORT-->
+ </section>
 </main>
 
 <footer class="foot">

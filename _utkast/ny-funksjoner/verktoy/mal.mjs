@@ -1,0 +1,3 @@
+// Kjører et uttrykk på siden ved filmtiden t:  node mal.mjs <b>x<h> <t> "<uttrykk>" [--motor webkit]
+import { startServer, apne } from './felles.mjs'; const a = process.argv.slice(2), [w, h] = a[0].split('x').map(Number), i = a.indexOf('--motor'), s = await startServer(), { b, page, logg } = await apne({ w, h, motor: i < 0 ? 'chromium' : a[i + 1] });
+await page.goto(s.base + '/no/funksjoner.html'); await page.waitForLoadState('load'); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300); await page.evaluate(t => scrollTo(0, bhqFilm.y(t)), +a[1]); await page.waitForTimeout(700); console.log(JSON.stringify(await page.evaluate(a[2]), null, 1), JSON.stringify(logg)); await b.close(); s.stopp();

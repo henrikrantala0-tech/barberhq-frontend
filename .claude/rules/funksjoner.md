@@ -15,15 +15,20 @@ paths:
 
 ## Slik henger det sammen
 
-- `film.js` regner ut alt fra scrollposisjonen (`t = scroll / U`). Ikke husk tilstand mellom bilder. Da blir reload, scroll tilbake
-  og ankerlenker riktige av seg selv.
-- `#timen` er den blå timen som skifter form. Formene står i rekkefølge i `ap`.
-- Kalenderdagen, den siste stolpen og tallene i HTML-en må stemme med hverandre. Vakta `funksjoner-film` regner etter.
+- `film.js` regner ut alt fra scrollposisjonen (`t = uskru(scroll / U)`, tempoet står i `TEMPO`). Ikke husk tilstand mellom bilder. Da blir
+  reload, scroll tilbake og ankerlenker riktige av seg selv. Eneste unntak er `bruker`: perioden og dagen den besøkende selv har trykket på.
+- Avslutningen (`#slutten`) ligger i vanlig flyt etter lerretet. Legges den inn i lerretet, blir det tomt før footeren på høye skjermer.
+- `#timen` er timen som skifter form. Formene står i rekkefølge i `ap`.
+- Alle tall i stolpene kommer fra `DAGER`. Tallene øverst er summen av dagene, og 29. januar er kalenderdagen. Vakta regner etter.
+- Periodevelgeren og boksen med dagen følger Oversikt i dashbordet. Endres de der, endre dem her.
 - Bildene lages med `node tools/funksjoner/bilder.mjs` fra backend-malene. Endres bookingsiden, lag dem på nytt.
 - Uten JS, med redusert bevegelse og på skjermer under 440 px høyde er scenene vanlige seksjoner. Nytt innhold må virke der også.
 
 ## Tekniske feller
 
+- **Glød lages på canvas med støy (`malGlod`, `tegnLys`), aldri med CSS-gradient, `box-shadow` eller bildefil.** På mørk bunn gir de synlige
+  ringer. En tett flate som er litt gjennomsiktig, blir ett nivå mørkere enn siden, så ytterkanten må løses opp.
+- En egenskap på `K`-objektet er et spor. Lagre aldri egne verdier på det (`this.s` ble lest som skalering og stoppet animasjonen).
 - Aldri `scroll-behavior:smooth`, og ingen `will-change` på tekst. Den låser teksten til en halv piksel, så den blir uskarp.
 - Les ikke layout i `tegn()`. Alle mål tas i `oppsett()`.
 - Høyder regnes i `svh`/`lvh`. Adresselinja på mobil skal ikke flytte noe.
