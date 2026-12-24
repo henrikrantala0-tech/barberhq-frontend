@@ -1,36 +1,31 @@
 ---
 paths:
   - "site/no/funksjoner.html"
-  - "tools/klon/**"
+  - "site/no/funksjoner-film/**"
+  - "tools/funksjoner/**"
 ---
 
-# funksjoner.html og klonen
+# funksjoner.html: filmen «Følg én time»
 
 ## Beslutninger
 
-- Demoene viser det produktet faktisk gjør, med produktets egne tekster (`verving-demo`-vakta).
+- Siden viser det produktet faktisk gjør, med produktets egne tekster og ekte bilder av bookingsiden og storyen.
+- Én idé per scene, kort overskrift og høyst to linjer. Selg ikke med at kundene booker selv.
+- Gratis og Vekst står hver for seg på slutten. SMS-påminnelser på Gratis krever SMS-pakke.
+
+## Slik henger det sammen
+
+- `film.js` regner ut alt fra scrollposisjonen (`t = scroll / U`). Ikke husk tilstand mellom bilder. Da blir reload, scroll tilbake
+  og ankerlenker riktige av seg selv.
+- `#timen` er den blå timen som skifter form. Formene står i rekkefølge i `ap`.
+- Kalenderdagen, den siste stolpen og tallene i HTML-en må stemme med hverandre. Vakta `funksjoner-film` regner etter.
+- Bildene lages med `node tools/funksjoner/bilder.mjs` fra backend-malene. Endres bookingsiden, lag dem på nytt.
+- Uten JS, med redusert bevegelse og på skjermer under 440 px høyde er scenene vanlige seksjoner. Nytt innhold må virke der også.
 
 ## Tekniske feller
 
-**Scenene (GSAP)**
-- Aldri `scroll-behavior:smooth` her. ScrollTrigger måler feil og pinnen låser seg. Myk rulling går via `window.bhqRullTil(y)`.
-- Nye pinnede scener registreres i DOM-rekkefølge via `PinInit.register`.
-- Telefonen lander der pinnen starter. Endres `ksPinTopp`, må landingen bruke samme verdi.
-- Bare `landet()` avgjør om reisen eller scenen styrer telefonskjermene. To betingelser gir feil skjerm ved reload midt i scenen.
-- Etter hopp eller refresh: `PinInit.snapp()`, både i koden og i tester.
-- Ankerlenker til scenene håndteres av `PinInit`. Nettleserens eget hopp treffer feil, fordi pinnene endrer høyden.
-- Lenis kjører bare på desktop, aldri på touch eller med redusert bevegelse. Er siden nettopp bygget, bruk nativ `scrollTo` og
-  `lenis.resize()`.
-- Skjermer som er helt utenfor telefonen, har `content-visibility:hidden` (`skjermSynlighet`). Uten det hakker overgangen.
-- I scene-tikkene: skriv bare når verdien er endret, og les ikke layout. `gsap.getProperty` på noe GSAP ikke har satt, tvinger
-  stilberegning.
-
-**Klonen av bookingsiden**
-- Alt mellom `KS-V2BOOK-*`-markørene er generert av `node tools/klon/funksjoner.mjs --skriv`. Egne regler står etter markørene.
-- Aksenten er flere variabler. Bruk hele `v2Tokens().vars` fra backend, ikke bare `--accent`.
-- `vw`/`vh`, `@media` og `position:fixed` regnes mot landingssidens vindu, ikke mot klonen. Regn om til px, og forankre eksplisitt.
-- `:root`, `html` og `body` i kilden må alle bli klonens rot.
-- Landingssidens egne klasser (`wrap`, `nav`, `logo`) kan treffe klonen. Sammenlign beregnet stil med kilden.
-- `querySelectorAll` kaster på `::before`/`::after`. Test basisselektoren, ellers forsvinner reglene stille.
-- Klasser som settes av JS, finnes ikke ved bygging. Mål resultatet, ikke bare klassen.
-- Ved maskinelle bytter: tell treff før du skriver, og avbryt hvis antallet er feil. Bruk aldri `</div>` eller `</section>` som anker.
+- Aldri `scroll-behavior:smooth`, og ingen `will-change` på tekst. Den låser teksten til en halv piksel, så den blir uskarp.
+- Les ikke layout i `tegn()`. Alle mål tas i `oppsett()`.
+- Høyder regnes i `svh`/`lvh`. Adresselinja på mobil skal ikke flytte noe.
+- Ankeret `#fa-kunder-tilbake` flyttes til scenens plass i filmen (`ANKER`). Endres tidene, må det følge med.
+- Endres `SLUTT`, kjør `funksjoner-film` og `funksjoner-anker`.

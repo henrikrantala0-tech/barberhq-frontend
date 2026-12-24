@@ -300,23 +300,6 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&nav.classL
 function navLinje(){ nav.classList.toggle('scrolled',window.scrollY>10); } navLinje();
 window.addEventListener('scroll',navLinje,{passive:true});
 </script>
-<script>
-/* «Mitt dashbord» i nav-hjørnet når barberen er innlogget — ett trykk tilbake til dashbordet fra alle
-   markedssidene (f.eks. Vilkår/Personvern/Support fra Konto i hjemskjerm-appen). Innloggingssjekken er
-   GET /api/dashboard/session (svarer {loggedIn}). Sist kjente svar huskes, så en innlogget barber ser riktig
-   knapp med en gang; sjekken retter det etterpå. Feil/timeout → ingen endring. Utlogget/401 → «Kom i gang gratis». */
-(function(){
-  var a=document.getElementById('navCta'); if(!a||!a.firstElementChild) return;
-  var UT={t:'Kom i gang gratis',h:'kom-i-gang.html'}, INN={t:'Mitt dashbord',h:'dashboard.html'};
-  function sett(inn){ var v=inn?INN:UT, o=inn?UT:INN; a.firstElementChild.textContent=v.t; a.setAttribute('href',v.h); a.setAttribute('data-annen',o.t);
-    a.classList.toggle('nav-cta-inn',!!inn); }   // innlogget: hvit knapp (.nav-cta-inn)
-  try{ if(localStorage.getItem('bhq-innlogget')==='1') sett(true); }catch(e){}
-  fetch('https://api.trybarberhq.com/api/dashboard/session',{credentials:'include'})
-    .then(function(r){ if(r.status===401) return {loggedIn:false}; return r.ok?r.json():null; })
-    .then(function(d){ if(!d) return; var inn=d.loggedIn===true; sett(inn);
-      try{ localStorage.setItem('bhq-innlogget',inn?'1':'0'); }catch(e){} })
-    .catch(function(){});
-})();
-</script>
+
 </body>
 </html>

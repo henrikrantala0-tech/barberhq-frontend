@@ -1,0 +1,5 @@
+// Virker kopiene når de åpnes rett fra disk (file://), og prøver de å nå noe annet enn Google Fonts?
+import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { chromium } from 'playwright'; import { REPO } from './felles.mjs';
+const b = await chromium.launch(); for (const f of ['vis.html', 'hero-b.html']) { const p = await b.newPage({ viewport: { width: 1280, height: 800 } }), ut = [], feil = []; p.on('pageerror', e => feil.push(e.message)); p.on('requestfailed', r => { if (r.url().startsWith('file:')) feil.push(r.url()); });
+  await p.route(/^https?:/, r => { ut.push(new URL(r.request().url()).hostname); return r.abort(); }); await p.goto(pathToFileURL(path.join(REPO, '_utkast/ny-funksjoner', f)).href); await p.waitForTimeout(800);
+  await p.evaluate(() => scrollTo(0, 2000)); await p.waitForTimeout(500); console.log(f, 'film:', await p.evaluate(() => document.documentElement.className), 'kall ut:', [...new Set(ut)].join(', '), 'feil:', feil.join(' | ') || 'ingen'); await p.close(); } await b.close();

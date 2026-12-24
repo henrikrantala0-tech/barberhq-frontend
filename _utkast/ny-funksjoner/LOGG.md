@@ -29,4 +29,37 @@ B låser rekkefølgen til klokka, og rebooking og lojalitet skjer over uker, ikk
 - Bildene lages av den ekte bookingsiden og den ekte storyen: `node tools/funksjoner/bilder.mjs`. Profilbildet er et monogram, ikke et fjes.
 - Fakta er slått opp i koden: rebooking, vinn tilbake, verving, lojalitet og Før du drar krever Vekst. Anmeldelser og Lag story er åpne for alle. SMS-tekstene er de ekte malene.
 
+- Mappa heter `site/no/funksjoner-film/`. En mappe som heter det samme som `funksjoner.html` kan gi feil adresse på Netlify.
+- Kalenderen, stolpene og teksten henger sammen: fredagen har 12 timer til 4 746 kr, og det er den siste stolpen. Summen av stolpene er 91 kunder og 35 124 kr. Vakta sjekker det.
+- Navnene i «Se hvem som er borte» er andre enn dem i kalenderen, ellers var samme person både borte og på time.
+- Rebooking-SMS-en vises uten avmeldingslinja som den ekte har. Teksten ellers er malen fra backend.
+- Rebooking går bare til kunder som har sagt ja til SMS og ikke har booket. Det står ikke på siden, for det blir for langt til to linjer.
+- «Ingen kort. Ingen binding.» står allerede på prissiden.
+- Meta-beskrivelsen er ny, for den gamle solgte med selvbooking.
+
+## 4. Rundene
+1. Linjalen gikk gjennom teksten, stempeltallet kræsjet med sirklene, slutten var tom nederst, og på PC lå bildene oppå overskriftene. Laget to ekte spalter på PC.
+2. Klokka og bookingsiden lå oppå hverandre, og et par øyeblikk manglet tekst. Strammet inn tidene, gjorde PC-scenene større.
+3. Tekst krysset hvite flater i to overganger. Hopp i skjøten fra dag til stolpe. For smått på 768, for trangt på 320 × 568.
+4. Tett bilderekke på mobil, og siden uten film (redusert bevegelse, uten JS, liggende).
+5. PC: venstre side sto tom mens siden rullet ned til knappen, og varsel og kalendertime viste dobbel tekst på vei over.
+6. Uskarp tekst: `will-change` låste laget til en halv piksel. Fjernet, og tekst i ro har ikke eget lag.
+
+## 5. Målt
+- 375 × 812: **5 328 px**, 47 % av den gamle. 1280 × 800: 5 891 px mot 12 207.
+- Jevnhet med CPU-en strupt til en firedel: 60 bilder i sekundet, 95 % av bildene under 22 ms, verste 35 ms (der storyen vokser fram). Ikke prøvd på en ekte telefon.
+- HTML-en er 21 kB mot 171 kB. Ingen skript utenfra.
+- Grønne vakter: `funksjoner-film` (59 i Chromium, 59 i WebKit), `funksjoner-anker` (34), `check-nav`, `footer`, `nav-innlogget`, `gratis-cta`, `css-syntaks`, `salgssider-trial`, `vilkar`, `forside`, `forside-avslutning`. Hele `for-push` er ikke kjørt.
+
+## 6. Hero B
+`hero-b.html`: bookingsidene ligger flatt som en vei innover, overskriften står nederst: «Alt mellom klippene.» Resten av filmen er den samme.
+A er valgt fordi overskriften sier hva siden handler om. B har den tyngste åpningen.
+
+## Når siden er godkjent
+`site/no/funksjoner.html` er kilden fra da av. `side.html` og `sett-sammen.mjs` er bare for utkastet (skriptet henter meny og footer fra den gamle siden på `main`).
+
 ## Kan slettes (jeg har ikke slettet noe)
+- Vaktene for den gamle siden: `tools/render/funksjoner-v2.mjs`, `funksjoner-ks.mjs` og `verving-demo.mjs`. De er tatt ut av `for-push`. Sjekken av verving-teksten ligger i `funksjoner-film.mjs`.
+- `tools/klon/funksjoner.mjs`, klonemotoren bare den gamle siden brukte.
+- `_utkast/ny-funksjoner/` når siden er live.
+- `node_modules` i denne arbeidsmappa er en lenke til hovedrepoet. Fjern lenken, aldri innholdet.
