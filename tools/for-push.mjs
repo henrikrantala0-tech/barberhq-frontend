@@ -86,6 +86,7 @@ const DASHBORDREGLER = [
   [/fdd|forDuDrar|for-du-drar|meldBorteBrukt/i, ['for-du-drar']],   // «Før du drar» på Oversikt (17.12.2026)
   // Ark og dialoger: fokus inn/tilbake (DialogFokus), 44 px-treff, ingen ring ved trykk (09.12.2026)
   [/DialogFokus|role="(alert)?dialog"|data-dialog-rot|Backdrop|pause-modal|Overlay|Modal|::after|tastatur/i, ['dialoger', 'fokusring']],
+  [/bk-detail|crop-/, ['smaa-skjermer']],   // bookingdetaljene på små skjermer, beskjæringen i lys modus (24.12.2026)
   [/bunn-nav|bn-|\.tab\b|tab-lbl|nav-ico|ic-(oversikt|vekst|tjenester|dinside|konto)|__syncBunnNav/, ['bunnmeny', 'bunnmeny-faner']],   // svevende bunnmeny (valg A, 21.12.2026)
   [/lastPanel|apneFane|PANEL_FRISK|_panelHentet|_iFlyt|hentetTid/, ['bunnmeny-faner', 'ferske-data', 'siste-bookinger']],   // kallbudsjettet: ingen ny henting innen 30 s, delte kall, 429 (21.12.2026)
   [/fdd|forDuDrar|avlys|bkDetalj|story\/info|infoKort|sv-dag|svTrykk|borte/i, ['kanttilfeller']],   // kanttilfeller: lange navn, 0/1/30 kunder, mange tjenester, Borte over nyttår (20.12.2026)

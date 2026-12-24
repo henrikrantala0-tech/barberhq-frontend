@@ -1586,7 +1586,7 @@
      slottens format og at bildet flyttes/zoomes bak. */
   .crop-aspekt{display:flex;flex-direction:column;gap:3px}
   .crop-aspekt-badge{align-self:flex-start;font-size:12px;font-weight:700;color:#fff;background:rgba(37,99,235,.92);border-radius:6px;padding:3px 10px;letter-spacing:.02em}
-  .crop-aspekt-hint{font-size:12px;color:#b9b9b9;line-height:1.4}
+  .crop-aspekt-hint{font-size:12px;color:var(--mut);line-height:1.4}
   .crop-canvas-wrap{width:100%;max-height:60vh;overflow:hidden;border-radius:10px;background:#111;display:flex;align-items:center;justify-content:center}
   .crop-canvas-wrap img{display:block;max-width:100%;max-height:60vh}
   /* Lastetilstand: til Cropper er klar (ready) står flaten i fast høyde med en rolig puls og «Laster bildet …» —
@@ -1599,8 +1599,8 @@
   @keyframes cropPuls{0%,100%{background:#111}50%{background:#1c1c1c}}
   @media (prefers-reduced-motion:reduce){ .crop-canvas-wrap.laster{animation:none} }
   .crop-actions{display:flex;gap:10px;justify-content:flex-end}
-  .crop-btn-cancel{padding:10px 22px;border-radius:8px;border:1.5px solid #444;background:transparent;color:#fff;font-size:14px;font-weight:500;cursor:pointer}
-  .crop-btn-cancel:hover{border-color:#888}
+  .crop-btn-cancel{padding:10px 22px;border-radius:8px;border:1.5px solid var(--line-2);background:transparent;color:var(--ink);font-size:14px;font-weight:500;cursor:pointer}
+  .crop-btn-cancel:hover{border-color:var(--mut)}
   .crop-btn-save{padding:10px 22px;border-radius:8px;border:0;background:#4d8bff;color:#fff;font-size:14px;font-weight:500;cursor:pointer}
   .crop-btn-save:hover{background:#3a72e0}
   .crop-btn-save:disabled{opacity:.45;cursor:not-allowed}
@@ -1819,10 +1819,7 @@
   #vervMsg:focus{outline:none;border-color:var(--info)}
   .verv-modal-note{font-size:12px;color:var(--mut);margin:10px 0 0}
   .verv-modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
-  /* Knappene er lånt fra beskjæringen (.crop-btn-*), som alltid er mørk. Her står de på --surface: i lys modus var «Lukk» hvit
-     tekst på hvit flate (1:1, 20.12.2026). Avbryt følger temaet. */
-  .verv-modal .crop-btn-cancel{color:var(--ink);border-color:var(--line-2)}
-  .verv-modal .crop-btn-cancel:hover{border-color:var(--mut)}
+  /* Knappene er lånt fra beskjæringen (.crop-btn-*) og følger temaet, som flaten de står på. */
   .verv-modal-actions button[disabled]{opacity:.5;cursor:not-allowed}
 
   /* ---- Lojalitetsprogram (Vekst) — read-only oversikt (steg 1) + innstillinger (steg 2) ---- */
@@ -3360,7 +3357,7 @@
   /* ── Detaljflate: bunn-ark mobil / modal desktop ── */
   .bk-detail-backdrop{position:fixed;inset:0;z-index:600;background:rgba(10,10,10,.5);display:flex;align-items:flex-end;justify-content:center}
   .bk-detail-backdrop[hidden]{display:none}
-  .bk-detail{background:var(--surface);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));position:relative;box-shadow:0 -6px 30px rgba(0,0,0,.2)}
+  .bk-detail{background:var(--surface);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));position:relative;box-shadow:0 -6px 30px rgba(0,0,0,.2);max-height:88%;overflow-y:auto;overscroll-behavior:contain}   /* % av den synlige flaten: langt notat → ruller, og knappene nås også på små skjermer (24.12.2026) */
   @media(min-width:561px){.bk-detail-backdrop{align-items:center}.bk-detail{border-radius:14px}}
   .bk-detail-close{position:absolute;top:8px;right:8px}   /* utseende: .lukk-x */
   .bk-detail-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;padding-right:36px}
