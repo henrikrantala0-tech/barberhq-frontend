@@ -68,6 +68,10 @@ Også rettet: tallet over stemplene sto for lavt (en variabel het det samme som 
 
 **Målt:** 375 × 812 er 5 598 px (49 % av den gamle). CPU-en strupt til en firedel: 95 % av bildene under 26 ms på mobil (22 ms før rettelsene), verste 47 ms. Uten struping under 18 ms. Ikke prøvd på en ekte telefon.
 
+## 8. Draft til telefonen (24.12)
+`verktoy/draft.mjs` bygger en kopi med bare Funksjoner-siden og sjekker den lokalt og etter opplasting. Innloggingssjekken er ute, de andre lenkene gir «ikke med i utkastet», og siden har `connect-src 'none'`. Mappa må ligge utenfor repoet: ellers tar Netlify CLI med `netlify.toml`, og da går `/api/*` på draften til prod.
+WebKit på Windows viser all Inter-tekst tynn, også på forsiden. Det er motoren, ikke siden.
+
 ## Når siden er godkjent
 `site/no/funksjoner.html` er kilden fra da av. `side.html` og `sett-sammen.mjs` er bare for utkastet (skriptet henter meny og footer fra den gamle siden på `main`).
 
