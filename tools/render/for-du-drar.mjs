@@ -72,6 +72,19 @@ async function bilde(page, navn, tekst) {
   await page.mouse.move(0, 0); await page.waitForTimeout(120); const fil = `${OUT}/${navn}.png`; await page.screenshot({ path: fil }); bilder.push({ fil, tekst });
 }
 
+// ── 0. Under én uke siden sist (24.12.2026): dager i stedet for uker, entall, «Var her i dag», aldri farge på tallet ──
+for (const [bredde, tema] of [[320, 'dark'], [375, 'dark'], [320, 'light'], [375, 'light']]) {
+  const dagerSiden = [51, 7, 6, 5, 1, 0], data = fddData({ antall: 6, eget: { 3: 1, 4: 1, 5: 2 } });
+  data.kunder.forEach((k, i) => { k.siste_besok = pluss(osloIdag(), -dagerSiden[i]); });
+  const { ctx, page, errs, prod } = await apne({ bredde, tema, data });
+  const r = (await rader(page)).map(x => x.sist);
+  sjekk(JSON.stringify(r) === JSON.stringify(['7 uker siden sist', '1 uke siden sist', '6 dager siden sist', '5 dager siden sist · pleier hver uke', '1 dag siden sist · pleier hver uke', 'Var her i dag · pleier hver 2.']), `0 ${bredde} ${tema}: uker fra 7 dager, dager under, «1 dag», «Var her i dag»`, JSON.stringify(r));
+  const f = await page.$$eval('#forDuDrar .fdd-sist', e => e.slice(2).map(x => [x.children.length, getComputedStyle(x).color].join()));
+  sjekk(new Set(f).size === 1 && f[0] === '0,' + await farge(page, '--mut'), `0 ${bredde} ${tema}: ingen farge på dagene`, f.join(' | '));
+  sjekk(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !errs.length && !prod().length, `0 ${bredde} ${tema}: ingen overflyt, JS-feil eller prod-kall`, errs.join(' | '));
+  await page.evaluate(() => { const l = document.getElementById('fddListe'); scrollTo(0, l.getBoundingClientRect().top + scrollY - 190); }); await page.waitForTimeout(150);
+  await page.screenshot({ path: `${OUT}/TESTDATA-dager-${bredde}-${tema}.png` }); await ctx.close();
+}
 // ── 1. Vekst, 7 kunder + 2 uten ja til SMS: delen, meldingen, lista, haken, knappen, bekreftelsen, sendingen ──
 {
   const data = fddData({ antall: 7, uten: 2, eget: { 0: 10, 3: 5, 6: 1 } }), per = data.periode;

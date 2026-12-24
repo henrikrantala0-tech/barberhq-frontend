@@ -10557,11 +10557,13 @@ function fddPeriode(d){
   var til=FDD_YMD.test(p.til||'') ? p.til : p.fra;
   return { fra:p.fra, til:til };
 }
-// «5 uker siden sist» (HTML) av siste_besok (dato i barberens tidssone). Under én uke / ukjent → ingen linje.
-// Bare tallet får farge: 4–5 uker gul, 6–7 oransje, 8 eller mer rød. Under 4 uker: ingen farge.
+// «5 uker siden sist» (HTML) av siste_besok (dato i barberens tidssone). Under én uke: «5 dager siden sist» / «1 dag siden sist» /
+// «Var her i dag» (24.12.2026). Ukjent dato eller fram i tid → ingen linje.
+// Bare tallet får farge: 4–5 uker gul, 6–7 oransje, 8 eller mer rød. Under 4 uker, og dager: ingen farge.
 function fddSist(c,idag){
   var sb=String(c.siste_besok||'').slice(0,10); if(!FDD_YMD.test(sb)) return '';
-  var u=Math.floor((Date.parse(idag+'T12:00:00Z')-Date.parse(sb+'T12:00:00Z'))/(7*864e5)); if(!(u>=1)) return '';
+  var dager=Math.round((Date.parse(idag+'T12:00:00Z')-Date.parse(sb+'T12:00:00Z'))/864e5), u=Math.floor(dager/7); if(!(dager>=0)) return '';
+  if(u<1) return dager===0 ? 'Var her i dag' : dager+(dager===1?' dag':' dager')+' siden sist';
   var kl=u>=8 ? ' fdd-u-rod' : u>=6 ? ' fdd-u-oransje' : u>=4 ? ' fdd-u-gul' : '';
   return '<span class="fdd-uker'+kl+'">'+u+'</span> '+(u===1?'uke':'uker')+' siden sist';
 }
