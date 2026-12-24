@@ -2,12 +2,13 @@
 //   node tools/render/bunnmeny.mjs
 // 320 × 568 og 375 × 812 (iPhone-kant 34 px emulert på 375), mørk og lys, hver fane valgt. Sjekker (exit 1 ved avvik):
 //   · menyen: 12 px fra sidene, bunnen = max(12 px, iPhone-kanten − 16 px) over vinduets bunn (≈ 18 px på iPhone, Henrik 21.12.2026), 64 px høy, radius 24; flate/kant per tema
-//     (mørk rgba(22,22,22,.92) + uskarphet, kant #2a2a2a; lys #fff, kant #e2e2e2), skygge
-//   · valgt fane: grå pille bak (mørk #2a2a2a, lys #ececec) som dekker fanen; tekst og ikon i --ink; de andre dempet (--mut);
+//     (mørk #1f1f1f, kant #303030; lys #fff, kant #e2e2e2), helt tett: ingen gjennomsiktighet eller uskarphet (24.12.2026), skygge
+//   · valgt fane: grå pille bak (mørk #363636, lys #ececec) som dekker fanen; tekst og ikon i --ink; de andre dempet (--mut);
 //     INGEN blå i menyen (ingen farge der blå-kanalen dominerer)
-//   · hoppet (21.12.2026): pillen glir forbi målet med 3–4 px (like mye ved kort og lang flytt) og fjærer tilbake, 320 ms (Web
-//     Animation); ikonet på den nye fanen 1 → 1,06 → 1; raske trykk: ny animasjon starter der pillen er; redusert bevegelse → ingen
-//     animasjon; ved lasting (også rett på #konto) står
+//   · bevegelsen (24.12.2026): pillen glir rett til ny fane med transform, 260 ms cubic-bezier(.32,.72,0,1). Målt bilde for bilde:
+//     aldri forbi målet, aldri tilbake, aldri annen størrelse; ikon og tekst står helt i ro (bare fargen, 180 ms); snu midt i:
+//     fortsetter der pillen er; pillen starter før tung tegning av den nye fanen; redusert bevegelse → ingen overgang; ved lasting
+//     (også rett på #konto) står
 //     pillen der den skal uten å gli
 //   · ikonene: alle fem strek 1,9, og like store (tegnet flate innenfor 0,5 px av hverandre)
 //   · navnene får plass på 320 (ingen «…»); trykkflaten er hele fanen, minst 44 × 44
@@ -53,16 +54,16 @@ for (const tema of ['dark', 'light']) for (const [bredde, hoyde, sa] of [[320, 5
       // Med hjemlinje (iPhone): ≥ 18 px. Uten: 12 px, som rammen (Henriks spesifikasjon «12 px ellers»).
       sjekk(sa ? naermest >= 18 : naermest >= 12, `${T}: ingen del av menyen under ${sa ? 18 : 12} px fra kanten (nærmest ${Math.round(naermest * 10) / 10} px)`, String(naermest));
       sjekk(m.venstre === 12 && m.hoyre === 12 && m.bunn === Math.max(12, sa - 16) && m.hoyde === 64 && m.radius === '24px', `${T}: svevende, 12 px fra sidene, ${Math.max(12, sa - 16)} px fra bunnen, 64 høy, radius 24`, JSON.stringify(m));
-      sjekk(tema === 'dark' ? (m.flate === 'rgba(22, 22, 22, 0.92)' && m.kant === 'rgb(42, 42, 42)' && m.blur) : (m.flate === 'rgb(255, 255, 255)' && m.kant === 'rgb(226, 226, 226)'), `${T}: flate og kant`, `${m.flate} ${m.kant} blur=${m.blur}`);
+      sjekk(tema === 'dark' ? (m.flate === 'rgb(31, 31, 31)' && m.kant === 'rgb(48, 48, 48)' && !m.blur) : (m.flate === 'rgb(255, 255, 255)' && m.kant === 'rgb(226, 226, 226)' && !m.blur), `${T}: flate og kant`, `${m.flate} ${m.kant} blur=${m.blur}`);
       sjekk(m.skygge, `${T}: skygge`);
       // De nye ikonene har ulik form (Vekst 18×10, Konto 16×17); Oversikt skal være like stor som de største av dem (18 px i den lengste retningen).
       const lengst = ([w, h]) => Math.max(w, h), nyeMaks = Math.max(...m.ikonStr.slice(1).map(lengst));
       sjekk(m.strek.length === 1 && m.strek[0] === '1.9px' && Math.abs(lengst(m.ikonStr[0]) - nyeMaks) <= 0.5, `${T}: ikonene strek 1,9, Oversikt like stor som de nye (${nyeMaks} px)`, JSON.stringify({ strek: m.strek, ikonStr: m.ikonStr }));
       sjekk(!m.kuttet.length && JSON.stringify(m.navn) === JSON.stringify(['Oversikt', 'Vekst', 'Tjenester', 'Din side', 'Konto']), `${T}: navnene får plass`, JSON.stringify(m));
       sjekk(m.tabStr.every(([w, h]) => w >= 44 && h >= 44), `${T}: hver fane minst 44 × 44 (hele fanen er trykkflaten)`, JSON.stringify(m.tabStr));
-      sjekk(!/transform/.test(m.overgang), `${T}: ingen CSS-overgang på pillens transform (hoppet er en Web Animation)`, m.overgang);
+      sjekk(m.overgang === '0.26s transform', `${T}: pillens overgang er bare transform, 260 ms`, m.overgang);
     }
-    sjekk(m.pilleDekker && m.pille === (tema === 'dark' ? 'rgb(42, 42, 42)' : 'rgb(236, 236, 236)'), `${id}: pillen står bak valgt fane`, JSON.stringify({ pille: m.pille, dekker: m.pilleDekker }));
+    sjekk(m.pilleDekker && m.pille === (tema === 'dark' ? 'rgb(54, 54, 54)' : 'rgb(236, 236, 236)'), `${id}: pillen står bak valgt fane`, JSON.stringify({ pille: m.pille, dekker: m.pilleDekker }));
     sjekk(!m.blaa && m.andreFarger.length === 1, `${id}: ingen blå i menyen, de andre fanene dempet`, JSON.stringify({ aktiv: m.aktivFarge, andre: m.andreFarger }));
     // Siste innhold over menyen (rullet helt ned).
     const luft = await p.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); const nav = document.querySelector('.bunn-nav').getBoundingClientRect().top;
@@ -92,38 +93,35 @@ for (const tema of ['dark', 'light']) for (const [bredde, hoyde, sa] of [[320, 5
   sjekk(/^0s \/ 0s$/.test(o), 'redusert bevegelse: fargen bytter uten overgang', o);
   const a = await d.page.evaluate(() => { document.querySelector('.bunn-nav .tab[data-panel="tjenester"]').click(); const p = document.querySelector('.bunn-nav-pille'), t = document.querySelector('.bunn-nav .tab[data-panel="tjenester"]');
     return { pille: p.getAnimations().length, ikon: t.querySelector('.nav-ico').getAnimations().length, staar: Math.abs(p.getBoundingClientRect().left - t.getBoundingClientRect().left) < 1.5 }; });
-  sjekk(a.pille === 0 && a.ikon === 0 && a.staar, 'redusert bevegelse: ingen hopp — pillen står straks på den nye fanen', JSON.stringify(a));
+  sjekk(a.pille === 0 && a.ikon === 0 && a.staar, 'redusert bevegelse: pillen står straks på den nye fanen', JSON.stringify(a));
   await d.ctx.close(); }
-// ── Hoppet: fast overskyting (kort og lang flytt), 320 ms, ikonet skalerer, raske trykk starter fra der pillen er ──
+// ── Bevegelsen, målt i hvert bilde ──
 { const d = await apneDashbord(browser, { bredde: 375, hoyde: 812, tema: 'dark', mock: { fdd: null } });
   await d.page.waitForTimeout(1200);
-  const hopp = (fra, til) => d.page.evaluate(([fra, til]) => new Promise(ok => { const tab = p => document.querySelector(`.bunn-nav .tab[data-panel="${p}"]`), pille = document.querySelector('.bunn-nav-pille');
-    tab(fra).click(); setTimeout(() => { const nav = document.querySelector('.bunn-nav-rad').getBoundingClientRect(), x = () => pille.getBoundingClientRect().left - nav.left - 5;
-      tab(til).click(); const an = pille.getAnimations(), ik = tab(til).querySelector('.nav-ico').getAnimations(); const kf = an[0] ? an[0].effect.getKeyframes().map(k => parseFloat(String(k.transform).match(/-?[\d.]+/)[0])) : [];
-      const tid = an[0] ? an[0].effect.getTiming().duration : 0, ikKf = ik[0] ? ik[0].effect.getKeyframes().map(k => k.transform) : [];
-      let maks = -1e9, min = 1e9; const t0 = performance.now(); (function f() { const v = x(); maks = Math.max(maks, v); min = Math.min(min, v); if (performance.now() - t0 < 420) requestAnimationFrame(f); else ok({ kf, tid, ikKf, maks, min, slutt: x(), anim: an.length }); })(); }, 500); }), [fra, til]);
-  for (const [fra, til, navn] of [['oversikt', 'vekst', 'kort (1 fane)'], ['oversikt', 'abonnement', 'lang (4 faner)'], ['abonnement', 'oversikt', 'lang tilbake (4 faner)']]) {
-    const m = await hopp(fra, til), retning = m.kf[2] >= m.kf[0] ? 1 : -1, forbi = (m.kf[1] - m.kf[2]) * retning;
-    sjekk(m.anim === 1 && m.kf.length === 3 && forbi >= 3 && forbi <= 4 && Math.abs(m.tid - 320) < 1, `hopp ${navn}: forbi målet ${forbi.toFixed(1)} px og tilbake, 320 ms (keyframes)`, JSON.stringify(m));
-    const maalt = retning > 0 ? m.maks - m.slutt : m.slutt - m.min;
-    sjekk(maalt >= 2 && maalt <= 4.5, `hopp ${navn}: målt på skjermen — ${maalt.toFixed(1)} px forbi, lander på fanen`, JSON.stringify(m));
-    sjekk(JSON.stringify(m.ikKf) === JSON.stringify(['scale(1)', 'scale(1)', 'scale(1.06)', 'scale(1)']), `hopp ${navn}: ikonet på den nye fanen 1 → 1,06 → 1`, JSON.stringify(m.ikKf));
-  }
-  // Raske trykk: midt i et hopp til Konto trykkes Vekst — én animasjon, og den starter der pillen ER (ingen hakk).
-  const r = await d.page.evaluate(() => new Promise(ok => { const tab = p => document.querySelector(`.bunn-nav .tab[data-panel="${p}"]`), pille = document.querySelector('.bunn-nav-pille');
-    tab('oversikt').click(); setTimeout(() => { tab('abonnement').click(); setTimeout(() => { const nav = document.querySelector('.bunn-nav-rad').getBoundingClientRect(), her = pille.getBoundingClientRect().left - nav.left - 5;
-      tab('vekst').click(); const an = pille.getAnimations(); const kf0 = an[0] ? parseFloat(String(an[0].effect.getKeyframes()[0].transform).match(/-?[\d.]+/)[0]) : null;
-      ok({ her, kf0, anim: an.length }); }, 110); }, 500); }));
-  sjekk(r.anim === 1 && Math.abs(r.kf0 - r.her) < 1.5, 'raske trykk: ny animasjon starter der pillen er, bare én om gangen', JSON.stringify(r));
-  sjekk(!d.feil.length, 'hoppet: ingen JS-feil', d.feil.join(' | '));
-  await d.ctx.close(); }
-// ── Animasjonen: midt i glidningen står pillen mellom fanene ──
-{ const d = await apneDashbord(browser, { bredde: 375, hoyde: 812, tema: 'dark', mock: { fdd: null } });
-  await d.page.waitForTimeout(1200);
-  const m = await d.page.evaluate(() => new Promise(ok => { const pille = document.querySelector('.bunn-nav-pille'), x0 = pille.getBoundingClientRect().left;
-    document.querySelector('.bunn-nav .tab[data-panel="abonnement"]').click();
-    setTimeout(() => { const midt = pille.getBoundingClientRect().left; setTimeout(() => ok({ x0, midt, slutt: pille.getBoundingClientRect().left }), 400); }, 120); }));
-  sjekk(m.midt > m.x0 + 5 && m.midt < m.slutt - 5, 'fanebytte: pillen glir (midt i overgangen mellom fanene)', JSON.stringify(m));
+  const kurve = await d.page.evaluate(() => { const c = getComputedStyle(document.querySelector('.bunn-nav-pille')), t = getComputedStyle(document.querySelector('.bunn-nav .tab')); return [c.transitionTimingFunction, t.transitionProperty, t.transitionDuration].join(' | '); });
+  sjekk(kurve === 'cubic-bezier(0.32, 0.72, 0, 1) | color | 0.18s', 'kurven er cubic-bezier(.32,.72,0,1); fanen bytter bare farge, 180 ms', kurve);
+  // trykk: [[fane, ms etter start], …]. Gir pillens x og bredde/høyde, og plassen til ikoner og tekst, for hvert bilde.
+  const spor = (fra, trykk, tung = 0) => d.page.evaluate(([fra, trykk, tung]) => new Promise(ok => {
+    const tab = p => document.querySelector(`.bunn-nav .tab[data-panel="${p}"]`), pille = document.querySelector('.bunn-nav-pille');
+    const ro = () => JSON.stringify([...document.querySelectorAll('.bunn-nav .nav-ico, .bunn-nav .tab-lbl')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(v => +v.toFixed(2)); }));
+    tab(fra).click(); setTimeout(() => { const x = [], str = new Set(), faner = new Set([ro()]), org = window.apneFane; let forTung = null;
+      if (tung) window.apneFane = id => { window.apneFane = org; forTung = pille.getAnimations().length; const s = performance.now(); while (performance.now() - s < tung); org(id); };
+      const t0 = performance.now(); trykk.forEach(([p, ms]) => ms ? setTimeout(() => tab(p).click(), ms) : tab(p).click());
+      (function f() { const r = pille.getBoundingClientRect(); x.push(+r.x.toFixed(2)); str.add(r.width.toFixed(2) + 'x' + r.height.toFixed(2)); faner.add(ro());
+        if (performance.now() - t0 < 700 + tung) requestAnimationFrame(f); else ok({ x, str: [...str], faner: faner.size, maal: +tab(trykk.at(-1)[0]).getBoundingClientRect().x.toFixed(2), panel: aktivtPanel(), forTung }); })(); }, 700); }), [fra, trykk, tung]);
+  for (const [fra, til, navn] of [['oversikt', 'vekst', 'kort'], ['oversikt', 'abonnement', 'lang'], ['abonnement', 'oversikt', 'lang tilbake'], ['design', 'tjenester', 'fra Din side']]) {
+    const m = await spor(fra, [[til, 0]]), r = Math.sign(m.maal - m.x[0]);
+    sjekk(m.x.every((v, k) => !k || (v - m.x[k - 1]) * r >= -0.05) && m.x.every(v => (m.maal - v) * r >= -0.6) && Math.abs(m.x.at(-1) - m.maal) < 0.6 && new Set(m.x).size > 4, `${navn}: glir rett til målet, aldri forbi eller tilbake`, JSON.stringify(m));
+    sjekk(m.str.length === 1, `${navn}: pillen har samme størrelse hele veien`, m.str.join(' ')); sjekk(m.faner === 1, `${navn}: ikoner og tekst står i ro`, m.faner);
+    sjekk(m.panel === til, `${navn}: riktig fane åpnet`, m.panel); }
+  // Snur midt i: Konto, så Vekst etter 110 ms. Største steg mellom to bilder skal ikke være et hopp (> 45 % av hele veien).
+  { const m = await spor('oversikt', [['abonnement', 0], ['vekst', 110]]), steg = Math.max(...m.x.slice(1).map((v, k) => Math.abs(v - m.x[k]))), topp = Math.max(...m.x);
+    sjekk(topp > m.maal + 20 && steg < 130 && Math.abs(m.x.at(-1) - m.maal) < 0.6 && m.panel === 'vekst', 'raske trykk: snur derfra den er, lander på siste fane', JSON.stringify({ topp, steg, slutt: m.x.at(-1), maal: m.maal, panel: m.panel })); }
+  // Tre trykk i samme øyeblikk: bare den siste fanen åpnes.
+  { const m = await spor('oversikt', [['vekst', 0], ['tjenester', 0], ['abonnement', 0]]); sjekk(m.panel === 'abonnement' && Math.abs(m.x.at(-1) - m.maal) < 0.6, 'tre trykk på rad: siste fane vinner', m.panel); }
+  // Tung fane (300 ms blokkering): pillen er alt i gang når tegningen begynner, så nettleserens kompositor glir videre.
+  { const m = await spor('oversikt', [['tjenester', 0]], 300); sjekk(m.forTung === 1 && m.panel === 'tjenester' && Math.abs(m.x.at(-1) - m.maal) < 0.6, 'tung fane: pillen har startet før fanen tegnes', JSON.stringify({ forTung: m.forTung, panel: m.panel })); }
+  sjekk(!d.feil.length, 'bevegelsen: ingen JS-feil', d.feil.join(' | '));
   await d.ctx.close(); }
 await lagArk(browser, { tittel: 'Bunnmenyen (valg A) — hver fane valgt, 320 og 375, mørk og lys', bilder, ut: path.join(UT, 'ARK-bunnmeny.png'), kolonner: 5, bredde: 2200,
   merknad: 'TESTDATA — mocket API. Rosa stripe på 375 = iPhone-kanten (emulert, 34 px).' });
