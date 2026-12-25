@@ -23,7 +23,7 @@ const ENDR = {
     ['<p>BarberHQ sender tre typer meldinger til kundene dine på dine vegne:</p>', `<p${NY}>BarberHQ sender fire typer meldinger til kundene dine på dine vegne:</p>`],
     ['<li>Rebooking på Vekst: en melding når det er en stund siden sist, som du selv slår på og styrer intervallet for. Den sendes bare til kunder som har sagt ja, og aldri til noen som har meldt seg av.</li>',
       `<li${NY}>Rebooking på Vekst: opptil to meldinger når det er en stund siden sist. Du slår den på selv og velger 28, 35 eller 45 dager. Kunder som har vært hos deg flere ganger, får meldingene etter sin egen rytme. De sendes bare til kunder som har sagt ja, og aldri til noen som har meldt seg av.</li>
-    <li${NY}>Før du drar på Vekst: en melding til kunder som trenger klipp mens du er borte. Du velger selv hvem som får den, og den sendes bare til kunder som har sagt ja.</li>`],
+    <li${NY}>Før du drar på Vekst: en melding som sendes før du reiser bort, til kunder som trenger klipp mens du er borte. Du velger selv hvem som får den, og den sendes bare til kunder som har sagt ja.</li>`],
     ['<li>Vervevarsel på Vekst: en melding til en kunde som har vervet noen, når belønningen er klar.</li>', `<li${NY}>Vervevarsel på Vekst: en melding til en kunde som har vervet noen, når belønningen er klar. Den sendes bare til kunder som har sagt ja til SMS om belønninger.</li>`],
     ['<p>Kunden kan melde seg av rebooking og vervevarsler når som helst', `<p${NY}>Kunden kan melde seg av rebooking, «Før du drar» og vervevarsler når som helst`],
   ],
@@ -42,7 +42,7 @@ const ENDR = {
       `<li${NY}>Sende markedsførings-SMS — kun for Vekst-abonnement og kun med samtykke, med obligatorisk avmeldingslenke:
         <ul class="dpa-list">
           <li><strong>Rebooking:</strong> opptil to meldinger etter kundens siste besøk, når det er tid for ny klipp. Barbereren slår den på og velger intervallet. For kunder med flere besøk beregnes tidspunktet ut fra kundens egen bookinghistorikk.</li>
-          <li><strong>«Før du drar»:</strong> en melding til kunder som trenger klipp mens barbereren er borte. Barbereren velger selv hvem som får den.</li>
+          <li><strong>«Før du drar»:</strong> en melding som sendes før barbereren reiser bort, til kunder som trenger klipp mens barbereren er borte. Barbereren velger selv hvem som får den.</li>
           <li><strong>Vervevarsel:</strong> en melding til en kunde som har vervet noen, når belønningen er klar. Den sendes bare til kunder som har sagt ja til SMS om belønninger.</li>
         </ul></li>
       <li${NY}>Samle inn anmeldelser fra kunder etter en time, og vise dem på bookingsiden.</li>`],
@@ -62,7 +62,7 @@ const ENDR = {
       `<li${NY}><strong>Markedsførings-SMS</strong> — sendes <strong>kun hvis du har samtykket</strong> ved booking. <em>Grunnlag: samtykke, som du når som helst kan trekke tilbake.</em> Du kan få tre typer:
       <ul>
         <li><strong>Tid for ny klipp:</strong> opptil to meldinger når det er en stund siden sist. Har du vært hos salongen flere ganger, regnes tidspunktet ut fra hvor ofte du pleier å klippe deg.</li>
-        <li><strong>Barbereren skal bort:</strong> en melding hvis du trenger klipp mens barbereren er borte.</li>
+        <li><strong>Barbereren skal bort:</strong> en melding som sendes før barbereren reiser bort, hvis du trenger klipp mens barbereren er borte.</li>
         <li><strong>Du har vervet noen:</strong> en melding når belønningen din er klar, hvis du har sagt ja til det.</li>
       </ul></li>
     <li${NY}><strong>SMS-logg</strong> — så salongen vet hva som er sendt, og du ikke får for mange meldinger. <em>Grunnlag: salongens berettigede interesse.</em></li>
