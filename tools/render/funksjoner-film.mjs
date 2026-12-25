@@ -8,10 +8,14 @@
 //   4. «Kom i gang gratis» kan trykkes på slutten og går til kom-i-gang.html. Får knappen fokus fra tastaturet, går siden dit.
 //   5. Redusert bevegelse, uten JS, svært lav skjerm og når film.js ikke lastes: vanlige seksjoner, all tekst synlig.
 //   6. Å snu telefonen midt i filmen holder deg i samme scene.
-//   7. Hele siden er under halvparten så lang som den gamle på 375 px (11 343 px), og footeren kommer 80 px etter siste linje.
+//   7. Siden er høyst 10 % lengre enn 25.12.2026 (Henrik), og footeren kommer 80 px etter siste linje.
 //   8. Stolpene: den besøkende kan bytte periode og trykke på en dag. Tallene er summen av dagene, pilen gir seg, scrollen er aldri
 //      låst, og storyen vokser ut av den ledige dagen i alle tre periodene. Virker også uten film.
 //   9. Gløden har ikke fargetrinn (ringer) og er ikke kuttet med en rett kant.
+//  10. Scrollingen (Henrik 25.12.2026): hver scene kan leses i minst 225 px, ingen stopp i filmen er uten lesbar overskrift, et sveip på
+//      300 px kan aldri hoppe over en scene, og stopper siden midt i en overgang, legger filmen seg til ro i nærmeste scene.
+//  11. En bevegelse som har startet på slutten (stemplene, turen til knappen, «Start gratis», kortene), blir alltid ferdig uansett hvor siden
+//      stopper. Stempelet blir aldri liggende over tekst, og tallet er antall stempler som har landet (Henrik 25.12.2026).
 // Statisk: tekstene i filmen er produktets egne (SMS-malene i backend, varselet, delingsteksten i dashbordet), tallene i stolpene
 // stemmer med hverandre, og siden sier ikke det den ikke skal.
 // Ankeret #fa-kunder-tilbake: funksjoner-anker.mjs.   node tools/render/funksjoner-film.mjs [--motor chromium|webkit]
@@ -23,7 +27,7 @@ const REPO = path.resolve(import.meta.dirname, '../..'), SITE = path.join(REPO, 
 const les = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const html = les(path.join(SITE, 'no/funksjoner.html')), js = les(path.join(SITE, 'no/funksjoner-film/film.js')), css = les(path.join(SITE, 'no/funksjoner-film/film.css'));
 const sjekker = [], sjekk = (navn, ok, d = '') => sjekker.push({ navn, ok: !!ok, d: typeof d === 'string' ? d : JSON.stringify(d) });
-const SLUTT = +js.match(/SLUTT = ([\d.]+)/)[1], GAMMEL = 11343;
+const SLUTT = +js.match(/SLUTT = ([\d.]+)/)[1], LENGDE = { 320: 5280, 375: 5667, 1280: 6440 };   // hele siden før hvilepunktene kom, 25.12.2026
 const HVILE = [['hero', 0], ['side', .62], ['varsel', 1.36], ['kal', 2.0], ['tall', 2.82], ['story', 3.28], ['sms', 3.70], ['reb', 4.20], ['linje', 4.64], ['verv', 5.19], ['lojal', 5.67], ['plan', 'plan']];
 
 // ── Statisk ──
@@ -70,6 +74,32 @@ const klar = async page => { await page.waitForLoadState('load'); await page.eva
 const stille = page => page.evaluate(() => new Promise(ok => { let y = -1, n = 0; const f = () => { if (scrollY === y && window.bhqFilm.framme()) n++; else n = 0; y = scrollY; n > 5 ? ok() : requestAnimationFrame(f); }; f(); }));
 // t er filmtid. 'plan' er avslutningen, som ligger i vanlig flyt etter lerretet; 'knapp' er der timen har landet på «Kom i gang gratis».
 const til = (page, t) => page.evaluate(t => { if (t === 'plan') { const s = document.querySelector('#slutten .tx'); let y = 0; for (let e = s; e; e = e.offsetParent) y += e.offsetTop; return scrollTo(0, y - 90); } scrollTo(0, bhqFilm.y(t === 'knapp' ? bhqFilm.dokk() + .05 : t)); }, t);
+// Hva kan leses når siden står stille på y, for hele filmen. Lesbar: alle linjene står i ro i masken, avsnittene er helt framme, alt er på skjermen.
+async function scrollingen(page, M) {
+  const r = await page.evaluate(() => { const STEG = 10, slutt = bhqFilm.y(5.74), px = {}, tom = [], strek = {}, inne = e => { const q = e.getBoundingClientRect(); return q.top >= 60 && q.bottom <= innerHeight + 1; };
+    const sc = [...document.querySelectorAll('#lerret [data-sc]')].map(s => ({ n: s.dataset.sc, l: [...s.querySelectorAll('.tx .l')], p: [...s.querySelectorAll('.tx p')] })).filter(s => s.l.length);
+    for (let y = 0; y <= slutt; y += STEG) { bhqFilm.vis(bhqFilm.ved(y)); let noe = false; for (const s of sc) { const ro = s.l.every(e => inne(e) && Math.abs(new DOMMatrix(getComputedStyle(e.firstElementChild).transform).m42) < 1); if (ro) noe = true; if (ro && s.p.every(e => inne(e) && +getComputedStyle(e).opacity > .97)) { px[s.n] = (px[s.n] || 0) + STEG; (strek[s.n] = strek[s.n] || [y, y])[1] = y; } } if (!noe) tom.push(y); }
+    bhqFilm.vis(bhqFilm.ved(scrollY)); const kort = sc.map(s => [s.n, px[s.n] || 0]); return { kort, tom, sprang: sc.slice(1).map((s, i) => { const a = strek[sc[i].n], b = strek[s.n], c = strek[sc[i + 2] && sc[i + 2].n]; return [s.n, a && b ? (c ? c[0] : slutt) - a[1] : 0]; }) }; });
+  sjekk(M + ': alle elleve scenene kan leses i minst 225 px', r.kort.length === 11 && r.kort.every(k => k[1] >= 225), r.kort);
+  sjekk(M + ': ingen stopp i filmen er uten lesbar overskrift', !r.tom.length, r.tom);
+  sjekk(M + ': et sveip på 300 px kan ikke hoppe over en scene', r.sprang.every(k => k[1] > 300), r.sprang);   // avstanden fra scenen før slutter til scenen etter begynner
+  const midt = await page.evaluate(() => { const ut = []; for (const t of [1.06, 2.3, 3.05, 3.98, 4.87]) ut.push([t, bhqFilm.y(t)]); return ut; }), feil = [];
+  for (const [t, y] of midt) { await page.evaluate(y => scrollTo(0, y), y); await page.waitForTimeout(60); await stille(page); const v = await page.evaluate(() => [bhqFilm.t(), bhqFilm.ved(scrollY)]); if (Math.abs(v[0] - v[1]) > .001 || Math.abs(v[0] - t) < .05) feil.push([t, ...v]); }
+  sjekk(M + ': stopp midt i en overgang legger seg til ro i nærmeste scene', !feil.length, feil); await page.evaluate(() => scrollTo(0, 0)); await stille(page);
+}
+// Stopp tett i tett fra første stempel til knappen, med ekte scroll
+async function fullforer(page, M) {
+  const [fra, til2] = await page.evaluate(() => [bhqFilm.y(5.46), bhqFilm.y(bhqFilm.dokk() + .12)]), feil = [], N = 24; let landet = false;
+  for (let i = 0; i <= N; i++) { await page.evaluate(y => scrollTo(0, y), Math.round(fra + (til2 - fra) * i / N)); await page.waitForTimeout(60); await stille(page);
+    const r = await page.evaluate(() => { const o = e => +getComputedStyle(e).opacity, $$ = s => [...document.querySelectorAll(s)], ut = [], halv = (e, n) => { const c = getComputedStyle(e), v = +c.opacity, m = c.transform === 'none' ? null : new DOMMatrix(c.transform); if (v > .02 && v < .98) ut.push(n + ' synlighet ' + v); else if (v >= .98 && m && (Math.abs(m.m11 - 1) > .004 || Math.abs(m.m42) > .6)) ut.push(n + ' flyttet'); };
+      const st = $$('#stempler .stp:not(.siste) i'), fl = document.querySelector('.fl-stempel'), t = document.getElementById('timen'), q = t.getBoundingClientRect(), s = document.querySelector('.stp.siste').getBoundingClientRect(), cta = document.getElementById('cta'), synlig = o(t) > .02 && getComputedStyle(t).visibility !== 'hidden';
+      st.forEach((e, i) => halv(e, 'stempel ' + (i + 1))); halv(fl, 'siste stempel'); halv(cta, 'knappen'); $$('#slutten .pk').forEach((e, i) => halv(e, 'kort ' + (i + 1))); $$('#slutten .pk li').forEach((e, i) => halv(e, 'punkt ' + (i + 1)));
+      $$('#slutten .tx .l>span').forEach(e => { const y = new DOMMatrix(getComputedStyle(e).transform).m42; if (y > 1 && y < e.offsetHeight * 1.35) ut.push('«Start gratis» halvveis'); });
+      if (synlig && (Math.abs(q.left - s.left) > 1.5 || Math.abs(q.top - s.top) > 1.5)) ut.push('stempelet ligger utenfor plassen sin');
+      const n = st.filter(e => o(e) > .5).length + (synlig ? +(o(fl) > .5) : 1), tall = +document.querySelector('.korttall b').textContent; if (n !== tall) ut.push('tallet er ' + tall + ', stemplene er ' + n); return { ut, cta: !synlig && o(cta) > .98 }; });
+    if (r.ut.length) feil.push([await page.evaluate(() => Math.round(scrollY)), ...r.ut.slice(0, 4)]); landet = r.cta; }
+  sjekk(M + ': bevegelsene på slutten blir ferdige uansett hvor siden stopper', !feil.length, feil.slice(0, 6)); sjekk(M + ': timen har landet på knappen på slutten', landet); await page.evaluate(() => scrollTo(0, 0)); await stille(page);
+}
 // Hva som står på skjermen: stilen på hvert synlige element. Skal være helt lik. Bildene sammenlignes i tredels størrelse, for Chromium
 // tegner tekstkanter en halv piksel ulikt på lag som har vært flyttet, også når alt står på nøyaktig samme sted.
 const stil = page => page.evaluate(() => [...document.querySelectorAll('#lerret, #lerret *, #slutten, #slutten *')].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map(e => e.tagName + e.id + '.' + (e.getAttribute('class') || '') + ' ' + (e.getAttribute('style') || '')).join('\n'));
@@ -80,7 +110,8 @@ const scenen = (page, navn) => page.evaluate(navn => { const nav = document.getE
 const FLATER = [[320, 568], [375, 812], [768, 1024], [1280, 800]], valg = process.argv[process.argv.indexOf('--motor') + 1];
 async function flate(b, w, h) {
   const M = `${b.browserType().name()} ${w}×${h}`, { ctx, page, feil } = await ny(b, w, h); await page.goto(SIDE); await klar(page); await page.addStyleTag({ content: '.pk-inn{animation:none!important}' });   // Vekst-kortet svever med klokka, ikke med scrollen
-  const hoyde = await page.evaluate(() => document.documentElement.scrollHeight); if (w === 375) sjekk(M + ': hele siden er under halvparten av den gamle', hoyde < GAMMEL / 2, `${hoyde} px`);
+  const hoyde = await page.evaluate(() => document.documentElement.scrollHeight); if (LENGDE[w]) sjekk(M + ': siden er høyst 10 % lengre enn 25.12.2026', hoyde <= LENGDE[w] * 1.1, `${hoyde} px`);
+  await scrollingen(page, M); await fullforer(page, M);
   const ned = {}, stiler = {}, scener = [], over = [];   // sakte ned, med stopp i hver scene
   let t0 = 0; for (const [n, t] of HVILE) { for (let k = 1; k <= 5; k++) { await til(page, t === 'plan' ? (k < 5 ? t0 + k * .1 : t) : t0 + (t - t0) * k / 5); await page.waitForTimeout(24); over.push(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)); } t0 = t; await stille(page); ned[n] = await page.screenshot(); stiler[n] = await stil(page); scener.push(await scenen(page, n)); }
   const daarlig = scener.filter(s => !(s.syn > .93 && s.topp >= s.nav - 1 && s.bunn <= s.vh + 1 && s.v >= 0 && s.h <= s.vw && !s.andre.length));
@@ -117,7 +148,7 @@ async function stolper(b, w, h) {
   const start = {}, slutt = {}, boks = () => page.evaluate(() => { const r = document.getElementById('timen').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); });
   await til(page, 2.80); await stille(page); const feilP = [];
   for (const p of ['uke', '2uker', 'maaned']) { await trykk(`#segs [data-p="${p}"]`); const v = await vist(page), s = await sumAv(page, p); if (v.valgt !== p || v.kunder !== s.kunder || v.kr !== s.kr || v.pil) feilP.push({ p, v, s });
-    const y = await page.evaluate(() => scrollY); await til(page, 2.963); await stille(page); start[p] = await boks(); await til(page, 3.2); await stille(page); slutt[p] = await boks(); await page.evaluate(y => scrollTo(0, y), y); await stille(page); if ((await vist(page)).valgt !== p) feilP.push(p + ' husket ikke'); }
+    const y = await page.evaluate(() => scrollY); await til(page, 2.963); await stille(page); await page.evaluate(() => bhqFilm.vis(2.963)); start[p] = await boks(); await til(page, 3.2); await stille(page); slutt[p] = await boks(); await page.evaluate(y => scrollTo(0, y), y); await stille(page); if ((await vist(page)).valgt !== p) feilP.push(p + ' husket ikke'); }
   sjekk(M + ': den besøkende kan bytte periode, tallene stemmer, og pilen gir seg', !feilP.length, feilP);
   sjekk(M + ': storyen vokser ut av den ledige dagen i alle perioder', new Set(Object.values(slutt).map(String)).size === 1 && Object.values(start).every(r => r[0] > w * .5 && r[0] + r[2] <= w && r[2] < 90), { start, slutt });
   // Trykk på en dag: finn stolpen for tirsdag 26. (uken) og trykk der, og en gang til for å lukke. Søndag har ingen boks.

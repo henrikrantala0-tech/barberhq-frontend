@@ -15,8 +15,14 @@ paths:
 
 ## Slik henger det sammen
 
-- `film.js` regner ut alt fra scrollposisjonen (`t = uskru(scroll / U)`, tempoet står i `TEMPO`). Ikke husk tilstand mellom bilder. Da blir
+- `film.js` regner ut alt fra scrollposisjonen (`t = uskru(scroll / U)`, tempoet står i `TAKT`). Ikke husk tilstand mellom bilder. Da blir
   reload, scroll tilbake og ankerlenker riktige av seg selv. Eneste unntak er `bruker`: perioden og dagen den besøkende selv har trykket på.
+- **Scrollingen (Henrik 25.12.2026):** `TAKT` gir hver scene et hvilepunkt i px, med korte overganger mellom. Hver scene skal kunne leses i minst
+  225 px, et sveip på 300 px skal aldri hoppe over en scene, og siden er høyst 10 % lengre enn 25.12.2026. Stopper siden midt i en overgang,
+  legger filmen seg til ro i nærmeste hvilepunkt (`hvil`). Overskriften står til den neste kommer (`BYTT`). Vakta måler alt dette.
+- **En bevegelse som har startet, skal alltid bli ferdig av seg selv (Henrik 25.12.2026).** Stemplene, turen til knappen, «Start gratis» og
+  kortene går på `klokke`: scrollen bestemmer bare om de har startet. I ro er de alltid helt av eller helt på, så reload blir riktig.
+  Ingenting skal bli liggende over tekst. Nye bevegelser på slutten skal også ha klokke.
 - Avslutningen (`#slutten`) ligger i vanlig flyt etter lerretet. Legges den inn i lerretet, blir det tomt før footeren på høye skjermer.
 - `#timen` er timen som skifter form. Formene står i rekkefølge i `ap`.
 - Alle tall i stolpene kommer fra `DAGER`. Tallene øverst er summen av dagene, og 29. januar er kalenderdagen. Vakta regner etter.

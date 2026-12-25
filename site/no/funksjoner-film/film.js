@@ -4,6 +4,7 @@
    Lerretet (.lerret) er position:sticky, og alt regnes ut fra scrollposisjonen: filmtiden t = uskru(scroll / U). Reload midt i en scene,
    scroll tilbake og ankerlenker blir derfor riktige av seg selv. Ingen biblioteker.
      K(element, { egenskap: [[t, verdi, kurve], …] })   egenskapene: x y z rx ry rz s sx sy (transform), o (opacity), w h r (px), ty (%), fn
+   Stemplene, kortene og turen til knappen går på egen klokke (klokke): scrollen starter dem, og så fullfører de selv.
    Det eneste som huskes, er det den besøkende selv trykker på i stolpene (bruker). Da slutter pilen å styre.
    Avslutningen (#slutten) ligger i vanlig flyt etter lerretet, så footeren kommer rett etter siste linje på alle skjermer.
    Redusert bevegelse, uten JS og svært lave skjermer: scenene er vanlige seksjoner under hverandre (film.css). */
@@ -14,8 +15,12 @@
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var redusert = matchMedia('(prefers-reduced-motion: reduce)');
   var NAV = 69, SLUTT = 5.74, ANKER = 4.16;
-  // Tempoet: [fra filmtid, hvor mye scroll per filmtid]. Stolpene, tidslinjen og vervingen får mer plass enn resten.
-  var TEMPO = [[0, 1], [2.74, 2.3], [2.95, 1], [3.46, .9], [4.3, 1.3], [4.70, 1], [4.86, 1.3], [5.22, 1]];
+  /* Tempoet: [til filmtid, px scroll på mobil, 1 = hvilepunkt]. I et hvilepunkt står teksten helt framme. Mellom to hvilepunkter ligger en kort
+     overgang. Stopper siden midt i en overgang, legger filmen seg til ro i nærmeste hvilepunkt (hvil), så ingen stopp er uten tekst. */
+  var PX = 560, TAKT = [[.17, 230, 1], [.40, 85], [.92, 300, 1], [1.27, 90], [1.45, 225, 1], [1.80, 90], [2.13, 245, 1], [2.50, 95], [2.71, 75, 1], [2.95, 150, 1], [3.19, 85], [3.39, 230, 1], [3.62, 80], [3.77, 230, 1], [4.12, 90],
+    [4.27, 225, 1], [4.52, 85], [4.70, 240, 1], [4.99, 90], [5.21, 245, 1], [5.45, 85], [SLUTT, 260, 1]];
+  var TEMPO = TAKT.map(function (q, i) { var fra = i ? TAKT[i - 1][0] : 0; return [fra, q[1] / PX / (q[0] - fra)]; }).concat([[SLUTT, 1]]);
+  function hvil(t) { for (var i = 1; i < TAKT.length; i++) if (!TAKT[i][2] && t > TAKT[i - 1][0] && t < TAKT[i][0]) return t - TAKT[i - 1][0] < TAKT[i][0] - t ? TAKT[i - 1][0] : TAKT[i][0]; return t; }
   function skru(t) { for (var s = 0, i = 0; i < TEMPO.length && t > TEMPO[i][0]; i++) s += (Math.min(t, i + 1 < TEMPO.length ? TEMPO[i + 1][0] : t) - TEMPO[i][0]) * TEMPO[i][1]; return s; }
   function uskru(s) { for (var i = 0; ; i++) { var l = i + 1 < TEMPO.length ? (TEMPO[i + 1][0] - TEMPO[i][0]) * TEMPO[i][1] : Infinity; if (s <= l) return TEMPO[i][0] + s / TEMPO[i][1]; s -= l; } }
 
@@ -65,8 +70,15 @@
   function K(el, p, valg) {
     if (!el) return; var a = Infinity, b = -Infinity, tr = [];
     for (var n in p) { if (n === 'fn') continue; a = Math.min(a, p[n][0][0]); b = Math.max(b, p[n][p[n].length - 1][0]); if (TR.indexOf(n) >= 0) tr.push(n); }
-    spor.push({ el: el, p: p, a: a, b: b, tr: tr, skjul: !(valg && valg.synlig), sist: {}, forrige: null });
+    spor.push({ el: el, p: p, a: a, b: b, tr: tr, skjul: !(valg && valg.synlig), kl: valg && valg.kl, sist: {}, forrige: null });
   }
+  /* Klokker: en bevegelse som først har startet, skal alltid bli ferdig, uansett hvor den besøkende stopper. Scrollen bestemmer bare OM den har
+     startet (t >= naar). Da går p fra 0 til 1 på ms millisekunder, og sporet går fra a til e. Scroller du opp igjen, går den tilbake. I ro er
+     p alltid 0 eller 1 og følger av scrollposisjonen alene, så reload og ankerlenker blir riktige. */
+  var klokker = [], klNye = true;
+  function klokke(naar, a, e, ms, opp) { var c = { naar: naar, a: a, e: e, ms: ms, opp: opp || ms * .65, p: 0 }; klokker.push(c); return c; }
+  function klTid(kl, t) { for (var i = kl.length - 1; i >= 0; i--) if (kl[i].p > 0) return kl[i].a + kl[i].p * (kl[i].e - kl[i].a); return Math.min(t, kl[0].a); }
+  function klGaa(t, dt) { var gaar = false; klokker.forEach(function (c) { var m = t >= c.naar ? 1 : 0; if (c.p === m) return; c.p = dt == null || t < c.naar - .35 ? m : m ? Math.min(1, c.p + dt / c.ms) : Math.max(0, c.p - dt / c.opp); if (c.p !== m) gaar = true; }); return gaar; }
   var HVIL = 'translate3d(0px,0px,0px)';
   function f2(v) { return Math.round(v * 100) / 100; }
   function skriv(q, t) {
@@ -86,14 +98,14 @@
     if ('r' in v) { var r = f2(v.r) + 'px'; if (l.r !== r) { l.r = r; st.borderRadius = r; } }
     if (p.fn) p.fn(v, t, st);
   }
-  function tekst(navn, inn, ut) {
+  function tekst(navn, inn, ut, kl) {
     var sc = $('[data-sc="' + navn + '"]'), tx = $('.tx', sc);
     $$('.l>span', tx).forEach(function (s, i) { var a = inn + i * .028, k = [];
       if (inn > 0) k.push([a, 140], [a + .11, 0, 'ut']); else k.push([0, 0]);
-      if (ut) k.push([ut + i * .014, 0], [ut + .075 + i * .014, -140, 'inn']); K(s, { ty: k }, { synlig: 1 }); });
+      if (ut) k.push([ut + i * .014, 0], [ut + .075 + i * .014, -140, 'inn']); K(s, { ty: k }, { synlig: 1, kl: kl }); });
     $$('p', tx).forEach(function (p) { var o = [], y = [];
       if (inn > 0) { o.push([inn + .06, 0], [inn + .15, 1]); y.push([inn + .06, 18], [inn + .15, 0, 'ut']); } else { o.push([0, 1]); y.push([0, 0]); }
-      if (ut) { o.push([ut, 1], [ut + .06, 0]); y.push([ut, 0], [ut + .07, -14, 'inn']); } K(p, { o: o, y: y }, { synlig: 1 }); });
+      if (ut) { o.push([ut, 1], [ut + .06, 0]); y.push([ut, 0], [ut + .07, -14, 'inn']); } K(p, { o: o, y: y }, { synlig: 1, kl: kl }); });
   }
 
   /* ---------- Gløden ----------
@@ -235,7 +247,7 @@
   }
 
   /* ---------- Oppsettet: alle mål i piksler for denne skjermen ---------- */
-  var U = 600, W = 0, H = 0, timen = $('#timen'), flater = {}, tomK = null, dokk = 6;
+  var U = 600, W = 0, H = 0, timen = $('#timen'), flater = {}, tomK = null, dokk = 6, land = null, fly = null, tell = null;
   function plassI(rotEl, el) { var x = 0, y = 0, e = el; while (e && e !== rotEl) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight }; }   // uten transform
   function rel(el) { return plassI(lerret, el); }
   function dok(el) { return plassI(film, el); }
@@ -244,9 +256,9 @@
 
   function oppsett() {
     W = lerret.clientWidth; H = $('[data-sc="hero"]').clientHeight; var LH = lerret.offsetHeight, B = W >= 900, lav = H < 640, brett = !B && W >= 600, m = $('[data-sc="hero"] .tx').offsetLeft;
-    var sp = (W - 2 * m - 64) / 2, vm = m + sp / 2, hm0 = W - m - sp / 2; U = B ? Math.max(620, Math.min(860, H * .88)) : Math.max(500, Math.min(600, H * .70));
+    var sp = (W - 2 * m - 64) / 2, vm = m + sp / 2, hm0 = W - m - sp / 2; U = B ? Math.max(620, Math.min(860, H * .88)) : Math.max(PX, Math.min(600, H * .70));
     var SPOR = Math.round(skru(SLUTT) * U); rot.style.setProperty('--spor', SPOR + 'px'); rot.style.setProperty('--anker', Math.round(skru(ANKER) * U) + 'px');
-    spor = []; $$('[style]', film).forEach(function (e) { if (e === lys) return; ['transform', 'opacity', 'visibility', 'clipPath', 'borderRadius'].forEach(function (p) { e.style[p] = ''; }); });
+    spor = []; klokker = []; klNye = true; $$('[style]', film).forEach(function (e) { if (e === lys) return; ['transform', 'opacity', 'visibility', 'clipPath', 'borderRadius'].forEach(function (p) { e.style[p] = ''; }); });
     timen.innerHTML = ''; flater = {}; lerret.classList.remove('slipp');
     var P = B ? { hero: 'midt', side: 'midt', varsel: 'midt hoyre', kal: 'midt', tall: 'bunn', story: 'midt hoyre', sms: 'bunn', reb: 'bunn', linje: 'midt hoyre', verv: 'midt', lojal: 'midt' }
       : { hero: 'topp', side: 'topp', varsel: 'bunn', kal: 'bunn', tall: 'bunn', story: 'topp', sms: 'bunn', reb: 'bunn', linje: 'topp', verv: 'bunn', lojal: 'topp' };
@@ -254,8 +266,9 @@
     var under = function (n) { var t = $('[data-sc="' + n + '"] .tx'); return t.offsetTop + t.offsetHeight; }, over = function (n) { return $('[data-sc="' + n + '"] .tx').offsetTop; };
     malRund(B ? 900 : 620); lysOppsett(B ? Math.round(W * .30) : 0, NAV, B ? W - Math.round(W * .30) : W, H - NAV);
 
-    tekst('hero', 0, .17); tekst('side', .25, B ? 1.01 : .92); tekst('varsel', B ? 1.15 : 1.05, 1.45); tekst('kal', 1.57, 2.13); tekst('tall', 2.23, 2.97); tekst('story', B ? 3.09 : 3.03, 3.39);
-    tekst('sms', B ? 3.53 : 3.50, 3.80); tekst('reb', 3.90, 4.29); tekst('linje', B ? 4.43 : 4.34, 4.70); tekst('verv', 4.79, 5.21); tekst('lojal', 5.30, 0);
+    // Overskriften står til den neste kommer: hver inn-tid ligger rett etter ut-tiden før
+    var BYTT = [['hero', .17], ['side', B ? 1.03 : .98], ['varsel', 1.50], ['kal', 2.17], ['tall', 3.01], ['story', 3.43], ['sms', 3.90], ['reb', B ? 4.35 : 4.33], ['linje', 4.74], ['verv', 5.25], ['lojal', 0]];
+    BYTT.forEach(function (q, i) { tekst(q[0], i ? BYTT[i - 1][1] + .02 : 0, q[1]); });
 
     /* 0–1,1: tre barbere, tre sider. De ligger som en kortstokk der alle logoene og navnene synes, samles til én, og siden bytter eier:
        Grand Barber → BarberHQ → FadesByNoah → Grand Barber, der timen bookes. Så går kameraet ned til knappen. */
@@ -283,7 +296,7 @@
     var KW = B ? Math.min(440, sp * .92) : Math.min(350, W - 26); kal.style.width = KW + 'px'; var ks = B ? Math.min(1.45, sp / (KW - 44)) : (W - 28) / (KW - 44), kcx = B ? hm0 : W / 2, klx = B ? kcx : 14 - (44 - KW / 2) * ks;
     var j = DAG[JONAS], jy = KTOPP + (j[0] - 600) * PPM, jh = (j[1] - j[0]) * PPM - 2, jm = B ? H * .5 : H * .40;
     var k0 = { x: klx, y: jm - (jy + jh / 2 - KH / 2) * ks }, blk = { x: klx + (44 - KW / 2) * ks, y: jm - jh / 2 * ks, w: (KW - 44) * ks, h: jh * ks, r: 7 * ks };
-    var kf = B ? Math.min(1.1, (H - 110) / KH) : Math.min(W / KW * .84, (over('kal') - NAV + (lav ? 46 : 78)) / KH), ky = B ? H * .53 : NAV + (over('kal') - NAV) * (lav ? .57 : .52);
+    var kf = B ? Math.min(1.1, (H - 110) / KH) : Math.min(W / KW * .84, (over('kal') - NAV + (lav ? 6 : 46)) / KH), ky = B ? H * .53 : NAV + (over('kal') - NAV) * (lav ? .53 : .50);
 
     /* Stolpene. Øverst: perioden, tallene og plass til boksen, i samme rekkefølge som Oversikt. */
     var seg = $('#segs'), tall = $('#tall'), tb = tall.offsetTop + tall.offsetHeight; hud.style.cssText = ''; fyllHud(PILDAG);
@@ -334,10 +347,10 @@
 
     /* Lojalitet: nettverket legger seg som ti stempler. Det tiende er timen. */
     var sb = B ? sp - 20 : Math.min(W - 2 * m, brett ? 560 : 340, H * .5); sb = 5 * Math.floor((sb - 48) / 5) + 48; stempler.style.width = sb + 'px'; var kt = $('.korttall'), kh = kt.offsetHeight, hs2 = stempler.offsetHeight, stx = Math.round(B ? W - m - sb : m), kty = Math.round(B ? H * .5 - (hs2 + kh + 34) / 2 : under('lojal') + (lav ? 16 : 34)), sty2 = kty + kh + (lav ? 16 : 28);
-    K(kt, { x: [[5.2, stx], [5.21, stx]], y: [[5.28, kty + 28], [5.40, kty, 'ut']], o: [[5.28, 0], [5.36, 1]], v: [[5.36, 0], [5.375, 1], [5.61, 10, 'lin']],
-      fn: function (v) { var s = String(Math.floor(v.v + .001)); settTekst($('b', kt), s); kt.classList.toggle('fullt', s === '10'); } });
+    K(kt, { x: [[5.2, stx], [5.21, stx]], y: [[5.28, kty + 28], [5.40, kty, 'ut']], o: [[5.28, 0], [5.36, 1]] });
     var st = $$('.stp', stempler); K(stempler, { x: [[5.2, stx], [5.21, stx]], y: [[5.2, sty2], [5.21, sty2]], o: [[5.355, 0], [5.36, 1]] });
-    st.forEach(function (s, i) { var fyll = 5.38 + i * .024; K($('i', s), i === 9 ? { o: [[5, 0], [5.01, 0]] } : { o: [[fyll, 0], [fyll + .03, 1]], s: [[fyll, 1.7], [fyll + .055, 1, 'ut']] }); });
+    var kst = st.slice(0, 9).map(function (s, i) { var fyll = 5.38 + i * .024, c = klokke(fyll, fyll, fyll + .055, 260); K($('i', s), { o: [[fyll, 0], [fyll + .03, 1]], s: [[fyll, 1.7], [fyll + .055, 1, 'ut']] }, { kl: [c] }); return c; }); K($('i', st[9]), { o: [[5, 0], [5.01, 0]] });
+    land = klokke(5.60, 5.60, 5.66, 310, 170); kst.push(land); tell = function () { var n = String(kst.filter(function (c) { return c.p > .2; }).length); settTekst($('b', kt), n); kt.classList.toggle('fullt', n === '10'); };   // tallet teller stemplene som har landet
     var t10 = { x: stx + st[9].offsetLeft, y: sty2 + st[9].offsetTop, w: st[9].offsetWidth, h: st[9].offsetWidth, r: st[9].offsetWidth / 2 };
 
     /* Verving */
@@ -349,19 +362,21 @@
 
     /* Avslutningen ligger i vanlig flyt. Den starter rett under det siste som står i lerretet. */
     var siste = Math.max(sty2 + hs2, B ? under('lojal') : 0), gap = B ? 118 : lav ? 40 : 62; rot.style.setProperty('--inn', Math.round(siste + gap - LH) + 'px');
-    $$('.pk', slutten).forEach(function (p) { var d = dok(p), a = ved(d.y, 1.02), b = ved(d.y, B ? .66 : .72); K(p, { rx: [[a, 26], [b, 0, 'ut']], y: [[a, 70], [b, 0, 'ut']], s: [[a, .93], [b, 1, 'ut']], o: [[a, 0], [a + (b - a) * .4, 1]] }, { synlig: 1 });
-      $$('li', p).forEach(function (e, i) { var q = a + (b - a) * .45 + i * .012; K(e, { o: [[q, 0], [q + .07, 1]], y: [[q, 14], [q + .09, 0, 'ut']] }, { synlig: 1 }); }); malKort(p); var kg = $('.kortglod', p); if (kg) K(kg, { o: [[a + (b - a) * .5, 0], [b + .06, 1]] }); });
-    var txp = dok($('.tx', slutten)); tekst('plan', ved(txp.y, .93), 0);
-    var c0 = dok($('#cta')); dokk = Math.max(5.86, ved(c0.y + c0.h / 2, B ? .84 : .80)); var ct = { x: c0.x, y: c0.y - Math.min(skru(dokk) * U, SPOR), w: c0.w, h: c0.h, r: c0.h / 2 };
-    K($('#cta'), { o: [[dokk + .002, 0], [dokk + .006, 1]] }, { synlig: 1 }); K(lerret, { v: [[5.722, 0], [5.724, 1], [dokk + .02, 1], [dokk + .024, 0]], fn: function (v) { lerret.classList.toggle('slipp', v.v > .5); } }, { synlig: 1 });
+    $$('.pk', slutten).forEach(function (p) { var d = dok(p), a = ved(d.y, 1.02), b = ved(d.y, B ? .66 : .72), c = { synlig: 1, kl: [klokke(ved(d.y, .92), a, b + .06, 800)] }; K(p, { rx: [[a, 26], [b, 0, 'ut']], y: [[a, 70], [b, 0, 'ut']], s: [[a, .93], [b, 1, 'ut']], o: [[a, 0], [a + (b - a) * .4, 1]] }, c);
+      $$('li', p).forEach(function (e, i) { var q = a + (b - a) * .45 + i * .012; K(e, { o: [[q, 0], [q + .07, 1]], y: [[q, 14], [q + .09, 0, 'ut']] }, c); }); malKort(p); var kg = $('.kortglod', p); if (kg) K(kg, { o: [[a + (b - a) * .5, 0], [b + .06, 1]] }, { kl: c.kl }); });
+    var txp = dok($('.tx', slutten)); var ti = ved(txp.y, .93); tekst('plan', ti, 0, [klokke(ti, ti, ti + .17, 480)]);
+    var c0 = dok($('#cta')); dokk = Math.max(5.86, ved(c0.y + c0.h / 2, B ? .84 : .80)); var ct = { x: c0.x, y: c0.y - SPOR, w: c0.w, h: c0.h, r: c0.h / 2 };
+    // Turen til knappen: starter når knappen er synlig nederst på skjermen, så landingen alltid ses. LA0 og LA1 er bare klokka til sporene.
+    var LA0 = 5.70, LA1 = 5.985; fly = klokke(Math.max(SLUTT + .005, ved(c0.y + c0.h, 1)), LA0, 6, 800);
+    K($('#cta'), { o: [[LA1 + .002, 0], [LA1 + .006, 1]] }, { synlig: 1, kl: [fly] });
 
     /* Formene til timen, i rekkefølge: [t fra, t til, form] */
     var p0 = prikk(0), p1 = prikk(1), tom = { x: 0, y: 0, w: 0, h: 0 }, ap = [[1.085, kn], [1.12, kn], [1.28, va], [1.46, va], [1.64, blk], [1.645, blk], [2.955, tom], [3.16, sm], [3.42, sm], [3.60, s1], [3.77, s1], [3.86, p0], [3.861, p0], [4.02, p1], [4.13, s2], [4.29, s2], [4.47, mld], [4.70, mld], [4.86, kr], [5.03, kr], [5.15, kr2], [5.22, kr2], [5.36, t10], [5.70, t10]];
     var T = { x: [], y: [], w: [], h: [], r: [] }; tomK = {}; ap.forEach(function (a) { for (var q in T) { var ny = [a[0], q === 'x' || q === 'y' ? Math.round(a[1][q]) : a[1][q] || 0, a[0] === 4.02 ? 's' : 'io']; T[q].push(ny); if (a[1] === tom) tomK[q] = ny; } });
-    var D = dokk - 5.70, m1 = 5.70 + D * .42, m2 = 5.70 + D * .74, dd = t10.w, xr = Math.round(ct.x + ct.w - dd), yr = Math.round(ct.y + (ct.h - dd) / 2);
-    T.x.push([m1, xr, 's'], [m2, xr], [dokk, Math.round(ct.x), 's']); T.y.push([m2, yr, 's'], [dokk, Math.round(ct.y), 's']); T.w.push([m2, dd], [dokk, ct.w, 's']); T.h.push([m2, dd], [dokk, ct.h, 's']); T.r.push([m2, dd / 2], [dokk, ct.r]);
-    T.o = [[1.084, 0], [1.085, 1], [1.640, 1], [1.645, 0], [2.95, 0], [2.96, 1], [dokk + .006, 1], [dokk + .012, 0]]; T.rz = [[2.96, 0], [3.16, B ? -5 : -4], [3.40, B ? -3 : -2], [3.58, 0]]; K(timen, T);
-    var u = pw / 390, vis = function (n, a, b, c, d) { K(flater[n], { o: [[a, 0], [b, 1], [c, 1], [d, 0]] }); };
+    var D = LA1 - LA0, m1 = LA0 + D * .42, m2 = LA0 + D * .74, dd = t10.w, xr = Math.round(ct.x + ct.w - dd), yr = Math.round(ct.y + (ct.h - dd) / 2);
+    T.x.push([m1, xr, 's'], [m2, xr], [LA1, Math.round(ct.x), 's']); T.y.push([m2, yr, 's'], [LA1, Math.round(ct.y), 's']); T.w.push([m2, dd], [LA1, ct.w, 's']); T.h.push([m2, dd], [LA1, ct.h, 's']); T.r.push([m2, dd / 2], [LA1, ct.r]);
+    T.o = [[1.084, 0], [1.085, 1], [1.640, 1], [1.645, 0], [2.95, 0], [2.96, 1], [LA1 + .006, 1], [LA1 + .012, 0]]; T.rz = [[2.96, 0], [3.16, B ? -5 : -4], [3.40, B ? -3 : -2], [3.58, 0]]; K(timen, T, { kl: [fly] });
+    var u = pw / 390, vis = function (n, a, b, c, d, kl) { K(flater[n], { o: [[a, 0], [b, 1], [c, 1], [d, 0]] }, { kl: kl }); };
     flate('knapp', '<span>Velg dato og tid</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>', 'background:#b08c32;color:#1d1d1f;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:600;font-size:' + 15 * u + 'px'); $('svg', flater.knapp).style.cssText = 'position:absolute;right:' + 15 * u + 'px;width:' + 19 * u + 'px;height:' + 19 * u + 'px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round'; K(flater.knapp, { o: [[1.12, 1], [1.22, 0]] });
     flate('varsel', '<div class="varsel" style="width:' + vw + 'px;height:' + vh + 'px;max-width:none;border-radius:0;' + (B ? 'font-size:18px;gap:16px;padding:0 20px' : '') + '"><img src="icons/icon-192.png" alt="" ' + (B ? 'style="width:52px;height:52px;border-radius:13px"' : '') + '><span><b>Ny booking</b>Jonas, fredag 15:00, Skinfade</span></div>', 'background:#1d1d21;box-shadow:inset 0 0 0 1px #33333a'); vis('varsel', 1.13, 1.22, 1.52, 1.58); K($('.varsel', flater.varsel), { o: [[1.45, 1], [1.515, 0]] }, { synlig: 1 });
     flate('blk', '<div class="blk" style="--b:#4d8bff;left:0;right:auto;top:0;width:' + (KW - 44) + 'px;height:' + jh + 'px;transform:scale(' + ks + ');transform-origin:0 0">' + blkHtml(j) + '</div>', 'background:#17223a'); vis('blk', 1.50, 1.56, 1.8, 1.81); $$('.blk>*', flater.blk).forEach(function (e) { K(e, { o: [[1.545, 0], [1.60, 1]] }, { synlig: 1 }); });
@@ -371,9 +386,9 @@
     flate('prikk', '', 'background:#4d8bff'); vis('prikk', 3.77, 3.82, 4.04, 4.09);
     flate('sms2', '<p style="' + bob + '">Hei Jonas! Klar for ny time hos Grand Barber? <u>trybarberhq.com/grand-barber</u></p>', 'background:#1c3f8f'); vis('sms2', 4.04, 4.10, 4.72, 4.80); $('p', flater.sms2).style.transformOrigin = '0 0'; K($('p', flater.sms2), { s: [[4.29, 1], [4.47, bk, 'io']] }, { synlig: 1 });
     flate('kunde', '<b>J</b>', 'background:#1b3b86;box-shadow:inset 0 0 0 2px #6b9dff;display:grid;place-items:center;font-size:' + nd * .38 + 'px;letter-spacing:-.04em'); vis('kunde', 4.72, 4.80, 5.24, 5.32); $('b', flater.kunde).style.fontWeight = 800; K($('b', flater.kunde), { s: [[5.03, 1], [5.15, n0 / nd, 'io']] }, { synlig: 1 });
-    flate('tom', '', 'box-shadow:inset 0 0 0 2px #4d8bff;background:#101a30'); vis('tom', 5.24, 5.32, 5.60, 5.62);
-    flate('stempel', HAKE, 'background:#4d8bff;display:grid;place-items:center'); K(flater.stempel, { o: [[5.60, 0], [5.625, 1], [m2 - .01, 1], [m2 + .05, 0]], s: [[5.60, 1.8], [5.655, 1, 'ut']] }); $('svg', flater.stempel).style.cssText = 'width:46%;height:46%;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round';
-    flate('cta', '<span>Kom i gang gratis</span>', 'background:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;letter-spacing:-.02em;white-space:nowrap'); K(flater.cta, { o: [[m2 - .03, 0], [m2 + .01, 1]] }); K($('span', flater.cta), { o: [[m2 + (dokk - m2) * .45, 0], [dokk - .005, 1]] }, { synlig: 1 });
+    flate('tom', '', 'box-shadow:inset 0 0 0 2px #4d8bff;background:#101a30'); vis('tom', 5.24, 5.32, 5.60, 5.62, [land]);
+    flate('stempel', HAKE, 'background:#4d8bff;display:grid;place-items:center'); K(flater.stempel, { o: [[5.60, 0], [5.625, 1], [m2 - .01, 1], [m2 + .05, 0]], s: [[5.60, 1.8], [5.655, 1, 'ut']] }, { kl: [land, fly] }); $('svg', flater.stempel).style.cssText = 'width:46%;height:46%;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round';
+    flate('cta', '<span>Kom i gang gratis</span>', 'background:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;letter-spacing:-.02em;white-space:nowrap'); K(flater.cta, { o: [[m2 - .03, 0], [m2 + .01, 1]] }, { kl: [fly] }); K($('span', flater.cta), { o: [[m2 + (LA1 - m2) * .45, 0], [LA1 - .005, 1]] }, { synlig: 1, kl: [fly] });
 
     /* Den runde gløden følger timen. I stolpene og vervingen er den av, der kommer lyset fra det som vises. Høyden holdes under menyen, så gløden aldri kuttes. */
     var mid = function (r) { return [r.x + r.w / 2, r.y + r.h / 2]; }, L = [[0, [sx, B ? H * .55 : H * .62], .95, B ? 1.25 : .95], [.6, [sx, B ? sy : H * .6], .6, 1], [1.10, mid(kn), .55, .8], [1.26, mid(va), 1, B ? 1.1 : .85], [1.46, mid(va), .85, .9], [1.66, mid(blk), .8, 1], [2.0, [kcx, ky], .5, 1.1], [2.36, [st0.x + st0.w / 2, st0.y + st0.h / 2], 0, .9], [3.05, mid(sm), 0, .8], [3.22, mid(sm), .95, B ? 1.15 : .95],
@@ -403,19 +418,25 @@
   $('#stolper').addEventListener('click', function (e) { var i = e.target.getAttribute('data-i'); if (!paa && i != null) velgDag(+i); });
 
   /* ---------- Kjøringen ---------- */
-  var linjal, kalGrad, naa = 0, rulle = 0, sistTid = 0, paa = false, forrigeT = null;
+  var linjal, kalGrad, naa = 0, rulle = 0, sistTid = 0, paa = false, forrigeT = null, ro = true, roTid = 0;
   function maalT() { return uskru(Math.max(0, (window.pageYOffset - film.offsetTop) / U)); }
+  function vistT() { var t = maalT(); return ro ? hvil(t) : t; }   // ro: siden har stått stille en liten stund
   function tegn(t) {
-    for (var i = 0; i < spor.length; i++) skriv(spor[i], t); if (t === forrigeT) return; forrigeT = t;
+    if (klNye) { klNye = false; klGaa(t); }   // nytt oppsett eller et hopp: rett til slutten av bevegelsen
+    for (var i = 0; i < spor.length; i++) skriv(spor[i], spor[i].kl ? klTid(spor[i].kl, t) : t); tell();
+    var sl = t > 5.722 && fly.p < 1 || fly.p > 0 && fly.p < 1; if (sl !== lerret.classList.contains('slipp')) lerret.classList.toggle('slipp', sl);   // timen får bare gå ut av lerretet til den har landet
+    if (t === forrigeT) return; forrigeT = t;
     var g = tegnGraf(t), n = !g && tegnNett(t); if (!g) skjulHud(); if (!g && !n) lysAv(); if ((g || n) !== G.synlig) { G.synlig = g || n; cv.style.visibility = g || n ? 'visible' : 'hidden'; }
   }
+  function rett(t) { naa = t; forrigeT = null; klNye = true; tegn(t); }   // uten bevegelse: start, reload, ny skjermstørrelse
   function ramme(tid) {
-    rulle = 0; if (!paa) return; var mt = maalT(), d = mt - naa, dt = Math.min(50, tid - sistTid || 16); sistTid = tid;
-    if (Math.abs(d) > 1.2 || Math.abs(d) < .0006) naa = mt; else naa += d * (1 - Math.exp(-dt / TREG));
-    var l = lev(dt); if (l) forrigeT = null; iRo = !l && naa === mt; tegn(naa); iRo = true; if (l || naa !== mt) rulle = requestAnimationFrame(ramme);
+    rulle = 0; if (!paa) return; var mt = vistT(), d = mt - naa, dt = Math.min(50, tid - sistTid || 16); sistTid = tid;
+    if (Math.abs(d) > 1.2) klNye = true; if (Math.abs(d) > 1.2 || Math.abs(d) < .0006) naa = mt; else naa += d * (1 - Math.exp(-dt / (ro ? 110 : TREG)));
+    var l = lev(dt), k = !klNye && klGaa(naa, dt); if (l) forrigeT = null; iRo = !l && naa === mt; tegn(naa); iRo = true; if (l || k || naa !== mt) rulle = requestAnimationFrame(ramme);
   }
   var TREG = matchMedia('(pointer:coarse)').matches ? 45 : 95;
   function vekk() { if (!rulle && paa) { sistTid = performance.now(); rulle = requestAnimationFrame(ramme); } }
+  function rullet() { ro = false; clearTimeout(roTid); roTid = setTimeout(function () { ro = true; vekk(); }, 140); vekk(); }
   function start() {
     var skal = !redusert.matches && window.innerHeight >= 440 && window.CSS && CSS.supports('position', 'sticky');
     if (!skal) { if (paa || rot.classList.contains('film-paa')) { paa = false; rot.classList.remove('film-paa', 'film-klar'); rydd(); } $$('.pk', slutten).forEach(malKort); tegnStatisk(); return; }
@@ -425,22 +446,22 @@
       kalGrad = document.createElement('div'); kalGrad.className = 'kal-grad'; kalGrad.style.top = KTOPP + 'px'; kal.appendChild(kalGrad);
       var rom = document.createElement('div'); rom.className = 'kalrom'; kal.parentNode.insertBefore(rom, kal); rom.appendChild(kal); }
     var an = $('#fa-kunder-tilbake'); if (an.parentNode !== film) film.insertBefore(an, film.firstChild);
-    paa = true; forrigeT = null; oppsett(); naa = maalT(); tegn(naa);
+    paa = true; oppsett(); rett(vistT());
   }
   function rydd() { $$('[style]', film).forEach(function (e) { var kg = e.classList.contains('kortglod'); (kg ? ['opacity', 'visibility'] : ['transform', 'opacity', 'visibility', 'clipPath', 'width', 'height', 'top', 'left', 'right']).forEach(function (p) { if (!e.closest('#kal') || e.id === 'kal') e.style[p] = ''; }); });
-    kal.style.height = KH + 'px'; lerret.classList.remove('slipp'); if (G) G.hud = 0; var an = $('#fa-kunder-tilbake'), s = $('.sc-reb'); if (an && an.parentNode !== s) s.insertBefore(an, s.firstChild); }
+    kal.style.height = KH + 'px'; lerret.classList.remove('slipp'); if (G) G.hud = 0; settTekst($('.korttall b'), '10'); $('.korttall').classList.add('fullt'); var an = $('#fa-kunder-tilbake'), s = $('.sc-reb'); if (an && an.parentNode !== s) s.insertBefore(an, s.firstChild); }
   function hopp(t) { window.scrollTo(0, film.offsetTop + skru(t) * U); }
 
-  // For vaktene: er utjevningen framme, hvor på siden ligger filmtiden t, og tallene bak stolpene
-  window.bhqFilm = { framme: function () { return !paa || (naa === maalT() && !rulle); }, y: function (t) { return film.offsetTop + skru(t) * U; }, t: function () { return naa; }, dokk: function () { return dokk; }, dager: DAGER, perioder: PER };
+  // For vaktene: er utjevningen framme, hvor på siden ligger filmtiden t, hva vises når siden står stille på y, tegn akkurat t, og tallene bak stolpene
+  window.bhqFilm = { framme: function () { return !paa || (ro && naa === vistT() && !rulle); }, y: function (t) { return film.offsetTop + skru(t) * U; }, t: function () { return naa; }, ved: function (y) { return hvil(uskru(Math.max(0, (y - film.offsetTop) / U))); }, vis: function (t) { forrigeT = null; klNye = true; tegn(t); }, dokk: function () { return dokk; }, dager: DAGER, perioder: PER };
   start();
-  if (paa && location.hash === '#fa-kunder-tilbake') { hopp(ANKER); naa = maalT(); tegn(naa); }
-  window.addEventListener('scroll', vekk, { passive: true });
+  if (paa && location.hash === '#fa-kunder-tilbake') { hopp(ANKER); rett(maalT()); }
+  window.addEventListener('scroll', rullet, { passive: true });
   var sw = window.innerWidth, sh = H, rt;
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { var h = $('[data-sc="hero"]').clientHeight; if (window.innerWidth === sw && h === sh && paa) return;
-    var del = paa ? maalT() : 0; sw = window.innerWidth; start(); sh = $('[data-sc="hero"]').clientHeight; if (paa && del > 0 && del < SLUTT) { hopp(del); naa = maalT(); forrigeT = null; tegn(naa); } }, 120); });
+    var del = paa ? maalT() : 0; sw = window.innerWidth; start(); sh = $('[data-sc="hero"]').clientHeight; if (paa && del > 0 && del < SLUTT) { hopp(del); rett(vistT()); } }, 120); });
   if (redusert.addEventListener) redusert.addEventListener('change', start);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (paa) { oppsett(); naa = maalT(); forrigeT = null; BOKST = {}; tegn(naa); } else $$('.pk', slutten).forEach(malKort); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (paa) { oppsett(); BOKST = {}; rett(vistT()); } else $$('.pk', slutten).forEach(malKort); });
   // Tastatur: får knappen fokus før timen er framme ved den, går siden dit
   $('#cta').addEventListener('focus', function () { if (paa && maalT() < dokk + .02) hopp(dokk + .05); });
 })();
