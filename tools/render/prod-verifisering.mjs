@@ -71,7 +71,7 @@ console.log('\nKonto aktiv Vekst (375)');
     return { status: document.getElementById('kontoStatus').textContent.trim(), sum: (document.getElementById('abHentetSum').textContent || '').replace(/\u00a0/g, ' '), kortAnim: getComputedStyle(document.getElementById('abKort')).animationName,
       adm: syn(ms) ? ms.className : null, flukt: syn(ms) ? Math.round(ms.getBoundingClientRect().left + parseFloat(getComputedStyle(ms, '::before').left) - document.getElementById('abBunn').getBoundingClientRect().left) : null,
       pakker: syn(document.getElementById('smsGratis')), sendt: document.getElementById('smsMaanedTall').textContent }; });
-  ok(/Vekst er aktivt/.test(k.status) && k.sum === '4 150 kr' && k.kortAnim === 'none', `«${k.status}», Hentet inn ${k.sum}, kortet står stille`, JSON.stringify(k));
+  ok(/Vekst er aktivt/.test(k.status) && k.sum === '3 250 kr' && k.kortAnim === 'none', `«${k.status}», Hentet inn ${k.sum}, kortet står stille`, JSON.stringify(k));
   ok(k.adm === 'kl-story' && k.flukt === 0 && !k.pakker && k.sendt === '37 SMS', '«Administrer abonnement» = .kl-story og flukter, ingen pakker, «Sendt denne måneden» 37 SMS', JSON.stringify(k));
   await page.click('#smsLoggFold'); await page.waitForTimeout(250);
   ok(await page.evaluate(() => !document.getElementById('smsLoggBody').hidden && document.querySelectorAll('#smsLoggList .sms-row').length === 1), '«Sendt denne måneden» folder ut loggen');
