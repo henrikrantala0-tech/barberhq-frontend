@@ -2793,7 +2793,7 @@ var Aapner=(function(){
     <div class="verv-modal-inner">
       <div class="verv-modal-h">Kopier verve-lenke</div>
       <p class="verv-modal-sub">Til <b id="vervModalName">kunden</b></p>
-      <textarea id="vervMsg" rows="10"></textarea>
+      <textarea id="vervMsg" rows="11"></textarea>
       <p class="verv-modal-note">Rediger gjerne teksten før du kopierer. BarberHQ sender ingenting — du sender selv.</p>
       <div class="verv-modal-actions">
         <button class="crop-btn-cancel" id="vervCancel" type="button">Lukk</button>
@@ -8741,16 +8741,16 @@ function vervLenke(code){ return 'trybarberhq.com/'+(CONFIG.BARBER_SLUG||'din-si
 // Derfor er forklaringen (til kunden) skilt fra videresend-linja (den kunden sender vennen):
 // forklaringen sier hvem som får hva, videresend-linja er det vennen faktisk skal motta.
 var VERV_TEKST={
-  ny:     function(p){ return 'Del gjerne denne med en venn — vennen får '+p+'% på første klipp.'; },
-  verver: function(p){ return 'Del gjerne denne med en venn — du får '+p+'% neste gang, når vennen har vært innom.'; },
-  begge:  function(p){ return 'Del gjerne denne med en venn — dere får begge '+p+'%: vennen på første klipp, du neste gang.'; }
+  ny:     function(p){ return 'Del gjerne denne med en venn — vennen får '+p+' % på første klipp.'; },
+  verver: function(p){ return 'Del gjerne denne med en venn — du får '+p+' % neste gang, når vennen har vært innom.'; },
+  begge:  function(p){ return 'Del gjerne denne med en venn — dere får begge '+p+' %: vennen på første klipp, du neste gang.'; }
 };
-// Videresend-linja (det kunden sender vennen). «få pct%» stemmer KUN når vennen faktisk får
+// Videresend-linja (det kunden sender vennen). «få pct % rabatt» stemmer KUN når vennen faktisk får
 // rabatt (ny/begge). Ved 'verver' får vennen INGENTING → egen linje uten rabattløfte, ellers
 // lover kunden vennen noe systemet motsier. shop = CONFIG.BARBER_NAME (p.shop||p.name).
 var VERV_VIDERE={
-  ny:     function(p,shop,lenke){ return 'Bruk denne lenken og få '+p+'% hos '+shop+': '+lenke; },
-  begge:  function(p,shop,lenke){ return 'Bruk denne lenken og få '+p+'% hos '+shop+': '+lenke; },
+  ny:     function(p,shop,lenke){ return 'Bruk denne lenken og få '+p+' % rabatt hos '+shop+': '+lenke; },
+  begge:  function(p,shop,lenke){ return 'Bruk denne lenken og få '+p+' % rabatt hos '+shop+': '+lenke; },
   // FORSLAG (avventer godkjenning) — vennen får ingen rabatt her, så ingen prosent loves:
   verver: function(p,shop,lenke){ return 'Book time hos '+shop+' her: '+lenke; }
 };

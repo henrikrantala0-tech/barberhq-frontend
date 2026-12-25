@@ -16,6 +16,8 @@
 //      300 px kan aldri hoppe over en scene, og stopper siden midt i en overgang, legger filmen seg til ro i nærmeste scene.
 //  11. En bevegelse som har startet på slutten (stemplene, turen til knappen, «Start gratis», kortene), blir alltid ferdig uansett hvor siden
 //      stopper. Stempelet blir aldri liggende over tekst, og tallet er antall stempler som har landet (Henrik 25.12.2026).
+//  12. Vervingen (Henrik 25.12.2026): meldingen, billetten til Emil, billetten til Jonas og valget kommer i den rekkefølgen av seg selv, valget er
+//      innom «Kun ny kunde» (da har Jonas ingen rabatt) og hviler på «Begge». Fra rebooking til lojalitet ligger ingenting over en overskrift.
 // Statisk: tekstene i filmen er produktets egne (SMS-malene i backend, varselet, delingsteksten i dashbordet), tallene i stolpene
 // stemmer med hverandre, og siden sier ikke det den ikke skal.
 // Ankeret #fa-kunder-tilbake: funksjoner-anker.mjs.   node tools/render/funksjoner-film.mjs [--motor chromium|webkit]
@@ -49,7 +51,9 @@ const HVILE = [['hero', 0], ['side', .62], ['varsel', 1.36], ['kal', 2.0], ['tal
     sjekk('stolpene: like mange dager som Oversikt i dashbordet viser (7, 14 og måneden så langt)', o.length === 3 && o.every(x => x.dashbord === x.her && x.fra === x.start && x.til === '29.01') && o.find(x => x.p === '2uker').her === 14, o); }
   sjekk('avslutningen: to kort, sju og seks funksjoner med ikon', (html.match(/class="pk pk-[gv]"/g) || []).length === 2 && (html.match(/<li><i class="ik"><svg/g) || []).length === 13 && !/KORT-->/.test(html));
   sjekk('kalenderen: ingen timer oppå hverandre', dag.every((d, i) => !i || +d[1] >= +dag[i - 1][2]));
-  const dash = les(path.join(SITE, 'no/dashboard.html')); sjekk('verving: teksten kunden deler er dashbordets', dash.includes("'Bruk denne lenken og få '+p+'% hos '+shop+': '+lenke") && html.includes('Bruk denne lenken og få 15% hos Grand Barber: '));
+  const dash = les(path.join(SITE, 'no/dashboard.html')); sjekk('verving: teksten kunden deler er dashbordets', dash.split("'Bruk denne lenken og få '+p+' % rabatt hos '+shop+': '+lenke").length === 3 && html.includes('Bruk denne lenken og få 15&nbsp;% rabatt hos Grand Barber: '));
+  sjekk('verving: valgene heter det samme som i dashbordet', dash.includes('data-r="begge" aria-selected="true">Begge<') && dash.includes('data-r="ny" aria-selected="false">Kun ny kunde<') && /class="v-begge">Begge</.test(html) && /class="v-ny">Kun ny kunde</.test(html));
+  sjekk('prosent skrives med mellomrom', !/\d%/.test(synlig) && !/'%/.test(dash.slice(dash.indexOf('var VERV_TEKST={'), dash.indexOf('var VERV_VIDERE={') + 700)), (synlig.match(/.{15}\d%/) || [''])[0]);
   // Backend: ved siden av repoet, eller ved siden av hovedrepoet når vakta kjører fra et arbeidstre
   const be = [path.resolve(REPO, '../barberhq-backend/barberhq-backend/src/lib')].find(p => fs.existsSync(p));
   if (!be) sjekk('backend-repoet finnes (tekstene sjekkes mot malene)', false, 'fant ikke ../barberhq-backend');
@@ -100,6 +104,24 @@ async function fullforer(page, M) {
     if (r.ut.length) feil.push([await page.evaluate(() => Math.round(scrollY)), ...r.ut.slice(0, 4)]); landet = r.cta; }
   sjekk(M + ': bevegelsene på slutten blir ferdige uansett hvor siden stopper', !feil.length, feil.slice(0, 6)); sjekk(M + ': timen har landet på knappen på slutten', landet); await page.evaluate(() => scrollTo(0, 0)); await stille(page);
 }
+// Vervingen: ferdig uansett hvor siden stopper, riktig rekkefølge når den spilles, og ingenting over en overskrift på vei inn og ut
+async function vervingen(page, M) {
+  const [fra, til2] = await page.evaluate(() => [bhqFilm.y(4.925), bhqFilm.y(5.2)]), feil = [];
+  const naa = () => page.evaluate(() => { const o = s => +getComputedStyle(document.querySelector('.verv ' + s)).opacity, q = document.querySelector('.v-pille').getBoundingClientRect(), midt = s => { const r = document.querySelector('.v-valg ' + s).getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - (q.left + q.right) / 2) < 1.5; };
+    return { emil: o('.b-emil'), jonas: o('.b-jonas'), hvem: o('.v-hvem'), rabatt: Math.min(o('.hvit-b'), o('.hvit-b i'), o('.hvit-b span:last-of-type')), ingen: o('.av-b'), begge: midt('.v-begge'), ny: midt('.v-ny'), flyttet: ['.b-emil', '.b-jonas', '.v-hvem'].some(s => { const c = getComputedStyle(document.querySelector('.verv ' + s)).transform; return c !== 'none' && Math.abs(new DOMMatrix(c).m41) + Math.abs(new DOMMatrix(c).m42) > .6; }) }; });
+  const ferdig = r => r.emil === 1 && r.jonas === 1 && r.hvem === 1 && r.rabatt === 1 && r.ingen === 0 && r.begge && !r.ny && !r.flyttet;
+  for (const a of [0, .35, .7, 1]) { await til(page, 4.64); await stille(page); await page.evaluate(y => scrollTo(0, y), Math.round(fra + (til2 - fra) * a)); await page.waitForTimeout(60); await stille(page); const r = await naa(); if (!ferdig(r)) feil.push([a, r]); }
+  sjekk(M + ': billettene blir ferdige og hviler på «Begge» uansett hvor siden stopper', !feil.length, feil.slice(0, 2));
+  await til(page, 4.64); await stille(page); const foer = await naa(), spor = await page.evaluate(() => new Promise(ok => { const t0 = performance.now(), $ = s => document.querySelector('.verv ' + s), o = s => +getComputedStyle($(s)).opacity, ut = {}, naar = (n, v) => { if (v && !(n in ut)) ut[n] = Math.round(performance.now() - t0); }; let n = 0;
+    scrollTo(0, bhqFilm.y(5.02)); const f = () => { naar('melding', bhqFilm.t() > 4.89); naar('emil', o('.b-emil') > .5); naar('jonas', o('.b-jonas') > .5); naar('hvem', o('.v-hvem') > .5); naar('ny', $('.v-valg').classList.contains('ny') && o('.av-b') > .98 && o('.av-b i') > .98 && o('.hvit-b') < .02); naar('begge', ut.ny && !$('.v-valg').classList.contains('ny') && o('.av-b') < .02 && o('.hvit-b') > .98); n = window.bhqFilm.framme() ? n + 1 : 0; if (n > 8 || performance.now() - t0 > 15000) return ok(ut); requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+  const rekke = ['melding', 'emil', 'jonas', 'hvem', 'ny', 'begge']; sjekk(M + ': meldingen, Emil, Jonas, valget, «Kun ny kunde» og så «Begge», i den rekkefølgen', !foer.emil && !foer.jonas && !foer.hvem && rekke.every((k, i) => spor[k] >= 0 && (!i || spor[k] >= spor[rekke[i - 1]])) && ferdig(await naa()), { foer, spor });
+  const over = await page.evaluate(() => { const ut = [], R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, snitt = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 2 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 3;
+    const o = e => { let v = 1; for (let q = e; q && q.id !== 'lerret'; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden' || c.display === 'none') return 0; v *= +c.opacity; } return v; }, ting = [document.getElementById('timen'), ...document.querySelectorAll('.verv .bill, .v-hvem')];
+    for (let t = 4.6; t <= 5.46; t += .005) { bhqFilm.vis(t); const L = [...document.querySelectorAll('#lerret [data-sc] .tx .l')].map(l => { const i = l.firstElementChild, m = R(l), g = document.createRange(); g.selectNodeContents(i); const q = g.getBoundingClientRect(), f = parseFloat(getComputedStyle(i).fontSize) * .36, y = (q.top + q.bottom) / 2; return { n: l.closest('[data-sc]').dataset.sc, r: [Math.max(m[0], q.left), Math.max(m[1], y - f), Math.min(m[2], q.right), Math.min(m[3], y + f)] }; }).filter(l => l.r[2] - l.r[0] > 3 && l.r[3] - l.r[1] > 3), syn = ting.filter(e => o(e) > .05);
+      for (const l of L) { for (const e of syn) if (snitt(R(e), l.r)) ut.push([+t.toFixed(3), e.id || e.className, l.n]); for (const m of L) if (m.n < l.n && snitt(m.r, l.r)) ut.push([+t.toFixed(3), m.n, l.n]); } }
+    bhqFilm.vis(bhqFilm.ved(scrollY)); return ut; });
+  sjekk(M + ': ingenting ligger over en overskrift fra rebooking til lojalitet', !over.length, [over.length, ...over.slice(0, 4)]); await page.evaluate(() => scrollTo(0, 0)); await stille(page);
+}
 // Hva som står på skjermen: stilen på hvert synlige element. Skal være helt lik. Bildene sammenlignes i tredels størrelse, for Chromium
 // tegner tekstkanter en halv piksel ulikt på lag som har vært flyttet, også når alt står på nøyaktig samme sted.
 const stil = page => page.evaluate(() => [...document.querySelectorAll('#lerret, #lerret *, #slutten, #slutten *')].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map(e => e.tagName + e.id + '.' + (e.getAttribute('class') || '') + ' ' + (e.getAttribute('style') || '')).join('\n'));
@@ -111,7 +133,7 @@ const FLATER = [[320, 568], [375, 812], [768, 1024], [1280, 800]], valg = proces
 async function flate(b, w, h) {
   const M = `${b.browserType().name()} ${w}×${h}`, { ctx, page, feil } = await ny(b, w, h); await page.goto(SIDE); await klar(page); await page.addStyleTag({ content: '.pk-inn{animation:none!important}' });   // Vekst-kortet svever med klokka, ikke med scrollen
   const hoyde = await page.evaluate(() => document.documentElement.scrollHeight); if (LENGDE[w]) sjekk(M + ': siden er høyst 10 % lengre enn 25.12.2026', hoyde <= LENGDE[w] * 1.1, `${hoyde} px`);
-  await scrollingen(page, M); await fullforer(page, M);
+  await scrollingen(page, M); await fullforer(page, M); await vervingen(page, M);
   const ned = {}, stiler = {}, scener = [], over = [];   // sakte ned, med stopp i hver scene
   let t0 = 0; for (const [n, t] of HVILE) { for (let k = 1; k <= 5; k++) { await til(page, t === 'plan' ? (k < 5 ? t0 + k * .1 : t) : t0 + (t - t0) * k / 5); await page.waitForTimeout(24); over.push(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)); } t0 = t; await stille(page); ned[n] = await page.screenshot(); stiler[n] = await stil(page); scener.push(await scenen(page, n)); }
   const daarlig = scener.filter(s => !(s.syn > .93 && s.topp >= s.nav - 1 && s.bunn <= s.vh + 1 && s.v >= 0 && s.h <= s.vw && !s.andre.length));
