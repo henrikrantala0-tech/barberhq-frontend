@@ -51,6 +51,8 @@ paths:
 - `trial_days_left` er vår klokke, `days_left` er Stripes. Dato for første trekk er `trial_ends_at`.
 - Etter Stripe-retur styrer `kjop` i svaret hvilket banner som vises, ikke saldoen.
 - SMS-påminnelsen har to brytere, i Vekst og Konto. Bare `settPaamBrytere()` skriver dem.
+- Gjett aldri noe barberen har valgt selv (Henrik 25.12.2026). Er det ikke hentet, er feltet tomt og låst, med «Prøv igjen». Vervemeldingen
+  lages bare av `_vervLagret`, og den er `null` til satsen er hentet.
 - Hent aldri data til en låst flate. `/customers/recent` er åpen på Gratis med vilje.
 - All oppfriskning går via `friskOpp()` og `lastPanel()`, bookingene via `hentBookinger()`. En feil vises aldri som tom liste.
 - `/bookings` gir nå minus 30 døgn, så den eldste dagen er delvis. Dropp den når du teller hele dager.

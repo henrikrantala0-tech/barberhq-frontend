@@ -75,7 +75,7 @@ const DASHBORDREGLER = [
   [/renderBarChart|chartBars|cbar|#trend|mlbl|stolpe/i, ['diagram-etiketter', 'grafstil', 'stolper-dybde']],   // x-akse-etikettene, grafstilene og entréen i Oversikt- og Vekst-grafene
   [/grafstil|gs-|glans/i, ['grafstil', 'konto-mobil']],   // Konto → Utseende → Grafstil og stolpenes stil/glød (04.12.2026)
   [/vekst|stolpe|winback|verving|lojalitet|loyal/i, ['vekst-liste', 'grafstil', 'skjold', 'lojalitetsprogram', 'vekst-403-feilstate', 'funksjoner-film', 'rebooking-klare']],
-  [/renderReferrals|rpill|vervRef/, ['verving-status']],   // utløpt, tak nådd og «Klar» (24.12.2026)
+  [/renderReferrals|rpill|vervRef|[vV]ervLagret|VervInnst|VERV_TEKST|VERV_VIDERE|vervMsg/, ['verving-status']],   // utløpt, tak nådd og «Klar» (24.12.2026), og at rabatten aldri gjettes (25.12.2026)
   [/rebook|rb-|hentetInn/i, ['rebooking', 'rebooking-klare', 'vekst-liste', 'konto-vekst']],   // tidslinjen med to meldinger, «N kunder kom tilbake», Gratis-lenka (25.12.2026)
   [/enkeltdager|edArk|arbeidstid|tjenest|services/i, ['enkeltdager', 'tjenester-liste']],
   [/saveHours|hoursList|htBekreft|_ulagret|timerLagret|loadArbeidstider/, ['arbeidstider-lagring', 'tjenester-pause-refetch', 'fanebytte-ulagret', 'ny-versjon']],   // lagring av faste tider (24.12.2026)
