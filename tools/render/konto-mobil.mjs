@@ -38,8 +38,8 @@ const SCEN = {
   'feilet':     () => pastDue(),
 };
 const TILSTAND = { 'gratis-0': 1, 'gratis-120': 1, 'andre-priser': 1, 'gratis-180': 1, vekst: 3, 'vekst-hentetfeil': 3, 'vekst-137': 3, prove: 2, oppsagt: 4, feilet: 5 };
-// «Hentet inn» i formen dashbordet leser (api.attribution → hentetInn.total / rebooking / vinnTilbake / vervet)
-const HENTET = { hentetInn: { total: { count: 9, revenue: 4150 }, rebooking: { count: 5, revenue: 2250, aktivert: true }, vinnTilbake: { count: 2, revenue: 900 }, vervet: { count: 2, revenue: 1000 } } };
+// «Hentet inn» i formen dashbordet leser (api.attribution → hentetInn.total / rebooking / vervet)
+const HENTET = { hentetInn: { total: { count: 7, revenue: 3250 }, rebooking: { count: 5, revenue: 2250, aktivert: true, kunder: 4 }, vervet: { count: 2, revenue: 1000 } } };
 const SENDT = s => s === 'vekst-137' ? 137 : 37;
 
 const browser = await chromium.launch();
@@ -171,7 +171,7 @@ for (const bredde of [320, 375, 1280]) for (const scen of Object.keys(SCEN)) {
   ok(m.bredde !== null && Math.abs(m.bredde) <= 1, `abonnementskortet i full bredde som kortene ellers (avvik ${m.bredde} px)`, m.bredde);
   if (TILSTAND[scen] === 3) {
     if (scen === 'vekst-hentetfeil') ok(m.hentet && m.hentet.feil && !m.hentet.sum, '«Hentet inn»: feiltilstanden «Kunne ikke hente tallene akkurat nå.»', JSON.stringify(m.hentet));
-    else ok(m.hentet && m.hentet.sum === '4 150 kr' && m.hentet.rader.length === 4 && /Rebooking 2 250 kr/.test(m.hentet.rader[0]), `«Hentet inn»: ${m.hentet && m.hentet.sum}, ${m.hentet && m.hentet.rader.join(' · ')}`, JSON.stringify(m.hentet));
+    else ok(m.hentet && m.hentet.sum === '3 250 kr' && m.hentet.rader.length === 3 && /Rebooking 2 250 kr/.test(m.hentet.rader[0]), `«Hentet inn»: ${m.hentet && m.hentet.sum}, ${m.hentet && m.hentet.rader.join(' · ')}`, JSON.stringify(m.hentet));
     ok(m.administrer === 'kl-story', '«Administrer abonnement» = knappen med tynn ramme (.kl-story, som «Lag story»)', m.administrer);
     ok(m.administrerFlukt === 0, `«Administrer abonnement»: rammen flukter med teksten over (avvik ${m.administrerFlukt} px)`, m.administrerFlukt);
   }

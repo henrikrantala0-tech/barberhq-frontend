@@ -18,7 +18,11 @@ const NAVN = ['Jonas Berg', 'Ali Hassan', 'Markus Lie', 'Emil Olsen', 'Sander Ni
 const UKER = [8, 7, 6, 6, 5, 5, 4, 4, 4];   // backend sorterer: lengst siden sist først
 const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 export const LENKE = 'https://trybarberhq.com/grand-barber';
-export const osloIdag = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Oslo' });
+// Klokka i testdataene: ekte tid, til en vakt låser den med laasNaa(ISO) (og setter samme tid i nettleseren).
+let laast = null;
+export const laasNaa = iso => { laast = iso; };
+const naaIso = () => laast || new Date().toISOString();
+export const osloIdag = () => new Date(naaIso()).toLocaleDateString('en-CA', { timeZone: 'Europe/Oslo' });
 export const pluss = (ymd, n) => new Date(Date.parse(ymd + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 export const kundeId = i => `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`;
 const lang = y => `${+y.slice(8)}. ${MND[+y.slice(5, 7) - 1]}`;
@@ -36,7 +40,7 @@ export const kunde = (i, x = {}) => ({ customer_id: kundeId(i), navn: NAVN[i % N
 // antall: kunder på lista (har sagt ja til SMS) · start: første kundenummer (nye kunder senere) · uten: kunder til uten ja til SMS
 // sendt: så mange av de første er sendt til fra før (sendtAt) · apner: ISO når tidsvinduet åpner (null = åpent nå)
 // eget: { kundenummer: uker } — kunder med eget intervall (ellers barberens 35 dager, eget_intervall_uker null)
-export function fddData({ antall = 7, start = 0, fraOm = 11, lengde = 4, uten = 0, sendt = 0, sendtAt = new Date().toISOString(), apner = null, eget = {}, aktiv = true, skjult = false, tilgang = 'full' } = {}) {
+export function fddData({ antall = 7, start = 0, fraOm = 11, lengde = 4, uten = 0, sendt = 0, sendtAt = naaIso(), apner = null, eget = {}, aktiv = true, skjult = false, tilgang = 'full' } = {}) {
   if (tilgang !== 'full') return { tilgang: 'ingen' };
   if (!aktiv) return { tilgang, aktiv: false, skjult: false, periode: null, sms: null, antall: 0, uten_samtykke: 0, kunder: [] };
   const fra = pluss(osloIdag(), fraOm), til = pluss(fra, lengde - 1);
@@ -77,7 +81,7 @@ export async function installerForDuDrarMock(page, data, o = {}) {
       if (!ids || !ids.length) return svar(400, { error: 'customer_ids må være en liste med minst én kunde.' });
       if (ids.length > 100) return svar(400, { error: 'Høyst 100 kunder per sending.' });
       let iKallet = 0; const sendtNaa = () => m.data.kunder.filter(k => k.status === 'sendt').length;
-      const stengt = m.data.sms.vindu.apent === false, hopp = (o.hoppOver || []).map(kundeId), naa = new Date().toISOString();
+      const stengt = m.data.sms.vindu.apent === false, hopp = (o.hoppOver || []).map(kundeId), naa = naaIso();
       const kunder = ids.map(id => { const k = m.data.kunder.find(x => x.customer_id === id);
         if (!k || hopp.includes(id)) return { customer_id: id, utfall: 'hoppet_over', grunn: k ? 'har_booket' : 'ikke_pa_lista' };
         if (k.status === 'sendt') return { customer_id: id, utfall: 'hoppet_over', grunn: 'allerede_sendt' };

@@ -155,7 +155,7 @@ const LISTER={
   // #bookingList (full booking-liste) ble fjernet i 007bf32: bookingene ligger nå i «Kommende» + kalenderen bak
   // «Åpne kalender» (#calOverlay .cal-block), som måles eget sted under (kalenderBlokker).
   oversikt:[['#stats',2],['#chartBars',7],['#upcomingList',1]],
-  vekst:   [['#wbList',1]],
+  vekst:   [['#accRebook .rb-linje',4]],
   tjenester:[['#hovedList',3],['#tilleggList',2],['#hoursList',7],['#payList',2]],
   design:  [['#dv2Steg',4]],   // de fire stegene i Din side (v2)
   abonnement:[['#kontoSider',6]],   // seks seksjoner + bunnen (SMS-kortet er skjult på Vekst)

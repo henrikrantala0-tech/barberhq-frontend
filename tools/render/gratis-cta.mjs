@@ -120,7 +120,7 @@ async function prisseksjon(page,b){
   const sms=await page.evaluate(()=>({tillegg:(document.querySelector('.pr-basis .pr-list + .pr-tillegg')||{}).textContent,
     vekst:[...document.querySelectorAll('.pr-vekst .pr-list li')].at(-1).textContent.trim(), ingen:!/1,21|per SMS på neste faktura/.test(document.body.textContent)}));
   sjekk(sms.tillegg==='SMS-påminnelser kan du legge til når du vil. 100 SMS koster 129 kr eks.\u00a0mva, og de utløper aldri.'
-    && sms.vekst==='100 SMS inkludert hver måned, til påminnelser og rebooking' && sms.ingen,`${b} pris: SMS-tillegget under Gratis, Vekst-punktet, ingen 1,21 kr`,JSON.stringify(sms));
+    && sms.vekst==='100 SMS inkludert hver måned' && sms.ingen,`${b} pris: SMS-tillegget under Gratis, Vekst-punktet, ingen 1,21 kr`,JSON.stringify(sms));
   // Vekst-kortet alene, med luft rundt så pill og glød kommer med.
   const vk=await page.evaluate(()=>{const r=document.querySelector('.pr-vekst').getBoundingClientRect(); return {x:r.left+scrollX,y:r.top+scrollY,w:r.width,h:r.height};});
   await page.screenshot({fullPage:true,path:path.join(OUT,`${b}-priser-vekst-kort.png`),

@@ -1,8 +1,8 @@
 // tools/render/billing-omlasting.mjs — settBilling laster skjoldede flater og Vekst-lister på nytt KUN når
 // planen endres (eller forrige billing-lasting feilet). Ikke-visuell: teller kall.
 //   1. Klikk på påminnelse-bryteren (Vekst-fanen åpen, Vekst-plan): billing hentes på nytt (1 kall), men
-//      ingen /attribution, /momentum, /winback, /referrals, /loyalty.
-//   2. Planskifte (Gratis → Vekst ved neste loadBilling): listene i Vekst-fanen lastes (winback, referrals, loyalty).
+//      ingen /attribution, /momentum, /referrals, /loyalty.
+//   2. Planskifte (Gratis → Vekst ved neste loadBilling): listene i Vekst-fanen lastes (referrals, loyalty, og attribution for Rebooking).
 //   3. Feilet billing → «Prøv igjen» med samme plan: listene lastes (står ellers på «Laster …»).
 // Alt under /api/** mockes; ingen request når api.trybarberhq.com (forsøk === fanget).
 import http from 'node:http';
@@ -25,7 +25,7 @@ const base=()=>({ subscription_status:null, page_status:'live', plan:null, effec
   sms_pakker:PAKKER, sms_pakke_kan_kjopes:true, sms_tilbud_avvist_at:null });
 const gratis=()=>base();
 const vekst=()=>({...base(), subscription_status:'active', plan:'vekst', effective_plan:'vekst', effective_plan_grunn:'subscription', sms_pakke_kan_kjopes:false});
-const LISTER=['/api/dashboard/attribution','/api/dashboard/momentum','/api/dashboard/winback','/api/dashboard/referrals','/api/dashboard/loyalty'];
+const LISTER=['/api/dashboard/attribution','/api/dashboard/momentum','/api/dashboard/referrals','/api/dashboard/loyalty'];
 
 let prodForsok=0, prodFanget=0;
 const browser=await chromium.launch();
@@ -77,8 +77,8 @@ const lister=d=>LISTER.reduce((s,k)=>s+d[k],0);
   await page.evaluate(()=>loadBilling()); await page.waitForTimeout(1000);
   const d=diff(før,snap()); const f=[];
   // /attribution hentes ikke her lenger: «Hentet inn» er borte fra Vekst/Oversikt (27.11.2026), og tallene hentes bare av
-  // Vekst-kortet i Konto når Konto er åpen (lastKontoHentet). Listene i Vekst-fanen er winback, referrals og loyalty.
-  for(const k of ['/api/dashboard/winback','/api/dashboard/referrals','/api/dashboard/loyalty']) if(!d[k]) f.push(`${k.split('/').pop()} ikke lastet`);
+  // Vekst-kortet i Konto når Konto er åpen (lastKontoHentet). I Vekst-fanen er det attribution (Rebooking), referrals og loyalty.
+  for(const k of ['/api/dashboard/attribution','/api/dashboard/referrals','/api/dashboard/loyalty']) if(!d[k]) f.push(`${k.split('/').pop()} ikke lastet`);
   push('planskifte Gratis→Vekst: lister lastes',f,errs); await page.close();
 }
 // 3. Feil → «Prøv igjen», samme plan
@@ -88,7 +88,7 @@ const lister=d=>LISTER.reduce((s,k)=>s+d[k],0);
   const før=snap();
   st.billingFeil=false; await page.evaluate(()=>loadBilling()); await page.waitForTimeout(1000);
   const d=diff(før,snap()); const f=[];
-  if(!d['/api/dashboard/winback']) f.push('winback ikke lastet etter feil');
+  if(!d['/api/dashboard/referrals']) f.push('referrals ikke lastet etter feil');
   push('feil → ny lasting, samme plan: lister lastes',f,errs); await page.close();
 }
 await browser.close(); server.close();

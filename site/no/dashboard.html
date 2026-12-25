@@ -309,10 +309,10 @@
   /* .pause-modal-close og .fokus-x er ute (03.12.2026): de er .lukk-x, alltid 44×44. .fokus-x mistet position:relative da
      utseendet flyttet til .lukk-x, og ::after dekket da en stor flate i fokusmodus og fanget trykk (f.eks. «Lys» i Din side). */
   .verv-btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
-  /* Gjennomgang 20.12.2026 (målt med elementFromPoint): vis passord 26×26, telefonnumrene i Vinn tilbake 19 høye, «Hva vises her?» 29,
+  /* Gjennomgang 20.12.2026 (målt med elementFromPoint): vis passord 26×26, «Hva vises her?» 29,
      periodepillene i Rebooking/Verving 32,5, «Avbryt» i Konto 41, «Lag story» 40. .pw-toggle er alt absolute (beholdes). */
-  .wb-phone,.sms-info-i,.kt-avbryt,.segs button,.kl-story,.vk-knapp,#vekst .btn-outline,#vekst .momentum .btn{position:relative}
-  .pw-toggle::after,.wb-phone::after,.sms-info-i::after,.kt-avbryt::after,.segs button::after,.kl-story::after,.vk-knapp::after,#vekst .btn-outline::after,#vekst .momentum .btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
+  .sms-info-i,.kt-avbryt,.segs button,.kl-story,.vk-knapp,#vekst .btn-outline,#vekst .momentum .btn{position:relative}
+  .pw-toggle::after,.sms-info-i::after,.kt-avbryt::after,.segs button::after,.kl-story::after,.vk-knapp::after,#vekst .btn-outline::after,#vekst .momentum .btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
   /* Dialoggjennomgangen (09.12.2026): samme usynlige ::after på kontrollene i ark og dialoger som var under 44 px —
      bryteren og «Svar»/«Rapporter» i anmeldelser, dato- og «+»-knappen i kalenderen, telefonlenka i bookingdetaljer,
      knappene i beskjæring/verving (39 px), story-dagene og «Prøv igjen».
@@ -1457,7 +1457,7 @@
      deles med «Din side» og Konto, som IKKE endres. Ingen bokser utenom KPI-boksene øverst (#vekstStats).
      Seksjoner (.vk-sek) med 32px imellom og .ovs-etikett-etiketter. Hver funksjon = én rad: 16px vertikal padding,
      hårlinje (--ov-hair) under, navn 15/600, beskrivelse 13/400 dempet/1.45. Høyre side har ÉN ting: bryter
-     (Automatikk), chevron (Personlig, antall foran på Vinn tilbake) eller «Lag story» (Del). Gratis: lås + «Vekst». */
+     (Automatikk), chevron (Personlig) eller «Lag story» (Del). Gratis: lås + «Vekst». */
   /* «Kommer tilbake» (steg 6, 29.11.2026): rad to i KPI-boksen øverst i Vekst (renderVekstKpi), samme stil som radene rundt.
      ⓘ = 24 px ikon i etiketten med 44 px trykkflate (::after); forklaringen folder ut under «19 av 30 kunder». */
   .kt-info{position:relative;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0;margin:-6px 0 -6px -1px;border:0;background:none;color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1564,10 +1564,33 @@
   #vekst .acc-row:has(.laas-merke) .acc-head{padding-right:0}   /* bryteren er borte → chevronen flukter med Personlig-radene */
   /* SMS-påminnelse på Gratis uten SMS: blå tekstlenke under beskrivelsen (ikke understreket). */
   #vekst .paam-kjop{margin:-10px 0 0;padding:0 0 12px}
+  #vekst .acc-body > .paam-kjop{margin:4px 0 -6px;padding:0}   /* «Få rebooking med Vekst» nederst i raden (Gratis), 44 px trykkflate */
+  #vekst .acc-body > .paam-kjop a{min-height:44px}
   #vekst .paam-kjop a{display:inline-flex;align-items:center;min-height:32px;color:var(--info);text-decoration:none;font-size:13px;font-weight:500}
   #vekst .acc > .sett-err{margin:-6px 0 14px}
-  /* Dempet linje under Rebooking-bryteren når den står av: «23 kunder er klare for ny klipp nå.» (17.12.2026). Samme tekst som .acc-sub. */
-  #vekst .vk-klare{margin:-6px 0 14px;font-size:13px;font-weight:400;line-height:1.45;color:var(--mut)}
+  /* Rebooking (25.12.2026): «3 kunder kom tilbake denne måneden» (på) eller «23 kunder er klare for ny klipp nå» (av) + tidslinjen
+     Klipp → Første melding → Siste melding → Stille. Samme linje, men bare det som har skjedd, er grønt. */
+  #vekst .rb-res{margin:-6px 0 14px;font-size:14px;line-height:1.45;color:var(--ink-2)}
+  #vekst .rb-res.klare b{color:var(--ink)}
+  #vekst .rb-res b{font-weight:700;color:var(--good)}
+  #vekst .rb-res[hidden]{display:none}
+  .rb-rytme{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--mut)}
+  .rb-linje{list-style:none;margin:20px 0 0;padding:0}
+  .seg-line[hidden] + .rb-rytme[hidden] + .rb-linje{margin-top:4px}
+  .rb-steg{position:relative;padding:0 0 22px 28px}
+  .rb-steg::before{content:"";position:absolute;left:2px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--ink);box-sizing:border-box}
+  .rb-steg::after{content:"";position:absolute;left:7px;top:22px;bottom:2px;width:2px;background:var(--line-2)}
+  .rb-steg.sms::before{background:var(--good)}
+  .rb-steg.siste::after{background:repeating-linear-gradient(to bottom,var(--line-2) 0 4px,transparent 4px 9px)}
+  .rb-steg.stille{padding-bottom:0}
+  .rb-steg.stille::before{background:none;border:2px solid var(--mut)}
+  .rb-steg.stille::after{display:none}
+  .rb-t{margin:0;font-size:14px;font-weight:600;line-height:20px;letter-spacing:-.01em;color:var(--ink)}
+  .rb-u{margin:0;font-size:13px;line-height:1.45;color:var(--mut)}
+  .rb-steg .sms-bubble{margin-top:10px}
+  .rb-steg .sms-bubble[hidden]{display:none}
+  .rb-url{display:inline-block;max-width:100%;overflow-wrap:anywhere}   /* lenka flyttes hel til neste linje, og brytes bare når den er bredere enn boblen */
+  .rb-note{margin:18px 0 0;font-size:12.5px;line-height:1.5;color:var(--mut)}
   /* DEL: «Ledige timer» + «Lag story» (40px sekundærknapp). */
   .vk-rad{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--ov-hair)}
   .vk-rad-tekst{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -1584,7 +1607,6 @@
   #vekst .wb-row{padding:12px 0;border-bottom:1px solid var(--ov-hair)}
   #vekst .wb-row:last-child{border-bottom:0}
   #vekst .kl-drow{padding:12px 0;border-bottom-color:var(--ov-hair)}   /* lojalitet-deltakere: radstil uten innrykk, som resten av lista */
-  #vekst .wb-group-h{font-size:11.5px;font-weight:600;letter-spacing:.08em;color:var(--mut);margin-bottom:4px}
   #vekst .wb-name{font-weight:600}
   #vekst .sett-note{background:none;border:0;border-radius:0;padding:0;font-size:13px;line-height:1.45}
   #vekst .kl-totals{background:none;border:0;border-radius:0;gap:0;margin:4px 0 14px}
@@ -1593,7 +1615,7 @@
   #vekst .kl-tot .l{font-size:12.5px;font-weight:400;letter-spacing:0}
   #vekst .kl-offwarn{border:0;border-radius:0;padding:0}
   #vekst .kl-hr{border-top-color:var(--ov-hair)}
-  #vekst .up-more,#vekst .wb-eldre-btn2{min-height:44px;padding:0 16px;border:1px solid var(--ov-btn-line);border-radius:8px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  #vekst .up-more{min-height:44px;padding:0 16px;border:1px solid var(--ov-btn-line);border-radius:8px;font-size:13.5px;font-weight:600;color:var(--ink)}
   #vekst .kl-empty-cta{height:46px;padding:0 20px;border-radius:8px}
   #vekst .block-h{font-size:14px;font-weight:600}
   /* Crop-modal */
@@ -1772,20 +1794,8 @@
     white-space:normal;overflow-wrap:anywhere}
   .sms-prev-note{font-size:11.5px;color:var(--mut);line-height:1.5;margin:9px 0 0;max-width:min(100%,340px)}
 
-  /* ---- Vinn-tilbake-liste ---- */
-  .wb-group-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:10px}
+  /* ---- Radliste (Verving, Lojalitet) og tom/feil-linja ---- */
   .wb-empty{font-size:13px;color:var(--mut);padding:14px 0}
-  /* «Vis N til» — dempet tekstlenke nederst i lista (IKKE rammeknapp), leser som «mer av samme»,
-     ikke en egen handling. min-height 44 = trygg trykkflate. */
-  .wb-vismer{appearance:none;display:block;width:100%;min-height:44px;margin-top:2px;padding:11px 0;border:0;background:0;color:var(--mut);text-decoration:underline;text-align:center;font:inherit;font-size:12.5px;cursor:pointer;letter-spacing:-.01em}
-  .wb-vismer:hover{color:var(--ink-2)}
-  /* Eldre-seksjonen er et EGET, tydelig atskilt felt — luft over + heltrukket ramme-toggle, så den
-     ikke leser som en fortsettelse av «Vis N til». */
-  .wb-eldre-seksjon{margin-top:26px}
-  .wb-eldre-btn2{appearance:none;width:100%;min-height:44px;padding:11px;border:1px solid var(--line-2);background:0;color:var(--mut);border-radius:9px;font:inherit;font-size:13px;cursor:pointer;letter-spacing:-.01em}
-  .wb-eldre-btn2:hover{border-color:var(--info);color:var(--ink)}
-  .wb-eldre-note{font-size:12px;color:var(--mut);line-height:1.45;margin:12px 0 2px}
-  #wbEldre{margin-top:10px}
   .wb-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   .wb-row{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
   .wb-row:last-child{border-bottom:0}
@@ -1793,21 +1803,11 @@
   .wb-name{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wb-meta{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.4}
   .wb-right{text-align:right;flex-shrink:0;max-width:54%}
-  /* Telefon i vinn-tilbake: tel:-lenke (mobil ringer på ett trykk). Blå/pointer; user-select:all = merk-for-kopi
-     på desktop; #wbList-handleren kopierer også på desktop (preventDefault der, mobil lar tel: ringe). Egen linje. */
-  .wb-phone{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--info);cursor:pointer;user-select:all;letter-spacing:.01em;text-decoration:none}
-  /* Nummeret og «Send melding» på én linje (21.12.2026). Begge er lenker; trykkflaten 44 via ::after (.wb-phone fikk den 20.12). */
-  .wb-kontakt{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:16px;row-gap:2px;margin-top:2px}
-  .wb-kontakt .wb-phone{margin-top:0}
-  .wb-sms{position:relative;font-size:13px;font-weight:600;color:var(--info);text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
-  .wb-sms::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
-  .wb-phone:hover{text-decoration:underline}
-  .wb-newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4d8bff;margin-right:7px;vertical-align:middle} /* «Ny» no-show <3d */
   /* ── CONCERN 4 — KUN ≤380px (320-fiks). 390/402 bit-for-bit uendret; alt her ligger med vilje
      i denne media query-en. Plassert ETTER .wb-row/.wb-right så den overstyrer dem. ── */
   @media(max-width:380px){
-    /* (a) Vinn-tilbake: navnet klippes fordi høyrekolonnen (.wb-right, «sist her …») er fast bredde.
-       Stables til én kolonne: navn+meta full bredde, «sist her …» på egen linje under, venstrejustert.
+    /* (a) Navnet klippes fordi høyrekolonnen (.wb-right) er fast bredde.
+       Stables til én kolonne: navn+meta full bredde, høyrekolonnen på egen linje under, venstrejustert.
        width:100% på .wb-info kreves fordi .wb-row har align-items:flex-start → uten den blir kolonnen
        innholdsbredde (kort navn = smal boks, veldig langt navn kan overflyte). */
     .wb-row{flex-direction:column;gap:4px}
@@ -1850,7 +1850,7 @@
   .kl-tot .l{font-size:10.5px;color:var(--mut);font-weight:600;letter-spacing:.02em;margin-top:6px;line-height:1.3}
   /* «X av Y»-teller i raden (gjenbruker .wb-meta ellers). Framheves litt fordi det er radens tall. */
   .kl-count{font-variant-numeric:tabular-nums}
-  /* Kopierbart nummer: som .wb-phone (blå, klikk = kopier), på egen linje under «X av Y». */
+  /* Kopierbart nummer: blått, klikk = kopier, på egen linje under «X av Y». */
   .kl-tel{display:block;margin-top:3px;color:var(--info);cursor:pointer;user-select:all;font-variant-numeric:tabular-nums}
   .kl-tel:hover{text-decoration:underline}
   /* «Kan hente»-pillen på meta-linja, ved «X av Y». */
@@ -1986,13 +1986,13 @@
   /* Innstilling som setning: grå ledetekst + kontroll på samme linje.
      Delt av Rebooking («Send etter») og Verving («Hvem får rabatt?», «Rabatt»). */
   .seg-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .seg-line[hidden]{display:none}   /* uten denne sto dagvalget synlig når rebooking var av (25.12.2026) */
   .seg-line + .seg-line{margin-top:14px}
   .seg-lead{font-size:12.5px;color:var(--mut);flex-shrink:0}
   /* Kontroll-etikett: «Send etter» (Rebooking) skal lese som et VALG, ikke som forklaringsteksten
      over. Hvit + litt større + halvfet (samme retning som #loyalSett sin --ink-override, scopet hit).
-     + luft mellom forklaringen (#rebookPreview) og valget. Bevisst KUN Rebooking — Verving beholdt. */
+     Bevisst KUN Rebooking — Verving beholdt. */
   .seg-lead-ktrl{font-size:13.5px;font-weight:600;color:var(--ink)}
-  #rebookPreview + .seg-line{margin-top:16px}
   .seg-unit{font-size:12.5px;color:var(--mut)}
   /* Verdi-piller (rebooking-intervall + hvem-får-rabatt). En VERDI, ikke en av/på-tilstand.
      Derfor IKKE blå — blå betyr «på» ellers i dashbordet (.sw). Valgt pille markeres med lysere
@@ -2006,11 +2006,7 @@
   /* .acc-lead er FJERNET — siste bruk var i Verving, der acc-sub nå forklarer mekanismen.
      (Rebooking sin ble slått sammen med noten tidligere samme dag.) */
 
-  /* ---- Vinn-tilbake høyre-kontekst + toast ---- */
-  .wb-ctx{font-size:11.5px;color:var(--mut);line-height:1.4}
-  /* Nummeret er informasjon, ikke handling — derfor dempet og på egen linje. */
-  /* .wb-marked, .wb-undo-txt og .wb-skjul er FJERNET sammen med angre-mekanikken og
-     handlingsknappene — Vinn tilbake er ren oversikt. */
+  /* ---- Toast ---- */
   .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:#1a1a1a;color:#fff;font-size:13px;font-weight:500;padding:11px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:500;letter-spacing:-.01em}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   /* Over iPhone-kanten, og på mobil over bunnmenyen — som .bkn-ok og #edToast (20.12.2026; før lå «Lenke kopiert» oppå menyen). */
@@ -2542,7 +2538,7 @@ var Aapner=(function(){
     <h2 class="ovs-etikett vk-etikett" id="vkAutoH">Automatikk</h2>
 
     <!-- ACCORDIONS: to lister, ikke én — maskin under «Automatikk», menneske under «Personlig».
-         IDer på kontrollene er BEVART fra gammel struktur → loadSmsInnstillinger/loadVerving/loadWinback treffer som før. -->
+         IDer på kontrollene er BEVART fra gammel struktur → loadSmsInnstillinger/loadVerving treffer som før. -->
     <!-- Feilet GET /settings. Står OVER .acc-list fordi ett kall bærer BEGGE trekkspillene —
          både SMS-påminnelse og Rebooking leser samme respons, så én melding dekker dem. Den
          lå først inne i rebooking-kroppen; da gjaldt den synlig bare halve problemet, og var
@@ -2583,33 +2579,25 @@ var Aapner=(function(){
         </div>
       </div>
 
-      <!-- Rebooking -->
-      <!-- Variant B: flat, ingen boks i boks. Bryteren på tittelraden, intervallet som setning.
-           .sett-card og .sett-pills-row er BORTE her — det var den hengende border-bottom-en
-           under pillene. Noten om at utsending ikke er koblet på er fjernet fra dette
-           trekkspillet. [oversettelse: sv/da/en] -->
+      <!-- Rebooking (25.12.2026, erstatter også Vinn tilbake): opptil to SMS, så stille. Tekstene er backendens (/sms-preview,
+           rebooking og rebooking_2) og settes inn av renderRebookTekster. Feiler kallet, står steget uten boble. -->
       <div class="acc" id="accRebook">
         <div class="acc-row">
           <button type="button" class="acc-head" aria-expanded="false">
             <span class="acc-htext">
               <span class="acc-title">Rebooking</span>
-              <span class="acc-sub">Kunder som ikke har booket ny time får én SMS når intervallet er passert.</span>
+              <span class="acc-sub">Kunden får opptil to SMS når det er tid for ny klipp. Du slipper å mase.</span>
             </span>
             <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </button>
-          <label class="sw sw-green acc-sw"><input type="checkbox" id="tog-rebook"><span class="sl"></span></label>
+          <label class="sw sw-green acc-sw"><input type="checkbox" id="tog-rebook" aria-label="Rebooking"><span class="sl"></span></label>
         </div>
+        <!-- «3 kunder kom tilbake denne måneden»: bare når rebooking er på og minst én er tilbake (visRebookRes) -->
+        <p class="rb-res" id="rebookRes" hidden></p>
         <!-- Bryteren står AV på Vekst og kunder er klare (settings.rebooking_klare_naa > 0): «23 kunder er klare for ny klipp nå.» (visRebookKlare) -->
-        <p class="vk-klare" id="rebookKlare" hidden></p>
+        <p class="rb-res klare" id="rebookKlare" hidden></p>
         <p class="sett-err" id="rebookErr" hidden></p>
         <div class="acc-body" hidden>
-          <!-- TOM MED VILJE. Her sto «SMS-utsending kobles på snart — valget ditt lagres» som
-               fallback til renderSmsPreview hadde svart. Den er fra før utsendingen gikk live og
-               er nå USANN — systemet sender. Feiler /sms-preview, står boksen heller tom enn å
-               love noe galt. Merk at boksen ALDRI var koblet til bryteren: #tog-rebook kaller
-               kun saveSettings, og dette er en ren preview-beholder.
-               Samme streng står fortsatt i #paamPreview (SMS-påminnelse) — ikke rørt her. -->
-          <div id="rebookPreview"></div>
           <div class="seg-line" id="rebookIntervallRad">
             <span class="seg-lead seg-lead-ktrl">Send etter</span>
             <div class="segs segs-val" id="rebookPills" role="group" aria-label="Rebooking-intervall">
@@ -2618,32 +2606,26 @@ var Aapner=(function(){
               <button type="button" data-days="45" aria-selected="false">45 dager</button>
             </div>
           </div>
+          <p class="rb-rytme" id="rebookRytme">Kunder som har vært hos deg flere ganger, får meldingen etter sin egen rytme.</p>
+          <ol class="rb-linje">
+            <li class="rb-steg"><p class="rb-t">Klipp</p></li>
+            <li class="rb-steg sms"><p class="rb-t">Første melding</p><p class="rb-u" id="rebookNaar1"></p><div class="sms-bubble" id="rebookSms1" hidden></div></li>
+            <li class="rb-steg sms siste"><p class="rb-t">Siste melding</p><p class="rb-u" id="rebookNaar2"></p><div class="sms-bubble" id="rebookSms2" hidden></div></li>
+            <li class="rb-steg stille"><p class="rb-t">Stille</p><p class="rb-u">Til kunden har klippet seg igjen</p></li>
+          </ol>
+          <p class="rb-note">Booker kunden, stopper meldingene. Går bare til kunder som har sagt ja til SMS.</p>
+          <!-- Gratis: samme lenkestil som «Kjøp SMS for å sende påminnelser», til Vekst-kortet i Konto (skjoldVekstFlater viser den) -->
+          <p class="paam-kjop" id="rebookVekst" hidden><a class="m-ikon" href="#" id="rebookVekstLenke">Få rebooking med Vekst<svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#pil-h"></use></svg></a></p>
         </div>
       </div>
     </div>
     </section>
 
-    <!-- PERSONLIG: Vinn tilbake, Verving, Lojalitetsprogram — rader uten bryter; chevron til høyre (antall foran på
-         Vinn tilbake). «Personlig», ikke «Din tur»: aksen er MASKIN ↔ MENNESKE. [oversettelse: sv/da/en] -->
+    <!-- PERSONLIG: Verving, Lojalitetsprogram, Anmeldelser — rader uten bryter; chevron til høyre. «Personlig», ikke «Din tur»:
+         aksen er MASKIN ↔ MENNESKE. [oversettelse: sv/da/en] -->
     <section class="vk-sek" aria-labelledby="vkPersH">
     <h2 class="ovs-etikett vk-etikett" id="vkPersH">Personlig</h2>
     <div class="acc-list">
-
-      <!-- Vinn tilbake — badge = ALLE i lista når >0, ellers stum. (Telte ferske no-shows
-           ≤3 dager fram til handlingene ble fjernet; se kommentaren ved loadWinback.) -->
-      <div class="acc" id="accWinback">
-        <button type="button" class="acc-head" aria-expanded="false">
-          <span class="acc-htext">
-            <span class="acc-title">Vinn tilbake</span>
-            <span class="acc-sub">Kunder som ikke møtte opp, eller har vært borte lenge. En personlig melding fra deg.</span>
-          </span>
-          <!-- Høyre side: antallet i lista (= borte + no_show) foran chevronen. Gratis: lås + «Vekst» (settHandlingsLaas). -->
-          <span class="vk-hoyre"><span class="vk-teller" id="wbBadge" hidden></span><svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
-        </button>
-        <div class="acc-body" hidden>
-          <div id="wbList"><p class="wb-empty">Laster …</p></div>
-        </div>
-      </div>
 
       <!-- Verving -->
       <div class="acc" id="accVerv">
@@ -2976,7 +2958,6 @@ var Aapner=(function(){
 
   <!-- Innstillinger-panelet er slått sammen inn i #vekst (knottene under vekst-tallene) -->
 
-  <!-- Vinn-tilbake-listen er slått sammen inn i #oversikt; SMS-konfig blir i Innstillinger (→ Vekst senere) -->
 
   <!-- ABONNEMENT -->
   <section class="panel" id="abonnement">
@@ -3089,7 +3070,7 @@ var Aapner=(function(){
           <div class="ab-tr" role="row"><span role="cell">Bookingside og kalender</span><span role="cell"><svg class="ikon ab-nei" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
           <div class="ab-tr" role="row"><span role="cell">SMS-påminnelser</span><span role="cell"><span class="ab-nei">Pakke</span></span><span role="cell"><span class="ab-ja">100 inkl.</span></span></div>
           <div class="ab-tr" role="row"><span role="cell">Rebooking</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
-          <div class="ab-tr" role="row"><span role="cell">Vinn tilbake</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
+          <div class="ab-tr" role="row"><span role="cell">Før du drar</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
           <div class="ab-tr" role="row"><span role="cell">Verving</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
           <div class="ab-tr" role="row"><span role="cell">Lojalitetsprogram</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
           <div class="ab-tr" role="row"><span role="cell">Hvor kundene kommer fra</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
@@ -3982,11 +3963,6 @@ var Aapner=(function(){
     </div>
   </div>
 </div>
-<!-- Vinn tilbake: «Logget som kontaktet · Angre» (wbVisAngre, 21.12.2026) — samme melding som «Lagret · Angre» i Enkeltdager. -->
-<div class="bkn-ok" id="wbToast" role="status" aria-live="polite" hidden>
-  <div class="bkn-ok-tekst"><strong id="wbToastTekst">Logget som kontaktet</strong></div>
-  <button class="bkn-ok-vis" id="wbAngre" type="button">Angre</button>
-</div>
 <div class="bkn-ok ed-toast" id="edToast" role="status" aria-live="polite" hidden>
   <div class="bkn-ok-tekst"><strong id="edToastTekst">Lagret</strong></div>
   <button class="bkn-ok-vis" id="edAngre" type="button">Angre</button>
@@ -4273,13 +4249,6 @@ const api={
     if(r&&r.ok){ try{ const j=await r.clone().json(); if(j&&j.utseendeVersjon!=null) settPlakatVersjon(j.utseendeVersjon); }catch(_){} }
     return r;
   },
-  async winback(group){
-    const r=await apiFetch('/api/dashboard/winback'+(group?('?group='+encodeURIComponent(group)):''));
-    if(!r||!r.ok)return null; // 401→apiFetch redirigerte; annen feil (bl.a. 403 fra Vekst-gaten)→null. En BLOKKERT forespørsel deler ALDRI form med en tom liste — kalleren viser feilstate, ikke «alt gjort».
-    return r.json();
-  },
-  // winbackContacted() er FJERNET — Vinn tilbake er ren oversikt og skriver ingenting.
-  // Backend-ruta POST /winback/:id/contacted står urørt, den har bare ingen kaller.
   async referrals(){
     const r=await apiFetch('/api/dashboard/referrals');
     if(!r||!r.ok)return null; // 403 fra Vekst-gaten (m.fl.) → null, ikke [] — «ingen vervinger» og «blokkert» er ulike tilstander. Kalleren viser feilstate.
@@ -4500,7 +4469,7 @@ async function loadOversikt(opts){
   loadNesteLedige();   // uavhengig av stats (fire-and-forget; skjuler seg selv ved 404/feil)
   var stille=!!(opts&&opts.bareVedEndring===true);
   if(_valgtYm){ await tegnMaaned(_valgtYm,{bareVedEndring:stille}); await loadUpcoming(); return; }
-  // 4xx/5xx, nettbrudd og tidsavbrudd kaster → synlig feil + «Prøv igjen», som winback/verving/loyalty.
+  // 4xx/5xx, nettbrudd og tidsavbrudd kaster → synlig feil + «Prøv igjen», som verving/loyalty.
   var nr=++_tallNr; tallVenter(curPeriod,nr);
   try{
     const payload=await api.statsDaily();
@@ -4931,7 +4900,7 @@ function fjernSkjold(host){
   host.querySelectorAll('[data-skjold-disabled]').forEach(function(el){ el.disabled=false; el.removeAttribute('data-skjold-disabled'); });
   host.classList.remove('skjold-vert');
 }
-// HANDLINGS-lås for FUNKSJONS-seksjoner (rebooking/vinn tilbake/verving/lojalitet) på Basis.
+// HANDLINGS-lås for FUNKSJONS-seksjoner (rebooking/verving/lojalitet) på Basis.
 // I motsetning til settSkjold (MÅLING-teaser: overlay skjuler innholdet) er innholdet her LESBART —
 // ingen overlay — men handlingene er låst (kontrollene disables, ALDRI .acc-head, så seksjonen kan
 // åpnes og leses) + en liten «Vekst»-indikator i tittelen. Regel: måling = skjold, handling =
@@ -4980,7 +4949,8 @@ function basisLaasListe(el){ if(el) el.innerHTML='<p class="wb-empty">Med i Veks
 // momentum beholder settSkjold (måling = teaser) via sine egne render-funksjoner. Samme vei inn som
 // før (skjoldVekstFlater) → dekkes av billing-race-helingen i oppdaterSkjoldFlater.
 function skjoldVekstFlater(){
-  ['#accRebook','#accWinback','#accVerv','#accLoyal'].forEach(function(sel){ var el=$(sel); if(el)settHandlingsLaas(el); });
+  ['#accRebook','#accVerv','#accLoyal'].forEach(function(sel){ var el=$(sel); if(el)settHandlingsLaas(el); });
+  $("#rebookVekst").hidden=!erBasis() || billingUkjent();   // «Få rebooking med Vekst» bare når vi vet at planen er Gratis
 }
 // Basis-bruker som treffer en Vekst-innstilling (skjoldet disabler inputs, men backend gater også):
 // PUT /settings → 403 → samme lås-tekst som skjoldet i feilfeltet, ikke «Kunne ikke lagre».
@@ -5000,7 +4970,7 @@ function oppdaterSkjoldFlater(){
   if(typeof aktivtPanel==='function' && aktivtPanel()==='vekst'){
     if(typeof loadMomentum==='function')loadMomentum();
     // Re-kjør kundedata-loaderne med kjent plan (sikkerhetsnett + drenerer race-vinduets gate-utsettelse).
-    if(typeof loadWinback==='function')loadWinback();
+    if(typeof loadRebookRes==='function')loadRebookRes();
     if(typeof loadVerving==='function')loadVerving();
     if(typeof loadLoyalty==='function')loadLoyalty();   // basis → returnerer tidlig (skjoldVekstFlater skjolder)
     skjoldVekstFlater();
@@ -5008,7 +4978,7 @@ function oppdaterSkjoldFlater(){
 }
 
 // «Hentet inn av BarberHQ» (Oversikt + Vekst) er fjernet 27.11.2026. /attribution (api.attribution) leses nå bare av
-// Konto-kortet for Vekst (lastKontoHentet): period=maaned, og siste_12mnd når måneden er 0.
+// Konto-kortet for Vekst (lastKontoHentet: period=maaned, og siste_12mnd når måneden er 0) og «N kunder kom tilbake» (loadRebookRes).
 // I DAG + KOMMENDE (Oversikt-redesign 17.11.2026). Begge bygges av samme /bookings-svar (_bookingerKilde).
 // I DAG: dagens IKKE-passerte timer — den neste stort, resten som rader. «N igjen» til høyre. Passerte timer
 //   vises ikke; er alle passert: «Ingen flere bookinger i dag.» Nedtellingen («om 1 t 20 min») regnes klientside
@@ -5401,7 +5371,7 @@ function dayHead(d){var t=osloTodayKey();var dd=new Date(d);dd.setHours(0,0,0,0)
 // Klokkeslett i Oslo-veggklokke (delt av kalenderblokker, Kommende-lista og detaljflaten).
 function timeOnly(iso){var p=osloParts(iso);if(p.ugyldig)return'–';return String(p.h).padStart(2,"0")+":"+String(p.mi).padStart(2,"0");}
 // «Siste bookinger» FJERNET fra Oversikt 14.09 — kalenderen eier historikk. rowHTML2/loadBookinger/
-// renderBookinger + #ovsWbNudge slettet med seksjonen (no-show-oppfølging lever i Vekst › Vinn tilbake).
+// renderBookinger + #ovsWbNudge slettet med seksjonen.
 
 // ─── SMS-logg (Konto) ────────────────────────────────────────────────────────
 // Leveranselogg: KUN sendte SMS (backend omfang:'kun_leveranser'). Ingen leverings-
@@ -5448,7 +5418,7 @@ function smsTid(iso){ var d=new Date(iso); if(isNaN(d))return''; return d.getDat
 var SMS_KIND_FARGE={rebooking:'var(--good)', paaminnelse:'var(--warn)', verving:'#e0844a', verve_klar:'#e0844a'};
 // Backend SMS_KIND_LABEL (dashboard.js) mangler ennå 'verve_klar' → kind_label kommer som rått
 // enum. Overstyr til «Verving» her; alle ANDRE kinds har ekte etikett fra backend (verifisert:
-// bekreftelse/paaminnelse/rebooking/winback/verving er dekket, kun verve_klar falt gjennom).
+// bekreftelse/paaminnelse/rebooking/verving er dekket, kun verve_klar falt gjennom).
 var SMS_KIND_LABEL_FE={verve_klar:'Verving'};
 function smsRowHTML(r){
   var farge=SMS_KIND_FARGE[r.kind]||'var(--mut)';
@@ -5512,7 +5482,6 @@ async function settKomIkke(btn){
   if(CAL.open) renderGrid();                         // kalenderblokka får/mister .noshow
   if(bkDetalj.openId===String(id)) renderDetalj(id); // detaljflatens merkelapp + knapp bytter
   loadOversikt();                                    // tallene hentes på nytt fra backend
-  loadWinback();                                     // Vinn tilbake-lista (no-show-grenen); returnerer selv på Gratis
 }
 document.body.addEventListener("click",e=>{
   const ki=e.target.closest("[data-ki]"); if(ki){settKomIkke(ki);return;}   // «Kom ikke»/«Angre» (detaljflaten)
@@ -5551,7 +5520,7 @@ function svcFarge(serviceId){
 // slike per dagbytte (hver brikke i dagstripa gikk gjennom alle bookingene), ~7,7 s på en iPhone-profil med 4× CPU-throttle.
 var _osloFmt=null;
 // Ugyldig dato (søppel fra backend) → formatToParts kaster RangeError og tok med seg hele lista som tegnes. I stedet: NaN-felt +
-// ugyldig:true; visningene (timeOnly, wbMonthDay) skriver «–», dagnøklene blir NaN og treffer ingen dag (15.12.2026).
+// ugyldig:true; visningene (timeOnly) skriver «–», dagnøklene blir NaN og treffer ingen dag (15.12.2026).
 var OSLO_UGYLDIG={y:NaN,mo:NaN,d:NaN,h:NaN,mi:NaN,ugyldig:true};
 function osloParts(iso){if(!_osloFmt)_osloFmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});var t=new Date(iso);if(isNaN(t.getTime()))return OSLO_UGYLDIG;var p={};_osloFmt.formatToParts(t).forEach(function(x){if(x.type!=='literal')p[x.type]=x.value;});return{y:+p.year,mo:+p.month,d:+p.day,h:+p.hour,mi:+p.minute};}
 // Dag-nøkkel = Oslo-datoens lokal-midnatt-ms (samme form som osloTodayKey → direkte sammenlignbar).
@@ -6665,7 +6634,7 @@ async function loadVekst(opts){
     }
   }
   loadMomentum();       // basis + synlig → skjold på #momentumCard
-  skjoldVekstFlater();   // basis → skjold på rebooking/vinn tilbake/verving-accordionene
+  skjoldVekstFlater();   // basis → skjold på rebooking/verving-accordionene
 }
 
 // Feil → én linje med «Prøv igjen» der tallene står, uten diagram. Aldri 0 kunder eller en tom graf (24.12.2026).
@@ -6945,7 +6914,7 @@ function renderMomentum(m){
 }
 async function loadMomentum(){
   // Bonus, ikke kjerne: feiler kallet, viser vi ingenting (ingen feilmelding, ingen tom boks).
-  // Gatet som søsknene (loadVerving/loadWinback/loadLoyalty): billingUkjent() FØR erBasis().
+  // Gatet som søsknene (loadVerving/loadLoyalty): billingUkjent() FØR erBasis().
   if(billingUkjent()){ return; }                    // plan ukjent → ikke hent; oppdaterSkjoldFlater kjører loadMomentum på nytt når billing lander. (Bonus-kort → ingen billing-feilmelding, bare skjult.)
   if(erBasis()){ renderMomentum(null); return; }    // Basis: skjul kortet, INGEN fetch, INGEN ekte tall bak lås
   try{
@@ -6971,7 +6940,7 @@ function aapneVekstAkkordion(sel){
     var acc=document.querySelector(sel); if(acc) acc.scrollIntoView({behavior:'smooth',block:'start'});
   }
   // Står vi allerede på Vekst: bare åpne og scrolle. switchPanel ville
-  // klikket nav-knappen igjen og lastet hele fanen på nytt (loadVekst + SMS/verving/vinn tilbake/lojalitet, ~8 GET-er).
+  // klikket nav-knappen igjen og lastet hele fanen på nytt (loadVekst + SMS/verving/lojalitet, ~8 GET-er).
   if(typeof aktivtPanel==='function' && aktivtPanel()==='vekst'){ aapne(); return; }
   if(typeof switchPanel==='function') switchPanel('vekst');
   // switchPanel klikker nav-knappen (kan lazy-rendre) → åpne akkordionen på neste tick.
@@ -7714,7 +7683,7 @@ function apneFane(id){
 function lastPanel(id,frisk){   // frisk: kalt av friskOpp → Vekst-diagrammet tegnes bare ved endrede tall
   _panelHentet[id]=Date.now();
   if(id==="oversikt"){loadOversikt({bareVedEndring:true});loadAktivering();oversiktVist();loadForDuDrar();}   // stolpene vokser bare opp ved endrede tall (Henrik 30.11)
-  if(id==="vekst"){loadVekst(frisk?{bareVedEndring:true}:undefined);loadSmsInnstillinger();loadVerving();loadWinback();loadLoyalty();loadAnmeldelser();}
+  if(id==="vekst"){loadVekst(frisk?{bareVedEndring:true}:undefined);loadSmsInnstillinger();loadRebookRes();loadVerving();loadLoyalty();loadAnmeldelser();}
   if(id==="abonnement"){loadSmsInnstillinger(); if(typeof lastKontoHentet==='function')lastKontoHentet(true);}   // Konto-bryteren deler sms_paaminnelse_enabled med Vekst; Vekst-kortet henter månedens tall
   if(id==="tjenester"){ if(!_ulagret.svc)loadTjenester(); if(!_ulagret.timer)loadArbeidstider(); loadBookingInnst(); if(window.Enkeltdager)Enkeltdager.last(); }   // ulagret → behold det barberen har skrevet
   // «Din side»: dinside-v2.js (venter på billing — se lastDinSide).
@@ -8407,7 +8376,7 @@ async function loadSmsInnstillinger(){
   // den blitt stående etter at et senere kall gikk gjennom.
   var fe=$("#settFeil"); if(fe) fe.hidden = !_settingsUkjent;
   renderSmsPreview('paaminnelse','paamPreview');
-  renderSmsPreview('rebooking','rebookPreview');
+  renderRebookTekster();
 }
 // Rendrer den EKTE meldingsteksten som en les-bare SMS-boble. Ingen redigering: teksten er
 // backendens (buildPaaminnelseBody/buildRebookingBody), og den skal barbereren kunne stole
@@ -8428,6 +8397,40 @@ async function renderSmsPreview(kind, elId){
     '<div class="sms-bubble">'+esc(d.body).replace(/\n/g,'<br>')+'</div>'+
     '<p class="sms-prev-note">'+forklaring+'</p>';
 }
+// Rebooking: de to meldingene i tidslinjen. Tekstene er backendens. Avmeldingstokenet i eksempelet byttes med «…», så ingen tror
+// lenka virker. Lenkene pakkes i .rb-url så de ikke brytes midt i. Mangler teksten, skjules boblen (aldri en tekst vi har skrevet selv).
+// De endrer seg bare når sjappenavnet gjør det, så de hentes én gang per navn og ikke ved hvert fanebytte (kallbudsjettet: bunnmeny-faner).
+var _rebookTekster=null, _rebookTeksterFor=null;
+async function renderRebookTekster(){
+  var navn=($("#barberName")||{}).textContent;
+  var svar=_rebookTekster && _rebookTeksterFor===navn ? _rebookTekster : await Promise.all(['rebooking','rebooking_2'].map(function(k){ return api.smsPreview(k).catch(function(){ return null; }); }));
+  if(svar[0] && svar[1]){ _rebookTekster=svar; _rebookTeksterFor=navn; }
+  svar.forEach(function(d,i){
+    var el=$("#rebookSms"+(i+1)); if(!el) return;
+    el.hidden=!(d&&d.body); if(el.hidden) return;
+    el.innerHTML=esc(d.body).replace(/(\/a\/)[A-Za-z0-9_-]+/,'$1…').replace(/[a-z0-9.-]+\.[a-z]{2,}\/[^\s<]+/gi,'<span class="rb-url">$&</span>').replace(/\n/g,'<br>');
+  });
+}
+// Dagene i tidslinjen følger valget: den siste går like lenge etter den første (Henrik 25.12.2026). Ukjent valg → uten tall.
+function visRebookDager(days){
+  var d=[28,35,45].indexOf(+days)>=0 ? +days : null;
+  $("#rebookNaar1").textContent=d ? d+' dager etter klippet' : 'Etter klippet';
+  $("#rebookNaar2").textContent=d ? d+' dager etter den første' : 'Hvis kunden ikke har booket';
+}
+// «3 kunder kom tilbake denne måneden»: unike kunder etter melding 1 eller 2 (hentetInn.rebooking.kunder, period=maaned). Vises først
+// når minst én er tilbake, og bare mens rebooking er på. Mangler feltet eller feiler kallet → ingen linje. Hentes aldri på Gratis.
+var _rebookKunder=null;
+async function loadRebookRes(){
+  if(billingUkjent() || erBasis()){ _rebookKunder=null; visRebookRes(); return; }
+  var a=await api.attribution('maaned').catch(function(){ return null; });
+  var n=a&&a.hentetInn&&a.hentetInn.rebooking&&a.hentetInn.rebooking.kunder;
+  _rebookKunder=typeof n==='number' ? n : null; visRebookRes();
+}
+function visRebookRes(){
+  var p=$("#rebookRes"), t=$("#tog-rebook"), n=_rebookKunder; if(!p || !t) return;
+  p.hidden=!(n>=1 && !erBasis() && t.dataset.verdi==='1');
+  if(!p.hidden) p.innerHTML='<b>'+n+(n===1?' kunde':' kunder')+'</b> kom tilbake denne måneden';
+}
 // Intervall-pills: aktiv = lagret verdi hvis den er i settet {28,35,45}. Alt annet — ukjent
 // verdi, gammel 30-verdi, eller null fra en feilet /settings — gir INGEN aktiv pille.
 // Det er hele signalet nå: «Velg et intervall»-hintet under pillene er fjernet, så en tom
@@ -8437,6 +8440,7 @@ function setRebookPills(days){
   document.querySelectorAll('#rebookPills button').forEach(function(b){
     b.setAttribute('aria-selected', (match && +b.dataset.days===+days) ? 'true':'false');
   });
+  visRebookDager(days);
 }
 // Vet vi ikke hva som ER lagret, kan vi heller ikke skrive. En PUT herfra ville sendt en
 // verdi barbereren aldri valgte — han trykket bare på en bryter som viste feil utgangspunkt.
@@ -8477,16 +8481,17 @@ async function lagreSmsInnstilling(patch, rullTilbake, errEl, vekstNavn){
 function syncRebookIntervall(){
   var t=$("#tog-rebook"), rad=$("#rebookIntervallRad");
   if(rad) rad.hidden = !(t && t.checked && !_settingsUkjent);
-  visRebookKlare();
+  var rytme=$("#rebookRytme"); if(rytme) rytme.hidden=!!(rad && rad.hidden);   // hører til dagvalget
+  visRebookKlare(); visRebookRes();
 }
-// «23 kunder er klare for ny klipp nå.» under Rebooking-bryteren når den står AV på Vekst (17.12.2026, Henrik). Tallet er backendens
+// «23 kunder er klare for ny klipp nå» under Rebooking-bryteren når den står AV på Vekst (17.12.2026, Henrik). Tallet er backendens
 // rebooking_klare_naa i GET /settings (kontrakt: tillegget i docs/kontrakt-for-du-drar.md): de som får rebooking-SMS hvis bryteren slås
 // på. 0, null (Gratis) eller ukjent tilstand → ingen linje. Følger bryteren straks (også når en lagring rulles tilbake).
 var _rebookKlare=null;
 function visRebookKlare(){
   var p=$("#rebookKlare"), t=$("#tog-rebook"); if(!p || !t) return;
   var n=Number(_rebookKlare), vis=!erBasis() && !_settingsUkjent && t.dataset.verdi==='0' && n>0;
-  p.hidden=!vis; p.textContent=vis ? (n===1 ? '1 kunde er klar' : n+' kunder er klare')+' for ny klipp nå.' : '';
+  p.hidden=!vis; p.innerHTML=vis ? '<b>'+n+(n===1 ? ' kunde</b> er klar' : ' kunder</b> er klare')+' for ny klipp nå' : '';
 }
 $("#tog-paam").addEventListener("change",function(){ skrivPaaminnelse(this,$("#paamErr")); });   // felles med Konto-bryteren
 $("#tog-rebook").addEventListener("change",function(){
@@ -9147,187 +9152,6 @@ document.querySelectorAll('.acc-head').forEach(function(h){
   });
 });
 
-/* ---- Vinn-tilbake (to grupper: «Møtte ikke opp» = no_show, «Ikke vært her på en stund» = lapsed) ---- */
-// Badge + Oversikt-nudge teller nå ALLE i lista, ikke bare ferske no-shows (≤3 dager).
-// Grunnen er at «ufulgt» ikke lenger er en tilstand vi kjenner: uten «Fulgt opp»-knappen
-// skrives det ingen contacted-rader, så antallet kan ikke telles ned. Et tall som aldri
-// synker ville løyet om det het «å følge opp» og telte et utvalg — nå teller det lista, og
-// teksten stemmer med det du ser når du åpner den.
-let wbFresh=0;   // antall rader i Vinn tilbake — driver badge (Vekst) + Oversikt-nudge
-// Feilstate: 403 fra Vekst-gaten eller et kast (nettverks-reject / korrupt body) skal aldri
-// etterlate «Laster …» og ALDRI vise «bra jobba» (som ville påstått at alt er fulgt opp).
-function wbFeil(){
-  var el=$("#wbList"); if(el)el.innerHTML='<p class="wb-empty">Kunne ikke hente vinn tilbake akkurat nå — last siden på nytt.</p>';
-  wbFresh=0; updateWbSignals(0); // nullstill badge/nudge så et blokkert kall ikke etterlater et gammelt tall
-}
-async function loadWinback(){
-  if(billingUkjent()){ if(_billingFeilet) visBillingFeil($("#wbList")); return; }   // delt billing-gate: ingen fetch før planen er kjent (billing-feil → synlig feil+retry, ikke stille «Laster»)
-  if(erBasis()){ basisLaasListe($("#wbList")); return; }   // Basis: aldri henting av kundedata — lesbar lås-note
-  try{
-    const d=await api.winback();          // null = 403/feil (IKKE tom liste) → feilstate. Ekte tom = {no_show:[],lapsed:[]}.
-    if(!d){ wbFeil(); return; }
-    const ns=d.no_show||[], lap=d.lapsed||[]; // begge grupper (backend consent-filtrert; lapsed kan være tynn/tom → ikke en bug)
-    // Antallet i lista nå, fra backend (antall:{no_show,lapsed} = lengden på listene, som ikke er kappet). Mangler det → lengdene.
-    const tall=(v,l)=>(typeof v==='number'&&v>=0)?v:l.length, ant={no_show:tall(d.antall&&d.antall.no_show,ns), lapsed:tall(d.antall&&d.antall.lapsed,lap)};
-    wbRender(ns, lap, ant);
-    wbFresh=ant.no_show+ant.lapsed;
-    updateWbSignals(wbFresh);
-  }catch(e){ wbFeil(); } // kast (reject/JSON) → samme feilstate, aldri evig «Laster …»
-}
-function updateWbSignals(n){
-  var badge=$("#wbBadge"); if(badge){ badge.textContent=n; badge.hidden=!(n>0); }
-}
-function wbMonthDay(iso){ if(!iso)return'–'; var p=osloParts(iso); if(p.ugyldig)return'–'; return p.d+'.&nbsp;'+MONTHS[p.mo-1]; } // «14. juli» — Oslo-dato, ikke nettleserens tidssone
-function wbNoShowCtx(c){                     // «no-show i dag» / «no-show i går» / «no-show 14. juli»
-  if(c.days_since===0)return'no-show i dag';
-  if(c.days_since===1)return'no-show i går';
-  return 'no-show '+wbMonthDay(c.last_booking_at);
-}
-function wbLapsedCtx(c){                     // «sist her 4. mai, 74 dager siden»
-  // «N dager siden» bindes som ÉN enhet med &nbsp; → aldri «siden» alene på linje 2
-  // i vinn-tilbake. Entitet (ikke literal nbsp) fordi ctx settes via innerHTML; greppbart. sisteBesok urørt.
-  var since=(c.days_since!=null)?(', '+c.days_since+'&nbsp;dager&nbsp;siden'):'';
-  return 'sist her '+wbMonthDay(c.last_booking_at)+since;
-}
-// Rad-HTML UTEN kort-wrapper, så «Vis flere» kan appende rader inn i et eksisterende kort uten
-// å duplisere gruppeoverskriften. ctx + «ny»-prikk velges av radens EGEN reason (ikke gruppa),
-// så eldre no-show-rader (reason 'no_show') viser no-show-kontekst også når de rendres i eldre-lista.
-function wbRowsHtml(list){
-  return list.map(function(c){
-    var erNs=c.reason==='no_show';
-    var ny=(erNs&&c.days_since!=null&&c.days_since<=3)?'<span class="wb-newdot" title="Ny"></span>':''; // 1–3-dagers-nudge
-    var ctx=erNs?wbNoShowCtx(c):wbLapsedCtx(c);
-    return '<div class="wb-row">'+
-      '<div class="wb-info">'+
-        '<div class="wb-name">'+ny+esc(c.name||"–")+'</div>'+
-        // Nummeret vises, men er IKKE en handling — den som vil ringe kan lese det.
-        '<div class="wb-meta">'+(c.completed_count||0)+' besøk'+   // antall fullførte besøk — «besøk», ikke «klipp» (04.12.2026)
-          (c.phone?'<span class="wb-kontakt"><a class="wb-phone" href="tel:'+esc(c.phone)+'" data-tel="'+esc(c.phone)+'" data-kunde="'+esc(String(c.customer_id==null?'':c.customer_id))+'">'+esc(c.phone)+'</a>'
-            +'<a class="wb-sms" href="'+esc(wbSmsLenke(c))+'" data-kunde="'+esc(String(c.customer_id==null?'':c.customer_id))+'">Send melding</a></span>':'')+'</div>'+
-      '</div>'+
-      '<div class="wb-right"><div class="wb-ctx">'+ctx+'</div></div>'+
-    '</div>';
-  }).join('');
-}
-// Lojalitetssortering: flest klipp først (fast kunde øverst), fersk aktivitet (last_booking_at)
-// som sekundær tiebreak. Dette gjør completed_count-FILTERET unødvendig — engangskunder synker
-// til bunns i stedet for å filtreres bort. (Parkert filter: backend docs/03-gjenstar.md.)
-function wbSort(list){
-  return (list||[]).slice().sort(function(a,b){
-    return (b.completed_count||0)-(a.completed_count||0)
-        || (new Date(b.last_booking_at||0)-new Date(a.last_booking_at||0));
-  });
-}
-// 5 første i HVER gruppe, «Vis alle N» under gruppa (N = hele gruppa) — Henrik 21.12.2026. Erstatter det felles taket på 50
-// rader med én «Vis N til» under alle gruppene.
-var WB_FORST=5;
-var _wbEldre=null, _wbRest={};   // _wbRest[kind] = radene bak «Vis alle N» i den gruppa
-// Hver gruppe: overskrift, kortet med de WB_FORST første, og «Vis alle N» under (bare når gruppa har flere). Kort-id-en
-// (wb-card-<kind>) lar knappen legge resten rett inn i kortet → ingen dobbel overskrift.
-function wbByggGrupper(grupper){
-  var html='';
-  grupper.forEach(function(g){
-    if(!g.rows.length) return;
-    var vis=g.rows.slice(0,WB_FORST), igjen=g.rows.slice(WB_FORST);
-    html+=(g.title?'<p class="wb-group-h">'+g.title+'</p>':'')+'<div class="wb-card" id="wb-card-'+g.kind+'">'+wbRowsHtml(vis)+'</div>';
-    if(igjen.length){ _wbRest[g.kind]=igjen; html+='<button class="wb-vismer" type="button" data-wb-alle="'+g.kind+'">Vis alle '+Math.max(g.antall||0,g.rows.length)+'</button>'; }
-  });
-  return html;
-}
-function wbVisAlle(btn){
-  var kind=btn.dataset.wbAlle, card=document.getElementById('wb-card-'+kind), rader=_wbRest[kind];
-  if(card && rader) card.insertAdjacentHTML('beforeend', wbRowsHtml(rader));
-  delete _wbRest[kind]; btn.remove();
-}
-function wbRender(ns,lap,ant){
-  ant=ant||{};
-  var el=$("#wbList"); if(!el)return;
-  ns=wbSort(ns); lap=wbSort(lap);
-  var ikkeEldre=function(r){return !r.eldre;}, erEldre=function(r){return r.eldre;};
-  var mainGr=[
-    {title:'Møtte ikke opp',            kind:'no_show', rows:ns.filter(ikkeEldre), antall:ant.no_show},
-    {title:'Ikke vært her på en stund', kind:'lapsed',  rows:lap.filter(ikkeEldre), antall:ant.lapsed}
-  ];
-  _wbEldre=ns.filter(erEldre).concat(lap.filter(erEldre));   // eldre kan i praksis kun komme fra no_show
-  if(!mainGr.some(function(g){return g.rows.length;}) && !_wbEldre.length){
-    el.innerHTML='<p class="wb-empty">Ingen å følge opp nå — bra jobba.</p>'; return;
-  }
-  _wbRest={};
-  var html=wbByggGrupper(mainGr);
-  if(_wbEldre.length) html+='<div class="wb-eldre-seksjon"><button class="wb-eldre-btn2" id="wbEldreBtn" type="button" aria-expanded="false">Over 6 måneder siden ('+_wbEldre.length+')</button><div id="wbEldre" hidden></div></div>';
-  el.innerHTML=html;
-  var eb=$("#wbEldreBtn"); if(eb) eb.addEventListener('click',wbToggleEldre);
-}
-// «Over 6 måneder siden» — kollapset som standard; bygges lat ved første åpning, samme regel som gruppene (5 + «Vis alle N»).
-// Forklaringslinje kun når åpen. Toggle-tekst: lukket = full etikett, åpen = «Skjul».
-function wbToggleEldre(){
-  var box=$("#wbEldre"), eb=$("#wbEldreBtn"); if(!box||!eb)return;
-  if(box.hidden){
-    if(!box.dataset.bygd){
-      box.innerHTML='<p class="wb-eldre-note">Kunder du selv regner som mistet.</p>'+wbByggGrupper([{title:'', kind:'eldre', rows:_wbEldre}]);
-      box.dataset.bygd='1';
-    }
-    box.hidden=false; eb.setAttribute('aria-expanded','true'); eb.textContent='Skjul';
-  }else{
-    box.hidden=true; eb.setAttribute('aria-expanded','false'); eb.textContent='Over 6 måneder siden ('+_wbEldre.length+')';
-  }
-}
-// INGEN handlinger i Vinn tilbake lenger. Hele blokka som lå her er fjernet:
-// wbMarker/wbAngre/wbFullfor, _wbVenter + WB_ANGRE_MS (angre-vinduet), wbFlush med
-// keepalive på pagehide/visibilitychange, og klikk-handleren på #wbList.
-// Lista er ren oversikt — den skriver ingenting.
-// api.winbackContacted er fjernet i samme slengen. Backend-ruta
-// POST /api/dashboard/winback/:id/contacted finnes fortsatt og er urørt; den har bare
-// ingen kaller igjen i frontend.
-// Logget kontakt (backend docs/kontrakt-vinn-tilbake.md): POST /winback/:id/contacted {kanal:'ring'|'sms'} i det lenka trykkes —
-// venter ikke på svaret (lenka åpnes med en gang; keepalive så kallet overlever at appen går i bakgrunnen). Backend tar kunden ut av
-// lista i 30 dager og bruker kontakten i «Hentet inn». Lista oppdateres ved neste henting. Kopiering på PC er ikke kontakt og logges ikke.
-// «Send melding»: Meldinger åpnes med nummeret og ferdig tekst; barberen kan endre den før han sender (Henrik 21.12.2026).
-// sms:-formatet: iPhone/iPad «sms:NUMMER&body=…», Android og resten «sms:NUMMER?body=…». Teksten er URL-kodet. Fornavn = første
-// ord i kundens navn (mangler navn → «Hei!»); lenka = barberens side uten https:// (som «Få din første booking»).
-var WB_ER_IOS=/iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && (navigator.maxTouchPoints||0)>1);
-function wbSmsTekst(c){ var f=String(c.name||'').trim().split(/\s+/)[0]||'', lenke=CONFIG.BARBER_SLUG ? CONFIG.SITE_BASE.replace(/^https?:\/\//,'')+'/'+CONFIG.BARBER_SLUG : '';
-  return (f ? 'Hei '+f+'!' : 'Hei!')+' Lenge siden sist. Klar for en ny klipp?'+(lenke ? ' Her ser du ledige timer: '+lenke : ''); }
-function wbSmsLenke(c){ var nr=String(c.phone||'').replace(/[^\d+]/g,''); return 'sms:'+nr+(WB_ER_IOS ? '&' : '?')+'body='+encodeURIComponent(wbSmsTekst(c)); }
-function wbLoggKontakt(id,kanal){ if(!id||IS_DEMO) return;
-    try{ apiFetch('/api/dashboard/winback/'+encodeURIComponent(id)+'/contacted',{method:'POST',body:JSON.stringify({kanal:kanal}),keepalive:true})
-      .then(function(r){ return r&&r.ok ? r.json() : null; })
-      .then(function(d){ if(!d) return; loadWinback(); if(d.kontakt_id!=null) wbVisAngre(d.kontakt_id); })   // kunden går ut av lista (backend skjult_til)
-      .catch(function(){}); }catch(_){} }
-  // «Logget som kontaktet · Angre» (21.12.2026). Barberen er ofte i Meldinger/Telefon når loggingen lykkes, så de ~6 sekundene telles
-  // først når dashbordet er synlig igjen — men aldri forbi backendens angrefrist (5 min fra loggingen). Angre → DELETE → kunden står i
-  // lista igjen. 404 = for sent («Kan ikke angres lenger.», backendens tekst).
-  var WB_ANGRE_MS=6000, WB_ANGRE_FRIST=5*60*1000, _wbAngre=null;
-  function wbSkjulAngre(){ var t=$("#wbToast"); if(_wbAngre){ clearTimeout(_wbAngre.timer); document.removeEventListener('visibilitychange',_wbAngre.synlig); } _wbAngre=null; if(t) t.hidden=true; }
-  function wbVisAngre(kontaktId){
-    wbSkjulAngre(); var t=$("#wbToast"); if(!t) return;
-    var start=Date.now(), a={ id:kontaktId, timer:0 };
-    a.tell=function(){ clearTimeout(a.timer); a.timer=setTimeout(wbSkjulAngre, Math.max(0, Math.min(WB_ANGRE_MS, start+WB_ANGRE_FRIST-Date.now()))); };
-    a.synlig=function(){ if(document.visibilityState==='visible') a.tell(); };
-    _wbAngre=a; $("#wbToastTekst").textContent='Logget som kontaktet'; $("#wbAngre").hidden=false; t.hidden=false;
-    if(document.visibilityState==='visible') a.tell(); else { a.timer=setTimeout(wbSkjulAngre, WB_ANGRE_FRIST); document.addEventListener('visibilitychange',a.synlig); }
-  }
-  (function(){ var b=$("#wbAngre"); if(!b) return;
-    b.addEventListener('click', async function(){
-      if(!_wbAngre) return; var id=_wbAngre.id; wbSkjulAngre();
-      var r=null, d=null; try{ r=await apiFetch('/api/dashboard/winback/kontakt/'+encodeURIComponent(id),{method:'DELETE'}); d=r?await r.json().catch(function(){ return null; }):null; }catch(_){}
-      if(r&&r.ok){ showToast('Angret'); loadWinback(); return; }
-      showToast(r&&r.status===404 ? ((d&&d.error)||'Kan ikke angres lenger.') : 'Klarte ikke å angre. Prøv igjen.');
-    });
-  })();
-// Telefon i Vinn tilbake: mobil ringer via tel:-lenken (la default gå). Desktop har ingen dialer →
-// preventDefault + kopier til utklippstavla (som lojalitet-lista). Delegert på #wbList (overlever re-render).
-(function(){ var el=$("#wbList"); if(!el)return;
-  el.addEventListener('click', async function(e){
-    var alle=e.target.closest('[data-wb-alle]'); if(alle){ wbVisAlle(alle); return; }
-    var sms=e.target.closest('.wb-sms'); if(sms){ wbLoggKontakt(sms.dataset.kunde,'sms'); return; }   // lenka åpner Meldinger som vanlig
-    var tel=e.target.closest('.wb-phone'); if(!tel)return;
-    if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches){ wbLoggKontakt(tel.dataset.kunde,'ring'); return; } // mobil → tel: ringer (logges)
-    e.preventDefault();                                                             // desktop → kopier
-    var ok=await kopierTekst(tel.dataset.tel||''); if(ok)showToast('Nummer kopiert');
-  });
-})();
-
 /* ---- Tjenester + betaling: LISTER + ett ark for legg til / rediger (27.11.2026) ----
    Lagrede tjenester og betalingsmetoder vises som rader (navn, «1 000 kr · 30 min», ev. beskrivelse) med «Rediger» og «Slett».
    «Rediger» (eller trykk på raden) åpner ARKET (#tjArk) med verdiene fylt inn; «+ Legg til …» åpner det tomt. Arket er
@@ -9605,7 +9429,7 @@ var _billing=null;
 // oppdaterSkjoldFlater (etter loadBilling) re-evaluerer og åpner ved bekreftet Vekst.
 function erBasis(){ return !(_billing && String(_billing.effective_plan).toLowerCase()==='vekst'); }
 // ── Billing-gate for kundedata-loaderne (ROT-ÅRSAK) ─────────────────────────────────────────────
-// Ekte kundedata (winback/verving/lojalitet) skal ALDRI fetches før planen er kjent. Ellers henter
+// Ekte kundedata (verving/lojalitet) skal ALDRI fetches før planen er kjent. Ellers henter
 // race-vinduet — deep-link #vekst fyrer vekst-loaderne i anvendHash FØR /billing/status svarer —
 // ekte kundedata som på Basis deretter er SYNLIG (overlayet er fjernet i ny modell). ÉN delt gate:
 // er billing ukjent, returnerer loaderen uten å fetche; loadBilling → oppdaterSkjoldFlater re-kjører
@@ -9618,11 +9442,11 @@ function billingUkjent(){ return !_billingKjent; }
 // og ALDRI fetche (lekkasje-vernet står — vi vet fortsatt ikke planen). I stedet: synlig feil +
 // «Prøv igjen» som re-kjører loadBilling. Ikke fail-open til ugatet fetch.
 function visBillingFeil(el){ if(el) el.innerHTML='<p class="wb-empty">Kunne ikke laste akkurat nå. <button type="button" class="retry-lenke" data-billing-retry>Prøv igjen</button></p>'; }
-function billingFeilRender(){ if(window.DinSideV2)DinSideV2.billingFeilet(); ['#wbList','#vervSendList','#loyalOversikt'].forEach(function(s){ visBillingFeil($(s)); });
+function billingFeilRender(){ if(window.DinSideV2)DinSideV2.billingFeilet(); ['#vervSendList','#loyalOversikt'].forEach(function(s){ visBillingFeil($(s)); });
   if(typeof oppdaterHjemskjermKort==='function') oppdaterHjemskjermKort();   // første booking avgjort (skjult) → kortet kan vises
   if(typeof slippStoryLinje==='function') slippStoryLinje(); }               // … og «Lag story» ved «Neste ledige» kan vises
 document.addEventListener('click',function(e){ var b=e.target.closest('[data-billing-retry]'); if(!b)return; e.preventDefault();
-  ['#wbList','#vervSendList','#loyalOversikt'].forEach(function(s){ var el=$(s); if(el)el.innerHTML='<p class="wb-empty">Laster …</p>'; });
+  ['#vervSendList','#loyalOversikt'].forEach(function(s){ var el=$(s); if(el)el.innerHTML='<p class="wb-empty">Laster …</p>'; });
   loadBilling(); // suksess → oppdaterSkjoldFlater re-kjører loaderne; ny feil → billingFeilRender igjen
 });
 async function loadBilling(){
@@ -9793,7 +9617,7 @@ async function oppdaterKontoRoi(){
 
 // Vekst aktiv: «Hentet inn i <måned>» fra /attribution?period=maaned (samme kilde som den fjernede «Hentet inn»-seksjonen).
 // Måneden er 0 → siste_12mnd: også 0 → «Tallene kommer …»; ellers 0 kr. Rader: Rebooking (kr, eller «Slå på» når
-// sms_rebooking_enabled er av — rebooking.aktivert), Vinn tilbake og Verving (alltid kr — ingen av-bryter), Lojalitetsprogram
+// sms_rebooking_enabled er av — rebooking.aktivert), Verving (alltid kr — ingen av-bryter), Lojalitetsprogram
 // («På» / «Slå på» fra GET /loyalty). «Slå på» → trekkspillet i Vekst-fanen. Maks én henting per 60 s med mindre tving.
 var _abSeq=0, _abSist=0;
 function abSlaaPaa(sel){ return '<button type="button" class="ab-slaa m-ikon" data-ab-til="'+sel+'">Slå på'+ikonHtml('pil-h')+'</button>'; }
@@ -9822,7 +9646,6 @@ async function lastKontoHentet(tving){
   var rb=hi.rebooking||{};
   rader.innerHTML=[
     ['Rebooking', rb.aktivert===false ? abSlaaPaa('#accRebook') : kr(rb)],
-    ['Vinn tilbake', kr(hi.vinnTilbake)],
     ['Verving', kr(hi.vervet)],
     ['Lojalitetsprogram', loy ? (loy.enabled ? '<span class="ab-paa">På</span>' : abSlaaPaa('#accLoyal')) : '<span class="ab-nei">–</span>']
   ].map(function(r){ return '<div class="ab-rad"><span>'+r[0]+'</span>'+r[1]+'</div>'; }).join('');
@@ -9937,6 +9760,7 @@ function oppdaterPaamVekst(){
 }
 // Sperret: ethvert trykk i kortet (bryter, tittel, lenke) går til Konto → SMS i stedet for å folde ut.
 // Capture-fase, så trekkspillets egen klikk-handler aldri ser trykket.
+$("#rebookVekstLenke").addEventListener("click",function(e){ e.preventDefault(); aapneKontoSeksjon('kontoVekst'); });
 $("#accPaam").addEventListener("click",function(e){
   if($("#tog-paam").dataset.sperret!=='1')return;
   e.preventDefault(); e.stopPropagation();
@@ -10413,9 +10237,7 @@ var nr=++_aapneNr, profil=loadProfil(); // fyller header-navn + profil-fane ved 
 var tall=loadOversikt();
 loadAktivering(); // «Få din første booking»: har_bookingside_booking (reserve har_booking); vises først når billing sier live
 loadPayment(); // betalingsmetoder (Tjenester-fanen) fra innstillings-loaderen
-// Oversikt-nudgen (ferske no-shows) fylles av loadWinback — men FØRST etter at plan er kjent, så
-// erBasis()-guarden virker og basis ikke henter kundedata ved sideload (init-race lukket).
-var plan=loadBilling().then(applyBillingReturn).finally(function(){ loadWinback(); loadForDuDrar(); });   // «Før du drar»: planen må være kjent // abonnementsstatus → retur-flagg → nudge
+var plan=loadBilling().then(applyBillingReturn).finally(function(){ loadForDuDrar(); });   // «Før du drar»: planen må være kjent
 try{ await profil; }catch(e){ console.error('loadProfil', e); }
 if(nr!==_aapneNr || _tilInnlogging) return;
 if(!_sesjonOk){ Aapner.feilet(); return; }

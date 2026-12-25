@@ -5,12 +5,12 @@
 //   - Etiketter DEL / AUTOMATIKK / PERSONLIG (11.5/600/.08em/versaler/dempet), 32px mellom seksjonene. DEL («Lag story»)
 //     står rett under diagrammet siden 27.11.2026 (Henrik) — rekkefølgen vaktes også av forste-booking.mjs.
 //   - Rader: navn 15/600, beskrivelse 13/400 dempet/1.45, 16px vertikal padding.
-//   - Høyre side: bryter 46×28 (Automatikk), chevron (Personlig, antall foran på Vinn tilbake), «Lag story» (Del).
+//   - Høyre side: bryter 46×28 (Automatikk), chevron (Personlig), «Lag story» (Del).
 //   - Gratis: lås + «Vekst» (ingen blå pille), «Kjøp SMS for å sende påminnelser» + pil-ikon som blå lenke.
 //   - ingen «Hentet inn» (fjernet 27.11.2026 — tallene står på Konto), ingen gammel velger (#attrPeriod), ingen doble id-er.
-//   - Nye tekster: Vinn tilbake / Lojalitet / Ledige timer.
+//   - Nye tekster: Rebooking / Lojalitet / Ledige timer.
 // Skjermbilder → .render-ut/vekst-liste/: hele fanen (Gratis/Vekst × 320/375 × mørk/lys) + hver utfoldet rad @375 mørk
-// (Vekst) og Vinn tilbake utfoldet på Gratis. Alt /api/** mockes.
+// (Vekst) og Rebooking utfoldet på Gratis. Alt /api/** mockes.
 //   node tools/render/vekst-liste.mjs   (exit 1 ved avvik)
 import http from 'node:http';
 import fs from 'node:fs';
@@ -29,7 +29,7 @@ const NAA = new Date('2026-11-17T09:10:00Z');
 
 const MONTHS = [ { ym:'2026-06', customers:18 }, { ym:'2026-07', customers:24 }, { ym:'2026-08', customers:31 }, { ym:'2026-09', customers:27 }, { ym:'2026-10', customers:35 }, { ym:'2026-11', customers:22 } ];
 const STATS = { daily:[], months_with_data:[], months:MONTHS, record_customers_month:{ ym:'2026-10', customers:35 }, completed_all_time:412 };
-const HENTET = { total:{count:14,revenue:4850}, rebooking:{count:8,revenue:2300,aktivert:true}, vinnTilbake:{count:4,revenue:1550}, vervet:{count:2,revenue:1000} };
+const HENTET = { total:{count:10,revenue:3300}, rebooking:{count:8,revenue:2300,aktivert:true,kunder:6}, vervet:{count:2,revenue:1000} };
 const PAAVEI = { rebooking:{naar_vindu_30d:2,med_samtykke:1}, winback:{ foerste_passerer_60:'2026-12-03', passerer_innen_30d:5, borte:3, no_show:2 } };
 const kunde = (id, name, extra) => ({ customer_id:id, name, phone:'4790000'+String(id).padStart(3,'0'), ...extra });
 const WINBACK = { lapsed_threshold:60, group:'alle',
@@ -72,7 +72,9 @@ async function aapne({ plan, bredde, tema, kt }) {
     // Ulik tekst per type, samme form som prod-svaret (buildPaaminnelseBody / buildRebookingBody i backend).
     // Før ga mocken påminnelsesteksten for begge, så Rebooking-forhåndsvisningen så feil ut i testen.
     if (p === '/api/dashboard/sms-preview') { const k = u.searchParams.get('kind');
-      return k==='rebooking'
+      return k==='rebooking_2'
+        ? J({ kind:k, body:'Hei Jonas! Lenge siden sist. Ny klipp hos Grand Barber? trybarberhq.com/grand-barber\n\nAvmeld: trybarberhq.com/a/EKSEMPEL01', tegn:122, segmenter:1, gsm7:true, transaksjonell:false })
+        : k==='rebooking'
         ? J({ kind:k, body:'Hei Jonas! Klar for ny time hos Grand Barber? trybarberhq.com/grand-barber\n\nAvmeld: trybarberhq.com/a/EKSEMPEL01', tegn:112, segmenter:1, gsm7:true, transaksjonell:false })
         : J({ kind:k, body:'Hei Jonas! Minner om timen din hos Grand Barber i morgen kl 14:00.', tegn:66, segmenter:1, gsm7:true, transaksjonell:true }); }
     if (p === '/api/dashboard/aktivering') return J({ har_booking:true });
@@ -99,11 +101,10 @@ const MAAL = () => {
     radPad: cs(q('#accVerv .acc-head'),'paddingTop'), hairline: cs(q('#accVerv'),'borderBottomWidth'),
     bryter: swR && getComputedStyle(sw).display!=='none' ? Math.round(swR.width)+'×'+Math.round(swR.height) : 'skjult',
     laas: qa('#vekst .laas-merke').map(m => m.closest('.acc').id), blaaPille: qa('#vekst .laas-badge').length,
-    teller: (q('#wbBadge')||{}).hidden===false ? q('#wbBadge').textContent : null,
     kjop: q('#paamKjop') && !q('#paamKjop').hidden ? q('#paamKjop').innerText.trim() : null,
     kjopIkon: q('#paamKjop use') ? q('#paamKjop use').getAttribute('href') : null,
     kjopFarge: cs(q('#paamKjopLenke'),'color'), kjopDekor: cs(q('#paamKjopLenke'),'textDecorationLine'),
-    tekster: { vinn: q('#accWinback .acc-sub').textContent, loyal: q('#accLoyal .acc-sub').textContent, story: q('#accStory').innerText.replace(/\s+/g,' ') },
+    tekster: { rebook: q('#accRebook .acc-sub').textContent, loyal: q('#accLoyal .acc-sub').textContent, story: q('#accStory').innerText.replace(/\s+/g,' ') },
     storyKnapp: (() => { const b = q('#storyOpen'); return b ? Math.round(b.getBoundingClientRect().height)+'/'+cs(b,'borderTopLeftRadius') : null; })(),
     hentet: !!q('#vekstHentet, #vkHentetH, #vkAttrPeriod') || /Hentet inn av BarberHQ/.test(q('#vekst').innerText),
     gammelVelger: !!q('#attrPeriod'), dobbeltId, kpiBoks: !!q('#vekstStats .stat') && cs(q('#vekstStats'),'borderTopWidth')!=='0px',
@@ -120,15 +121,14 @@ for (const plan of ['vekst','basis']) for (const tema of ['dark','light']) for (
   sjekk(`${tag}: etiketter DEL / AUTOMATIKK / PERSONLIG, 32px mellom seksjonene`, JSON.stringify(m.etiketter)==='["DEL","AUTOMATIKK","PERSONLIG"]' && m.sek.every(x=>x===32), JSON.stringify(m.etiketter)+' '+m.sek);
   sjekk(`${tag}: rad — navn 15/600, beskrivelse 13/400/1.45, 16px padding, hårlinje`, m.tittel==='15px 600' && m.sub==='13px 400 18.85px' && m.radPad==='16px' && m.hairline==='1px', JSON.stringify({ t:m.tittel, s:m.sub, p:m.radPad, h:m.hairline }));
   sjekk(`${tag}: ingen «Hentet inn» (fjernet 27.11.2026), ingen gammel velger, ingen doble id-er`, !m.hentet && !m.gammelVelger && m.dobbeltId.length===0, JSON.stringify(m.dobbeltId));
-  sjekk(`${tag}: tekster (Vinn tilbake / Lojalitet / Ledige timer)`, m.tekster.vinn==='Kunder som ikke møtte opp, eller har vært borte lenge. En personlig melding fra deg.'
+  sjekk(`${tag}: tekster (Rebooking / Lojalitet / Ledige timer)`, m.tekster.rebook==='Kunden får opptil to SMS når det er tid for ny klipp. Du slipper å mase.'
     && m.tekster.loyal==='Ett stempel per klipp. Gratis eller rabattert klipp når kortet er fullt.' && /^Ledige timer Story til Instagram eller TikTok med de neste ledige timene\. Lag story$/.test(m.tekster.story), JSON.stringify(m.tekster));
   sjekk(`${tag}: «Lag story» 40px / radius 8`, m.storyKnapp==='40/8px', m.storyKnapp);
   sjekk(`${tag}: ingen blå «Vekst»-pille`, m.blaaPille===0, m.blaaPille);
   if (plan==='vekst') {
     sjekk(`${tag}: Rebooking-bryter 46×28, ingen lås`, m.bryter==='46×28' && m.laas.length===0, m.bryter+' '+JSON.stringify(m.laas));
-    sjekk(`${tag}: Vinn tilbake viser antallet (5 = borte 3 + no_show 2)`, m.teller==='5', m.teller);
   } else {
-    sjekk(`${tag}: lås + «Vekst» på Rebooking, Vinn tilbake, Verving, Lojalitet (bryteren skjult)`, JSON.stringify(m.laas.sort())==='["accLoyal","accRebook","accVerv","accWinback"]' && m.bryter==='skjult', JSON.stringify(m.laas)+' '+m.bryter);
+    sjekk(`${tag}: lås + «Vekst» på Rebooking, Verving, Lojalitet (bryteren skjult)`, JSON.stringify(m.laas.sort())==='["accLoyal","accRebook","accVerv"]' && m.bryter==='skjult', JSON.stringify(m.laas)+' '+m.bryter);
     sjekk(`${tag}: «Kjøp SMS for å sende påminnelser» (+ pil-ikon) blå, ikke understreket`, m.kjop==='Kjøp SMS for å sende påminnelser' && m.kjopIkon==='ikoner.svg#pil-h' && m.kjopFarge===rgb(m.info) && m.kjopDekor==='none', m.kjop+' '+m.kjopFarge+' '+m.kjopDekor);
   }
   const h = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -137,12 +137,12 @@ for (const plan of ['vekst','basis']) for (const tema of ['dark','light']) for (
   await page.screenshot({ path:fil, fullPage:true }); bilder.push(fil);
   await ctx.close();
 }
-// Utfoldede rader @375 mørk: Vekst — Vinn tilbake, Verving, Lojalitet, SMS-påminnelse, Rebooking; Gratis — Vinn tilbake.
-for (const [plan, id] of [['vekst','accWinback'],['vekst','accVerv'],['vekst','accLoyal'],['vekst','accPaam'],['vekst','accRebook'],['basis','accWinback']]) {
+// Utfoldede rader @375 mørk: Vekst — Verving, Lojalitet, SMS-påminnelse, Rebooking; Gratis — Rebooking.
+for (const [plan, id] of [['vekst','accVerv'],['vekst','accLoyal'],['vekst','accPaam'],['vekst','accRebook'],['basis','accRebook']]) {
   const { ctx, page, errs } = await aapne({ plan, bredde:375, tema:'dark' });
   await page.click(`#${id} .acc-head`); await page.waitForTimeout(700);
   const d = await page.evaluate((id) => { const a = document.getElementById(id), h = a.querySelector('.acc-head'), b = a.querySelector('.acc-body'), chev = a.querySelector('.acc-chev');
-    const bokser = [...b.querySelectorAll('*')].filter(e => { if (!e.offsetParent) return false; if (e.matches('input,select,textarea,button,.wb-phone,.rpill,.sw,.sl,.bubble,.sms-bubble,[class*="preview"],[class*="boble"],.kl-tel')) return false; const c = getComputedStyle(e);
+    const bokser = [...b.querySelectorAll('*')].filter(e => { if (!e.offsetParent) return false; if (e.matches('input,select,textarea,button,.rpill,.sw,.sl,.bubble,.sms-bubble,[class*="preview"],[class*="boble"],.kl-tel')) return false; const c = getComputedStyle(e);
       return (parseFloat(c.borderTopWidth)>0 && parseFloat(c.borderLeftWidth)>0 && parseFloat(c.borderRightWidth)>0) || (c.backgroundColor!=='rgba(0, 0, 0, 0)' && e.getBoundingClientRect().height>30 && !e.closest('button')); })
       .map(e => e.tagName.toLowerCase()+'.'+(typeof e.className==='string'?e.className.split(' ').join('.'):''));
     return { aapen:h.getAttribute('aria-expanded')==='true' && !b.hidden, rotert:getComputedStyle(chev).transform!=='none', bokser, bunn:getComputedStyle(b).paddingBottom };
@@ -164,10 +164,10 @@ for (const [plan, id] of [['vekst','accWinback'],['vekst','accVerv'],['vekst','a
 for (const bredde of [320, 375]) {
   const { ctx, page, errs } = await aapne({ plan:'vekst', bredde, tema:'dark' });
   await page.click('#accRebook .acc-head'); await page.click('#accPaam .acc-head'); await page.waitForTimeout(700);
-  const t = await page.evaluate(() => ({ rb: document.querySelector('#rebookPreview').innerText.replace(/\s+/g,' '),
+  const t = await page.evaluate(() => ({ rb: document.querySelector('#accRebook .acc-body').innerText.replace(/\s+/g,' '),
     pm: document.querySelector('#paamPreview').innerText.replace(/\s+/g,' '), of: document.documentElement.scrollWidth - innerWidth }));
   sjekk(`Rebooking utfoldet ${bredde}: rebooking-tekst + samtykke-linje, ikke påminnelsen`,
-    /Klar for ny time hos Grand Barber\?/.test(t.rb) && /Avmeld:/.test(t.rb) && /samtykket/.test(t.rb) && !/Minner om timen/.test(t.rb), t.rb);
+    /Klar for ny time hos Grand Barber\?/.test(t.rb) && /Avmeld:/.test(t.rb) && /sagt ja til SMS/.test(t.rb) && !/Minner om timen/.test(t.rb), t.rb);
   sjekk(`SMS-påminnelse utfoldet ${bredde}: påminnelse-tekst, ikke rebooking`, /Minner om timen/.test(t.pm) && !/Klar for ny time/.test(t.pm) && /krever ikke samtykke/.test(t.pm), t.pm);
   sjekk(`Rebooking utfoldet ${bredde}: ingen pageerror / overflow`, errs.length===0 && t.of<=0, errs.join('|').slice(0,120)+' of='+t.of);
   const r = await page.evaluate(() => { const a = document.getElementById('accRebook').getBoundingClientRect(); return { top:a.top+scrollY, bunn:a.bottom+scrollY }; });

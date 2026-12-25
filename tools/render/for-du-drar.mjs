@@ -13,7 +13,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { chromium, webkit } from 'playwright';
 import { installerDinSideMock } from './fixtures/dinside-v2.mjs';
-import { installerForDuDrarMock, fddData, kundeId, osloIdag, pluss, osloIso, eksempel, kunde, FDD_NAVN, FDD_UKER } from './fixtures/for-du-drar.mjs';
+import { installerForDuDrarMock, fddData, kundeId, laasNaa, osloIdag, pluss, osloIso, eksempel, kunde, FDD_NAVN, FDD_UKER } from './fixtures/for-du-drar.mjs';
 import { v2, vekst } from './fixtures/billing.mjs';
 import { lagArk } from './fixtures/ark.mjs';
 
@@ -27,7 +27,10 @@ const br = await chromium.launch(); let wk = null;
 let feil = 0, ok = 0;
 const sjekk = (c, t, d = '') => { if (c) ok++; else { feil++; console.log('  FEIL  ' + t + (d ? '  ' + String(d).slice(0, 300) : '')); } };
 const KJENT_JS = /Could not resolve '' as a font/;
-const VEKST = vekst({ sidemal: 'v2', page_status: 'live', publisert_at: new Date(Date.now() - 3 * 864e5).toISOString() });
+// Fast tid: onsdag 16.12.2026 kl. 10:00 i Oslo, i testdataene, nettleseren og story-mocken (25.12.2026). Med dagens dato var vakta rød
+// sent i måneden, når det var færre enn sju ledige dager igjen å velge i Borte-kalenderen.
+const NAA = '2026-12-16T09:00:00.000Z'; laasNaa(NAA);
+const VEKST = vekst({ sidemal: 'v2', page_status: 'live', publisert_at: new Date(Date.parse(NAA) - 3 * 864e5).toISOString() });
 const MND = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
 const spenn = (a, b) => a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}.–${+b.slice(8)}. ${MND[+b.slice(5, 7) - 1]}` : `${+a.slice(8)}. ${MND[+a.slice(5, 7) - 1]} – ${+b.slice(8)}. ${MND[+b.slice(5, 7) - 1]}`;
 const IDAG = osloIdag(), DM = `${+IDAG.slice(8)}.${+IDAG.slice(5, 7)}`;   // «17.12»
@@ -38,13 +41,13 @@ async function apne({ bredde = 375, tema = 'dark', motor = 'chromium', billing =
   await ctx.addInitScript(t => { try { localStorage.setItem('bhq-theme', t); } catch (_) {} }, tema);
   await ctx.addInitScript(() => { const fs = typeof FontFaceSet !== 'undefined' && FontFaceSet.prototype; if (!fs || fs.__telt) return; const o = fs.load; fs.__telt = true;
     fs.load = function (f, ...a) { if (f === '') try { top.__tomFontLoad = (top.__tomFontLoad || 0) + 1; } catch (_) {} return o.call(this, f, ...a); }; });
-  const page = await ctx.newPage(), errs = []; let wkFont = 0;
+  const page = await ctx.newPage(), errs = []; let wkFont = 0; await page.clock.setFixedTime(NAA);
   page.on('pageerror', async e => {
     if (KJENT_JS.test(e.message)) return;
     if (/^(SyntaxError: )?The string did not match the expected pattern\.$/.test(e.message) && ++wkFont <= await page.evaluate(() => window.__tomFontLoad || 0).catch(() => 0)) return;
     errs.push(e.message);
   });
-  const ds = await installerDinSideMock(page, { billing, ...(story ? { story: { scenario: 'vanlig', borteMock: true } } : {}) });
+  const ds = await installerDinSideMock(page, { billing, ...(story ? { story: { scenario: 'vanlig', borteMock: true, nu: new Date(NAA) } } : {}) });
   if (story) await page.route(u => new URL(u).pathname === '/api/dashboard/hours', r => r.fulfill({ status: 200, contentType: 'application/json',
     body: JSON.stringify([0, 1, 2, 3, 4, 5, 6].map(wd => ({ weekday: wd, is_closed: wd === 0, open_time: '10:00', close_time: '18:00', breaks: [] }))) }));
   const m = await installerForDuDrarMock(page, data, { feil: feilGet, ...fdd });
@@ -195,7 +198,7 @@ for (const [bredde, tema] of [[320, 'dark'], [375, 'dark'], [320, 'light'], [375
   await trykk('#forDuDrar [data-fdd="ja"]'); await page.waitForTimeout(700);
   const d = await deler(page);
   sjekk(d && d.ko === '3 SMS venter og går ut i morgen kl 09:00.' && !d.sendt && d.rader === 0 && !d.knapp && sender(m).length === 1, 'etterpå: «3 SMS venter og går ut i morgen kl 09:00.» (dempet), ikke «Sendt til»', JSON.stringify(d));
-  m.data.kunder.forEach(k => { k.status = 'sendt'; k.sendt_at = new Date().toISOString(); }); m.data = { ...m.data, sms: { ...m.data.sms, vindu: { ...m.data.sms.vindu, apent: true, apner: null } } };
+  m.data.kunder.forEach(k => { k.status = 'sendt'; k.sendt_at = NAA; }); m.data = { ...m.data, sms: { ...m.data.sms, vindu: { ...m.data.sms.vindu, apent: true, apner: null } } };
   await hentPaaNytt(page);
   sjekk((await deler(page)).sendt === `Sendt til 3 kunder ${DM}` && !(await deler(page)).ko, 'når køen er sendt: «Sendt til 3 kunder»', JSON.stringify(await deler(page)));
   sjekk(errs.length === 0, '2b ingen JS-feil', errs.join(' | '));

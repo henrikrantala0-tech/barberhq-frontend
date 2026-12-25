@@ -92,5 +92,4 @@ paths:
 
 **Kopier som må følge med**
 - `esc()` finnes også i backend (`docs/esc-duplisering.md`).
-- Forsiden har en klon av dashbordet, og Verving-demoen på `funksjoner.html` bruker tekstene her. Kjør `forside-klon` og
-  `verving-demo` når du endrer dem.
+- Forsiden har en klon av dashbordet. Kjør `forside-klon` når du endrer det.

@@ -21,10 +21,10 @@ const PORT=server.address().port;
 const SUPPORT='Gratis trenger du aldri si opp. Vekst sier du opp selv under Konto i dashbordet. Du beholder Vekst ut perioden du har betalt for, og deretter går du over til Gratis. Siden din blir stående.';
 const FAQ={
   'Hva koster BarberHQ?':'Bookingsiden er gratis, uten kort. Vekst koster 179 kr/mnd eks. mva og har 100 SMS inkludert hver måned. Ingen binding og ingen etableringsgebyr.',
-  'Er det gratis?':'Ja. Bookingsiden, kalenderen og dashbordet er gratis, og du trenger ikke legge inn kort. Vil du ha rebooking, vinn tilbake, verving og lojalitet, oppgraderer du til Vekst når du vil.',
+  'Er det gratis?':'Ja. Bookingsiden, kalenderen og dashbordet er gratis, og du trenger ikke legge inn kort. Vil du ha rebooking, «Før du drar», verving og lojalitet, oppgraderer du til Vekst når du vil.',
   'Tar BarberHQ gebyr per booking?':'Nei. Vi tar aldri provisjon per booking. Gratis koster ingenting, og på Vekst betaler du den faste månedsprisen.',
   'Sender BarberHQ SMS til kundene?':'Ja, med SMS-pakke eller Vekst. Kunden får en påminnelse på SMS dagen før timen. Vekst har 100 SMS inkludert hver måned, og kunder som har sagt ja til SMS får også beskjed når det er tid for ny klipp. På Gratis kjøper du SMS-pakker som aldri utløper.',
-  'Hva er forskjellen på Gratis og Vekst?':'Gratis gir deg bookingside, kalender, dashbord, Google Calendar-synk og «Lag story» med ledige timer. SMS-påminnelser kjøper du som SMS-pakker. Vekst legger til automatisk rebooking på SMS, vinn tilbake, verving med rabatt, lojalitetsprogram og oversikt over hvor kundene kommer fra, og har 100 SMS inkludert hver måned.',
+  'Hva er forskjellen på Gratis og Vekst?':'Gratis gir deg bookingside, kalender, dashbord, Google Calendar-synk og «Lag story» med ledige timer. SMS-påminnelser kjøper du som SMS-pakker. Vekst legger til automatisk rebooking på SMS, «Før du drar» med SMS før ferien din, verving med rabatt, lojalitetsprogram og oversikt over hvor kundene kommer fra, og har 100 SMS inkludert hver måned.',
   'Betaler kundene gjennom BarberHQ?':'Nei. Kundene betaler deg direkte, som før, og booking krever ikke kort.',
   'Kan jeg si opp når jeg vil?':'Ja. Gratis har ingenting å si opp. Vekst sier du opp fra Konto-fanen i dashbordet. Du beholder Vekst ut perioden du har betalt for, og så går du over til Gratis. Siden din blir stående.',
 };

@@ -8,7 +8,7 @@
 //   403  = alle fire ruter svarer 403 (Vekst-gaten) → api.* returnerer null → feilstate
 //   kast = alle fire ruter route.abort('failed') (fetch rejecter) → try/catch → samme feilstate
 //
-// Måler at ingen av #wbList/#vervReferrals/#vervSendList/#loyalOversikt inneholder «Laster»,
+// Måler at ingen av #vervReferrals/#vervSendList/#loyalOversikt inneholder «Laster»,
 // at hver viser en «Kunne ikke hente …»-tekst, og at ingen JS-feil kastes ubehandlet.
 // Dommene går gjennom fixtures/sjekk.mjs: en NEI gir exit 1 (før 03.12.2026 skrev den bare tallene, alltid exit 0).
 // Skjermbilder → .render-ut/vekst403-*.png (gitignorert). Åpne: powershell -File tools/render/vis.ps1 vekst403-*
@@ -66,7 +66,6 @@ const MAAL = `() => {
   const t = id => (document.querySelector(id)?.textContent || '').trim();
   const laster = id => /Laster/i.test(document.querySelector(id)?.innerHTML || '');
   return {
-    wb:     t('#wbList'),          wbLaster:     laster('#wbList'),
     refs:   t('#vervReferrals'),   refsLaster:   laster('#vervReferrals'),
     send:   t('#vervSendList'),    sendLaster:   laster('#vervSendList'),
     loyal:  t('#loyalOversikt'),   loyalLaster:  laster('#loyalOversikt'),
@@ -98,8 +97,8 @@ for (const scenario of ['403','kast']) {
       const m = await page.evaluate(eval(MAAL));
       if (bredde === 320) await page.screenshot({ path:`${OUT}/vekst403-${scenario}-${tema}.png`, fullPage:true });
       rad.push({ scenario, tema, bredde,
-        laster: [m.wbLaster,m.refsLaster,m.sendLaster,m.loyalLaster].some(Boolean) ? 'JA(!)' : 'nei',
-        wb:m.wb.slice(0,40), refs:m.refs.slice(0,40), send:m.send.slice(0,40), loyal:m.loyal.slice(0,40),
+        laster: [m.refsLaster,m.sendLaster,m.loyalLaster].some(Boolean) ? 'JA(!)' : 'nei',
+        refs:m.refs.slice(0,40), send:m.send.slice(0,40), loyal:m.loyal.slice(0,40),
         overflow:m.overflow, jsfeil: errs.length ? errs.join('; ') : 'ingen' });
       await page.close();
     }
@@ -111,8 +110,8 @@ console.log('Ubehandlede JS-feil (skal være 0):', rad.filter(r=>r.jsfeil!=='ing
 console.log('Overflow != 0 (skal være 0):', rad.filter(r=>r.overflow!==0).map(r=>`${r.scenario}/${r.tema}/${r.bredde}=${r.overflow}`).join(' ') || 'ingen');
 const hvor = r => `${r.scenario}/${r.tema}/${r.bredde}`;
 sjekk(rad.every(r => r.laster === 'nei'), 'ingen liste står med evig «Laster …»', rad.filter(r => r.laster !== 'nei').map(hvor).join(' '));
-const utenFeiltekst = rad.flatMap(r => ['wb', 'refs', 'send', 'loyal'].filter(k => !/^Kunne ikke hente/.test(r[k])).map(k => `${hvor(r)} ${k}: «${r[k]}»`));
-sjekk(!utenFeiltekst.length, 'alle fire listene viser «Kunne ikke hente …» (ingen misvisende tom-tilstand)', utenFeiltekst.join(' | '));
+const utenFeiltekst = rad.flatMap(r => ['refs', 'send', 'loyal'].filter(k => !/^Kunne ikke hente/.test(r[k])).map(k => `${hvor(r)} ${k}: «${r[k]}»`));
+sjekk(!utenFeiltekst.length, 'alle tre listene viser «Kunne ikke hente …» (ingen misvisende tom-tilstand)', utenFeiltekst.join(' | '));
 sjekk(rad.every(r => r.jsfeil === 'ingen'), 'ingen ubehandlede JS-feil', rad.filter(r => r.jsfeil !== 'ingen').map(r => `${hvor(r)}: ${r.jsfeil}`).join(' | '));
 sjekk(rad.every(r => r.overflow === 0), 'ingen overflow', rad.filter(r => r.overflow !== 0).map(r => `${hvor(r)}=${r.overflow}`).join(' '));
 

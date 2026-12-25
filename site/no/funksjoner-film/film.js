@@ -14,8 +14,8 @@
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var redusert = matchMedia('(prefers-reduced-motion: reduce)');
   var NAV = 69, SLUTT = 5.74, ANKER = 4.16;
-  // Tempoet: [fra filmtid, hvor mye scroll per filmtid]. Stolpene og vervingen får mer plass enn resten.
-  var TEMPO = [[0, 1], [2.74, 2.3], [2.95, 1], [3.46, .9], [4.3, 1], [4.86, 1.3], [5.22, 1]];
+  // Tempoet: [fra filmtid, hvor mye scroll per filmtid]. Stolpene, tidslinjen og vervingen får mer plass enn resten.
+  var TEMPO = [[0, 1], [2.74, 2.3], [2.95, 1], [3.46, .9], [4.3, 1.3], [4.70, 1], [4.86, 1.3], [5.22, 1]];
   function skru(t) { for (var s = 0, i = 0; i < TEMPO.length && t > TEMPO[i][0]; i++) s += (Math.min(t, i + 1 < TEMPO.length ? TEMPO[i + 1][0] : t) - TEMPO[i][0]) * TEMPO[i][1]; return s; }
   function uskru(s) { for (var i = 0; ; i++) { var l = i + 1 < TEMPO.length ? (TEMPO[i + 1][0] - TEMPO[i][0]) * TEMPO[i][1] : Infinity; if (s <= l) return TEMPO[i][0] + s / TEMPO[i][1]; s -= l; } }
 
@@ -203,9 +203,9 @@
   function skjulHud() { if (G && G.hud) { G.hud = 0; [hud, hudCaret, hudStrek].forEach(function (e) { e.style.cssText = ''; }); } }
 
   /* ---------- Vervingen (canvas): kunden tar med en venn, vennen tar med sine. Kameraet går ut til vi ser hele nettverket. ---------- */
-  // [forelder, bokstav, x, y, nivå]: x og y i avstander fra Emil til vennen
-  var NETT = [[-1, 'E', 0, 0, 0], [0, 'V', 1, 0, 1], [0, 'S', -.42, -.86, 1], [0, 'K', -.5, .82, 1], [1, 'O', 1.68, -.66, 2], [1, 'M', 1.8, .52, 2], [2, 'L', -1.28, -1.02, 2], [2, 'A', .3, -1.5, 2], [3, 'H', -1.36, .66, 2], [3, 'J', .22, 1.44, 2],
-    [4, 'T', 2.3, -1.0, 3], [4, 'F', 1.62, -1.55, 3], [5, 'B', 2.4, .12, 3], [5, 'N', 1.72, 1.42, 3], [6, 'I', -1.96, -.5, 3], [6, 'G', -1.42, -1.88, 3], [7, 'D', .92, -2.18, 3], [7, 'R', -.28, -2.3, 3], [8, 'P', -2.0, .98, 3], [8, 'U', -1.3, 1.58, 3], [9, 'E', .92, 2.16, 3], [9, 'S', -.34, 2.28, 3]], NS = [58, 48, 38, 28], N = null;
+  // [forelder, bokstav, x, y, nivå]: x og y i avstander fra Jonas til vennen
+  var NETT = [[-1, 'J', 0, 0, 0], [0, 'V', 1, 0, 1], [0, 'S', -.42, -.86, 1], [0, 'K', -.5, .82, 1], [1, 'O', 1.68, -.66, 2], [1, 'M', 1.8, .52, 2], [2, 'L', -1.28, -1.02, 2], [2, 'A', .3, -1.5, 2], [3, 'H', -1.36, .66, 2], [3, 'E', .22, 1.44, 2],
+    [4, 'T', 2.3, -1.0, 3], [4, 'F', 1.62, -1.55, 3], [5, 'B', 2.4, .12, 3], [5, 'N', 1.72, 1.42, 3], [6, 'I', -1.96, -.5, 3], [6, 'G', -1.42, -1.88, 3], [7, 'D', .92, -2.18, 3], [7, 'R', -.28, -2.3, 3], [8, 'P', -2.0, .98, 3], [8, 'U', -1.3, 1.58, 3], [9, 'C', .92, 2.16, 3], [9, 'S', -.34, 2.28, 3]], NS = [58, 48, 38, 28], N = null;
   // Bokstavene: ekte tekst når bildet står stille, ferdigtegnede kopier mens det ruller (nye skriftstørrelser hvert bilde er tregt)
   var BOKST = {};
   function bokstav(s, farge, x, y, px) {
@@ -230,7 +230,7 @@
       c.beginPath(); c.arc(p.x, p.y, Math.max(0, r - 1), 0, 7); if (g > 0) { c.globalAlpha = p.o * g; c.fillStyle = niv === 3 ? '#101726' : '#14213d'; c.fill(); c.globalAlpha = p.o; } c.lineWidth = 2; c.strokeStyle = 'rgb(' + [77, 139, 255].map(function (b, q) { var fra = niv === 3 ? [52, 88, 160][q] : b; return Math.round(fra + ([43, 43, 48][q] - fra) * p.f); }).join(',') + ')'; c.stroke();
       if (g > .02 && r > 6) { c.globalAlpha = p.o * g; bokstav(NETT[i][1], niv === 3 ? '#a9b9dc' : '#fff', p.x, p.y + r * .05, r * .76); } });
     // Navn og rabatt under de to første, bare mens kameraet er nær
-    var na = 1 - verdi([[5.03, 0], [5.07, 1]], t); if (na > 0) [['Emil', P[0], 4.88], ['Vennen', P[1], 4.98]].forEach(function (q, i) { var a = na * verdi([[q[2], 0], [q[2] + .05, 1]], t), g = verdi([[4.985 + i * .01, 0], [5.015 + i * .01, 1]], t); c.textAlign = 'center'; c.textBaseline = 'top'; c.globalAlpha = a; c.fillStyle = '#fff'; c.font = '600 ' + N.fs + 'px Inter,system-ui,sans-serif'; c.fillText(q[0], q[1].x, q[1].y + N.nd / 2 + 12); c.globalAlpha = na * g; c.fillStyle = '#3ecf7e'; c.font = '700 ' + N.fs + 'px Inter,system-ui,sans-serif'; c.fillText('15 %', q[1].x, q[1].y + N.nd / 2 + 12 + N.fs * 1.45 + 8 * (1 - g)); });
+    var na = 1 - verdi([[5.03, 0], [5.07, 1]], t); if (na > 0) [['Jonas', P[0], 4.88], ['Vennen', P[1], 4.98]].forEach(function (q, i) { var a = na * verdi([[q[2], 0], [q[2] + .05, 1]], t), g = verdi([[4.985 + i * .01, 0], [5.015 + i * .01, 1]], t); c.textAlign = 'center'; c.textBaseline = 'top'; c.globalAlpha = a; c.fillStyle = '#fff'; c.font = '600 ' + N.fs + 'px Inter,system-ui,sans-serif'; c.fillText(q[0], q[1].x, q[1].y + N.nd / 2 + 12); c.globalAlpha = na * g; c.fillStyle = '#3ecf7e'; c.font = '700 ' + N.fs + 'px Inter,system-ui,sans-serif'; c.fillText('15 %', q[1].x, q[1].y + N.nd / 2 + 12 + N.fs * 1.45 + 8 * (1 - g)); });
     c.globalAlpha = 1; return true;
   }
 
@@ -248,14 +248,14 @@
     var SPOR = Math.round(skru(SLUTT) * U); rot.style.setProperty('--spor', SPOR + 'px'); rot.style.setProperty('--anker', Math.round(skru(ANKER) * U) + 'px');
     spor = []; $$('[style]', film).forEach(function (e) { if (e === lys) return; ['transform', 'opacity', 'visibility', 'clipPath', 'borderRadius'].forEach(function (p) { e.style[p] = ''; }); });
     timen.innerHTML = ''; flater = {}; lerret.classList.remove('slipp');
-    var P = B ? { hero: 'midt', side: 'midt', varsel: 'midt hoyre', kal: 'midt', tall: 'bunn', story: 'midt hoyre', sms: 'bunn', reb: 'bunn', vinn: 'midt hoyre', verv: 'midt', lojal: 'midt' }
-      : { hero: 'topp', side: 'topp', varsel: 'bunn', kal: 'bunn', tall: 'bunn', story: 'topp', sms: 'bunn', reb: 'bunn', vinn: 'topp', verv: 'bunn', lojal: 'topp' };
+    var P = B ? { hero: 'midt', side: 'midt', varsel: 'midt hoyre', kal: 'midt', tall: 'bunn', story: 'midt hoyre', sms: 'bunn', reb: 'bunn', linje: 'midt hoyre', verv: 'midt', lojal: 'midt' }
+      : { hero: 'topp', side: 'topp', varsel: 'bunn', kal: 'bunn', tall: 'bunn', story: 'topp', sms: 'bunn', reb: 'bunn', linje: 'topp', verv: 'bunn', lojal: 'topp' };
     var l0 = lerret.getBoundingClientRect().top; for (var n in P) { var tx = $('.tx', plass(n, P[n])), y0 = tx.getBoundingClientRect().top - l0; tx.style.transform = 'translateY(' + f2(Math.round(y0) - y0) + 'px)'; }   // hele piksler, ellers blir teksten uskarp
     var under = function (n) { var t = $('[data-sc="' + n + '"] .tx'); return t.offsetTop + t.offsetHeight; }, over = function (n) { return $('[data-sc="' + n + '"] .tx').offsetTop; };
     malRund(B ? 900 : 620); lysOppsett(B ? Math.round(W * .30) : 0, NAV, B ? W - Math.round(W * .30) : W, H - NAV);
 
     tekst('hero', 0, .17); tekst('side', .25, B ? 1.01 : .92); tekst('varsel', B ? 1.15 : 1.05, 1.45); tekst('kal', 1.57, 2.13); tekst('tall', 2.23, 2.97); tekst('story', B ? 3.09 : 3.03, 3.39);
-    tekst('sms', B ? 3.53 : 3.50, 3.80); tekst('reb', 3.90, 4.29); tekst('vinn', 4.36, B ? 4.66 : 4.70); tekst('verv', 4.79, 5.21); tekst('lojal', 5.30, 0);
+    tekst('sms', B ? 3.53 : 3.50, 3.80); tekst('reb', 3.90, 4.29); tekst('linje', B ? 4.43 : 4.34, 4.70); tekst('verv', 4.79, 5.21); tekst('lojal', 5.30, 0);
 
     /* 0–1,1: tre barbere, tre sider. De ligger som en kortstokk der alle logoene og navnene synes, samles til én, og siden bytter eier:
        Grand Barber → BarberHQ → FadesByNoah → Grand Barber, der timen bookes. Så går kameraet ned til knappen. */
@@ -324,11 +324,13 @@
       fn: function (v) { var d = Math.round(v.v), s = String(Math.abs(d)), l = d < 0 ? 'dag før timen' : d === 0 ? 'timen er i dag' : d === 1 ? 'dag siden sist' : 'dager siden sist'; if (stort.dataset.s !== s + l) { stort.dataset.s = s + l; stort.firstChild.textContent = s; stort.lastChild.textContent = l; } } });
     linjal.style.width = lw + 'px'; K(linjal, { x: [[3.5, lx], [3.51, lx]], y: [[3.5, liy], [3.51, liy]], o: [[3.76, 0], [3.84, 1], [4.24, 1], [4.33, 0]], v: [[3.861, 0], [4.02, 1, 's']], fn: function (v, t, st) { st.setProperty('--p', f2(v.v * 100) + '%'); } });
 
-    /* Lista: SMS-en blir raden til Emil */
-    var liste = $('#liste'), lb = B ? sp - 12 : W - 2 * m; liste.style.width = lb + 'px'; var ly = B ? H * .24 : under('vinn') + (lav ? 10 : 26), lix = m;
-    K(liste, { x: [[4.3, lix], [4.31, lix]], y: [[4.3, ly], [4.82, ly - 22, 'lin']], o: [[4.34, 0], [4.36, 1], [4.70, 1], [4.77, 0]] }, { synlig: 1 });
-    var rader = $$('li', liste), li = rader[1], rad = { x: lix - 12, y: ly + li.offsetTop + 2 - 10, w: lb + 24, h: li.offsetHeight - 4, r: 14 };
-    rader.forEach(function (r, i) { var a = 4.36 + i * .032; K(r, { y: [[a, 90 + i * 24], [a + .15, 0, 'ut']], o: i === 1 ? [[4.47, 0], [4.50, 1]] : [[a, 0], [a + .1, 1], [4.60, 1], [4.66, .32]] }, { synlig: 1 }); });
+    /* Tidslinjen: SMS-en flyr inn som første melding, så kommer den siste, og så blir det stille. Boblene krympes (k) til alt får plass. */
+    var tl = $('#tidslinje'), bk = B ? .78 : lav ? .84 : .92, ly = 0; tl.style.width = (B ? sp - 12 : W - 2 * m) + 'px'; [['--bw', bw], ['--bf', B ? 21 : 16.5], ['--by', B ? 20 : 14], ['--bx', B ? 26 : 18]].forEach(function (q) { tl.style.setProperty(q[0], q[1]); });
+    for (; ; bk -= .04) { tl.style.setProperty('--k', f2(bk)); ly = B ? Math.round((H + NAV - tl.offsetHeight) / 2) : Math.round(under('linje') + (lav ? 14 : 30)); if (bk <= .7 || (ly + tl.offsetHeight <= H - 14 && tl.scrollWidth <= tl.offsetWidth)) break; } bk = f2(bk);
+    K(tl, { x: [[4.3, m], [4.31, m]], y: [[4.3, ly], [4.31, ly]], o: [[4.32, 0], [4.33, 1], [4.70, 1], [4.76, 0]] }, { synlig: 1 });
+    $$('li', tl).forEach(function (e, i) { var a = [4.34, 4.38, 4.43, 4.49][i]; K(e, { o: [[a, 0], [a + .06, 1]], v: [[a + .03, 0], [a + .08, 1, 'io']], fn: function (v, t, st) { st.setProperty('--l', f2(v.v)); } }, { synlig: 1 });
+      $$('b,span,.boble', e).forEach(function (d, j) { if (!e.classList.contains('en') || j < 2) K(d, { y: [[a, 16 + j * 8], [a + .09, 0, 'ut']] }, { synlig: 1 }); }); });
+    var pf = plassI(tl, $('.en .boble', tl)), mld = { x: m + pf.x, y: ly + pf.y, w: bw * bk, h: b2 * bk, r: 24 * bk };
 
     /* Lojalitet: nettverket legger seg som ti stempler. Det tiende er timen. */
     var sb = B ? sp - 20 : Math.min(W - 2 * m, brett ? 560 : 340, H * .5); sb = 5 * Math.floor((sb - 48) / 5) + 48; stempler.style.width = sb + 'px'; var kt = $('.korttall'), kh = kt.offsetHeight, hs2 = stempler.offsetHeight, stx = Math.round(B ? W - m - sb : m), kty = Math.round(B ? H * .5 - (hs2 + kh + 34) / 2 : under('lojal') + (lav ? 16 : 34)), sty2 = kty + kh + (lav ? 16 : 28);
@@ -354,7 +356,7 @@
     K($('#cta'), { o: [[dokk + .002, 0], [dokk + .006, 1]] }, { synlig: 1 }); K(lerret, { v: [[5.722, 0], [5.724, 1], [dokk + .02, 1], [dokk + .024, 0]], fn: function (v) { lerret.classList.toggle('slipp', v.v > .5); } }, { synlig: 1 });
 
     /* Formene til timen, i rekkefølge: [t fra, t til, form] */
-    var p0 = prikk(0), p1 = prikk(1), tom = { x: 0, y: 0, w: 0, h: 0 }, ap = [[1.085, kn], [1.12, kn], [1.28, va], [1.46, va], [1.64, blk], [1.645, blk], [2.955, tom], [3.16, sm], [3.42, sm], [3.60, s1], [3.77, s1], [3.86, p0], [3.861, p0], [4.02, p1], [4.13, s2], [4.29, s2], [4.47, rad], [4.70, { x: rad.x, y: rad.y - 13, w: rad.w, h: rad.h, r: 14 }], [4.86, kr], [5.03, kr], [5.15, kr2], [5.22, kr2], [5.36, t10], [5.70, t10]];
+    var p0 = prikk(0), p1 = prikk(1), tom = { x: 0, y: 0, w: 0, h: 0 }, ap = [[1.085, kn], [1.12, kn], [1.28, va], [1.46, va], [1.64, blk], [1.645, blk], [2.955, tom], [3.16, sm], [3.42, sm], [3.60, s1], [3.77, s1], [3.86, p0], [3.861, p0], [4.02, p1], [4.13, s2], [4.29, s2], [4.47, mld], [4.70, mld], [4.86, kr], [5.03, kr], [5.15, kr2], [5.22, kr2], [5.36, t10], [5.70, t10]];
     var T = { x: [], y: [], w: [], h: [], r: [] }; tomK = {}; ap.forEach(function (a) { for (var q in T) { var ny = [a[0], q === 'x' || q === 'y' ? Math.round(a[1][q]) : a[1][q] || 0, a[0] === 4.02 ? 's' : 'io']; T[q].push(ny); if (a[1] === tom) tomK[q] = ny; } });
     var D = dokk - 5.70, m1 = 5.70 + D * .42, m2 = 5.70 + D * .74, dd = t10.w, xr = Math.round(ct.x + ct.w - dd), yr = Math.round(ct.y + (ct.h - dd) / 2);
     T.x.push([m1, xr, 's'], [m2, xr], [dokk, Math.round(ct.x), 's']); T.y.push([m2, yr, 's'], [dokk, Math.round(ct.y), 's']); T.w.push([m2, dd], [dokk, ct.w, 's']); T.h.push([m2, dd], [dokk, ct.h, 's']); T.r.push([m2, dd / 2], [dokk, ct.r]);
@@ -367,16 +369,15 @@
     var bob = 'padding:' + (B ? '20px 26px' : '14px 18px') + ';font-size:' + (B ? 21 : 16.5) + 'px;line-height:1.42;letter-spacing:-.01em;width:' + bw + 'px';
     flate('sms1', '<p style="' + bob + '">Hei Jonas! Minner om timen din hos Grand Barber i morgen kl 15:00.</p>', 'background:#28282e'); vis('sms1', 3.42, 3.49, 3.77, 3.81);
     flate('prikk', '', 'background:#4d8bff'); vis('prikk', 3.77, 3.82, 4.04, 4.09);
-    flate('sms2', '<p style="' + bob + '">Hei Jonas! Klar for ny time hos Grand Barber? <u>trybarberhq.com/grand-barber</u></p>', 'background:#1c3f8f'); vis('sms2', 4.04, 4.10, 4.32, 4.42);
-    flate('rad', '', 'background:rgba(77,139,255,.17);box-shadow:inset 0 0 0 1.5px #4d8bff'); vis('rad', 4.32, 4.40, 4.72, 4.80);
-    flate('kunde', '<b>E</b>', 'background:#1b3b86;box-shadow:inset 0 0 0 2px #6b9dff;display:grid;place-items:center;font-size:' + nd * .38 + 'px;letter-spacing:-.04em'); vis('kunde', 4.72, 4.80, 5.24, 5.32); $('b', flater.kunde).style.fontWeight = 800; K($('b', flater.kunde), { s: [[5.03, 1], [5.15, n0 / nd, 'io']] }, { synlig: 1 });
+    flate('sms2', '<p style="' + bob + '">Hei Jonas! Klar for ny time hos Grand Barber? <u>trybarberhq.com/grand-barber</u></p>', 'background:#1c3f8f'); vis('sms2', 4.04, 4.10, 4.72, 4.80); $('p', flater.sms2).style.transformOrigin = '0 0'; K($('p', flater.sms2), { s: [[4.29, 1], [4.47, bk, 'io']] }, { synlig: 1 });
+    flate('kunde', '<b>J</b>', 'background:#1b3b86;box-shadow:inset 0 0 0 2px #6b9dff;display:grid;place-items:center;font-size:' + nd * .38 + 'px;letter-spacing:-.04em'); vis('kunde', 4.72, 4.80, 5.24, 5.32); $('b', flater.kunde).style.fontWeight = 800; K($('b', flater.kunde), { s: [[5.03, 1], [5.15, n0 / nd, 'io']] }, { synlig: 1 });
     flate('tom', '', 'box-shadow:inset 0 0 0 2px #4d8bff;background:#101a30'); vis('tom', 5.24, 5.32, 5.60, 5.62);
     flate('stempel', HAKE, 'background:#4d8bff;display:grid;place-items:center'); K(flater.stempel, { o: [[5.60, 0], [5.625, 1], [m2 - .01, 1], [m2 + .05, 0]], s: [[5.60, 1.8], [5.655, 1, 'ut']] }); $('svg', flater.stempel).style.cssText = 'width:46%;height:46%;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round';
     flate('cta', '<span>Kom i gang gratis</span>', 'background:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;letter-spacing:-.02em;white-space:nowrap'); K(flater.cta, { o: [[m2 - .03, 0], [m2 + .01, 1]] }); K($('span', flater.cta), { o: [[m2 + (dokk - m2) * .45, 0], [dokk - .005, 1]] }, { synlig: 1 });
 
     /* Den runde gløden følger timen. I stolpene og vervingen er den av, der kommer lyset fra det som vises. Høyden holdes under menyen, så gløden aldri kuttes. */
     var mid = function (r) { return [r.x + r.w / 2, r.y + r.h / 2]; }, L = [[0, [sx, B ? H * .55 : H * .62], .95, B ? 1.25 : .95], [.6, [sx, B ? sy : H * .6], .6, 1], [1.10, mid(kn), .55, .8], [1.26, mid(va), 1, B ? 1.1 : .85], [1.46, mid(va), .85, .9], [1.66, mid(blk), .8, 1], [2.0, [kcx, ky], .5, 1.1], [2.36, [st0.x + st0.w / 2, st0.y + st0.h / 2], 0, .9], [3.05, mid(sm), 0, .8], [3.22, mid(sm), .95, B ? 1.15 : .95],
-      [3.42, mid(sm), .75, 1], [3.60, mid(s1), .6, .85], [3.86, mid(p0), .6, .55], [4.02, mid(p1), .75, .65], [4.13, mid(s2), .9, .9], [4.47, mid(rad), .6, .9], [4.80, mid(kr), 0, .7], [5.36, mid(t10), 0, .5], [5.60, mid(t10), 0, .45], [5.66, mid(t10), .9, .5], [5.72, mid(t10), 0, .5]];
+      [3.42, mid(sm), .75, 1], [3.60, mid(s1), .6, .85], [3.86, mid(p0), .6, .55], [4.02, mid(p1), .75, .65], [4.13, mid(s2), .9, .9], [4.47, mid(mld), .6, .9], [4.70, mid(mld), .6, .9], [4.80, mid(kr), 0, .7], [5.36, mid(t10), 0, .5], [5.60, mid(t10), 0, .45], [5.66, mid(t10), .9, .5], [5.72, mid(t10), 0, .5]];
     var gl = { x: [], y: [], sx: [], sy: [], o: [] }; L.forEach(function (l) { var y = l[1][1], sy = Math.min(l[3], Math.max(.2, (y - NAV) / (GLO / 2 * .9))); gl.x.push([l[0], l[1][0]]); gl.y.push([l[0], y]); gl.o.push([l[0], l[2]]); gl.sx.push([l[0], l[3]]); gl.sy.push([l[0], sy]); }); K($('.glo'), gl);
     settTom(); rot.classList.add('film-klar');
   }

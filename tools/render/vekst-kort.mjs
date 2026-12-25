@@ -33,7 +33,7 @@ const sjekk = (ok, t) => { console.log((ok ? 'OK   ' : 'FEIL ') + t); if (!ok) f
 // «På vei» (/attribution): antall kunder som når rebooking-vinduet. Settes per kjøring.
 let PAA_VEI_N = 0;
 const attribusjon = () => ({ total: { count: 0, revenue: 0 },
-  hentetInn: { total: { count: 0, revenue: 0 }, vervet: { count: 0, revenue: 0 }, vinnTilbake: { count: 0, revenue: 0 }, rebooking: { count: 0, revenue: 0 } },
+  hentetInn: { total: { count: 0, revenue: 0 }, vervet: { count: 0, revenue: 0 }, rebooking: { count: 0, revenue: 0 } },
   paaVei: { rebooking: { naar_vindu_30d: PAA_VEI_N, med_samtykke: Math.min(PAA_VEI_N, 3) }, winback: { foerste_passerer_60: null, passerer_innen_30d: 0 } } });
 
 async function side(bredde, tema, touch) {
@@ -91,19 +91,19 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) {
     // Tekstene
     const tekster = await page.evaluate(() => ({
       paam: (document.querySelector('#accPaam .acc-sub') || {}).textContent || '',
-      winback: (document.querySelector('#accWinback .acc-sub') || {}).textContent || '',
+      rebook: (document.querySelector('#accRebook .acc-sub') || {}).textContent || '',
       hentet: [...document.querySelectorAll('#vekst .block-s')].map(p => p.textContent).find(t => t.startsWith('Verving er kunder')) || '',
       html: document.getElementById('vekst').innerHTML,
     }));
     sjekk(tekster.paam.trim() === 'Kunden får én SMS dagen før timen. Færre glemte avtaler.', `${id}: SMS-påminnelse «${tekster.paam.trim()}»`);
-    // Vekst-liste (Henrik 17.11): ny Vinn tilbake-tekst (uten «ikke en maskin»); den lange «Hentet inn»-forklaringen er
+    // Vekst-liste (Henrik 17.11): den lange «Hentet inn»-forklaringen er
     // fjernet — Vekst-fanen bruker samme komponent som Oversikt.
-    sjekk(tekster.winback.trim()==='Kunder som ikke møtte opp, eller har vært borte lenge. En personlig melding fra deg.', `${id}: Vinn tilbake «${tekster.winback.trim()}»`);
+    sjekk(tekster.rebook.trim()==='Kunden får opptil to SMS når det er tid for ny klipp. Du slipper å mase.', `${id}: Rebooking «${tekster.rebook.trim()}»`);
     sjekk(tekster.hentet==='' && !/Dem lister vi/.test(tekster.html) && !document_harGammelVelger(tekster.html), `${id}: ingen gammel «Hentet inn»-forklaring / velger på Vekst-fanen`);
     // Forklaringslinja under rebooking-boblen (åpne rebooking for å få den rendret)
     await page.click('#accRebook .acc-head'); await page.waitForTimeout(700);
-    const noter = await page.$$eval('#vekst .sms-prev-note', ps => ps.map(p => p.textContent));
-    sjekk(noter.length > 0 && noter.every(t => !/Avmeldingslenka legges til automatisk/.test(t)) && noter.some(t => t === 'Går kun til kunder som har samtykket til SMS ved booking.'),
+    const noter = await page.$$eval('#vekst .rb-note', ps => ps.map(p => p.textContent));
+    sjekk(noter.length > 0 && noter.every(t => !/Avmeldingslenka legges til automatisk/.test(t)) && noter.some(t => t === 'Booker kunden, stopper meldingene. Går bare til kunder som har sagt ja til SMS.'),
       `${id}: SMS-forklaringen uten avmeldings-setningen (${JSON.stringify(noter)})`);
     await page.mouse.move(0, 0); await page.waitForTimeout(200);   // ingen hover i skjermbildet
     await page.addStyleTag({ content: '.bunn-nav{visibility:hidden!important}' });

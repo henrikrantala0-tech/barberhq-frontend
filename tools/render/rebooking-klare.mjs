@@ -1,9 +1,9 @@
-// tools/render/rebooking-klare.mjs — Vekst → Rebooking: «23 kunder er klare for ny klipp nå.» under bryteren når den står AV (17.12.2026).
+// tools/render/rebooking-klare.mjs — Vekst → Rebooking: «23 kunder er klare for ny klipp nå» under bryteren når den står AV (17.12.2026).
 //
 //   node tools/render/rebooking-klare.mjs        → .render-ut/rebooking-klare/*.png + ARK-rebooking-klare.png
 //
 // Kontrakt: backend docs/kontrakt-for-du-drar.md (tillegget 17.12.2026): GET /api/dashboard/settings har rebooking_klare_naa (null på Gratis).
-// Sjekker: bryteren av + tall over 0 på Vekst → dempet linje under bryteren (samme tekst som beskrivelsen: 13 px, --mut), inne i raden
+// Sjekker: bryteren av + tall over 0 på Vekst → linje under bryteren (som «3 kunder kom tilbake», men tallet er lyst og ikke grønt), inne i raden
 // (over hårlinja), ingen overflyt; entall «1 kunde er klar …»; 0 / null / feltet mangler → ingen linje; bryteren på → ingen linje;
 // slås bryteren på, forsvinner linja straks (PUT /settings { sms_rebooking_enabled:true }), av igjen → tilbake; feiler lagringen, er linja
 // tilbake; Gratis → ingen linje (selv om tallet skulle komme); GET /settings feiler → ingen linje. 320/375 × mørk/lys.
@@ -46,19 +46,22 @@ const bilder = [];
 // ── 1. Vekst, bryteren av, 23 klare ──
 {
   const { ctx, page, errs, put, prod } = await apne();
-  sjekk(await linje(page) === '23 kunder er klare for ny klipp nå.', 'bryteren av + 23 klare: «23 kunder er klare for ny klipp nå.»', await linje(page));
+  sjekk(await linje(page) === '23 kunder er klare for ny klipp nå', 'bryteren av + 23 klare: «23 kunder er klare for ny klipp nå»', await linje(page));
   const m = await page.evaluate(() => { const p = document.getElementById('rebookKlare'), c = getComputedStyle(p), sub = getComputedStyle(document.querySelector('#accRebook .acc-sub')), q = p.getBoundingClientRect();
     const acc = document.getElementById('accRebook').getBoundingClientRect(), sw = document.querySelector('#accRebook .acc-sw').getBoundingClientRect(), rad = document.querySelector('#accRebook .acc-row').getBoundingClientRect();
     return { stil: c.fontSize + ' ' + c.fontWeight + ' ' + c.color, sub: sub.fontSize + ' ' + sub.fontWeight + ' ' + sub.color, underBryter: q.top >= sw.bottom, underRad: Math.round(q.top - rad.bottom), iRaden: q.bottom <= acc.bottom, bunnluft: Math.round(acc.bottom - q.bottom),
       venstre: Math.round(q.left - acc.left), sw: document.documentElement.scrollWidth, av: !document.getElementById('tog-rebook').checked, piller: document.getElementById('rebookIntervallRad').checkVisibility() }; });
-  sjekk(m.stil === m.sub && m.stil.startsWith('13px 400'), 'dempet: samme tekst som radens beskrivelse (13 px, 400, --mut)', JSON.stringify(m));
+  const s = await page.evaluate(() => { const g = e => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.color, c.lineHeight, c.margin].join(' '); }, b = document.querySelector('#rebookKlare b'), farge = v => { const x = document.createElement('i'); x.style.color = `var(${v})`; b.parentNode.appendChild(x); const f = getComputedStyle(x).color; x.remove(); return f; };
+    return { lik: g(document.getElementById('rebookKlare')) === g(document.getElementById('rebookRes')), tall: b.textContent, vekt: getComputedStyle(b).fontWeight, farge: getComputedStyle(b).color, ink: farge('--ink'), good: farge('--good') }; });
+  sjekk(m.stil.startsWith('14px 400') && s.lik, 'samme linje som «3 kunder kom tilbake»', JSON.stringify([m.stil, s]));
+  sjekk(s.tall === '23 kunder' && s.vekt === '700' && s.farge === s.ink && s.farge !== s.good, '«23 kunder» i fet, lys tekst — ikke grønn (det har ikke skjedd ennå)', JSON.stringify(s));
   sjekk(m.underBryter && m.iRaden && m.venstre === 0 && m.bunnluft >= 12 && m.bunnluft <= 16 && m.av, 'står under bryteren, inne i Rebooking-raden (over hårlinja), venstrestilt', JSON.stringify(m));
   sjekk(m.sw <= 375, 'ingen overflyt', m.sw);
   // slå på → linja forsvinner straks, PUT sendes
   await page.tap('#accRebook .acc-sw'); await page.waitForTimeout(400);
   sjekk(await linje(page) === null && put.length === 1 && put[0].sms_rebooking_enabled === true, 'bryteren slås på: linja forsvinner, PUT /settings { sms_rebooking_enabled:true }', JSON.stringify(put));
   await page.tap('#accRebook .acc-sw'); await page.waitForTimeout(400);
-  sjekk(await linje(page) === '23 kunder er klare for ny klipp nå.' && put.length === 2 && put[1].sms_rebooking_enabled === false, 'av igjen: linja er tilbake', await linje(page));
+  sjekk(await linje(page) === '23 kunder er klare for ny klipp nå' && put.length === 2 && put[1].sms_rebooking_enabled === false, 'av igjen: linja er tilbake', await linje(page));
   // åpent trekkspill: linja står mellom raden og innholdet
   await page.tap('#accRebook .acc-head'); await page.waitForTimeout(300);
   sjekk(await linje(page) !== null && await page.evaluate(() => document.getElementById('rebookKlare').getBoundingClientRect().bottom <= document.querySelector('#accRebook .acc-body').getBoundingClientRect().top), 'utfoldet rad: linja står over innholdet');
@@ -66,7 +69,7 @@ const bilder = [];
   await ctx.close();
 }
 // ── 2. Når linja IKKE vises ──
-for (const [navn, o, tekst] of [['entall', { klare: 1 }, '1 kunde er klar for ny klipp nå.'], ['tallet er 0', { klare: 0 }, null], ['tallet er null', { klare: null }, null], ['feltet mangler', { klare: 'mangler' }, null],
+for (const [navn, o, tekst] of [['entall', { klare: 1 }, '1 kunde er klar for ny klipp nå'], ['tallet er 0', { klare: 0 }, null], ['tallet er null', { klare: null }, null], ['feltet mangler', { klare: 'mangler' }, null],
   ['bryteren står på', { paa: true, klare: 23 }, null], ['Gratis (selv med tall i svaret)', { billing: v2(), klare: 23 }, null], ['GET /settings feiler', { getFeil: 500 }, null]]) {
   const { ctx, page, errs } = await apne(o);
   sjekk(await linje(page) === tekst, `${navn}: ${tekst ? '«' + tekst + '»' : 'ingen linje'}`, await linje(page));
@@ -76,7 +79,7 @@ for (const [navn, o, tekst] of [['entall', { klare: 1 }, '1 kunde er klar for ny
 {   // lagringen feiler → bryteren ruller tilbake til av, og linja står igjen
   const { ctx, page, errs } = await apne({ putFeil: 500 });
   await page.tap('#accRebook .acc-sw'); await page.waitForTimeout(500);
-  sjekk(await linje(page) === '23 kunder er klare for ny klipp nå.' && !(await page.$eval('#tog-rebook', t => t.checked)) && await page.$eval('#rebookErr', p => p.checkVisibility()), 'lagringen feiler: bryteren er av igjen, linja står, feilen vises');
+  sjekk(await linje(page) === '23 kunder er klare for ny klipp nå' && !(await page.$eval('#tog-rebook', t => t.checked)) && await page.$eval('#rebookErr', p => p.checkVisibility()), 'lagringen feiler: bryteren er av igjen, linja står, feilen vises');
   sjekk(await page.evaluate(() => document.getElementById('rebookErr').getBoundingClientRect().top >= document.getElementById('rebookKlare').getBoundingClientRect().bottom - 8), 'feilen står under linja');
   sjekk(errs.length === 0, '2b ingen JS-feil', errs.join(' | '));
   await ctx.close();
@@ -97,7 +100,7 @@ for (const [bredde, tema] of [[320, 'dark'], [320, 'light'], [375, 'dark'], [375
 }
 const KOL = ['320-mork', '320-lys', '375-mork', '375-lys'];
 const tilArk = ['1-av', '2-paa'].flatMap(s => KOL.map(k => bilder.find(b => b.fil.endsWith(`${s}-${k}.png`)))).filter(Boolean);
-console.log('ark: ' + await lagArk(br, { tittel: 'Vekst — Rebooking: «23 kunder er klare for ny klipp nå.» når bryteren står av (320/375, mørk/lys)', bilder: tilArk, ut: `${OUT}/ARK-rebooking-klare.png`, kolonner: 4,
+console.log('ark: ' + await lagArk(br, { tittel: 'Vekst — Rebooking: «23 kunder er klare for ny klipp nå» når bryteren står av (320/375, mørk/lys)', bilder: tilArk, ut: `${OUT}/ARK-rebooking-klare.png`, kolonner: 4,
   merknad: 'TESTDATA — mocket API, ingen prod-data. Kolonnene: 320 mørk · 320 lys · 375 mørk · 375 lys.' }));
 await br.close(); server.close();
 console.log(feil ? `✗ ${feil} feil (${ok} ok)` : `✓ Alle ${ok} sjekker besto.`);

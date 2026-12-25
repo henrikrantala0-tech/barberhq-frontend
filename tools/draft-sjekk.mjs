@@ -6,7 +6,7 @@
 // Draft-mappe:
 //   1. statisk: «api.trybarberhq.com» finnes ingen steder i kopien (verten skal være byttet til en som ikke finnes);
 //   2. i nettleseren (Chromium), to ganger — med service worker, og med service worker SPERRET (som når iOS har stoppet den):
-//      åpner dashbordet, alle fanene via bunnmenyen, Vinn tilbake («Send melding» + Angre), kalenderen og Konto; INGEN forespørsel
+//      åpner dashbordet, alle fanene via bunnmenyen, Rebooking (begge meldingene), kalenderen og Konto; INGEN forespørsel
 //      når *.trybarberhq.com eller den falske API-verten, ingen sidefeil.
 // --prod: API_BASE i dashbordet er «https://api.trybarberhq.com» og settes ingen andre steder; ingen draft-stubb (sw-stub, OPPTAK,
 //   draftSvar, draft-bhq.invalid) i site/; sw.js har ingen fetch-handler (svarer aldri på API-kall).
@@ -54,14 +54,12 @@ if (arg === '--prod') {
     await p.goto(BASE + start); await p.waitForURL(/dashboard\.html/, { timeout: 20000 }); await p.waitForSelector('.bunn-nav .tab', { timeout: 20000 }); await p.waitForTimeout(2500);
     for (const f of ['vekst', 'tjenester', 'design', 'abonnement', 'oversikt']) { await p.tap(`.bunn-nav .tab[data-panel="${f}"]`); await p.waitForTimeout(1500); }
     await p.evaluate(() => switchPanel('vekst')); await p.waitForTimeout(800);
-    await p.evaluate(() => { const h = document.querySelector('#accWinback .acc-head'); if (h && h.getAttribute('aria-expanded') !== 'true') h.click(); });
-    const harWb = await p.waitForSelector('#wbList .wb-sms', { timeout: 8000 }).then(() => true, () => false);
-    if (harWb) { await p.evaluate(() => document.addEventListener('click', e => { if (e.target.closest('.wb-sms,.wb-phone')) e.preventDefault(); }));
-      await p.click('#wbList .wb-sms'); await p.waitForTimeout(1200); if (await p.isVisible('#wbAngre')) { await p.click('#wbAngre'); await p.waitForTimeout(1200); } }
+    await p.evaluate(() => { const h = document.querySelector('#accRebook .acc-head'); if (h && h.getAttribute('aria-expanded') !== 'true') h.click(); });
+    const harRb = await p.waitForSelector('#rebookSms2', { state: 'visible', timeout: 8000 }).then(() => true, () => false);
     await p.evaluate(() => { switchPanel('oversikt'); if (typeof openKalender === 'function') openKalender(); }); await p.waitForTimeout(2000);
     await p.evaluate(() => switchPanel('abonnement')); await p.waitForTimeout(2000);
     const fane = await p.evaluate(() => aktivtPanel());
-    sjekk(fane === 'abonnement', `${navn}: dashbordet virker med testdataene (alle fanene, Vinn tilbake ${harWb ? 'med' : 'UTEN'} lista)`, fane);
+    sjekk(fane === 'abonnement', `${navn}: dashbordet virker med testdataene (alle fanene, Rebooking ${harRb ? 'med' : 'UTEN'} meldingene)`, fane);
     sjekk(!ute.length, `${navn}: INGEN forespørsel mot BarberHQ (${nett.length} stoppet av den falske verten — fonter/bilder uten service worker)`, ute.slice(0, 8).join(' | '));
     // Med service worker sperret kaster Playwrights EGET skript i sandkassede rammer (forhåndsvisningen) — ikke vår kode (dashbordets
     // varsler-kode tåler uten service worker siden 21.12.2026, vakt: varsler-uten-sw). Akkurat den meldingen tåles her, alt annet feiler.

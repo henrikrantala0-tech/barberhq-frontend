@@ -109,8 +109,8 @@ async function stubApi(page,{billing,put,sync,checkout,settings}={}){
     if(p==='/api/dashboard/billing/checkout'){ logg.checkoutBody=req.postData(); return json(checkout||{url:`http://localhost:${PORT}/__stripe-mock`}); }
     if(p==='/api/dashboard/profile') return json(PROFIL);
     if(p==='/api/dashboard/settings'&&req.method()==='GET'&&settings) return json(settings);
-    if(p==='/api/dashboard/attribution') return json({paaVei:{}, hentetInn:{period:u.searchParams.get('period'), total:{count:3,revenue:1350},
-      rebooking:{count:1,revenue:450,aktivert:true}, vinnTilbake:{count:1,revenue:450}, vervet:{count:1,revenue:450}}});
+    if(p==='/api/dashboard/attribution') return json({paaVei:{}, hentetInn:{period:u.searchParams.get('period'), total:{count:2,revenue:900},
+      rebooking:{count:1,revenue:450,aktivert:true,kunder:1}, vervet:{count:1,revenue:450}}});
     if(p==='/api/dashboard/loyalty') return json({enabled:false,threshold:10,pct:100,participants:[],eligible:[],totals:{}});
     if(p==='/api/dashboard/preview') return route.fulfill({status:200,contentType:'text/html',body:'<html><body></body></html>'});
     return json(/images|bookings|recent|services|hours|referrals|winback|rebooking/.test(p)?[]:{});

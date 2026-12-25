@@ -41,8 +41,8 @@ export const DATA = {
     months_with_data: [ym(-3), ym(-2), ym(-1)], months: [ym(-5), ym(-4), ym(-3), ym(-2), ym(-1), ym(0)].map((m, i) => ({ ym: m, customers: 20 + i * 4, klipp: 24 + i * 5, nye: 5, gjengangere: 19 + i * 5 })),
     record_customers_month: { ym: ym(-1), customers: 36 }, completed_all_time: 214, current_week_revenue: 6550, best_week_revenue: 13950, best_week_start: '2026-07-13', best_week_approximate: false,
     weekly_revenue: Array.from({ length: 10 }, (_, i) => ({ week_start: new Date(Date.now() - (i + 1) * 7 * 864e5).toISOString().slice(0, 10), revenue: 6000 + i * 900 })) }),
-  // Formen Konto → Vekst-kortet leser (lastKontoHentet): { hentetInn: { total, rebooking{aktivert}, vinnTilbake, vervet } }.
-  attribution: { period: 'maaned', hentetInn: { total: { count: 16, revenue: 5800 }, rebooking: { count: 9, revenue: 3150, aktivert: true }, vinnTilbake: { count: 4, revenue: 1600 }, vervet: { count: 3, revenue: 1050 } } },
+  // Formen Konto → Vekst-kortet leser (lastKontoHentet): { hentetInn: { total, rebooking{aktivert,kunder}, vervet } }.
+  attribution: { period: 'maaned', hentetInn: { total: { count: 12, revenue: 4200 }, rebooking: { count: 9, revenue: 3150, aktivert: true, kunder: 7 }, vervet: { count: 3, revenue: 1050 } } },
   momentum: { show: true, overdue: 3, returning: 20 },
   settings: { sms_paaminnelse_enabled: true, sms_rebooking_enabled: false, rebooking_interval_days: 35, rebooking_klare_naa: 23, referral_reward_recipient: 'begge', referral_discount_pct: 20,
     payment_methods: ['Vipps', 'Kontant'], grafstil: 'gradient' },
@@ -64,6 +64,11 @@ export const DATA = {
   push: { tilgjengelig: true, public_key: 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U', abonnert: false, enheter: 0 },
   pushInnst: { tilgjengelig: true, ved_booking: true, for_timen: null },
 };
+
+// Som backend (smsMaler.js): påminnelse uten avmelding, rebooking = første melding, rebooking_2 = siste (godkjent tekst 25.12.2026).
+const AVM = '\n\nAvmeld: trybarberhq.com/a/EKSEMPEL01';
+export const SMS_TEKST = { paaminnelse: 'Hei Jonas! Minner om timen din hos Grand Barber i morgen kl 14:00.', rebooking: 'Hei Jonas! Klar for ny time hos Grand Barber? trybarberhq.com/grand-barber' + AVM,
+  rebooking_2: 'Hei Jonas! Lenge siden sist. Ny klipp hos Grand Barber? trybarberhq.com/grand-barber' + AVM };
 
 // opts: billing (v2()|vekst()), data: overstyr deler av DATA, fdd: fddData-argumenter (null = ingen Før du drar), lagring: localStorage
 export async function installerDashbordMock(page, opts = {}) {
@@ -87,6 +92,7 @@ export async function installerDashbordMock(page, opts = {}) {
       if (p === '/attribution') return json(D.attribution);
       if (p === '/momentum') return json(D.momentum);
       if (p === '/settings') return json(D.settings);
+      if (p === '/sms-preview') { const t = SMS_TEKST[u.searchParams.get('kind')]; return t ? json({ kind: u.searchParams.get('kind'), body: t, tegn: t.length, segmenter: 1, gsm7: true, transaksjonell: !/Avmeld/.test(t) }) : json({ error: 'ukjent kind' }, 400); }
       if (p === '/winback') return json(D.winback);
       if (p === '/referrals') return json(D.referrals);
       if (p === '/loyalty') return json(D.loyalty);

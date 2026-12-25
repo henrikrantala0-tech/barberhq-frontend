@@ -143,7 +143,7 @@ for (const id of Object.keys(TILSTANDER)) for (const tema of ['dark','light']) f
     if (p === '/api/dashboard/aktivering') return J({ har_booking:true });
     if (p === '/api/dashboard/bookings') return J([...BOOK, bk(3,'Emre Yilmaz','Skin fade','2026-11-17T12:00:00Z',45)]);
     if (p === '/api/dashboard/stats') return J({ daily:[{day:'2026-11-16',revenue:900,count:3}], months_with_data:[], current_week_revenue:900, best_week_revenue:14768, best_week_start:'2026-08-10' });
-    if (p === '/api/dashboard/attribution') return J({ paaVei:{ rebooking:{naar_vindu_30d:2,med_samtykke:1}, winback:{borte:3,no_show:1} }, hentetInn:{ total:{count:3,revenue:900}, rebooking:{count:3,revenue:900,aktivert:false}, vinnTilbake:{count:0,revenue:0}, vervet:{count:0,revenue:0} } });
+    if (p === '/api/dashboard/attribution') return J({ paaVei:{ rebooking:{naar_vindu_30d:2,med_samtykke:1}, winback:{borte:3,no_show:1} }, hentetInn:{ total:{count:3,revenue:900}, rebooking:{count:3,revenue:900,aktivert:false,kunder:3}, vervet:{count:0,revenue:0} } });
     return J(/images|recent|services|hours|referrals|customers|winback/.test(p) ? [] : {}); });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'networkidle' }); await page.waitForTimeout(500);
   for (const r of await page.evaluate(KARTLEGG)) { if (!vekter.has(r.vekt)) vekter.set(r.vekt, new Map()); const key = r.navn+' '+r.str; if (!vekter.get(r.vekt).has(key)) vekter.get(r.vekt).set(key, r.tekst); }

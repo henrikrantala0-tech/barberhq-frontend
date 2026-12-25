@@ -69,12 +69,22 @@ body{background:#0a0a0a;color:#fff;font-family:'Inter',-apple-system,system-ui,s
 .boble{background:#26262b;border-radius:22px;padding:14px 18px;font-size:16.5px;line-height:1.42;letter-spacing:-.01em;color:#f1f1f3;max-width:310px;overflow-wrap:anywhere}
 .boble u,.timen u{color:#7fabff;text-underline-offset:2px;overflow-wrap:anywhere}
 
-/* Vinn tilbake, som listen i Vekst */
-.liste{list-style:none;max-width:520px}
-.liste li{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #202022;font-size:13.5px;color:#9b9b9f;letter-spacing:-.01em}
-.liste b{color:#fff;font-size:16px;font-weight:600;grid-column:1}
-.liste span{grid-column:1/-1}
-.liste i{grid-column:2;grid-row:1;font-style:normal;font-weight:600;color:var(--bla);font-size:14px;white-space:nowrap}
+/* Tidslinjen, som Rebooking i Vekst: klipp → første melding → siste melding → stille */
+.tidslinje{list-style:none;max-width:460px}
+.tidslinje li{position:relative;padding:0 0 22px 30px;letter-spacing:-.01em}
+.tidslinje li::before{content:"";position:absolute;left:1px;top:5px;width:13px;height:13px;border-radius:50%;background:#fff;box-sizing:border-box}
+.tidslinje li::after{content:"";position:absolute;left:6.5px;top:25px;bottom:2px;width:2px;background:#33333a;transform-origin:0 0}
+.tidslinje .sms::before{background:var(--gronn)}
+.tidslinje .siste::after{background:repeating-linear-gradient(to bottom,#33333a 0 4px,transparent 4px 9px)}
+.tidslinje .stille{padding-bottom:0}.tidslinje .stille::before{background:none;border:2px solid #77777d}.tidslinje .stille::after{display:none}
+.tidslinje b{display:block;color:#fff;font-size:16px;line-height:23px;font-weight:600}
+.tidslinje span{display:block;color:#9b9b9f;font-size:14px;line-height:20px}
+.tidslinje .boble{margin-top:10px;background:#1c3f8f;font-size:clamp(14.5px,4.4vw,16.5px)}   /* 320 px: lenka på én linje */
+.film-paa .tidslinje li::after{transform:scaleY(var(--l,1))}
+.film-paa .tidslinje .boble{max-width:none;width:calc(var(--bw)*var(--k)*1px);font-size:calc(var(--bf)*var(--k)*1px);padding:calc(var(--by)*var(--k)*1px) calc(var(--bx)*var(--k)*1px);border-radius:calc(24px*var(--k))}
+.film-paa .tidslinje .en .boble{visibility:hidden}   /* der ligger SMS-en fra scenen før (#timen) */
+@media(min-width:900px){.tidslinje b{font-size:20px;line-height:27px}.tidslinje span{font-size:16px;line-height:23px}.tidslinje li{padding-left:36px}.tidslinje li::before{top:7px}.tidslinje li::after{top:28px}}
+@media(max-width:899px) and (max-height:640px){.film-paa .tidslinje li{padding:0 0 13px 24px}.film-paa .tidslinje .stille{padding-bottom:0}.film-paa .tidslinje :is(b,span){display:inline;line-height:22px;white-space:nowrap}.film-paa .tidslinje b{font-size:14.5px;margin-right:7px}.film-paa .tidslinje span{font-size:12px}.film-paa .tidslinje .boble{margin-top:6px}}
 
 .verv{display:flex;align-items:flex-start;max-width:330px}
 .verv{position:relative}

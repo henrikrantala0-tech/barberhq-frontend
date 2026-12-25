@@ -24,7 +24,7 @@ const les = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const html = les(path.join(SITE, 'no/funksjoner.html')), js = les(path.join(SITE, 'no/funksjoner-film/film.js')), css = les(path.join(SITE, 'no/funksjoner-film/film.css'));
 const sjekker = [], sjekk = (navn, ok, d = '') => sjekker.push({ navn, ok: !!ok, d: typeof d === 'string' ? d : JSON.stringify(d) });
 const SLUTT = +js.match(/SLUTT = ([\d.]+)/)[1], GAMMEL = 11343;
-const HVILE = [['hero', 0], ['side', .62], ['varsel', 1.36], ['kal', 2.0], ['tall', 2.82], ['story', 3.28], ['sms', 3.70], ['reb', 4.20], ['vinn', 4.60], ['verv', 5.19], ['lojal', 5.67], ['plan', 'plan']];
+const HVILE = [['hero', 0], ['side', .62], ['varsel', 1.36], ['kal', 2.0], ['tall', 2.82], ['story', 3.28], ['sms', 3.70], ['reb', 4.20], ['linje', 4.64], ['verv', 5.19], ['lojal', 5.67], ['plan', 'plan']];
 
 // ── Statisk ──
 { const synlig = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -43,7 +43,7 @@ const HVILE = [['hero', 0], ['side', .62], ['varsel', 1.36], ['kal', 2.0], ['tal
     const Dato = class extends Date { constructor(...a) { if (a.length) super(...a); else super(naa); } }, slice = new Function('Date', 'DAYS', kode + '; return sliceDaily;')(Dato, ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag']);
     const o = Object.keys(PER).map(p => { const x = slice([], p); return { p, dashbord: x.length, her: alle.length - PER[p], fra: x[0].dlabel.slice(4), til: x.at(-1).dlabel.slice(4), start: String(PER[p] + 1).padStart(2, '0') + '.01' }; });
     sjekk('stolpene: like mange dager som Oversikt i dashbordet viser (7, 14 og måneden så langt)', o.length === 3 && o.every(x => x.dashbord === x.her && x.fra === x.start && x.til === '29.01') && o.find(x => x.p === '2uker').her === 14, o); }
-  sjekk('avslutningen: to kort, sju funksjoner med ikon i hvert', (html.match(/class="pk pk-[gv]"/g) || []).length === 2 && (html.match(/<li><i class="ik"><svg/g) || []).length === 14 && !/KORT-->/.test(html));
+  sjekk('avslutningen: to kort, sju og seks funksjoner med ikon', (html.match(/class="pk pk-[gv]"/g) || []).length === 2 && (html.match(/<li><i class="ik"><svg/g) || []).length === 13 && !/KORT-->/.test(html));
   sjekk('kalenderen: ingen timer oppå hverandre', dag.every((d, i) => !i || +d[1] >= +dag[i - 1][2]));
   const dash = les(path.join(SITE, 'no/dashboard.html')); sjekk('verving: teksten kunden deler er dashbordets', dash.includes("'Bruk denne lenken og få '+p+'% hos '+shop+': '+lenke") && html.includes('Bruk denne lenken og få 15% hos Grand Barber: '));
   // Backend: ved siden av repoet, eller ved siden av hovedrepoet når vakta kjører fra et arbeidstre
@@ -145,16 +145,16 @@ async function linjer(b) { const { ctx, page } = await ny(b, 1280, 800), brutt =
   for (const [w, h] of [[900, 700], [1024, 768], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250); brutt.push(...await page.evaluate(w => [...document.querySelectorAll('.tx .l>span')].filter(s => s.offsetHeight > parseFloat(getComputedStyle(s).fontSize) * 1.5).map(s => w + ': ' + s.textContent), w)); }
   sjekk(b.browserType().name() + ': ingen overskriftslinje brytes, 900–2560 px', !brutt.length, brutt); await ctx.close(); }
 async function utenFilm(b, merke, w, h, opt, uten) {
-  const M = `${b.browserType().name()} ${merke}`, { ctx, page, feil } = await ny(b, w, h, opt, uten); await page.goto(SIDE); await page.waitForTimeout(900); const vent = ['h1', '.tx h2', '.tx p', '.pk li', '.liste li', '#cta']; const mangler = [];
+  const M = `${b.browserType().name()} ${merke}`, { ctx, page, feil } = await ny(b, w, h, opt, uten); await page.goto(SIDE); await page.waitForTimeout(900); const vent = ['h1', '.tx h2', '.tx p', '.pk li', '.tidslinje li', '.tidslinje .boble', '#cta']; const mangler = [];
   for (const v of vent) { const l = page.locator('#film ' + v), n = await l.count(); if (!n) mangler.push(v); for (let i = 0; i < n; i++) { const bx = await l.nth(i).boundingBox(); if (!bx || bx.height < 5 || bx.width < 5 || bx.x < 0 || bx.x + bx.width > w + 1 || !(await l.nth(i).isVisible())) mangler.push(v + ' ' + i); } }
   if (opt.reducedMotion) { const feilP = []; for (const p of ['uke', 'maaned', '2uker']) { await page.click(`#segs [data-p="${p}"]`); const v = await vist(page), s = await sumAv(page, p), n = await page.locator('#stolper i').count(); if (v.valgt !== p || v.kunder !== s.kunder || v.kr !== s.kr || n !== 29 - await page.evaluate(p => bhqFilm.perioder[p], p)) feilP.push({ p, v, s, n }); } await page.locator('#stolper i').last().click(); if ((await vist(page)).boks !== await fasit(page, 28)) feilP.push(await vist(page)); await page.locator('#stolper i').last().click(); sjekk(M + ': periodene og dagene kan trykkes på her også', !feilP.length, feilP); }
   const synlig = opt.javaScriptEnabled === false ? '' : await page.evaluate(() => [...document.querySelectorAll('#film .tx *,#film .planer *')].filter(e => +getComputedStyle(e).opacity < 1 || getComputedStyle(e).visibility === 'hidden').length + '|' + document.documentElement.classList.contains('film-paa') + '|' + (document.documentElement.scrollWidth - innerWidth > 0));
   sjekk(M + ': vanlige seksjoner, all tekst synlig', !mangler.length && (synlig === '' || synlig === '0|false|false'), { mangler, synlig }); if (!uten) sjekk(M + ': ingen feil', !feil.length, feil.join(' | ')); await ctx.close();
 }
-async function snu(b) { const M = b.browserType().name() + ' snu telefonen', { ctx, page, feil } = await ny(b, 414, 896); await page.goto(SIDE); await klar(page); await til(page, 4.6); await stille(page);
-  await page.setViewportSize({ width: 896, height: 414 }); await page.waitForTimeout(500); const ligg = await page.evaluate(() => document.documentElement.classList.contains('film-paa')); await page.setViewportSize({ width: 375, height: 812 }); await page.waitForTimeout(500); await til(page, 4.6); await stille(page); const s = await scenen(page, 'vinn');
+async function snu(b) { const M = b.browserType().name() + ' snu telefonen', { ctx, page, feil } = await ny(b, 414, 896); await page.goto(SIDE); await klar(page); await til(page, 4.64); await stille(page);
+  await page.setViewportSize({ width: 896, height: 414 }); await page.waitForTimeout(500); const ligg = await page.evaluate(() => document.documentElement.classList.contains('film-paa')); await page.setViewportSize({ width: 375, height: 812 }); await page.waitForTimeout(500); await til(page, 4.64); await stille(page); const s = await scenen(page, 'linje');
   sjekk(M + ': seksjoner når den ligger, film igjen når den står', !ligg && s.syn > .93 && !s.andre.length, { ligg, s });
-  await page.setViewportSize({ width: 375, height: 640 }); await page.waitForTimeout(500); await stille(page); const s2 = await scenen(page, 'vinn'); sjekk(M + ': ny høyde midt i filmen holder deg i samme scene', s2.syn > .93, s2); sjekk(M + ': ingen feil', !feil.length, feil.join(' | ')); await ctx.close(); }
+  await page.setViewportSize({ width: 375, height: 640 }); await page.waitForTimeout(500); await stille(page); const s2 = await scenen(page, 'linje'); sjekk(M + ': ny høyde midt i filmen holder deg i samme scene', s2.syn > .93, s2); sjekk(M + ': ingen feil', !feil.length, feil.join(' | ')); await ctx.close(); }
 
 await Promise.all([chromium, webkit].filter(m => !['chromium', 'webkit'].includes(valg) || m.name() === valg).map(async motor => {
   let b; try { b = await motor.launch(); } catch (e) { return sjekk(motor.name() + ' starter', false, String(e.message).split('\n')[0]); }

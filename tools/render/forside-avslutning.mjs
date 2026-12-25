@@ -53,7 +53,7 @@ async function bilde(page, sel, fil, w, h) { const r = await iVinduet(page, sel,
 const side = fs.readFileSync(path.join(REPO, 'site/no/priser.html'), 'utf8'), fotStart = side.indexOf('<footer class="foot">'), fot = side.slice(fotStart, side.indexOf('</footer>', fotStart));
 const fasitFot = [...fot.matchAll(/<a href="([^"]+)"[^>]*>(.*?)<\/a>/g)].map(m => (m[2].replace(/<[^>]+>/g, '').trim() || 'ikon') + ' → ' + m[1].replace(/^index\.html#/, '#'));
 const TEKST = { merke: 'Med Vekst', h4: 'Bygd for å fylle stolen.', l4: 'Fire verktøy som henter kundene tilbake og gir deg nye.',
-  rader: ['Automatisk rebooking|Automatisk SMS når det er tid for ny klipp.|rgb(77, 139, 255)', 'Verving|Kunder verver venner. Du styrer rabatten.|rgb(177, 140, 240)', 'Vinn tilbake|Se hvem som har blitt borte, rett i dashbordet.|rgb(224, 132, 74)', 'Lojalitetsprogram|Kunden fyller kortet. Du setter reglene.|rgb(62, 207, 126)'],
+  rader: ['Automatisk rebooking|Opptil to SMS når det er tid for ny klipp.|rgb(77, 139, 255)', 'Verving|Kunder verver venner. Du styrer rabatten.|rgb(177, 140, 240)', 'Før du drar|SMS til kunder som bør klippe seg før ferien din.|rgb(224, 132, 74)', 'Lojalitetsprogram|Kunden fyller kortet. Du setter reglene.|rgb(62, 207, 126)'],
   lenke: 'Se alle funksjoner', h5: 'Lag bookingsiden din i dag.', l5: 'Fra skjema til ferdig side med en gang.', punkter: ['Ingen provisjon per booking', 'Bare du på siden', 'Gratis å starte'], knapp: 'Kom i gang gratis', note: 'Ingen kort · Gratis uten tidsgrense' };
 const ut = {};
 for (const motor of [chromium, webkit]) {

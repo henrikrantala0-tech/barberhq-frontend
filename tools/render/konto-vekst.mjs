@@ -32,8 +32,8 @@ const MND = new Date().toLocaleDateString('nb-NO', { month: 'long', timeZone: 'E
 const PROFIL = { slug: 'grand-barber', email: 'g@b.no', hasPassword: true, name: 'Henrik', shop: 'Grand Barber', address: '', booking_horizon_days: 28 };
 const arm = (count, revenue) => ({ count, revenue });
 const HENTET = (maaned, aar) => ({ maaned, aar });
-const MED_TALL = { total: arm(9, 4250), rebooking: { ...arm(4, 1800), aktivert: true }, vinnTilbake: arm(3, 1350), vervet: arm(2, 1100) };
-const NULL = { total: arm(0, 0), rebooking: { ...arm(0, 0), aktivert: true }, vinnTilbake: arm(0, 0), vervet: arm(0, 0) };
+const MED_TALL = { total: arm(6, 2900), rebooking: { ...arm(4, 1800), aktivert: true, kunder: 3 }, vervet: arm(2, 1100) };
+const NULL = { total: arm(0, 0), rebooking: { ...arm(0, 0), aktivert: true, kunder: 0 }, vervet: arm(0, 0) };
 
 // Mock: billing, tjenester (ROI), attribution (maaned / siste_12mnd), loyalty. logg teller kall per sti.
 async function ny(bredde, { b, tjenester = { hoved: [{ name: 'Klipp', price: 450, min: 30 }], tillegg: [] }, hentet = HENTET(MED_TALL, MED_TALL),
@@ -97,7 +97,7 @@ for (const bredde of [320, 375, 1280]) {
     sjekk(m.kort && m.et === 'Vekst' && m.etStil === '11px 700 0.88px uppercase' && m.h === 'Det som fyller stolen.' && m.pris.replace(/\s+/g, ' ') === '179 kr/mnd eks. mva' && m.prisStil === '34px 800',
       `${k} Gratis: salgskortets topp`, JSON.stringify(m));
     sjekk(forvent ? m.roi === `Får du tilbake ${forvent} i måneden, har Vekst betalt seg.` && m.roiIkon === 'ikoner.svg#trend' : m.roi === null, `${k} Gratis (${navn}): ROI-linja`, String(m.roi));
-    sjekk(m.hode === 'Funksjon|Nå|Vekst' && JSON.stringify(m.rader.map(r => r[0])) === JSON.stringify(['Bookingside og kalender', 'SMS-påminnelser', 'Rebooking', 'Vinn tilbake', 'Verving', 'Lojalitetsprogram', 'Hvor kundene kommer fra'])
+    sjekk(m.hode === 'Funksjon|Nå|Vekst' && JSON.stringify(m.rader.map(r => r[0])) === JSON.stringify(['Bookingside og kalender', 'SMS-påminnelser', 'Rebooking', 'Før du drar', 'Verving', 'Lojalitetsprogram', 'Hvor kundene kommer fra'])
       && m.rader[1][1] === 'Pakke' && m.rader[1][2] === '100 inkl.' && m.rader.slice(2).every(r => r[1] === '–' && /^hake:rgb\(62, 207, 126\)/.test(r[2])) && /^hake:/.test(m.rader[0][1]),
       `${k} Gratis: sammenligningen`, JSON.stringify(m.rader));
     // Tabellen (Henrik 27.11.2026): rader 14 px, NÅ/VEKST 11 px, kolonnene 40 / 64 px; ingen rad brytes på 375 (320: padding 16, brekk tillatt).
@@ -137,8 +137,8 @@ for (const bredde of [320, 375, 1280]) {
         bunn: q('#abBunn').textContent.replace(/\s/g, ' '), fin: !q('#kontoFin') && !/1,21|per SMS på neste faktura/.test(q('#abKort').textContent), manage: q('#manageSub').checkVisibility(),
         ramme: cs('#abKort').boxShadow, anim: cs('#abKort').animationName, lenke: !!q('#pubLink') }; });
     sjekk(!m.salg && !m.plan && m.status === '● Vekst er aktivt' && m.l === `Hentet inn i ${MND}`, `${k} Vekst: status + «Hentet inn i ${MND}»`, JSON.stringify(m));
-    sjekk(m.sum && m.sum.replace(/\s/g, ' ') === '4 250 kr' && m.sumStil === '32px 800 rgb(62, 207, 126)', `${k} Vekst: total i stor grønn`, JSON.stringify([m.sum, m.sumStil]));
-    sjekk(JSON.stringify(m.rader.map(r => r.replace(/ /g, ' '))) === JSON.stringify(['Rebooking 1 800 kr', 'Vinn tilbake 1 350 kr', 'Verving 1 100 kr', 'Lojalitetsprogram Slå på']), `${k} Vekst: rader`, JSON.stringify(m.rader));
+    sjekk(m.sum && m.sum.replace(/\s/g, ' ') === '2 900 kr' && m.sumStil === '32px 800 rgb(62, 207, 126)', `${k} Vekst: total i stor grønn`, JSON.stringify([m.sum, m.sumStil]));
+    sjekk(JSON.stringify(m.rader.map(r => r.replace(/ /g, ' '))) === JSON.stringify(['Rebooking 1 800 kr', 'Verving 1 100 kr', 'Lojalitetsprogram Slå på']), `${k} Vekst: rader`, JSON.stringify(m.rader));
     sjekk(m.bunn === '179 kr/mnd eks. mva · 100 SMS inkludert' && m.fin && m.manage, `${k} Vekst: bunnlinja, ingen pris per ekstra SMS, Administrer`, JSON.stringify([m.bunn, m.fin, m.manage]));
     sjekk(/rgba\(62, 207, 126, 0\.35\)/.test(m.ramme) && m.anim === 'none' && !m.lenke, `${k} Vekst: grønn ramme, ingen animasjon, ingen lenkeboks`, m.ramme);
     sjekk(logg.kall.some(x => /attribution\?period=maaned/.test(x)) && !logg.kall.some(x => /siste_12mnd/.test(x)), `${k} Vekst: henter period=maaned (ikke 12 mnd når måneden har tall)`);
@@ -154,7 +154,7 @@ for (const bredde of [320, 375, 1280]) {
   if (bredde === 375) { const { ctx, page } = await ny(bredde, { b: vekst(), loyalty: { enabled: true }, hentet: HENTET({ ...MED_TALL, rebooking: { ...MED_TALL.rebooking, aktivert: false } }, MED_TALL) });
     await tilKonto(page); await page.waitForTimeout(400);
     const rader = await page.$$eval('#abRader .ab-rad', r => r.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
-    sjekk(rader[0] === 'Rebooking Slå på' && rader[3] === 'Lojalitetsprogram På', `${k} Vekst: Rebooking av → «Slå på», Lojalitet på → «På»`, JSON.stringify(rader));
+    sjekk(rader[0] === 'Rebooking Slå på' && rader[2] === 'Lojalitetsprogram På', `${k} Vekst: Rebooking av → «Slå på», Lojalitet på → «På»`, JSON.stringify(rader));
     await bilde(page, SEKSJON, `${k}-b-vekst-rebooking-av-lojalitet-paa`); await ctx.close(); }
 
   // ── c) Vekst uten tall: måned 0 + 12 mnd 0 → tekst; måned 0 + 12 mnd > 0 → 0 kr ──
@@ -165,7 +165,7 @@ for (const bredde of [320, 375, 1280]) {
     const m = await page.evaluate(() => ({ sum: document.getElementById('abHentetSum').checkVisibility() && document.getElementById('abHentetSum').textContent,
       tom: document.getElementById('abHentetTom').checkVisibility(), rader: document.querySelectorAll('#abRader .ab-rad').length }));
     sjekk(logg.kall.some(x => /siste_12mnd/.test(x)), `${k} Vekst (${navn}): henter siste_12mnd når måneden er 0`);
-    sjekk(tom ? (m.tom && !m.sum && m.rader === 4) : (!m.tom && (m.sum || '').replace(/\s/g, ' ') === '0 kr' && m.rader === 4), `${k} Vekst (${navn})`, JSON.stringify(m));
+    sjekk(tom ? (m.tom && !m.sum && m.rader === 3) : (!m.tom && (m.sum || '').replace(/\s/g, ' ') === '0 kr' && m.rader === 3), `${k} Vekst (${navn})`, JSON.stringify(m));
     await bilde(page, SEKSJON, `${k}-c-vekst-${navn}`);
     sjekk(!errs.length && logg.prod === 0, `${k} Vekst (${navn}): JS-feil / prod`, errs.join('; ')); await ctx.close();
   }
@@ -181,12 +181,14 @@ for (const bredde of [320, 375, 1280]) {
     sjekk(!ov.tekst && !ov.dom && ov.siste && ov.siste.sist && ['ovsTall', 'ovsSiste'].includes(ov.siste.id), `${k} Oversikt (${navn}): ingen Hentet inn; siste synlige seksjon (${ov.siste && ov.siste.id}) avslutter fanen`, JSON.stringify(ov));
     await page.evaluate(() => { const s = document.getElementById('ovsTall'); s.scrollIntoView({ block: 'end' }); }); await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(OUT, `${k}-d-oversikt-bunn-${navn}.png`) });
+    sjekk(!logg.kall.some(x => /attribution/.test(x)), `${k} (${navn}): Oversikt henter ikke /attribution`, logg.kall.filter(x => /attribution/.test(x)).join(' '));
     await page.evaluate(() => switchPanel('vekst')); await page.waitForTimeout(900);
     const vk = await page.evaluate(() => /Hentet inn av BarberHQ|Se Vekst/.test(document.getElementById('vekst').innerText));
     sjekk(!vk, `${k} Vekst-fanen (${navn}): ingen Hentet inn`);
     await page.evaluate(() => document.getElementById('trend').scrollIntoView({ block: 'start' })); await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(OUT, `${k}-d-vekst-under-diagrammet-${navn}.png`) });
-    sjekk(!logg.kall.some(x => /attribution/.test(x)), `${k} (${navn}): Oversikt/Vekst henter ikke /attribution`, logg.kall.filter(x => /attribution/.test(x)).join(' '));
+    // Rebooking-raden viser «N kunder kom tilbake denne måneden» (25.12.2026): ett kall for måneden på Vekst, aldri på Gratis
+    const at = logg.kall.filter(x => /attribution/.test(x)); sjekk(navn === 'gratis' ? !at.length : at.length === 1 && /period=maaned/.test(at[0]), `${k} (${navn}): Vekst-fanen henter ${navn === 'gratis' ? 'ikke /attribution' : 'måneden én gang'}`, at.join(' '));
     sjekk(!errs.length && logg.prod === 0, `${k} Oversikt/Vekst (${navn}): JS-feil / prod`, errs.join('; ')); await ctx.close();
   }
 
@@ -217,8 +219,8 @@ for (const bredde of [320, 375, 1280]) {
       const treff = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && (e === m || m.contains(e)); };
       return { w: r.width, h: r.height, rolle: m.getAttribute('role'), ok: treff(cx, cy - 21) && treff(cx, cy + 21) && treff(cx - Math.max(21, r.width / 2 - 1), cy) && treff(cx + Math.max(21, r.width / 2 - 1), cy) }; });
     sjekk(flate && flate.ok && flate.rolle === 'button', `${k} låse-merket: knapp med trykkflate ≥ 44×44`, JSON.stringify(flate));
-    // Rekkefølgen er lik på alle fire radene: «Vekst»-merket med lås, så chevronen; chevronene står på samme x; ingen bryter.
-    const rek = await page.evaluate(() => ['#accRebook', '#accWinback', '#accVerv', '#accLoyal'].map(id => {
+    // Rekkefølgen er lik på alle radene: «Vekst»-merket med lås, så chevronen; chevronene står på samme x; ingen bryter.
+    const rek = await page.evaluate(() => ['#accRebook', '#accVerv', '#accLoyal'].map(id => {
       const a = document.querySelector(id), m = a.querySelector('.laas-merke'), c = a.querySelector('.acc-chev'), sw = a.querySelector('.acc-sw');
       const rm = m && m.getBoundingClientRect(), rc = c.getBoundingClientRect();
       return { id, foer: !!m && rm.right <= rc.left, chevH: Math.round(rc.right), bryter: !!sw && sw.checkVisibility() }; }));

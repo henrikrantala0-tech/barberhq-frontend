@@ -14,7 +14,7 @@
 //      finnes noe hint under pillene — den TOMME raden er hele signalet, og testen sjekker
 //      derfor eksplisitt at #rebookHint ikke finnes.
 //
-//   3. INGEN PLASSHOLDER SOM LYVER. #rebookPreview er tom til /sms-preview svarer. Der sto
+//   3. INGEN PLASSHOLDER SOM LYVER. #rebookSms1/2 er tomme og skjult til /sms-preview svarer. Der sto
 //      «SMS-utsending kobles på snart», som er usant nå — systemet sender.
 //
 // Prøve-noten og info-ikonet (#rebookInfo/#rebookInfoWrap) ble FJERNET i 25638e3 (prismodell 09.10: ingen
@@ -112,7 +112,7 @@ for (const bredde of [320, 402, 1280]) {
         tipTekstOk: !!tip && tip.textContent.trim() === NOTE,
         harIkon: !!ikon,
         // Plassholderen som lovte at utsending 'kobles på snart' skal være borte.
-        preview: (document.getElementById('rebookPreview')||{}).textContent.trim(),
+        preview: ['rebookSms1','rebookSms2'].map(id => (document.getElementById(id)||{}).textContent.trim()).join(''),
         // Samme plassholder sto i påminnelse-trekkspillet — også den skal være borte.
         previewPaam: (document.getElementById('paamPreview')||{}).textContent.trim(),
         // Hint-elementet skal ikke finnes i det hele tatt.
@@ -173,7 +173,8 @@ for (const bredde of [320, 402, 1280]) {
       // .sl-spanet inne i <label class="sw">, som er det som faktisk toggler checkboxen.
       await page.click('#tog-paam + .sl');
       await page.click('#tog-rebook + .sl');
-      await page.click('#rebookPills button[data-days="45"]');
+      if (await page.isVisible('#rebookPills')) throw new Error('dagvalget er synlig selv om innstillingene er ukjente');
+      await page.$eval('#rebookPills button[data-days="45"]', b => b.click());   // skjult for barberen, men et klikk skal heller ikke skrive
       await page.waitForTimeout(400);
       skrivEtterKlikk = (skriv - foer) === 0 ? '0 ✓' : ((skriv - foer) + ' ✗');
       // Bryterne skal FORTSATT være ubestemte etter klikket, ikke ha snudd til på.

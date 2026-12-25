@@ -1,6 +1,6 @@
 // tools/render/skjold.mjs — Vekst-gating (Basis-visning) i dashbordet. NY MODELL (13.09):
 //   MÅLING (#momentumCard) = SKJOLD (overlay + eksempel, teaser, ikke lesbar).
-//   HANDLING (#accRebook/#accWinback/#accVerv/#accLoyal) = LESBAR + «Vekst»-låsindikator (.laas-merke, 17.11),
+//   HANDLING (#accRebook/#accVerv/#accLoyal) = LESBAR + «Vekst»-låsindikator (.laas-merke, 17.11),
 //     INGEN overlay, kontroller disabled (ALDRI .acc-head → seksjonen kan åpnes/leses).
 // Billing-varianter:
 //   basis = effective_plan:'basis'  → skjold på måling, handlings-lås på funksjon
@@ -81,7 +81,9 @@ function router(variant, forbudt403, state, putLog) {
       //   Påminnelse (transaksjonell): «Hei {fornavn}! Minner om timen din hos {shop} i morgen kl {tid}.» — INGEN avmelding.
       //   Rebooking: «Hei {fornavn}! Klar for ny time hos {shop}? {bookUrl}» + blank linje + «Avmeld: trybarberhq.com/a/{token}».
       // Ingen «Svar STOPP» finnes i systemet. Mocken MÅ speile fasit — ellers er screenshots ubrukelige.
-      const body = kind === 'rebooking'
+      const body = kind === 'rebooking_2'
+        ? 'Hei Markus! Lenge siden sist. Ny klipp hos Grand Barber? trybarberhq.com/grand-barber\n\nAvmeld: trybarberhq.com/a/x7k2p9'
+        : kind === 'rebooking'
         ? 'Hei Markus! Klar for ny time hos Grand Barber? trybarberhq.com/grand-barber\n\nAvmeld: trybarberhq.com/a/x7k2p9'
         : 'Hei Markus! Minner om timen din hos Grand Barber i morgen kl 14:00.';
       return json({ kind, body, tegn: body.length, segmenter: 1, gsm7: true, transaksjonell: kind !== 'rebooking' });
@@ -97,7 +99,6 @@ const FLATER = [
   // drivenBy / attribusjon («Hentet inn») er fjernet fra Oversikt og Vekst 27.11.2026.
   { navn:'momentum',     type:'maaling',  panel:'vekst', host:'#momentumCard' },
   { navn:'rebooking',    type:'funksjon', panel:'vekst', host:'#accRebook' },
-  { navn:'vinn-tilbake', type:'funksjon', panel:'vekst', host:'#accWinback' },
   { navn:'verving',      type:'funksjon', panel:'vekst', host:'#accVerv' },
   { navn:'lojalitet',    type:'funksjon', panel:'vekst', host:'#accLoyal' },
 ];
@@ -269,7 +270,7 @@ for (const bredde of [320, 375]) {
   await aapneAcc(page, '#accPaam'); await aapneAcc(page, '#accRebook');
   await page.waitForTimeout(400);
   const b = await page.evaluate(() => ({ paam:(document.querySelector('#paamPreview .sms-bubble')||{}).textContent||'',
-    rebook:(document.querySelector('#rebookPreview .sms-bubble')||{}).textContent||'' }));
+    rebook:(document.querySelector('#rebookSms1')||{}).innerText||'' }));
   await kryssKlipp(page, '#accPaam',   `${OUT}/sms-prev-paaminnelse-${bredde}.png`);
   await kryssKlipp(page, '#accRebook', `${OUT}/sms-prev-rebooking-${bredde}.png`);
   console.log(`  [${bredde}] påminnelse="${b.paam}"`);
@@ -310,10 +311,10 @@ console.log('\n=== RACE-ASSERT (deep-link #vekst, Basis, treg billing) ===');
     samples++; if(leak){ treff=i; break; } await page.waitForTimeout(50);
   }
   await page.waitForTimeout(400);
-  const slutt = await page.evaluate(({n,t})=>{ const d=(document.querySelector('#vekst')||document.body).textContent||''; return { leak:d.includes(n)||d.includes(t), wb:(document.querySelector('#wbList')||{}).textContent||'' }; }, {n:NAVN,t:TLF});
+  const slutt = await page.evaluate(({n,t})=>{ const d=(document.querySelector('#vekst')||document.body).textContent||''; return { leak:d.includes(n)||d.includes(t), vv:(document.querySelector('#vervSendList')||{}).textContent||'' }; }, {n:NAVN,t:TLF});
   const ok = treff===null && !slutt.leak && errs.length===0;
   console.log(`  samples=${samples} · lekkasje i race-vinduet=${treff===null?'NEI':('JA @ sample '+treff)} · lekkasje etter billing=${slutt.leak}`);
-  console.log(`  #wbList til slutt="${slutt.wb.replace(/\\s+/g,' ').trim().slice(0,55)}"`);
+  console.log(`  #vervSendList til slutt="${slutt.vv.replace(/\\s+/g,' ').trim().slice(0,55)}"`);
   console.log('  RACE-ASSERT OK (0 kundenavn/tlf i DOM i noe vindu):', jn(ok));
   await page.close();
 }
@@ -321,9 +322,9 @@ console.log('\n=== RACE-ASSERT (deep-link #vekst, Basis, treg billing) ===');
 // ── BILLING-FEIL-ASSERT: en fetch-feil skal ALDRI gi permanent «Laster …» ────────────
 // Vekst deep-link, /billing/status = 500 → gatede seksjoner viser synlig feil + «Prøv igjen»
 // (ikke «Laster», ingen kundedata). Retry med billing 200 → data laster. Biter hvis fiksen mangler.
-// Kjøres for begge planer etter «Prøv igjen»: Vekst → de fire handlings-seksjonene åpnes og data lastes;
-// Gratis (basis) → de fire er låst med «Vekst»-merke og ingen kundedata. I begge tilfeller er feilmeldingen borte.
-const HANDLING_HOSTS=['#accRebook','#accWinback','#accVerv','#accLoyal'];
+// Kjøres for begge planer etter «Prøv igjen»: Vekst → handlings-seksjonene åpnes og data lastes;
+// Gratis (basis) → de er låst med «Vekst»-merke og ingen kundedata. I begge tilfeller er feilmeldingen borte.
+const HANDLING_HOSTS=['#accRebook','#accVerv','#accLoyal'];
 for (const plan of ['vekst','basis']) {
 console.log(`\n=== BILLING-FEIL-ASSERT (deep-link #vekst, billing 500 → «Prøv igjen» → ${plan}) ===`);
 {
@@ -339,9 +340,8 @@ console.log(`\n=== BILLING-FEIL-ASSERT (deep-link #vekst, billing 500 → «Prø
     if(p==='/api/dashboard/momentum') return json({show:true,overdue:1,returning:20});
     if(p==='/api/dashboard/loyalty') return json(LOYAL);
     if(p==='/api/dashboard/sms-preview') return json({kind:new URL(req.url()).searchParams.get('kind'),body:'Hei',tegn:3,segmenter:1,gsm7:true,transaksjonell:true});
-    if(p==='/api/dashboard/winback') return json({no_show:[{customer_id:1,name:'Ola Nordmann',phone:'99887766',last_service:'Fade',days_since:2}],lapsed:[]});
     if(p==='/api/dashboard/referrals') return json([]);
-    if(/customers\/recent/.test(p)) return json([]);
+    if(/customers\/recent/.test(p)) return json({customers:[{customer_id:1,name:'Ola Nordmann',phone:'99887766',last_service:'Fade',last_visit_at:new Date(Date.now()-5*864e5).toISOString(),days_since:5,referral_code:'ola1'}]});
     if(p==='/api/dashboard/preview') return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><body></body>'});
     if(p==='/api/dashboard/google/status') return json({connected:false,scope_ok:true});
     const liste=/images|bookings|stats|hours|services|sms-logg/.test(p);
@@ -354,31 +354,31 @@ console.log(`\n=== BILLING-FEIL-ASSERT (deep-link #vekst, billing 500 → «Prø
   await page.waitForTimeout(1600);
   const feil = await page.evaluate(()=>{
     const g=s=>(document.querySelector(s)||{}).textContent||'';
-    const wb=g('#wbList'),vv=g('#vervSendList'),lo=g('#loyalOversikt'); const alle=wb+vv+lo;
-    return { visFeil: /Kunne ikke laste/.test(wb)&&/Kunne ikke laste/.test(vv)&&/Kunne ikke laste/.test(lo),
+    const vv=g('#vervSendList'),lo=g('#loyalOversikt'); const alle=vv+lo;
+    return { visFeil: /Kunne ikke laste/.test(vv)&&/Kunne ikke laste/.test(lo),
       retryKnapper: document.querySelectorAll('[data-billing-retry]').length,
       // Ukjent plan = handlingslåst, men «Prøv igjen» MÅ være klikkbar (disabled-knapp fyrer ingen klikk — det var feilen)
       retryDeaktivert: [...document.querySelectorAll('[data-billing-retry]')].filter(b=>b.disabled).length,
       laster: /Laster/.test(alle), kundedata: /Ola Nordmann|99887766/.test(alle) };
   });
-  await kryssKlipp(page,'#accWinback',`${OUT}/billingfeil-375.png`);
-  console.log(`  Fase1 (billing 500): feil+retry=${feil.visFeil} retry-knapper=${feil.retryKnapper}(skal 3) deaktiverte=${feil.retryDeaktivert}(skal 0) · «Laster»=${feil.laster}(skal false) · kundedata=${feil.kundedata}(skal false)`);
+  await kryssKlipp(page,'#accVerv',`${OUT}/billingfeil-375.png`);
+  console.log(`  Fase1 (billing 500): feil+retry=${feil.visFeil} retry-knapper=${feil.retryKnapper}(skal 2) deaktiverte=${feil.retryDeaktivert}(skal 0) · «Laster»=${feil.laster}(skal false) · kundedata=${feil.kundedata}(skal false)`);
   billingOk=true;
   await page.evaluate(()=>{ var b=document.querySelector('[data-billing-retry]'); if(b)b.click(); }); // delegert handler; knappen kan ligge i kollapset accordion
   await page.waitForTimeout(1300);
   const etter = await page.evaluate(hosts=>{ const g=s=>(document.querySelector(s)||{}).textContent||'';
-    const wb=g('#wbList'), alle=wb+g('#vervSendList')+g('#loyalOversikt');
+    const vv=g('#vervSendList'), alle=vv+g('#loyalOversikt');
     const seksjoner=hosts.map(h=>{ const el=document.querySelector(h); return { h, laas:!!(el&&el.classList.contains('handlingslaas')),
       badge:!!(el&&el.querySelector('.laas-merke')), laaste:el?el.querySelectorAll('[data-laas-disabled]').length:-1,
-      // åpne kontroller utenom trekkspill-hodet (låst seksjon skal ha 0; en seksjon kan ha 0 kontroller totalt, f.eks. vinn-tilbake med lås-note)
+      // åpne kontroller utenom trekkspill-hodet (låst seksjon skal ha 0; en seksjon kan ha 0 kontroller totalt)
       aapne:el?[...el.querySelectorAll('input,select,textarea,button')].filter(k=>!k.disabled&&!k.classList.contains('acc-head')).length:-1 }; });
-    return { wb, feilStår:/Kunne ikke laste/.test(alle), retryIgjen:document.querySelectorAll('[data-billing-retry]').length,
-      lasterStår:/Laster …/.test(wb), harData:/Ola Nordmann/.test(alle), seksjoner }; }, HANDLING_HOSTS);
+    return { vv, feilStår:/Kunne ikke laste/.test(alle), retryIgjen:document.querySelectorAll('[data-billing-retry]').length,
+      lasterStår:/Laster …/.test(vv), harData:/Ola Nordmann/.test(alle), seksjoner }; }, HANDLING_HOSTS);
   const erVekst=plan==='vekst';
   const seksjonerOk=etter.seksjoner.every(x=>erVekst ? (!x.laas && !x.badge && x.laaste===0) : (x.laas && x.badge && x.aapne===0));
-  const ok = feil.visFeil && feil.retryKnapper===3 && feil.retryDeaktivert===0 && !feil.laster && !feil.kundedata
+  const ok = feil.visFeil && feil.retryKnapper===2 && feil.retryDeaktivert===0 && !feil.laster && !feil.kundedata
     && !etter.feilStår && etter.retryIgjen===0 && !etter.lasterStår && seksjonerOk && (erVekst ? etter.harData : !etter.harData) && errs.length===0;
-  console.log(`  Fase2 (retry, billing 200 ${plan}): #wbList="${etter.wb.replace(/\s+/g,' ').trim().slice(0,45)}" (data=${etter.harData}, feil borte=${!etter.feilStår}, retry-knapper igjen=${etter.retryIgjen})`);
+  console.log(`  Fase2 (retry, billing 200 ${plan}): #vervSendList="${etter.vv.replace(/\s+/g,' ').trim().slice(0,45)}" (data=${etter.harData}, feil borte=${!etter.feilStår}, retry-knapper igjen=${etter.retryIgjen})`);
   console.log('  Seksjoner:', etter.seksjoner.map(x=>`${x.h} lås=${x.laas} merke=${x.badge} låste=${x.laaste} åpne=${x.aapne}`).join(' · '), seksjonerOk?'— riktig for planen':'— FEIL for planen');
   console.log(`  BILLING-FEIL-ASSERT OK (${plan}: klikkbar retry ved feil, ingen «Laster»/kundedata; etter retry riktig lås/data og feil borte):`, jn(ok));
   await page.close();

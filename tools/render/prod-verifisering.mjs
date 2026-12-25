@@ -16,7 +16,7 @@ const OUT = path.resolve(import.meta.dirname, '../../.render-ut/prod-verifiserin
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch(); let feil = 0; const apiEkte = [];
 const ok = (c, t, d = '') => { console.log((c ? '  ok   ' : '  FEIL ') + t + (c || !d ? '' : '  ' + String(d).slice(0, 300))); if (!c) feil++; };
-const HENTET = { hentetInn: { total: { count: 9, revenue: 4150 }, rebooking: { count: 5, revenue: 2250, aktivert: true }, vinnTilbake: { count: 2, revenue: 900 }, vervet: { count: 2, revenue: 1000 } } };
+const HENTET = { hentetInn: { total: { count: 7, revenue: 3250 }, rebooking: { count: 5, revenue: 2250, aktivert: true, kunder: 4 }, vervet: { count: 2, revenue: 1000 } } };
 async function side(billing, hash) {
   const ctx = await b.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('bhq-theme', 'dark'); } catch (_) {} });

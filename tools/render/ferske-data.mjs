@@ -15,7 +15,6 @@
 //   5a) Oversikt: en 500 ved første lasting viser samme feil («Prøv igjen»), aldri «Ingen bookinger», og «Siste bookinger» er skjult.
 //       5b) «Prøv igjen» som lykkes viser bookingene og «Siste bookinger» igjen.
 //       Skjermbilder: TESTDATA-oversikt-feil-<bredde>.png
-//   8) Vinn tilbake-datoen (wbMonthDay) regnes i Oslo-tid.
 //   8b) Ugyldig dato fra backend: osloParts kaster ikke, datoen/klokkeslettet vises som «–», de andre bookingene vises.
 //   7) Forgrunn på Vekst henter fanens data på nytt; ikke mens barberen skriver i et felt eller har en åpen bekreftelse.
 // Alt under /api/** er mocket; ingen request mot prod; pageerror feiler vakta.
@@ -145,12 +144,12 @@ const B = '/api/dashboard/bookings';
   // 7) Vekst i forgrunnen
   await page.evaluate(() => switchPanel('vekst')); await ro(page);
   await page.clock.fastForward(31000);
-  const v0 = ant('/api/dashboard/winback'), b0 = ant(B);
+  const v0 = ant('/api/dashboard/referrals'), b0 = ant(B);
   await page.evaluate(() => { window.__trendBarn = document.getElementById('trend').firstElementChild; });
   await synlig(page, false); await synlig(page, true); await ro(page);
   sjekk(await page.evaluate(() => !!window.__trendBarn && window.__trendBarn === document.getElementById('trend').firstElementChild && window.__trendBarn.isConnected),
     '7 forgrunn på Vekst med like tall: diagrammet tegnes ikke på nytt (stolpene vokser ikke opp igjen)');
-  sjekk(ant('/api/dashboard/winback') === v0 + 1, '7 forgrunn på Vekst: fanens data hentes på nytt', ant('/api/dashboard/winback') - v0);
+  sjekk(ant('/api/dashboard/referrals') === v0 + 1, '7 forgrunn på Vekst: fanens data hentes på nytt', ant('/api/dashboard/referrals') - v0);
   sjekk(ant(B) === b0 + 1, '7 … og bookingene (ett kall)', ant(B) - b0);
   // Åpen bekreftelse i selve siden (data-bekreftelse) = barberen holder på, som et åpent ark → fanen tegnes ikke på nytt.
   const merket = await page.evaluate(() => ({ fjern: /class="kl-confirm" data-bekreftelse/.test(loyalConfirmHtml('1', 'Test')),
@@ -161,10 +160,10 @@ const B = '/api/dashboard/bookings';
   await page.evaluate(() => { const liste = document.getElementById('loyalList') || document.getElementById('vekst');
     liste.insertAdjacentHTML('beforeend', '<div id="tmpBekr">' + loyalConfirmHtml('1', 'Test Kunde') + '</div>'); });
   await page.clock.fastForward(31000);
-  const v1 = ant('/api/dashboard/winback'), b1 = ant(B);
+  const v1 = ant('/api/dashboard/referrals'), b1 = ant(B);
   await synlig(page, false); await synlig(page, true); await ro(page);
-  sjekk(ant('/api/dashboard/winback') === v1 && await page.evaluate(() => !!document.querySelector('#tmpBekr .kl-confirm') && document.querySelector('#tmpBekr .kl-confirm').checkVisibility()),
-    '7 åpen bekreftelse: Vekst lastes ikke på nytt, bekreftelsen står', ant('/api/dashboard/winback') - v1);
+  sjekk(ant('/api/dashboard/referrals') === v1 && await page.evaluate(() => !!document.querySelector('#tmpBekr .kl-confirm') && document.querySelector('#tmpBekr .kl-confirm').checkVisibility()),
+    '7 åpen bekreftelse: Vekst lastes ikke på nytt, bekreftelsen står', ant('/api/dashboard/referrals') - v1);
   sjekk(ant(B) === b1 + 1, '7 … men bookingene hentes (ett kall)', ant(B) - b1);
   await page.evaluate(() => document.getElementById('tmpBekr').remove());
   await page.evaluate(() => switchPanel('tjenester')); await ro(page);
@@ -248,25 +247,16 @@ for (const bredde of [320, 375]) {
   await ctx.close();
 }
 
-// ── 8: Vinn tilbake-datoen regnes i Oslo-tid (nettleseren står i New York) ─────────────────────────────
-{
-  const t = { bookStatus: 200, bookinger: [] };
-  const { ctx, page } = await nySide(new Date('2026-12-10T09:00:00Z'), t, 375, 'America/New_York');
-  const d = await page.evaluate(() => wbMonthDay('2026-12-10T23:30:00Z').replace(/&nbsp;/g, ' '));   // 11. des 00:30 i Oslo, 10. des 18:30 i New York
-  sjekk(d === '11. desember', '8 Vinn tilbake: datoen er Oslo-datoen (11. desember), ikke nettleserens (10.)', d);
-  await ctx.close();
-}
-
 // ── 8b: ugyldig dato fra backend → «–», aldri RangeError (osloParts, 15.12.2026) ──────────────────────────
 // Før kastet osloParts (formatToParts på Invalid Date) og tok med seg hele lista som ble tegnet.
 {
   const ugyldig = { ...booking('Ugyldig Dato', '2026-12-10T12:00:00Z'), start: 'ikke-en-dato', end: 'ikke-en-dato' };
   const t = { bookStatus: 200, bookinger: [booking('Jonas Berg', '2026-12-10T11:00:00Z'), ugyldig] };
   const { ctx, page, errs } = await nySide(new Date('2026-12-10T09:00:00Z'), t);
-  const v = await page.evaluate(() => ({ wb: wbMonthDay('ikke-en-dato'), tid: timeOnly('ikke-en-dato'), tom: wbMonthDay(''),
+  const v = await page.evaluate(() => ({ tid: timeOnly('ikke-en-dato'), tom: timeOnly(''),
     parts: (() => { try { return osloParts('ikke-en-dato').ugyldig === true; } catch (e) { return 'kastet: ' + e.message; } })() }));
   sjekk(v.parts === true, '8b osloParts kaster ikke på en ugyldig dato', v.parts);
-  sjekk(v.wb === '–' && v.tid === '–' && v.tom === '–', '8b ugyldig dato vises som «–» (Vinn tilbake-datoen og klokkeslettet)', JSON.stringify(v));
+  sjekk(v.tid === '–' && v.tom === '–', '8b ugyldig dato vises som «–» (klokkeslettet)', JSON.stringify(v));
   sjekk(/Jonas Berg/.test(await ovsTekst(page)), '8b en booking med ugyldig dato i lista: de andre bookingene vises likevel', await ovsTekst(page));
   await aapneKal(page);
   sjekk(/Jonas Berg/.test(await kalTekst(page)), '8b … også i kalenderen', await kalTekst(page));
