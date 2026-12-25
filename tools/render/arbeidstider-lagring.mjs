@@ -137,7 +137,7 @@ const tester = [
     await page.screenshot({ path: `${OUT}/TESTDATA-pause-to-${bredde}-dark.png` }); await ferdig(t, s); }),
   ...['bryter', 'pause'].map(hva => async () => { const t = '10 ' + hva, s = await side(), { page, st } = s;
     if (hva === 'bryter') await bryter(page, 1);
-    else { await page.click('#pauseBtn'); await page.locator('#pauseModalList input[type="checkbox"]').first().evaluate(e => e.click()); await page.click('#pauseFerdig'); }
+    else { await page.click('#pauseBtn'); await page.locator('#pauseModalList input[type="checkbox"]').first().evaluate(e => e.click()); }   // pause på vei inn i det åpne arket
     const ny = async e => { st.etag = e; await page.clock.fastForward(61000); await page.evaluate(() => nyVersjonSjekk()).catch(() => {}); await page.waitForTimeout(900); };
     await ny('"b-ssl"'); sjekk(st.lastinger === 1 && await synlig(page, '#nyVersjon'), `${t}: ny versjon → stripe, ikke ny lasting`, st.lastinger);
     await ferdig(t, s);
@@ -152,6 +152,51 @@ const tester = [
     await page.evaluate(() => window.__igjen.click()); await page.waitForTimeout(400);   // også den gamle knappen leser feltene på nytt
     sjekk(ed.at(-1).close_time === '17:00' && ed.at(-1).dry_run === undefined, '11 «Prøv igjen» lagrer 17:00, ikke 16:00', JSON.stringify(ed.at(-1))); await ferdig('11', s); },
 ];
+// 12: pausearket. «Lagre» lagrer med en gang; × / Esc / trykk utenfor forkaster; feil og varsel vises over arket.
+const pauseArk = async (page, i) => { await page.click('#pauseBtn'); await page.locator(`#pauseModalList input[type="checkbox"][data-pm="${i}"]`).evaluate(e => e.click()); };
+const pauser = page => page.evaluate(() => hours.map(h => (h.breaks[0] || {}).start || '').join());
+const lagrePause = async page => { await page.click('#pauseLagre'); await page.waitForFunction(() => document.getElementById('pauseLagre').textContent === 'Lagre'); await page.waitForTimeout(250); };
+tester.push(
+  ...[[320, 'dark'], [375, 'dark'], [375, 'light'], [1280, 'dark']].map(([bredde, tema]) => async () => { const t = `12a ${bredde} ${tema}`, s = await side({ bredde, tema, o: { putMs: 500 } }), { page, put } = s;
+    await pauseArk(page, 0); sjekk(!put.length, `${t}: avkryssing alene sender ingenting`);
+    const m = await page.evaluate(() => { const b = document.getElementById('pauseLagre'), r = b.getBoundingClientRect(), a = document.querySelector('#pauseBackdrop .pause-modal').getBoundingClientRect(); return { t: b.textContent, h: r.height, inne: a.top >= 0 && a.bottom <= innerHeight + 1, sw: document.documentElement.scrollWidth - innerWidth, tekst: document.querySelector('#pauseBackdrop .pause-modal-s').textContent }; });
+    sjekk(m.t === 'Lagre' && m.h >= (bredde < 720 ? 44 : 36) && m.inne && m.sw <= 0 && !/arbeidstid/i.test(m.tekst), `${t}: arket har «Lagre», innenfor skjermen`, JSON.stringify(m));
+    await page.screenshot({ path: `${OUT}/TESTDATA-pauseark-${bredde}-${tema}.png` });
+    await page.click('#pauseLagre'); await page.waitForTimeout(200);
+    const u = await page.evaluate(() => ({ t: pauseLagre.textContent, av: pauseLagre.disabled, l: pauseModalList.inert })); sjekk(u.t === 'Lagrer …' && u.av && u.l, `${t}: «Lagrer …», låst mens det lagres`, JSON.stringify(u));
+    await page.click('#pauseClose'); sjekk(await synlig(page, '#pauseBackdrop'), `${t}: × lukker ikke midt i lagringen`);
+    await page.waitForFunction(() => document.getElementById('pauseBackdrop').hidden); await page.waitForTimeout(150);
+    sjekk(slag(put).endsWith('LAGRE') && slag(put).match(/LAGRE/g).length === 1 && put.at(-1).breaks.some(b => b.weekday === 1 && b.start_time === '12:00'), `${t}: pausen er sendt uten «Lagre arbeidstider»`, slag(put));
+    sjekk(!(await page.evaluate(() => _ulagret.timer)) && /^12:00/.test(await pauser(page)) && await page.evaluate(() => document.body.style.overflow === ''), `${t}: lagret, siden kan scrolles`);
+    await page.waitForTimeout(250); const kv = await page.evaluate(() => { const e = document.getElementById('toast'), r = e.getBoundingClientRect(), n = document.querySelector('.bunn-nav,#bunnNav'), nr = n && n.checkVisibility() ? n.getBoundingClientRect().top : innerHeight; return { t: e.textContent, o: getComputedStyle(e).opacity, inne: r.top >= 0 && r.bottom <= nr && r.left >= 0 && r.right <= innerWidth, dobbel: hoursSaved.classList.contains('show') }; });
+    sjekk(kv.t === 'Lagret' && +kv.o > .95 && kv.inne && !kv.dobbel, `${t}: «Lagret» vises på skjermen, over bunnmenyen`, JSON.stringify(kv));
+    await page.screenshot({ path: `${OUT}/TESTDATA-pause-lagret-${bredde}-${tema}.png` }); await ferdig(t, s); }),
+  async () => { const s = await side(), { page, put } = s, foer = await pauser(page);
+    for (const vei of ['x', 'esc', 'utenfor']) { await pauseArk(page, 0); if (vei === 'x') await page.click('#pauseClose'); else if (vei === 'esc') { await page.focus('#pauseLagre'); await page.keyboard.press('Escape'); } else await page.mouse.click(5, 5);
+      sjekk(!(await synlig(page, '#pauseBackdrop')) && await pauser(page) === foer && !(await page.evaluate(() => _ulagret.timer)) && !put.length, `12b ${vei}: forkaster pausen, ingenting ulagret eller sendt`, await pauser(page)); }
+    await til(page, 0, '17:00'); await pauseArk(page, 1); await page.click('#pauseClose'); sjekk(await tilV(page, 0) === '17:00' && await page.evaluate(() => _ulagret.timer) && await pauser(page) === foer, '12b × rører ikke en ulagret åpningstid');
+    await ferdig('12b', s); },
+  async () => { const s = await side(), { page, put } = s; await pauseArk(page, 0); await page.fill('#pauseModalList input[data-pm="0"][data-pmf="end"]', ''); await page.click('#pauseLagre'); await page.waitForTimeout(150);
+    sjekk(await synlig(page, '#pauseFeil') && /^Mandag: Fyll inn når pausen starter og slutter\.$/.test(await txt(page, '#pauseFeil')) && !put.length, '12c halvutfylt pause: feil i arket, ingenting sendt', await txt(page, '#pauseFeil'));
+    await page.fill('#pauseModalList input[data-pm="0"][data-pmf="end"]', '11:00'); await page.click('#pauseLagre'); await page.waitForTimeout(150);
+    sjekk(/^Mandag: /.test(await txt(page, '#pauseFeil')) && !put.length && await synlig(page, '#pauseBackdrop'), '12c slutt før start: feil i arket, ingenting sendt', await txt(page, '#pauseFeil'));
+    for (const [b, h] of [[320, 568], [375, 700]]) { await page.setViewportSize({ width: b, height: h }); await page.evaluate(() => { document.querySelector('#pauseBackdrop .pause-modal').scrollTop = 0; }); await page.waitForTimeout(100);
+      const v = await page.evaluate(() => ['pauseFeil', 'pauseLagre'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).id === id; })); sjekk(v.every(Boolean), `12c ${b} × ${h}: feilen og «Lagre» synes uten å rulle i arket`, v.join());
+      await page.screenshot({ path: `${OUT}/TESTDATA-pause-feil-${b}.png` }); }
+    await page.fill('#pauseModalList input[data-pm="0"][data-pmf="end"]', '12:45'); await lagrePause(page); sjekk(put.at(-1).breaks.some(b => b.weekday === 1 && b.end_time === '12:45') && !(await synlig(page, '#pauseBackdrop')), '12c rettet pause lagres'); await ferdig('12c', s); },
+  async () => { const s = await side({ o: { dry: 500 } }), { page, put, o } = s; await pauseArk(page, 0); await lagrePause(page);
+    sjekk(/^Klarte ikke å sjekke bookingene\. Ingenting er lagret\. Prøv igjen$/.test(await txt(page, '#pauseFeil')) && !(await feilSynlig(page)) && !put.some(b => !b.dry_run), '12d sjekken feiler: teksten står i arket', await txt(page, '#pauseFeil'));
+    o.dry = null; await page.click('#pauseFeil .retry-lenke'); await page.waitForTimeout(500); sjekk(put.at(-1).dry_run === undefined && !(await synlig(page, '#pauseBackdrop')), '12d «Prøv igjen» lagrer og lukker'); await ferdig('12d', s); },
+  async () => { const s = await side(), { page, put } = s; await pauseArk(page, 4); await page.fill('#pauseModalList input[data-pm="4"][data-pmf="start"]', '12:00'); await page.fill('#pauseModalList input[data-pm="4"][data-pmf="end"]', '12:30'); await lagrePause(page);
+    sjekk(await synlig(page, '#htBekreft') && await txt(page, '#htBekreftH') === 'Pausen treffer en booking' && !put.some(b => !b.dry_run), '12e pause oppå en time: varselet, ingenting lagret');
+    sjekk(await page.evaluate(() => { const b = document.getElementById('htBekreftAvbryt').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).id; }) === 'htBekreftAvbryt', '12e varselet ligger over arket');
+    await page.click('#htBekreftAvbryt'); await page.waitForTimeout(100); sjekk(await synlig(page, '#pauseBackdrop') && await page.evaluate(() => document.body.style.overflow) === 'hidden' && !(await page.$eval('#pauseLagre', b => b.disabled)), '12e «Lukk» går tilbake til arket, klart til ny tid');
+    await page.fill('#pauseModalList input[data-pm="4"][data-pmf="start"]', '10:00'); await page.fill('#pauseModalList input[data-pm="4"][data-pmf="end"]', '10:15'); await lagrePause(page); sjekk(put.at(-1).breaks.some(b => b.weekday === 5 && b.start_time === '10:00') && !(await synlig(page, '#pauseBackdrop')), '12e ny tid lagres'); await ferdig('12e', s); },
+  async () => { const s = await side(), { page } = s; await page.click('#pauseBtn'); await page.evaluate(async () => { const ekte = api.hours; api.hours = async () => { const h = await ekte.call(api); h[1].breaks = [{ start: '13:00', end: '13:20' }]; return h; }; await loadArbeidstider(); });
+    sjekk(await page.$eval('#pauseModalList input[data-pm="1"][data-pmf="start"]', e => e.value) === '13:00', '12g nye tider under et urørt ark: arket viser dem'); await page.click('#pauseClose'); sjekk(/^[^,]*,13:00/.test(await pauser(page)), '12g × setter ikke tilbake de gamle', await pauser(page)); await ferdig('12g', s); },
+  async () => { const s = await side({ o: { putMs: 600 } }), { page } = s; await til(page, 0, '17:00'); await page.click('#saveHours'); await page.waitForTimeout(200);
+    sjekk(await page.$eval('#pauseBtn', b => b.disabled), '12f arket kan ikke åpnes mens arbeidstidene lagres'); await page.waitForTimeout(1000); sjekk(!(await page.$eval('#pauseBtn', b => b.disabled)), '12f kan åpnes igjen etterpå'); await ferdig('12f', s); },
+);
 const ko = tester.slice(); await Promise.all([0, 1, 2, 3].map(async () => { for (let f; (f = ko.shift());) try { await f(); } catch (e) { feil++; console.log('  FEIL  avbrutt: ' + String(e.message).split('\n')[0]); } }));
 sjekk(prod === 0, 'ingen request mot api.trybarberhq.com', prod);
 await br.close(); server.close();

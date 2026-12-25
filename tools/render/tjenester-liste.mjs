@@ -10,8 +10,9 @@
 //   · labels Navn/Pris/Varighet/Beskrivelse; feltene uendret (16px, 44px); «kr»/«min» alltid i feltet; beskrivelse skjult bak lenke,
 //     resize:none og vokser med teksten; × / Esc / trykk utenfor lukker og forkaster; Enter = Lagre
 //   · Lagre sender HELE lista til PUT /services (rene tall); arket lukkes først ved ok, «Lagret» ved raden; feil i arket, verdiene står
-//   · validering under feltet (ingen alert); siste hovedtjeneste kan ikke slettes (inline-melding, ingen PUT); Slett lagrer straks
-//   · pris 0 → rød «Sett pris» i meta-linja; «45,5» → 46, «1 200» → 1200, negativ → feil under feltet (erstatter pris0-markor / tjenester-komma)
+//   · validering under feltet (ingen alert); siste hovedtjeneste kan ikke slettes (inline-melding, ingen PUT)
+//   · Slett spør i raden («Slette Klipp?», Avbryt / Slett) for tjenester, tillegg og betaling; ingenting sendes før «Slett» i spørsmålet
+//   · hovedtjeneste uten pris lagres ikke; gammel rad med pris 0 → rød «Sett pris», tillegg med pris 0 → «Gratis»; «45,5» → 46, «1 200» → 1200, negativ → feil under feltet (erstatter pris0-markor / tjenester-komma)
 //   · betaling: rader uten meta-linje, «Ny/Rediger betalingsmetode» med ett felt «F.eks. Vipps», PUT /payment-methods {methods}
 //   · overskrifter: alle .tt-h1 like, alle .tt-h2 like (mindre/dempet), 28 px over og under hver skillestrek
 //   · ingen horisontal overflow, ingen JS-feil, ingen alert, ingen request mot prod
@@ -206,10 +207,10 @@ for (const bredde of [320, 375, 1280]) {
   sjekk(vist.ph === 'F.eks. klipp på sidene og kort på toppen' && vist.fokus && vist.label === 'Beskrivelse' && !vist.lenke, `${k}: beskrivelsen vises med label og fokus`, JSON.stringify(vist));
   await page.mouse.move(1, 1); await page.screenshot({ path: `${OUT}/${k}-c2-ny-hovedtjeneste-beskrivelse.png` });
 
-  // Validering i arket: tomt navn + mangler varighet → feil under feltene, ingen PUT, ingen alert
+  // Validering i arket: tomt navn + mangler pris og varighet → feil under feltene, ingen PUT, ingen alert
   await page.click('#tjArkLagre');
   const val = await page.evaluate(() => [...document.querySelectorAll('#tjArk .fld-err')].filter(e => !e.hidden).map(e => [e.id, e.textContent]));
-  sjekk(val.map(x => x[0]).join() === 'tjArkNavnFeil,tjArkMinFeil' && st.put.length === 0, `${k}: validering under feltene, ingen lagring`, JSON.stringify(val));
+  sjekk(val.map(x => x[0]).join() === 'tjArkNavnFeil,tjArkPrisFeil,tjArkMinFeil' && st.put.length === 0, `${k}: validering under feltene, ingen lagring`, JSON.stringify(val));
   sjekk(await page.evaluate(() => document.activeElement.id) === 'tjArkNavn', `${k}: fokus til første feilfelt`);
   if (bredde === 375) { await page.mouse.move(1, 1); await page.screenshot({ path: `${OUT}/${k}-c3-validering.png` }); }
 
@@ -245,11 +246,30 @@ for (const bredde of [320, 375, 1280]) {
   sjekk(normal(etterFeil) === '450 kr · 30 min', `${k}: lista uendret etter feilet lagring`, etterFeil);
   st.putFeil = null;
 
-  // Slett lagrer straks (uten dialog): sletter «Klipp» → PUT uten den
-  const forSlett = st.put.length;
-  await page.click('#hovedList .tj-rad[data-i="1"] [data-tj="slett"]'); await page.waitForTimeout(250);
+  // Slett spør i raden. Avbryt, Esc og trykk på raden sender ingenting; «Slett» i spørsmålet sletter «Klipp» → PUT uten den
+  const forSlett = st.put.length, spor = '#hovedList .tj-rad[data-i="1"] .tj-bekreft';
+  for (const vei of ['avbryt', 'esc']) {
+    await page.click('#hovedList .tj-rad[data-i="1"] [data-tj="slett"]'); await page.waitForTimeout(100);
+    const s = await page.evaluate(x => { const e = document.querySelector(x), r = e && e.closest('.tj-rad'); return e && { t: e.querySelector('#tjSpm').textContent, kn: [...e.querySelectorAll('button')].map(b => b.textContent), h: Math.min(...[...e.querySelectorAll('button')].map(b => b.getBoundingClientRect().height)),
+      fokus: document.activeElement.textContent, gamle: r.querySelectorAll('.tj-knapp').length, sw: document.documentElement.scrollWidth - innerWidth, rader: document.querySelectorAll('.tj-bekreft').length }; }, spor);
+    sjekk(s && s.t === 'Slette Klipp?' && s.kn.join() === 'Avbryt,Slett' && s.h >= 44 && s.fokus === 'Avbryt' && s.gamle === 0 && s.sw <= 0 && s.rader === 1, `${k}: Slett spør i raden, fokus på Avbryt, knapper ≥ 44 px`, JSON.stringify(s));
+    await page.click('#hovedList .tj-rad[data-i="1"] .tj-navn'); sjekk(await page.$eval('#tjArk', e => e.hidden) && await page.$(spor), `${k}: trykk på raden mens den spør gjør ingenting`);
+    if (vei === 'avbryt') { await page.mouse.move(1, 1); await page.evaluate(() => document.querySelector('#hovedList').scrollIntoView({ block: 'center' })); await bilde(page, '#hovedList', '#addHoved', `${k}-g-slette`); await page.click(spor + ' [data-tj="behold"]'); }
+    else { await page.focus(spor + ' [data-tj="ja"]'); await page.keyboard.press('Escape'); }
+    sjekk(!(await page.$('.tj-bekreft')) && st.put.length === forSlett && await page.evaluate(() => document.activeElement.dataset.tj) === 'slett', `${k}: ${vei} beholder tjenesten, ingenting sendt, fokus tilbake på Slett`);
+  }
+  // Ett spørsmål om gangen, også på tvers av listene
+  await page.click('#tilleggList .tj-rad[data-i="0"] [data-tj="slett"]'); await page.click('#payList .tj-rad[data-i="0"] [data-tj="slett"]');
+  sjekk((await page.$$eval('.tj-bekreft #tjSpm', e => e.map(x => x.textContent))).join() === 'Slette Kontant?' && st.put.length === forSlett, `${k}: ett spørsmål om gangen (tillegg → betaling)`);
+  // Feiler slettingen: raden står, med feilen under
+  st.putFeil = 'Noe gikk galt i testen.';
+  await page.click('#hovedList .tj-rad[data-i="1"] [data-tj="slett"]'); await page.click(spor + ' [data-tj="ja"]'); await page.waitForTimeout(250);
+  sjekk(await page.$eval('#hovedList .tj-rad[data-i="1"]', e => e.querySelector('.tj-navn').textContent + '|' + (e.querySelector('.tj-rad-feil') || {}).textContent + '|' + e.querySelectorAll('.tj-knapp').length) === 'Klipp|' + st.putFeil + '|2', `${k}: feilet sletting — raden står med feilen under`);
+  st.putFeil = null; st.put.length = forSlett;
+  await page.click('#hovedList .tj-rad[data-i="1"] [data-tj="slett"]'); sjekk(st.put.length === forSlett, `${k}: første trykk på Slett sender ingenting`);
+  await page.click(spor + ' [data-tj="ja"]'); await page.waitForTimeout(250);
   const put2 = st.put.at(-1);
-  sjekk(st.put.length === forSlett + 1 && put2.body.hoved.map(x => x.name).join('|') === `Skinfade|${LANGT}|Barnehårklipp` && dialoger.length === 0, `${k}: Slett lagrer straks, uten dialog`, JSON.stringify(put2 && put2.body.hoved.map(x => x.name)));
+  sjekk(st.put.length === forSlett + 1 && put2.body.hoved.map(x => x.name).join('|') === `Skinfade|${LANGT}|Barnehårklipp` && dialoger.length === 0, `${k}: «Slett» i spørsmålet lagrer lista uten tjenesten`, JSON.stringify(put2 && put2.body.hoved.map(x => x.name)));
   sjekk((await page.$$('#hovedList .tj-rad')).length === 3, `${k}: raden er borte`);
 
   // ── e) Betaling ──
@@ -320,9 +340,11 @@ for (const bredde of [320, 375, 1280]) {
 // Pris 0 + komma/negativ (tok over for pris0-markor.mjs og tjenester-komma.mjs, 27.11.2026) — 375
 { const { ctx, page, errs, m, st } = await aapne(375, { tjenester: { hoved: [{ name: 'Klipp', price: 0, min: 30, description: '' }, { name: 'Skinfade', price: 500, min: 40, description: '' }], tillegg: [{ name: 'Voks', price: 0, min: 0, description: '' }] } });
   const p0 = await page.evaluate(() => [...document.querySelectorAll('.tj-rad .tj-meta')].map(e => { const s = e.querySelector('.tj-mangler'); return [e.textContent.replace(/Lagret$/, ''), s ? getComputedStyle(s).color : null]; }));
-  sjekk(p0[0][0] === 'Sett pris · 30 min' && p0[0][1] === 'rgb(255, 107, 94)' && p0[1][1] === null && p0[2][0] === 'Sett pris', '375: pris 0 → rød «Sett pris» i meta-linja (også tillegg)', JSON.stringify(p0));
+  sjekk(p0[0][0] === 'Sett pris · 30 min' && p0[0][1] === 'rgb(255, 107, 94)' && p0[1][1] === null && p0[2][0] === 'Gratis' && p0[2][1] === null, '375: pris 0 → rød «Sett pris» på hovedtjenesten, «Gratis» på tillegget', JSON.stringify(p0));
   await page.click('#hovedList .tj-rad[data-i="0"] [data-tj="rediger"]');
   sjekk(await page.$eval('#tjArkPris', e => e.value) === '', '375: pris 0 → tomt prisfelt');
+  for (const tom of ['', '0']) { await page.fill('#tjArkPris', tom); await page.click('#tjArkLagre');
+    sjekk(await page.$eval('#tjArkPrisFeil', e => !e.hidden && e.textContent) === 'Skriv inn prisen på tjenesten.' && st.put.length === 0 && !(await page.$eval('#tjArk', e => e.hidden)), `375: hovedtjeneste med pris «${tom}» lagres ikke`); }
   await page.fill('#tjArkPris', '-50');
   await page.click('#tjArkLagre');
   const neg = await page.$eval('#tjArkPrisFeil', e => !e.hidden && e.textContent);

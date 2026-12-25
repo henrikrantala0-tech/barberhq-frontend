@@ -4,8 +4,10 @@
 // men #saveHours-handleren refetchet ikke — i motsetning til saveSvc/savePay. Lokal `hours` beholdt
 // fantompausen, og pause-modalen viste den som avkrysset til en full reload.
 //
+// 25.12.2026: arket lagrer selv («Lagre»), og en halvutfylt pause gir feil i arket i stedet for å bli droppet i stillhet.
+//
 // Stateful mock: PUT lagrer nøyaktig det backend ville lagret (dropper den ufullstendige pausen),
-// GET returnerer den normaliserte tilstanden. Assert: etter «tøm slutt-felt → lagre» viser
+// GET returnerer den normaliserte tilstanden. Assert: «tøm slutt-felt → Lagre» stoppes, og etter «fjern krysset → Lagre» viser
 // pause-modalen SAMME tilstand som backend (mandag uten pause) UTEN full reload.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -80,10 +82,12 @@ await page.evaluate(() => {
   end.value = '';
   end.dispatchEvent(new Event('change', { bubbles:true }));
 });
-// Lukk modalen (Ferdig) og lagre arbeidstider.
-await page.$eval('#pauseFerdig', b => b.click());
+// Halvutfylt: «Lagre» stopper i arket. Fjern så krysset for mandag og lagre.
+await page.$eval('#pauseLagre', b => b.click());
 await page.waitForTimeout(200);
-await page.$eval('#saveHours', b => b.click());
+const stoppet = putBreaks === null && await page.$eval('#pauseFeil', e => e.checkVisibility() && e.textContent.length > 0) && !(await page.$eval('#pauseBackdrop', e => e.hidden));
+await page.$eval('#pauseModalList input[type="checkbox"]', b => b.click());
+await page.$eval('#pauseLagre', b => b.click());
 await page.waitForTimeout(800);   // la api.saveHours + refetch (loadArbeidstider) fullføre
 
 // Reopen pause-modalen UTEN full reload. Nå skal den speile backend: mandag UTEN pause.
@@ -99,14 +103,15 @@ const etter = await page.evaluate(() => {
 const rapport = {
   'før: avkrysset': foer.avkrysset ? 'ja' : 'nei',
   'før: slutt': foer.slutt,
+  'halvutfylt stoppes i arket': stoppet ? 'ja ✓' : 'NEI ✗',
   'PUT breaks': JSON.stringify(putBreaks),
-  'backend droppet pause': (Array.isArray(putBreaks) && putBreaks.length === 0) ? 'ja ✓' : 'NEI ✗',
+  'pausen er borte': (Array.isArray(putBreaks) && putBreaks.length === 0) ? 'ja ✓' : 'NEI ✗',
   'etter: modal avkrysset': etter.avkrysset ? 'JA ✗ (fantom)' : 'nei ✓',
   'etter: felt vist': etter.harFelt ? 'JA ✗' : 'nei ✓',
   jsfeil: errs.length ? errs.join('; ').slice(0,50) : 'ingen',
 };
 console.table([rapport]);
-const ok = foer.avkrysset && Array.isArray(putBreaks) && putBreaks.length === 0
+const ok = foer.avkrysset && stoppet && Array.isArray(putBreaks) && putBreaks.length === 0
   && !etter.avkrysset && !etter.harFelt && errs.length === 0;
 console.log('\nbackend droppet ufullstendig pause:', (Array.isArray(putBreaks)&&putBreaks.length===0) ? 'ja ✓' : 'NEI ✗');
 console.log('modal speiler backend (ingen fantom):', !etter.avkrysset ? 'ja ✓' : 'NEI ✗');

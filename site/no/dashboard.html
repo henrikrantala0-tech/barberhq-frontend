@@ -517,7 +517,7 @@
   /* Pause-modal: bunn-ark mobil / sentrert modal desktop (samme idiom som detaljflaten). */
   .pause-modal-backdrop{position:fixed;inset:0;z-index:600;background:rgba(10,10,10,.5);display:flex;align-items:flex-end;justify-content:center}
   .pause-modal-backdrop[hidden]{display:none}
-  /* Bunnarket: luft over iPhone-kanten (hjemlinja) — padding-bottom + safe-area (20.12.2026; før lå Lagre/Ferdig delvis under den). */
+  /* Bunnarket: luft over iPhone-kanten (hjemlinja) — padding-bottom + safe-area (20.12.2026; før lå Lagre delvis under den). */
   .pause-modal{background:var(--surface);width:100%;max-width:440px;border-radius:16px 16px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));position:relative;box-shadow:0 -6px 30px rgba(0,0,0,.2);max-height:88vh;overflow-y:auto}
   @media(min-width:561px){.pause-modal-backdrop{align-items:center}.pause-modal{border-radius:14px}}
   .pause-modal-close{position:absolute;top:8px;right:8px}   /* utseende: .lukk-x */
@@ -541,7 +541,11 @@
   .pm-fields{display:flex;align-items:center;gap:7px;margin-left:auto}
   .pm-closed .pm-day{color:var(--mut);font-weight:500}
   .pm-stengt{margin-left:auto;font-size:12px;color:var(--mut)}
-  #pauseFerdig{width:100%;margin-top:16px}
+  /* «Lagre» og feilen står alltid nederst i arket, også når dagene må rulles (320 × 568) */
+  .pm-bunn{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));margin:0 -20px calc(-20px - env(safe-area-inset-bottom,0px));padding:14px 20px calc(20px + env(safe-area-inset-bottom,0px));background:var(--surface)}
+  .pm-bunn .ed-feil{margin:0 0 12px}
+  #pauseLagre{width:100%}
+  #pauseLagre:disabled{opacity:.4;cursor:default}
   .sw{position:relative;width:38px;height:22px;flex-shrink:0}
   .sw input{opacity:0;width:0;height:0}
   .sw .sl{position:absolute;inset:0;background:var(--line-2);border-radius:99px;cursor:pointer;transition:.18s}
@@ -748,7 +752,9 @@
   @media(hover:hover){ .tj-knapp:hover{color:var(--ink)} }
   .tj-knapp:disabled{opacity:.5;cursor:default}
   .tj-meta{margin-top:3px;font-size:13px;line-height:18px;color:var(--tt-mut)}
-  .tj-mangler{color:var(--bad)}   /* «Sett pris» — navngitt tjeneste uten pris (samme signal som før, nå i meta-linja) */
+  .tj-mangler{color:var(--bad)}   /* «Sett pris»: hovedtjeneste uten pris */
+  .tj-bekreft{margin-top:12px;max-width:360px;cursor:default}   /* «Slette Skinfade?» i raden, samme knapper som «Fjern timen» */
+  .tj-bekreft .at-bekr-knapper{margin-top:12px}
   .tj-besk{margin-top:3px;font-size:13px;line-height:18px;color:var(--tt-mut-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tj-lagret{display:none;margin-left:10px;font-size:13px;font-weight:500;color:var(--good)}
   .tj-lagret.show{display:inline}
@@ -3756,15 +3762,18 @@ var Aapner=(function(){
 </style>
 <div class="cal-overlay" id="calOverlay" role="dialog" aria-modal="true" aria-label="Kalender" hidden></div>
 <div class="bk-detail-backdrop" id="bkDetailBackdrop" data-dialog-rot hidden></div>
-<!-- Pause-modal: én pause pr. dag, avkryssing pr. dag. Redigerer kun hours-state (breaks);
-     persisteres av «Lagre arbeidstider» (PUT /hours {days,breaks}) — ingen egen auto-save. -->
+<!-- Pause-modal: én pause pr. dag, avkryssing pr. dag. «Lagre» lagrer med en gang (lagrePauser → samme vei som «Lagre
+     arbeidstider»: PUT /hours {days,breaks}, med sjekk mot bookinger først). × / Esc / trykk utenfor forkaster. -->
 <div class="pause-modal-backdrop" id="pauseBackdrop" role="dialog" aria-modal="true" aria-label="Pauser" hidden>
   <div class="pause-modal">
     <button class="lukk-x pause-modal-close" id="pauseClose" type="button" aria-label="Lukk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <p class="pause-modal-h">Pauser</p>
-    <p class="pause-modal-s">Én pause per dag. Kunder kan ikke booke i pausen. Lagres med arbeidstidene.</p>
+    <p class="pause-modal-s">Én pause per dag. Kunder kan ikke booke i pausen.</p>
     <div class="pause-modal-list" id="pauseModalList"></div>
-    <button class="btn" id="pauseFerdig" type="button">Ferdig</button>
+    <div class="pm-bunn">
+      <p class="ed-feil" id="pauseFeil" role="alert" style="display:none"></p>
+      <button class="btn" id="pauseLagre" type="button">Lagre</button>
+    </div>
   </div>
 </div>
 <!-- Anmeldelser (08.12.2026): samme skall som «Legg til booking» (bunnark på mobil, dialog fra 561 px). Innholdet tegnes av
@@ -4175,7 +4184,7 @@ const api={
   hoursPayload(d){
     const days=d.map(h=>({weekday:(h.day+1)%7,is_closed:!h.on,open_time:h.start,close_time:h.end}));
     // Pauser: kun for ÅPNE dager med komplett pause (både fra og til satt). Uferdige hoppes over
-    // — barbereren møter ingen feil på en halvutfylt pause. weekday pr. pause (UI day → backend).
+    // (pausearket sier fra om en halvutfylt pause før det lagres). weekday pr. pause (UI day → backend).
     const breaks=[];
     d.forEach(h=>{ if(!h.on)return; const p=h.breaks&&h.breaks[0]; if(p&&p.start&&p.end) breaks.push({weekday:(h.day+1)%7,start_time:p.start,end_time:p.end}); });
     return {days,breaks};
@@ -6983,6 +6992,7 @@ async function loadArbeidstider(){
   _fasteLagret=JSON.parse(JSON.stringify(h));   // Enkeltdager leser LAGREDE tider, ikke det som redigeres
   if(btn)btn.disabled=false;
   renderHoursList();
+  if(iPauseArket())openPauseModal();   // urørt ark over nye tider (ellers var _ulagret.timer satt)
   if(window.Enkeltdager)Enkeltdager.fasteEndret();
   loadGoogleStatus();
 }
@@ -7614,8 +7624,24 @@ function renderPauseModal(){
       +`<span class="pm-day">${DAYS[h.day]}</span></label>${felt}</div>`;
   }).join("");
 }
-function openPauseModal(){renderPauseModal();$("#pauseBackdrop").hidden=false;document.body.style.overflow='hidden';}
-function closePauseModal(){$("#pauseBackdrop").hidden=true;document.body.style.overflow='';renderHoursList();}
+var _pauseFoer=null;   // pausene slik de var da arket ble åpnet: { b:[JSON pr. dag], ulagret }
+function openPauseModal(){ _pauseFoer={b:hours.map(h=>JSON.stringify(h.breaks||[])),ulagret:_ulagret.timer}; renderPauseModal(); $("#pauseBackdrop").hidden=false; timerFeil(''); document.body.style.overflow='hidden'; }
+function pauseEndret(){ return !!_pauseFoer&&hours.some((h,i)=>JSON.stringify(h.breaks||[])!==_pauseFoer.b[i]); }
+function skjulPauser(){ _pauseFoer=null; $("#pauseBackdrop").hidden=true; document.body.style.overflow=''; renderHoursList(); }
+// × / Esc / trykk utenfor: det som ikke er lagret, forkastes — som i tjenestearket. Ellers sto en pause i lista som kundene kunne booke i.
+function closePauseModal(){
+  if($("#pauseLagre").disabled)return;   // lagringen er i gang
+  if(pauseEndret()){ hours.forEach((h,i)=>{ h.breaks=JSON.parse(_pauseFoer.b[i]); }); _ulagret.timer=_pauseFoer.ulagret; }
+  skjulPauser();
+}
+// «Lagre» i arket (25.12.2026): før sto det «Ferdig», og pausen var ikke lagret før barberen også trykket «Lagre arbeidstider».
+function lagrePauser(){
+  if($("#pauseLagre").disabled)return;
+  if(!pauseEndret()){ closePauseModal(); return; }
+  const halv=hours.find(h=>{ const p=h.on&&h.breaks&&h.breaks[0]; return p&&!(p.start&&p.end); }), galt=halv||hours.find(dagTidGalt);
+  if(galt){ timerFeil(DAYS[galt.day]+': '+(halv?'Fyll inn når pausen starter og slutter.':pauseGalt(galt)?PAUSE_FEIL:tidFeilTekst())); return; }
+  oppdaterTidFeil(); return lagreArbeidstider();
+}
 // Standard ny pause: 30 min klemt inn i dagens [open,close] — alltid gyldig, ingen valideringsfeil.
 function standardPause(open,close){
   var o=hmMin(open), c=hmMin(close);
@@ -7885,10 +7911,10 @@ $("#hoursList").addEventListener("input",e=>{const i=+e.target.dataset.i; if(isN
   oppdaterTidFeil();
 });
 // Pause-modal: knapp åpner; avkryssing pr. dag legger til/fjerner pause; felt redigerer.
-// Ingen egen lagring — «Ferdig»/lukk re-rendrer hovedvisningen, «Lagre arbeidstider» persisterer.
 $("#pauseBtn").addEventListener("click",openPauseModal);
 $("#pauseClose").addEventListener("click",closePauseModal);
-$("#pauseFerdig").addEventListener("click",closePauseModal);
+$("#pauseLagre").addEventListener("click",lagrePauser);
+$("#pauseBackdrop").addEventListener("keydown",e=>{if(e.key==='Escape'){e.stopPropagation();closePauseModal();}});
 $("#pauseBackdrop").addEventListener("click",e=>{if(e.target===e.currentTarget)closePauseModal();});
 $("#pauseModalList").addEventListener("change",e=>{const i=+e.target.dataset.pm; if(isNaN(i))return;
   if(e.target.type==="checkbox"){hours[i].breaks=e.target.checked?[standardPause(hours[i].start,hours[i].end)]:[]; renderPauseModal();}
@@ -7897,11 +7923,15 @@ $("#pauseModalList").addEventListener("change",e=>{const i=+e.target.dataset.pm;
 // ingenting avlyses. Kan bookingene ikke sjekkes, lagres ingenting. Tidene leses én gang ved trykket: endres noe mens kallene går,
 // lagres det som ble sjekket, og resten står som ulagret (_timerNr).
 var _timerNr=0, _htVent=null;
+// Lagres det fra pausearket, står feilen og «Lagrer …» der: siden bak er ikke synlig.
+function iPauseArket(){ return !$("#pauseBackdrop").hidden; }
 function timerFeil(tekst,igjen){
-  const f=$("#hoursErr"); f.textContent=tekst||''; f.style.display=tekst?'block':'none';   // .pub-err er skjult i CSS: teksten alene synes ikke
-  if(tekst&&igjen){ f.textContent=tekst+' '; const b=document.createElement('button'); b.type='button'; b.className='retry-lenke'; b.textContent='Prøv igjen'; b.addEventListener('click',lagreArbeidstider); f.appendChild(b); }
+  const pause=iPauseArket(), f=$(pause?"#pauseFeil":"#hoursErr"); f.textContent=tekst||''; f.style.display=tekst?'block':'none';   // .pub-err er skjult i CSS: teksten alene synes ikke
+  if(tekst&&igjen){ f.textContent=tekst+' '; const b=document.createElement('button'); b.type='button'; b.className='retry-lenke'; b.textContent='Prøv igjen'; b.addEventListener('click',pause?lagrePauser:lagreArbeidstider); f.appendChild(b); }
 }
-function timerKnapp(opptatt){ const btn=$("#saveHours"); btn.textContent=opptatt?"Lagrer …":"Lagre arbeidstider"; btn.disabled=opptatt; if(!opptatt)oppdaterTidFeil(); }
+function timerKnapp(opptatt){ const btn=$("#saveHours"); btn.textContent=opptatt?"Lagrer …":"Lagre arbeidstider"; btn.disabled=opptatt; if(!opptatt)oppdaterTidFeil();
+  const p=$("#pauseLagre"), o=opptatt&&iPauseArket(); p.textContent=o?"Lagrer …":"Lagre"; p.disabled=$("#pauseModalList").inert=o;
+  $("#pauseBtn").disabled=opptatt; }   // åpnes arket midt i en lagring, lukkes det når den er ferdig
 // Timer som alt lå utenfor (f.eks. lagt inn av barberen selv) skal ikke varsles hver gang: trekk fra det de lagrede tidene gir.
 // Kan ikke det sjekkes, vises alle — heller én for mye enn én for lite.
 async function nyeBerorte(berorte){
@@ -7939,6 +7969,7 @@ async function lagreArbeidstider(){
 // Ellers viser pause-modalen en fantompause til full reload.
 async function timerLagret(nr){
   if(_timerNr===nr)_ulagret.timer=false;
+  if(iPauseArket()){ skjulPauser(); showToast('Lagret'); await loadArbeidstider(); return; }   // samme bekreftelse som Enkeltdager: linja ved «Lagre arbeidstider» kan stå utenfor skjermen
   await loadArbeidstider();
   const s=$("#hoursSaved"); s.classList.add("show"); setTimeout(()=>s.classList.remove("show"),1800);
 }
@@ -7953,7 +7984,7 @@ function aapneTimerBekreft(berorte,payload,nr,kanIkke){
   const f=$("#htBekreftFeil"); f.hidden=true; f.textContent='';
   $("#htBekreft").hidden=false; document.body.style.overflow='hidden'; $("#htBekreftListe").scrollTop=0;
 }
-function lukkTimerBekreft(){ if($("#htBekreftOk").disabled)return; _htVent=null; $("#htBekreft").hidden=true; document.body.style.overflow=''; }
+function lukkTimerBekreft(){ if($("#htBekreftOk").disabled)return; _htVent=null; $("#htBekreft").hidden=true; document.body.style.overflow=iPauseArket()?'hidden':''; }
 $("#htBekreftOk").addEventListener("click",async()=>{
   const v=_htVent, ok=$("#htBekreftOk"), av=$("#htBekreftAvbryt"), x=$("#htBekreftX"), f=$("#htBekreftFeil"); if(!v||ok.disabled)return;
   ok.disabled=av.disabled=x.disabled=true; ok.textContent='Lagrer …'; f.hidden=true;
@@ -9170,6 +9201,7 @@ var _payHentet=false;
 var _tjArk=null;                   // åpent ark: { l:'h'|'t'|'p', i:indeks (-1 = nytt) }
 var _tjRadFeil=null;               // { l, i, tekst } — inline under raden (siste hovedtjeneste, mislykket sletting)
 var _tjLagret=null, _tjLagretT=0;  // { l, i } — grønn «Lagret» ved raden i ~2 s
+var _tjSpor=null;                  // { l, i } — raden som spør «Slette …?»
 var _tjOpptatt=false;              // en lagring/sletting er underveis → ingen nye handlinger før den har svart
 var TJ_LISTE={h:'#hovedList',t:'#tilleggList',p:'#payList'};
 var TJ_LEGG={h:'#addHoved',t:'#addTillegg',p:'#addPay'};
@@ -9187,19 +9219,22 @@ function tjHarBesk(l){ return l==='h'; }
 // Pris/varighet fra råtekst: «1 200» / «45,5» → hele tall (kr har ingen øre). Tomt → 0. Ugyldig tekst → NaN (feil under feltet).
 function tjTall(raw){ raw=String(raw==null?'':raw).trim(); if(raw==='')return 0;
   var n=Number(raw.replace(/\s+/g,'').replace(',','.')); return Number.isFinite(n)?Math.round(n):NaN; }
-// Linje 2: «1 000 kr · 30 min». Navngitt tjeneste uten pris → «Sett pris» (samme pris-0-signal som før). Tillegg med 0 min: bare prisen.
-function tjMeta(s){ var pris=Number(s.price)||0, min=Number(s.min)||0;
-  return [pris>0?esc(krFmt(pris)):'<span class="tj-mangler">Sett pris</span>'].concat(min>0?[min+' min']:[]).join(' · '); }
+// Linje 2: «1 000 kr · 30 min». Hovedtjeneste uten pris → «Sett pris» (gamle rader; nye kan ikke lagres uten). Et tillegg kan være gratis.
+function tjMeta(l,s){ var pris=Number(s.price)||0, min=Number(s.min)||0;
+  return [pris>0?esc(krFmt(pris)):l==='t'?'Gratis':'<span class="tj-mangler">Sett pris</span>'].concat(min>0?[min+' min']:[]).join(' · '); }
 function tjRadHtml(l,s,i){
   var navn=l==='p'?s:s.name, vis=_tjLagret&&_tjLagret.l===l&&_tjLagret.i===i;
   var lagret='<span class="tj-lagret'+(vis?' show':'')+'">Lagret</span>';
+  var spor=!!(_tjSpor&&_tjSpor.l===l&&_tjSpor.i===i);
   var h='<div class="tj-rad" data-i="'+i+'"><div class="tj-topp"><span class="tj-navn">'+esc(navn)+'</span>'+(l==='p'?lagret:'')
-    +'<span class="tj-knapper"><button type="button" class="tj-knapp" data-tj="rediger" aria-label="Rediger '+esc(navn)+'">Rediger</button>'
-    +'<button type="button" class="tj-knapp" data-tj="slett" aria-label="Slett '+esc(navn)+'">Slett</button></span></div>';
+    +(spor?'':'<span class="tj-knapper"><button type="button" class="tj-knapp" data-tj="rediger" aria-label="Rediger '+esc(navn)+'">Rediger</button>'
+    +'<button type="button" class="tj-knapp" data-tj="slett" aria-label="Slett '+esc(navn)+'">Slett</button></span>')+'</div>';
   if(l!=='p'){
-    h+='<p class="tj-meta">'+tjMeta(s)+lagret+'</p>';
+    h+='<p class="tj-meta">'+tjMeta(l,s)+lagret+'</p>';
     if(tjHarBesk(l)&&s.description) h+='<p class="tj-besk">'+esc(s.description)+'</p>';
   }
+  if(spor) h+='<div class="tj-bekreft" role="group" aria-labelledby="tjSpm" data-bekreftelse><p class="bk-avlys-spm" id="tjSpm">Slette '+esc(navn)+'?</p>'
+    +'<div class="at-bekr-knapper"><button type="button" class="btn-outline" data-tj="behold">Avbryt</button><button type="button" class="btn" data-tj="ja" aria-describedby="tjSpm">Slett</button></div></div>';
   if(_tjRadFeil&&_tjRadFeil.l===l&&_tjRadFeil.i===i) h+='<p class="tj-rad-feil" role="alert">'+esc(_tjRadFeil.tekst)+'</p>';
   return h+'</div>';
 }
@@ -9229,6 +9264,7 @@ function tjAapne(l,i){
   if(_tjOpptatt||!tjHentet(l))return;
   var s=i>=0?tjArr(l)[i]:null;
   if(_tjRadFeil){ var rl=_tjRadFeil.l; _tjRadFeil=null; tjRender(rl); }
+  if(_tjSpor){ var sl=_tjSpor.l; _tjSpor=null; tjRender(sl); }
   _tjArk={l:l,i:i};
   $("#tjArkH").textContent=TJ_TITTEL[l][i>=0?1:0];
   $("#tjArkForm").reset(); tjFeilNull();
@@ -9259,7 +9295,8 @@ function tjValider(a){
   if(!navn) feil.name='Skriv inn navnet på tjenesten.';
   var pris=tjTall($("#tjArkPris").value), min=tjTall($("#tjArkMin").value);
   if(Number.isNaN(pris)) feil.price='Skriv prisen som et tall.';
-  else if(pris<0||pris>TJ_PRIS_MAKS) feil.price='Prisen må være mellom 0 og '+krFmt(TJ_PRIS_MAKS)+'.';
+  else if(pris<0||pris>TJ_PRIS_MAKS) feil.price='Prisen må være mellom '+(a.l==='h'?1:0)+' og '+krFmt(TJ_PRIS_MAKS)+'.';
+  else if(a.l==='h'&&!(pris>0)) feil.price='Skriv inn prisen på tjenesten.';   // uten pris ser kunden «Sett pris» på bookingsiden
   if(Number.isNaN(min)) feil.min='Skriv varigheten som et tall.';
   else if(a.l==='h'&&!(min>0)) feil.min='Hovedtjenesten må ha en varighet i minutter.';   // bestemmer slot-lengden (L-12)
   else if(min<0||min>TJ_MIN_MAKS) feil.min='Varigheten kan være maks '+TJ_MIN_MAKS+' minutter.';
@@ -9347,19 +9384,29 @@ function visEndringLinje(k){
 function skjulEndringLinjer(k){ Object.keys(ENDRING_LINJER).forEach(function(n){ if(k&&n!==k) return; var el=document.getElementById('endring-'+n); if(el) el.hidden=true; }); }
 
 /* ---- Lista ---- */
-async function tjSlett(l,i){
+// Spør i raden først (25.12.2026). Ingen «Angre» etterpå: når tjenesten er slettet, har bookingene mistet koblingen til den for
+// godt (bookings.service_id settes til NULL), så en angring ville sett riktig ut uten å være det.
+function tjSpoer(l,i){
   if(_tjOpptatt||!tjHentet(l))return;
+  var g=_tjSpor; _tjSpor=null; if(g&&g.l!==l)tjRender(g.l);
   if(l==='h'&&hoved.length<=1){ _tjRadFeil={l:l,i:i,tekst:'Du må ha minst én hovedtjeneste. Legg til en ny før du sletter denne.'}; tjRender(l); return; }
   if(IS_DEMO){ _tjRadFeil={l:l,i:i,tekst:'Ikke tilgjengelig i forhåndsvisning.'}; tjRender(l); return; }
+  if(_tjRadFeil&&_tjRadFeil.l!==l){ var rl=_tjRadFeil.l; _tjRadFeil=null; tjRender(rl); }
+  _tjRadFeil=null; _tjSpor={l:l,i:i}; tjRender(l); tjRadFokus(l,i,'behold');
+}
+function tjRadFokus(l,i,hva){ var b=$(TJ_LISTE[l]+' .tj-rad[data-i="'+i+'"] [data-tj="'+hva+'"]'); if(b)b.focus({preventScroll:true}); }
+function tjBehold(){ var s=_tjSpor; if(!s||_tjOpptatt)return; _tjSpor=null; tjRender(s.l); tjRadFokus(s.l,s.i,'slett'); }
+async function tjSlett(l,i){
+  if(_tjOpptatt||!tjHentet(l)||!_tjSpor||_tjSpor.l!==l||_tjSpor.i!==i)return;
   _tjRadFeil=null; _tjLagret=null;
   var uten=function(a){ return a.filter(function(_,k){ return k!==i; }); };
   var kand=l==='p'?uten(payMethods):{h:l==='h'?uten(hoved):hoved.slice(),t:l==='t'?uten(tillegg):tillegg.slice()};
   tjRender(l);
   var el=$(TJ_LISTE[l]), rad=el&&el.querySelector('.tj-rad[data-i="'+i+'"]');
-  if(rad) rad.querySelectorAll('button').forEach(function(b){ b.disabled=true; });
+  if(rad) rad.querySelectorAll('button').forEach(function(b){ b.disabled=true; if(b.dataset.tj==='ja')b.textContent='Sletter …'; });
   _tjOpptatt=true;
   var res=await tjSend(l,kand,'Kunne ikke slette. Prøv igjen.');
-  _tjOpptatt=false;
+  _tjOpptatt=false; _tjSpor=null;
   if(!res.ok){ if(res.feil)_tjRadFeil={l:l,i:i,tekst:res.feil}; tjRender(l); return; }
   tjBruk(l,kand); tjRender(l);
   var a=$(TJ_LEGG[l]); if(a&&!a.hidden)a.focus();
@@ -9368,9 +9415,10 @@ async function tjSlett(l,i){
 ['h','t','p'].forEach(function(l){
   $(TJ_LISTE[l]).addEventListener('click',function(e){
     var b=e.target.closest('[data-tj]'), rad=e.target.closest('.tj-rad'); if(!rad)return;
-    if(b){ if(b.dataset.tj==='rediger')tjAapne(l,+rad.dataset.i); else if(b.dataset.tj==='slett')tjSlett(l,+rad.dataset.i); return; }
-    if(!e.target.closest('a,button,input,textarea')) tjAapne(l,+rad.dataset.i);   // trykk på raden = «Rediger»
+    if(b){ var i=+rad.dataset.i, h=b.dataset.tj; if(h==='rediger')tjAapne(l,i); else if(h==='slett')tjSpoer(l,i); else if(h==='ja')tjSlett(l,i); else tjBehold(); return; }
+    if(!e.target.closest('a,button,input,textarea')&&!rad.querySelector('.tj-bekreft')) tjAapne(l,+rad.dataset.i);   // trykk på raden = «Rediger»
   });
+  $(TJ_LISTE[l]).addEventListener('keydown',function(e){ if(e.key==='Escape'&&_tjSpor){ e.stopPropagation(); tjBehold(); } });
   $(TJ_LEGG[l]).addEventListener('click',function(){ tjAapne(l,-1); });
 });
 // «+ Legg til» er av til hentingen har lyktes. Ved feil (500, nett, tidsavbrudd): feilstate + «Prøv igjen» — aldri en liste
@@ -9379,6 +9427,7 @@ function settSvcKontroller(på){ ['#addHoved','#addTillegg'].forEach(function(s)
 async function loadTjenester(){
   _svcHentet=false; settSvcKontroller(false);
   if(_tjRadFeil&&_tjRadFeil.l!=='p') _tjRadFeil=null;
+  if(_tjSpor&&_tjSpor.l!=='p') _tjSpor=null;
   var r, d=null;
   try{ r=await apiFetch('/api/dashboard/services'); if(r&&r.ok) d=await r.json(); }catch(e){ r=undefined; d=null; }
   if(r===null) return;                             // 401 → apiFetch sender til logg-inn (kastet feil gir undefined)
@@ -9394,6 +9443,7 @@ async function loadTjenester(){
 // {_hentFeilet:true} ved feil — da ble lista tom, og en lagring sendte {methods:[]} og slettet Vipps/Kort.
 async function loadPayment(){
   _payHentet=false; var add=$("#addPay"); if(add)add.disabled=true;
+  if(_tjSpor&&_tjSpor.l==='p') _tjSpor=null;
   var s=null;
   try{ s=await api.settings(); }catch(e){ s=null; }
   if(!s||s._hentFeilet){ feilMedRetry($("#payList"),'Klarte ikke å laste betalingsmetodene.',loadPayment); return; }
