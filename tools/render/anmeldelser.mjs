@@ -277,7 +277,7 @@ for (const bredde of [320, 375]) for (const tema of ['dark', 'light']) {
     { const { ctx, page, errs } = await aapne({ bredde, tema, data: TO, qrFeil: true });
       await page.click('#anmRad'); await page.waitForSelector('#anmListe .anm-kort'); await page.waitForSelector('#anmQrFeil:not([hidden])'); await page.waitForTimeout(150);
       const m = await page.evaluate(() => ({ del: document.getElementById('anmQrDel').hidden, feil: document.getElementById('anmQrFeil').textContent, kort: document.querySelectorAll('#anmListe .anm-kort').length }));
-      sjekk(`${k} QR-feil: én dempet linje, ingen knapp, lista virker`, m.del && m.feil === 'Fikk ikke hentet QR-koden.' && m.kort === 2 && !errs.length, JSON.stringify(m));
+      sjekk(`${k} QR-feil: én dempet linje med «Prøv igjen», lista virker`, m.del && m.feil === 'Klarte ikke å hente QR-koden. Prøv igjen' && m.kort === 2 && !errs.length, JSON.stringify(m));
       await bilde(page, `${k}-ark-qr-feil`, '#anmBackdrop .pause-modal'); await ctx.close(); }
   }
 }

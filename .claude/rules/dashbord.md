@@ -53,6 +53,8 @@ paths:
 - SMS-påminnelsen har to brytere, i Vekst og Konto. Bare `settPaamBrytere()` skriver dem.
 - Gjett aldri noe barberen har valgt selv (Henrik 25.12.2026). Er det ikke hentet, er feltet tomt og låst, med «Prøv igjen». Vervemeldingen
   lages bare av `_vervLagret`, og den er `null` til satsen er hentet.
+- Lenka til barberens side kommer bare fra `sideLenke()`. Den er `null` når adressen eller butikknavnet er ukjent, og da viser stedet
+  `visLenkeFeil()`. Bilder fra backend går via `pngSvar()`, så en feilside aldri lagres som bilde.
 - Hent aldri data til en låst flate. `/customers/recent` er åpen på Gratis med vilje.
 - All oppfriskning går via `friskOpp()` og `lastPanel()`, bookingene via `hentBookinger()`. En feil vises aldri som tom liste.
 - `/bookings` gir nå minus 30 døgn, så den eldste dagen er delvis. Dropp den når du teller hele dager.

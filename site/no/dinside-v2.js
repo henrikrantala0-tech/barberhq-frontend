@@ -283,7 +283,7 @@
       '<section class="dv2-bekreft" id="dv2Bekreft" hidden aria-labelledby="dv2BekreftH">' +
         '<div class="dv2-hake" aria-hidden="true">✓</div><h2 id="dv2BekreftH" tabindex="-1">Siden din er live</h2>' +
         '<p class="ingress">Kundene kan booke nå. Del lenken der de finner deg.</p>' +
-        '<div class="dv2-lenkerad"><span id="dv2Lenke"></span></div>' +
+        '<div class="dv2-lenkerad"><span id="dv2Lenke"></span></div><div id="dv2LenkeFeil" hidden></div>' +
         '<div class="dv2-bar-rad"><button type="button" class="dv2-btn" id="dv2Kopier">Kopier lenke</button><button type="button" class="dv2-btn prim hoved" id="dv2TilOversikt">Gå til Oversikt</button></div>' +
         '<p class="dv2-status" id="dv2Kopiert" role="status" aria-live="polite"></p>' +
       '</section>';
@@ -893,15 +893,23 @@
   }
 
   /* ── Etter første lagring som publiserer: «Siden din er live» → «Kopier lenke» → Oversikt ── */
-  function sideLenke() { return (typeof CONFIG !== 'undefined' && CONFIG.BARBER_SLUG) ? CONFIG.SITE_BASE + '/' + CONFIG.BARBER_SLUG : ''; }
+  // Lenka kommer fra dashbordets sideLenke(). Er den ukjent, vises beskjeden med «Prøv igjen», og det er ingenting å kopiere
+  // (før kopierte knappen en tom tekst og sa «Lenken er kopiert.», 25.12.2026).
+  function tegnLenke() {
+    if (!S.byggd || $('#dv2Bekreft').hidden) return;
+    var url = window.sideLenke(), felt = $('#dv2Lenke'), feil = $('#dv2LenkeFeil');
+    felt.parentNode.hidden = $('#dv2Kopier').hidden = !url; feil.hidden = !!url;
+    felt.textContent = url ? url.replace(/^https?:\/\//, '') : '';
+    if (url) feil.textContent = ''; else window.visLenkeFeil(feil);
+  }
   function visBekreftelse() {
     if (erFokus() && typeof avsluttFokus === 'function') avsluttFokus();   // oppsettet er ferdig
     el.grid.hidden = true; $('#dv2Bekreft').hidden = false; $('#dv2Kopiert').textContent = '';
-    $('#dv2Lenke').textContent = sideLenke().replace(/^https?:\/\//, '');
+    tegnLenke();
     window.scrollTo(0, 0); $('#dv2BekreftH').focus({ preventScroll: true });
   }
   async function kopierLenke() {
-    var url = sideLenke(), ut = $('#dv2Kopiert');
+    var url = window.sideLenke(), ut = $('#dv2Kopiert'); if (!url) { tegnLenke(); return; }
     try { await navigator.clipboard.writeText(url); ut.textContent = 'Lenken er kopiert.'; }
     catch (e) { var rng = document.createRange(); rng.selectNodeContents($('#dv2Lenke')); var s = getSelection(); s.removeAllRanges(); s.addRange(rng); ut.textContent = 'Lenken er markert. Kopier den med Ctrl+C.'; }
   }
@@ -1317,7 +1325,7 @@
     billing: billing, billingFeilet: billingFeilet, last: last, lukkOppsett: lukkOppsett, startOppsett: startOppsett, fokusEndret: function () { if (S.byggd && S.utkast) tegnSteg(); }, tegnFullfor: tegnFullfor, forlat: forlat, fangBytte: fangBytte, bilderEndret: bilderEndret,
     // Test-/innsyn
     stageCrop:stageCrop, bildeVersjon: bildeVersjon, _S: S,
-    ulagret: ulagret,
+    ulagret: ulagret, tegnLenke: tegnLenke,
     publisertAt: function () { return S.publisertAt; },
   };
 })();

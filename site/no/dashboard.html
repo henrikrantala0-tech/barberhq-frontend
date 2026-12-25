@@ -190,6 +190,10 @@
   .top.stablet{flex-wrap:wrap;row-gap:4px}
   .top.stablet .dash-brand{flex:1 1 100%}
   .top.stablet .header-lenke{flex:1 1 100%;max-width:none}
+  /* Lenka er ukjent: beskjeden med «Prøv igjen» på egen linje under navnet, alle bredder. */
+  .top.lenke-feil{flex-wrap:wrap;row-gap:0}
+  .top.lenke-feil .header-lenke{flex:1 1 100%;max-width:none;justify-content:flex-start;padding:0 0 8px}
+  .top.lenke-feil .wb-empty{padding:0}
   /* Butikknavn i headeren (der ordmerket sto) — 14px halvfet, brødtekst-/etikett-nivå (ned fra
      ordmerkets 21px). white-space:nowrap: aldri to linjer. For NORMALE navn er det rikelig plass og
      bookinglenka trunkerer først (den krymper). Men et patologisk langt salongnavn med flex-shrink:0
@@ -321,9 +325,9 @@
      Avkrysningsradene er derfor 44 px høye selv (.pm-check padding, .pk-check min-height), og bryteren har flaten på .sl.
      Utseendet er uendret; målt med elementFromPoint i tools/render/dialoger.mjs. */
   .anm-tknapp,.bk-detail-phone,.cal-datebtn,.cal-add,.cal-mp-idag,.crop-btn-cancel,.crop-btn-save,.pk-seg,
-  :is([role=dialog],[data-dialog-rot]) .retry-lenke{position:relative}   /* .sw er allerede relative; flaten ligger på .sl (under) */
+  :is([role=dialog],[data-dialog-rot],.header-lenke,#fbIkke) .retry-lenke{position:relative}   /* .sw er allerede relative; flaten ligger på .sl (under) */
   .anm-tknapp::after,.bk-detail-phone::after,.cal-datebtn::after,.cal-add::after,.cal-mp-idag::after,.crop-btn-cancel::after,.crop-btn-save::after,.pk-seg::after,
-  :is([role=dialog],[data-dialog-rot]) .retry-lenke::after,:is([role=dialog],[data-dialog-rot]) .sw .sl::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
+  :is([role=dialog],[data-dialog-rot],.header-lenke,#fbIkke) .retry-lenke::after,:is([role=dialog],[data-dialog-rot]) .sw .sl::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
 
   /* Hours */
   .day{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
@@ -1513,7 +1517,7 @@
   .anm-qr svg{display:block;width:100%;height:100%}
   .anm-qrtekst{margin:0;max-width:34ch;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
   .anm-qrdel .anm-knapp{width:100%;max-width:320px;height:44px;font-size:13.5px}
-  .anm-qrfeil{margin:0;font-size:13px;color:var(--mut)}
+  .anm-qrfeil{margin:0 0 12px;font-size:13px;color:var(--mut)}
   /* «Spør om anmeldelse i SMS-påminnelsen»: dashbordets bryter (.sw.sw-green, som Konto → SMS), egen rad med hårlinje under. */
   .anm-paam-boks{padding:0 0 16px;margin-bottom:16px;border-bottom:1px solid var(--ov-hair)}
   .anm-paam-boks[hidden]{display:none}
@@ -2403,6 +2407,7 @@ var Aapner=(function(){
       <div id="fbFull">
         <h2 class="fb-h">Få din første booking</h2>
         <p class="fb-s">Siden din er klar. Tre ting som får kundene til å bruke den.</p>
+        <div id="fbIkke" hidden></div>
         <ol class="fb-steg">
           <li>
             <span class="fb-nr" aria-hidden="true">1</span>
@@ -2793,7 +2798,7 @@ var Aapner=(function(){
     <div class="verv-modal-inner">
       <div class="verv-modal-h">Kopier verve-lenke</div>
       <p class="verv-modal-sub">Til <b id="vervModalName">kunden</b></p>
-      <p class="wb-empty" id="vervUkjent" role="alert" hidden>Klarte ikke å hente rabatten din. <button type="button" class="retry-lenke" id="vervIgjen">Prøv igjen</button></p>
+      <p class="wb-empty" id="vervUkjent" role="alert" hidden><span id="vervUkjentT"></span> <button type="button" class="retry-lenke" id="vervIgjen">Prøv igjen</button></p>
       <textarea id="vervMsg" rows="11"></textarea>
       <p class="verv-modal-note" id="vervNote">Rediger gjerne teksten før du kopierer. BarberHQ sender ingenting — du sender selv.</p>
       <div class="verv-modal-actions">
@@ -3788,7 +3793,7 @@ var Aapner=(function(){
       <p class="anm-qrtekst">Lagre denne QR-koden på mobilen og få kundene dine til å skanne den etter timen for å legge inn en anmeldelse.</p>
       <button type="button" class="btn anm-knapp" id="anmQrLagre">Lagre bilde</button>
     </div>
-    <p class="anm-qrfeil" id="anmQrFeil" hidden>Fikk ikke hentet QR-koden.</p>
+    <p class="anm-qrfeil" id="anmQrFeil" hidden>Klarte ikke å hente QR-koden. <button type="button" class="retry-lenke" id="anmQrIgjen">Prøv igjen</button></p>
     <div class="anm-paam-boks" id="anmPaamRad" hidden>
     <div class="anm-paam">
       <span class="anm-paam-tekst"><span class="anm-paam-l" id="anmPaamL">Spør om anmeldelse i SMS&#8209;påminnelsen</span><span class="anm-paam-u">Gjelder når SMS-påminnelser er på.</span></span>
@@ -3987,7 +3992,7 @@ let IS_DEMO=false;
 const CONFIG={
   API_BASE:"https://api.trybarberhq.com",
   // Offentlig side-domene (kundesida bor på /:slug). Skilt fra API_BASE fordi de to kan
-  // peke ulike steder. vervLenke() hardkoder fortsatt samme domene — bør peke hit senere.
+  // peke ulike steder. Lenka til barberens side lages BARE i sideLenke().
   SITE_BASE:"https://trybarberhq.com",
   BARBER_NAME:null, // settes dynamisk fra GET /api/dashboard/profile
 };
@@ -6817,12 +6822,19 @@ function anmTegnQr(){
   del.hidden=!node; feil.hidden=!(ANM.qrFeil||(ANM.qr&&!node));
 }
 // PNG-en (QR + sjappenavn) fra backend. Sjekker PNG-signaturen før den gis videre (aldri en feilside som «bilde»).
-async function anmPngBlob(signal){
-  var r=await apiFetch('/api/dashboard/anmeldelser/qr.png',{signal:signal}); if(!r||!r.ok)throw new Error('png');
+async function anmPngBlob(signal){ return pngSvar(await apiFetch('/api/dashboard/anmeldelser/qr.png',{signal:signal})); }
+// Felles for QR-koden, plakaten og storyen: svaret må være OK OG et ekte PNG-bilde, ellers lagres og deles ingenting.
+async function pngSvar(r){
+  if(!r||!r.ok)throw new Error('png');
   var b=await r.blob(), sig=new Uint8Array(await b.slice(0,4).arrayBuffer());
   if(sig[0]!==0x89||sig[1]!==0x50||sig[2]!==0x4E||sig[3]!==0x47)throw new Error('ikke PNG');
   return b.type==='image/png'?b:new Blob([b],{type:'image/png'});
 }
+$("#anmQrIgjen").addEventListener('click',async function(){
+  var b=this; b.disabled=true; b.textContent='Henter …'; ANM.qr=null; ANM.png=null;
+  await anmHentQr(); b.disabled=false; b.textContent='Prøv igjen';
+  ($("#anmQrDel").hidden?b:$("#anmQrLagre")).focus({preventScroll:true});
+});
 function anmHentPng(){
   if(ANM.png||ANM.pngHenter)return;
   ANM.pngHenter=anmPngBlob().then(function(b){ ANM.png=b; }).catch(function(){}).finally(function(){ ANM.pngHenter=null; });
@@ -8076,15 +8088,37 @@ $("#themeGrid").addEventListener("keydown",function(e){
 var INNLOGGING_KODE_KEY='bhq-innlogging-kode';   // samme nøkkel som KODE_KEY i logg-inn.html
 function glemInnloggingKode(){ try{ localStorage.removeItem(INNLOGGING_KODE_KEY); }catch(e){} }
 async function loadProfil(){
-  try{ await loadProfilInnhold(); } finally { _sesjonSjekketFn(); }   // _sesjonOk settes bare av et OK-svar (under)
+  try{ await loadProfilInnhold(); } finally { _sesjonSjekketFn(); _profilSvart=true; if(!sideLenke()) tegnLenkene(); }   // _sesjonOk settes bare av et OK-svar (under)
+}
+/* ---- Lenka til barberens side ----
+   Adressen og butikknavnet kommer bare fra /profile. Er en av dem ukjent, lages det ALDRI en lenke (Henrik 25.12.2026): alle stedene som
+   viser, kopierer eller deler den, viser «Klarte ikke å hente lenken din. Prøv igjen». Før falt vervelenka til «/din-side» og «salongen».
+   QR-kodene, plakatene og storyene lages i backend fra barberens egen rad. Dashbordet sender ingen adresse dit, så de kan ikke få feil. */
+var LENKE_FEIL='Klarte ikke å hente lenken din.';
+var _profilSvart=false;   // første henting er ferdig: før det er lenka «ikke hentet ennå», ikke «feilet»
+function sideLenke(){ return CONFIG.BARBER_SLUG&&CONFIG.BARBER_NAME ? CONFIG.SITE_BASE+'/'+CONFIG.BARBER_SLUG : null; }
+function sideLenkeKort(){ var l=sideLenke(); return l&&l.replace(/^https?:\/\//,''); }   // uten https://, slik den skrives i en melding
+var _lenkeHenter=null;
+function hentLenkeIgjen(){
+  return _lenkeHenter||(_lenkeHenter=loadProfil().catch(function(){}).then(function(){ _lenkeHenter=null; tegnLenkene(); }));
+}
+function tegnLenkene(){
+  settHeaderLenke(); renderForsteBooking();
+  if(window.DinSideV2&&DinSideV2.tegnLenke) DinSideV2.tegnLenke();
+}
+// Beskjeden i el. Knappen viser at det hentes, og el tegnes på nytt av tegnLenkene.
+function visLenkeFeil(el){
+  if(el.querySelector('.retry-lenke')) { var g=el.querySelector('.retry-lenke'); g.disabled=false; g.textContent='Prøv igjen'; return; }
+  feilMedRetry(el,LENKE_FEIL,function(){ this.disabled=true; this.textContent='Henter …'; hentLenkeIgjen(); });
 }
 async function loadProfilInnhold(){
   let r;
   try{ r=await apiFetch('/api/dashboard/profile'); }catch(e){ settHeaderNavn(''); _grafstilKlarFn(); return; }   // nettverksfeil: ikke la skjelettet stå
   if(!r){ _grafstilKlarFn(); return; }
   if(!r.ok){ settHeaderNavn(''); _grafstilKlarFn(); return; }
+  const p=await r.json().catch(function(){ return null; });
+  if(!p||typeof p!=='object'){ settHeaderNavn(''); _grafstilKlarFn(); return; }   // «OK» uten lesbart innhold er også en feilet henting
   _sesjonOk=true;
-  const p=await r.json();
   // Grafstil (barbers.grafstil). Mangler feltet (eldre backend): Gradient, og Konto-raden står skjult — ingen lokal reserve.
   if(typeof p.grafstil==='string'){ _grafstilLagret=GRAFSTILER.indexOf(p.grafstil)>=0?p.grafstil:'gradient'; settGrafstil(_grafstilLagret); }
   var gsRad=$("#grafstilRad"); if(gsRad) gsRad.hidden=_grafstilLagret==null;
@@ -8093,7 +8127,8 @@ async function loadProfilInnhold(){
   // Redirect FJERNET (alt a): hasPassword:false blir værende på dashbordet og setter passord
   // inline i Konto → Innlogging (settInnloggingTilstand under). opprett-passord.html er
   // fortsatt landingssida for magisk lenke + reset — urørt.
-  if(p.slug)CONFIG.BARBER_SLUG=p.slug; // brukes i verve-lenke-preview (spec 2d) + publiserings-lenka
+  if(p.slug)CONFIG.BARBER_SLUG=p.slug;
+  CONFIG.BARBER_NAME=p.shop||p.name||"";   // før renderKonto/renderForsteBooking under: lenka trenger begge
   // E-posten brukes to steder: visning i Innlogging, og support-payloaden (som backend
   // krever, men ikke beriker selv). Lagres på CONFIG så begge leser samme kilde.
   CONFIG.BARBER_EMAIL=p.email||null;
@@ -8113,9 +8148,7 @@ async function loadProfilInnhold(){
   _lagretNavn=(p.name||"").trim(); oppdaterNavnVerdi();   // Konto → Navn-raden
   _lagretProfil={name:p.name||"",shop:p.shop||"",address:p.address||"",tagline:p.tagline||"",bio:p.bio||""};
   // Sett barber-navn i header — null til dette punktet
-  const displayName=p.shop||p.name||"";
-  CONFIG.BARBER_NAME=displayName;
-  settHeaderNavn(displayName);                   // fjerner skjelettet + krymper fonten så navnet står på én linje
+  settHeaderNavn(CONFIG.BARBER_NAME);                   // fjerner skjelettet + krymper fonten så navnet står på én linje
 }
 function savedFlash(sel){var s=$(sel);s.classList.add("show");setTimeout(function(){s.classList.remove("show");},1800);}
 // TO tilbakemeldingsbokser: idé + support i Konto. Markupen må være
@@ -8383,7 +8416,7 @@ async function lagreNavn(){
     if(!r.ok){ var d=await r.json().catch(function(){return{};}); visFeil((d&&d.error)||'Kunne ikke lagre navnet. Prøv igjen.'); return; }
     _lagretProfil.name=navn; _ulagret.navn=false;
     CONFIG.BARBER_NAME=(_lagretProfil.shop||'').trim()||navn.trim()||'';
-    settHeaderNavn(CONFIG.BARBER_NAME);
+    settHeaderNavn(CONFIG.BARBER_NAME); tegnLenkene();
     kontoRadLagret('radNavn'); savedFlash("#navnSaved");
   }catch(e){ visFeil(kontaktFeil(e)); }
   finally{ btn.disabled=false; btn.textContent=orig; }
@@ -8748,7 +8781,7 @@ $("#vervPct").addEventListener('change',async function(){
 // (LÅST) — barbereren kopierer og sender selv.
 // EKTE lenke: referral_code kommer nå med fra GET /customers/recent. Sto tidligere som
 // bokstavelig «?ref=…» fordi koden aldri hadde vært eksponert i dashboard-API-et.
-function vervLenke(code){ return 'trybarberhq.com/'+(CONFIG.BARBER_SLUG||'din-side')+'?ref='+code; }
+function vervLenke(code){ return sideLenkeKort()+'?ref='+code; }   // kalles bare når sideLenke() er kjent
 // Meldingen forgrenes på hvem rabatten faktisk tilfaller. Teksten var hardkodet til
 // ny-varianten, og ved recipient='verver' lovet den vennen en rabatt hun aldri får:
 // recipientCoversNy('verver') er false, så bookingsiden viser full pris (book-v2.js) og
@@ -8781,12 +8814,13 @@ function openVervModal(name,code){
 }
 var _vervTil=null;
 function tegnVervMelding(){
-  var ukjent=!_vervLagret, name=_vervTil.name, code=_vervTil.code;
+  var ukjent=!_vervLagret||!sideLenke(), name=_vervTil.name, code=_vervTil.code;
   $("#vervUkjent").hidden=!ukjent; $("#vervMsg").hidden=$("#vervNote").hidden=$("#vervCopy").hidden=ukjent;
+  $("#vervUkjentT").textContent=_vervLagret?LENKE_FEIL:'Klarte ikke å hente rabatten din.';
   $("#vervMsg").value=''; if(ukjent) return;
   // Fra _vervLagret, ikke fra feltene: se kommentaren ved erklæringen.
   var pct=_vervLagret.pct, rec=_vervLagret.recipient;
-  var shop=(CONFIG.BARBER_NAME||'salongen'), lenke=vervLenke(code);
+  var shop=CONFIG.BARBER_NAME, lenke=vervLenke(code);
   var forklaring=VERV_TEKST[rec](pct), videre=VERV_VIDERE[rec](pct,shop,lenke);
   // \n\n mellom forklaring og «Kopier dette og send videre:» → visuelt skilt i tekstboksen, så
   // kunden ser hvilken del hun skal videresende (ikke hele teksten inkl. «takk for sist»).
@@ -8795,8 +8829,9 @@ function tegnVervMelding(){
 }
 $("#vervIgjen").addEventListener('click',async function(){
   var b=this; b.disabled=true; b.textContent='Henter …';
-  await hentVervInnst(); b.disabled=false; b.textContent='Prøv igjen'; tegnVervMelding();
-  (_vervLagret?$("#vervCopy"):b).focus({preventScroll:true});   // ikke tekstfeltet: da spretter tastaturet opp på mobil
+  await Promise.all([_vervLagret||hentVervInnst(), sideLenke()||hentLenkeIgjen()]);   // bare det som mangler
+  b.disabled=false; b.textContent='Prøv igjen'; tegnVervMelding();
+  ($("#vervCopy").hidden?b:$("#vervCopy")).focus({preventScroll:true});   // ikke tekstfeltet: da spretter tastaturet opp på mobil
 });
 // Utklippstavle med fallback: navigator.clipboard krever secure context og finnes ikke
 // overalt. execCommand er utdatert, men er forskjellen på en knapp som virker og en som
@@ -9970,8 +10005,11 @@ function oppdaterSideStatus(b){
 function settHeaderLenke(b){
   b=b||_billing||{};
   var boks=$('#headerLenke'); if(!boks)return;
-  if(b.page_status==='live' && CONFIG.BARBER_SLUG){
-    byggKopierbartLenkefelt(boks, CONFIG.SITE_BASE+'/'+CONFIG.BARBER_SLUG, CONFIG.SITE_BASE.replace(/^https?:\/\//,'')+'/'+CONFIG.BARBER_SLUG);
+  var live=b.page_status==='live', feil=live&&!sideLenke()&&_profilSvart;
+  boks.closest('.top').classList.toggle('lenke-feil',feil);
+  if(feil){ visLenkeFeil(boks); boks.hidden=false; }
+  else if(live && sideLenke()){
+    byggKopierbartLenkefelt(boks, sideLenke(), sideLenkeKort());
     var k=boks.querySelector('.pub-copy'); if(k)k.classList.add('header-kopi'); // → «Lenke kopiert»
     // Mobil: hele lenkelinja er trykkflaten og KOPIERER (samme knapp, samme kvittering) i stedet for å åpne siden.
     // Delegert på boksen én gang (innholdet bygges på nytt av byggKopierbartLenkefelt). Desktop: lenka åpner som før.
@@ -9979,7 +10017,7 @@ function settHeaderLenke(b){
       boks.addEventListener('click',function(e){
         if(!(window.matchMedia && matchMedia('(max-width:719px)').matches)) return;
         if(e.target.closest('.pub-copy')) return;            // knappen kopierer selv
-        var kn=boks.querySelector('.pub-copy'); if(!kn) return;
+        var kn=boks.querySelector('.pub-copy'); if(!kn) return;   // «Prøv igjen» står her når lenka er ukjent
         e.preventDefault(); kn.click();
       });
     }
@@ -10005,7 +10043,7 @@ function settHeaderNavn(navn){
 }
 function fitShopnavn(){
   var el=$("#barberName"); if(!el) return;
-  var top=el.closest('.top'), lenke=$('#headerLenke');
+  var top=el.closest('.top'), lenke=$('#headerLenke'); if(top&&top.classList.contains('lenke-feil')) lenke=null;   // beskjeden har egen linje
   if(top) top.classList.remove('stablet');                // mål alltid side om side først
   el.style.fontSize='';                                   // reset til CSS-verdien
   el.style.maxWidth=''; if(top) top.classList.remove('bare-ikon');
@@ -10452,7 +10490,7 @@ function erStandalone(){
    BARE bookinger fra bookingsiden (bookings.kilde='bookingside'), så «Legg til booking» (kilde 'manuell') skjuler ikke
    stegene. Mangler feltet (eldre backend), brukes har_booking som før — det virker uansett hvilken deploy som kommer først.
    Stegene vises KUN når billing sier page_status==='live' OG feltet er false. Kallet feiler, feltene mangler, billing
-   ukjent, ingen slug → ingenting (fail-closed: aldri vist på mistanke). Ingen kryss og ingen lagring på serveren.
+   ukjent → ingenting (fail-closed: aldri vist på mistanke). Lenka ukjent → beskjeden med «Prøv igjen» i stedet for stegene. Ingen kryss og ingen lagring på serveren.
    «Første booking er inne.» (Henrik 21.12.2026): bare rett etter barberens første booking — GET /aktivering gir forste_booking_at
    (når den første bookingen fra bookingsiden kom inn; backend grenen forste-booking-at), og linja vises bare når den er under 3 døgn
    gammel. Er den vist på denne enheten, skjules den her etterpå (localStorage PER BARBER: bhq-fb-inne-vist:<slug>). Mangler feltet →
@@ -10485,15 +10523,14 @@ async function loadAktivering(){
   _aktiveringKjent=true;
   renderForsteBooking();
 }
-function fbLenke(){ return CONFIG.BARBER_SLUG ? CONFIG.SITE_BASE+'/'+CONFIG.BARBER_SLUG : null; }
 // Låst copy (Henrik 13.10): uten https:// — slik barbereren skriver den selv i en DM.
-function fbSvarmelding(){ return 'Yes 👌 Se ledige tider og book her: '+CONFIG.SITE_BASE.replace(/^https?:\/\//,'')+'/'+CONFIG.BARBER_SLUG; }
+function fbSvarmelding(){ var l=sideLenkeKort(); return l&&'Yes 👌 Se ledige tider og book her: '+l; }
 // Hjemskjerm-kortet og stegene vises ALDRI samtidig: kortet venter mens stegene står.
 // avgjort = både /aktivering og billing har svart (eller feilet) — før det vet vi ikke om stegene
 // kommer, og kortet holdes tilbake så det ikke blinker inn og ut for en ny barber.
 function fbAvgjort(){ return _aktiveringKjent && (_billingKjent||_billingFeilet); }
 function fbStegeneApne(){ var k=$("#forsteBooking"), f=$("#fbFull"); return !!(k && !k.hidden && f && !f.hidden); }
-function fbVisStegene(){ var a=_aktivering; return !!(a && a.har_booking===false && _billing && _billing.page_status==='live' && fbLenke()); }
+function fbVisStegene(){ var a=_aktivering; return !!(a && a.har_booking===false && _billing && _billing.page_status==='live' && (sideLenke()||_profilSvart)); }
 function renderForsteBooking(){
   var kort=$("#forsteBooking"); if(!kort)return;
   fbTegn(kort);
@@ -10502,7 +10539,11 @@ function renderForsteBooking(){
 }
 function fbTegn(kort){
   var a=_aktivering, steg=fbVisStegene();
-  if(steg){ $("#fbMelding").textContent=fbSvarmelding(); }
+  if(steg){
+    var feil=!sideLenke(), ikke=$("#fbIkke");   // ukjent lenke: beskjeden i stedet for stegene
+    $("#fbMelding").textContent=fbSvarmelding()||''; ikke.hidden=!feil; if(feil) visLenkeFeil(ikke); else ikke.textContent='';
+    kort.querySelector('.fb-s').hidden=kort.querySelector('.fb-steg').hidden=feil;
+  }
   else if(a && a.har_booking===true && _fbForsteAt!=null && Date.now()-_fbForsteAt < FB_NY_MS && !_fbInneNaa && !fbSettHer()){ _fbInneNaa=true; fbMerkSettHer(); }
   var inne=!steg && _fbInneNaa && !!a && a.har_booking===true;
   $("#fbFull").hidden=!steg;
@@ -10791,7 +10832,7 @@ function meldBorteBrukt(kilde, fra, til){
     var b=e.target.closest('[data-fb-handling]'); if(!b)return;
     var h=b.dataset.fbHandling;
     if(h==='story'){ if(window.aapneStory) window.aapneStory(); return; }
-    var tekst = h==='svarmelding' ? fbSvarmelding() : fbLenke();
+    var tekst = h==='svarmelding' ? fbSvarmelding() : sideLenke();
     if(!tekst)return;
     var ok=await kopierTekst(tekst);
     showToast(ok ? (h==='svarmelding'?'Svar kopiert':'Lenke kopiert') : 'Kunne ikke kopiere');
@@ -11814,8 +11855,9 @@ function settPlakatVersjon(v){
     reader.readAsDataURL(file);
   }
   function visLaster(paa){ var o=document.getElementById('plakatPrevLaster'); if(o) o.style.display=paa?'flex':'none'; }
-  function visPrevFeil(m){ var o=document.getElementById('plakatPrevFeil'); if(!o) return; o.textContent=m||''; o.style.display=m?'flex':'none'; if(m) visLaster(false); }
+  function visPrevFeil(m){ var o=document.getElementById('plakatPrevFeil'); if(!o) return; o.textContent=''; o.style.display=m?'flex':'none'; if(m){ feilMedRetry(o,m,lastPreview); visLaster(false); } }
 
+  var PREV_FEIL='Klarte ikke å hente plakaten.';
   async function lastPreview(){
     var p=finn(PS.valgtId); if(!p) return;
     var frame=document.getElementById('plakatFrame'); if(!frame) return;
@@ -11836,13 +11878,13 @@ function settPlakatVersjon(v){
       if(!r){ visLaster(false); return; } // 401 → apiFetch redirigerte til login (ikke stå fast på «Prøv igjen»)
       // Nøytral feil uansett årsak (403/400/5xx) — knappen er utilgjengelig for Basis, så en «krever Vekst»-
       // melding ville vært feil budskap. En tom iframe uten forklaring er verre.
-      if(!r.ok){ visPrevFeil('Kunne ikke vise forhåndsvisningen akkurat nå. Prøv igjen.'); return; }
+      if(!r.ok){ visPrevFeil(PREV_FEIL); return; }
       var html=await r.text();
       if(seq!==_previewSeq) return;        // svaret ankom, men et nyere kall vant kappløpet → ikke skriv srcdoc
       frame.onload=function(){ visLaster(false); };
       frame.removeAttribute('src'); frame.srcdoc=html;
       if(ER_IOS) forberedDelBlob(p); // hold del/lagre-blob klar → synkron share på første trykk
-    }catch(e){ if(seq===_previewSeq) visPrevFeil('Kunne ikke vise forhåndsvisningen akkurat nå. Prøv igjen.'); }
+    }catch(e){ if(seq===_previewSeq) visPrevFeil(PREV_FEIL); }
   }
   function planleggPreview(){ clearTimeout(_preT); _preT=setTimeout(lastPreview,250); } // debounce (slider spammer ikke)
 
@@ -11866,7 +11908,7 @@ function settPlakatVersjon(v){
     var r = harBase64(p)
       ? await apiFetch(PREVIEW_BASE+'/render', {sameOrigin:true, method:'POST', body:JSON.stringify(plakatState(p)), timeout:API_TIMEOUT_TUNG_MS})
       : await apiFetch(renderUrl(p), {sameOrigin:true, timeout:API_TIMEOUT_TUNG_MS});
-    if(!r||!r.ok) throw 0; return await r.blob();   // !r = 401, apiFetch redirigerte
+    return pngSvar(r);   // !r = 401, apiFetch redirigerte
   }
   // iOS (alle nettlesere der er WebKit) IGNORERER <a download> → ingen stille disk-lagring mulig.
   // Den ekte veien til Bilder-appen er share-arket («Lagre bilde»). iPadOS rapporterer seg som Mac,
@@ -12383,7 +12425,7 @@ window.hqDel = (function(){
     requestAnimationFrame(function(){ t.classList.add('inn'); });
     clearTimeout(_toastT); _toastT=setTimeout(function(){ t.classList.remove('inn'); setTimeout(function(){ if(t===_toastEl)_toastEl=null; t.remove(); },220); },2200);
   }
-  async function hentBlob(signal){ var r=await apiFetch(base()+'/render?'+q(),{sameOrigin:true,timeout:API_TIMEOUT_TUNG_MS,signal:signal}); if(!r||!r.ok) throw 0; return await r.blob(); }
+  async function hentBlob(signal){ var r=await apiFetch(base()+'/render?'+q(),{sameOrigin:true,timeout:API_TIMEOUT_TUNG_MS,signal:signal}); return pngSvar(r); }
   // iOS-forhåndsblob: share() må kalles SYNKRONT i trykket (await før spiser aktivering). Hold en fersk
   // blob klar for gjeldende valg. Nøkkel = query, så et parameterbytte gir ny blob; den gamle hentingen avbrytes.
   function TOM_DEL(){ return {sig:null,blob:null,pending:false,feil:false,ac:null}; }
