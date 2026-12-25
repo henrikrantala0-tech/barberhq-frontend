@@ -101,7 +101,7 @@ export async function installerDashbordMock(page, opts = {}) {
       if (p === '/google/status') return json(D.google);
       if (p === '/aktivering') return json(D.aktivering);
       if (p === '/bookings') return json(bk);
-      if (p === '/date-overrides') return json([]);
+      if (p === '/date-overrides') return json({ overrides: [] });
       if (p === '/push/status') return json(D.push);
       if (p === '/push/innstillinger') return json(D.pushInnst);
       if (p === '/customers/recent') return json({ customers: D.recent });

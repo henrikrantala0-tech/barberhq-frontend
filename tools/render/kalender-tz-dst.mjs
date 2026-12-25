@@ -54,6 +54,7 @@ const NAA_TOP = Math.round(720*PX); // nå-strek på Oslo 12:00
 function router(bk){ return route => {
   const p = new URL(route.request().url()).pathname;
   const json = o => route.fulfill({ status:200, contentType:'application/json', body:JSON.stringify(o) });
+  if (p === '/api/dashboard/date-overrides') return json({ overrides: [] });
   if (p === '/api/dashboard/profile')  return json(PROFILE);
   if (p === '/api/dashboard/services') return json(SERVICES);
   if (p === '/api/dashboard/hours')    return json(HOURS);

@@ -59,7 +59,7 @@ async function nySide(naa, tilstand, bredde = 375, tz = 'Europe/Oslo') {
     if (p === '/api/dashboard/oversikt/sett') return J({ forrige: null, sett: new Date().toISOString() });
     if (req.method() !== 'GET') return J({ ok: true });
     if (p === '/api/dashboard/billing/status') return J(BILLING);
-    if (p === '/api/dashboard/profile') return J({ hasPassword: true, name: 'Test', shop: 'Testsalong', email: 't@example.no', slug: 'testsalong', grafstil: 'gradient' });
+    if (p === '/api/dashboard/profile') return J({ booking_horizon_days: 28, hasPassword: true, name: 'Test', shop: 'Testsalong', email: 't@example.no', slug: 'testsalong', grafstil: 'gradient' });
     if (p === '/api/dashboard/stats') return J({ daily: [], months: [], months_with_data: [], completed_all_time: 142, record_customers_month: null, weekly_revenue: [] });
     if (p === '/api/dashboard/bookings') return tilstand.bookStatus === 200 ? J(tilstand.bookinger) : J({ error: 'x' }, tilstand.bookStatus);
     if (p === '/api/dashboard/hours') return J(HOURS);

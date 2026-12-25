@@ -86,7 +86,8 @@ async function nySide(bredde,st,{iphone=false,init={},tema='dark'}={}){
       neste_ledige:{dato:'2026-11-27',tid:'15:00'},apne_dager_7:4});
     if(p==='/api/dashboard/loyalty') return J({enabled:false,threshold:10,pct:100,participants:[],eligible:[],totals:{}});
     if(p==='/api/dashboard/preview') return route.fulfill({status:200,contentType:'text/html',body:'<html><body></body></html>'});
-    return J(/images|recent|services|hours|referrals|winback|customers|date-overrides/.test(p)?[]:{});
+    if (/date-overrides/.test(p)) return J({ overrides: [] });   // backendens form
+    return J(/images|recent|services|hours|referrals|winback|customers/.test(p)?[]:{});
   });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`,{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#idagInnhold .idag-tom, #idagInnhold .idag-neste',{timeout:15000});

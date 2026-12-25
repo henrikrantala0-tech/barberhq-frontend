@@ -86,7 +86,7 @@ async function aapne(naa, ferdig) {
   await page.route('**/api/**', async route => { const req = route.request(), u = new URL(req.url()), p = u.pathname;
     const J = (o, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(o) });
     if (req.method() !== 'GET') return J({ ok: true });
-    if (p === '/api/dashboard/profile') return J({ hasPassword: true, name: 'Grand Barber', shop: 'Grand Barber', email: 'test@example.no', slug: 'grand-barber', grafstil: 'gradient' });
+    if (p === '/api/dashboard/profile') return J({ booking_horizon_days: 28, hasPassword: true, name: 'Grand Barber', shop: 'Grand Barber', email: 'test@example.no', slug: 'grand-barber', grafstil: 'gradient' });
     if (p === '/api/dashboard/billing/status') return J({ subscription_status: 'active', plan: 'vekst', effective_plan: 'vekst', effective_plan_grunn: 'subscription', page_status: 'live', needs_attention: false, sms_pakke_kan_kjopes: false, current_period_end: '2026-10-25T00:00:00Z', cancel_at_period_end: false });
     if (p === '/api/dashboard/stats') return J(stats(ferdig));
     if (p === '/api/dashboard/bookings') return J([...MANDAG, ...SENERE]);

@@ -110,7 +110,8 @@ async function nySide(bredde,st,{tema='dark',bevegelse=false}={}){
     if(p==='/api/dashboard/story/ledige-timer/data') return J({tjenester:2,har_ledige:true,apne_dager:4,tilgjengelige_dager:4,dager:[]});
     if(p==='/api/dashboard/loyalty') return J({enabled:false,threshold:10,pct:100,participants:[],eligible:[],totals:{}});
     if(p==='/api/dashboard/preview') return route.fulfill({status:200,contentType:'text/html',body:'<html><body></body></html>'});
-    return J(/images|recent|referrals|winback|customers|date-overrides|hours/.test(p)?[]:{});
+    if (/date-overrides/.test(p)) return J({ overrides: [] });   // backendens form
+    return J(/images|recent|referrals|winback|customers|hours/.test(p)?[]:{});
   });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`,{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#idagInnhold .idag-tom, #idagInnhold .idag-neste',{timeout:15000});

@@ -95,7 +95,7 @@ async function nySide(bredde, hoyde, sc) {
     if (p === '/api/dashboard/google/status') return J({ connected: false, scope_ok: true, missing_scopes: [] });
     if (p === '/api/dashboard/date-overrides') return J({ overrides: [] });
     if (p === '/api/dashboard/settings') return J({ sms_paaminnelse_enabled: true, sms_rebooking_enabled: false, rebooking_interval_days: 35, payment_methods: ['kort', 'vipps'] });
-    return J(/images|recent|referrals|winback|customers|date-overrides|hours/.test(p) ? [] : {});
+    return J(/images|recent|referrals|winback|customers|hours/.test(p) ? [] : {});
   });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#idagInnhold .idag-tom, #idagInnhold .idag-neste', { timeout: 15000 }).catch(async e => {

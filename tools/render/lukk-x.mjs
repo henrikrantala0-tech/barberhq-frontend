@@ -42,7 +42,7 @@ async function side(bredde, tema, { oppsett = false } = {}) {
     if (!p.startsWith('/api/')) { if (u.hostname === 'api.trybarberhq.com') return route.fulfill({ path: path.join(ROOT, decodeURIComponent(p)) }); ut.push(req.url()); return route.abort(); }
     const J = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (p === '/api/dashboard/billing/status') return J(gratis(oppsett ? { page_status: 'forhandsvist', sidemal: 'v2', publisert_at: null } : {}));
-    if (p === '/api/dashboard/profile') return J({ hasPassword: true, name: 'Grand Barber', shop: 'Grand Barber', email: 'post@grandbarber.no', slug: 'grand-barber' });
+    if (p === '/api/dashboard/profile') return J({ booking_horizon_days: 28, hasPassword: true, name: 'Grand Barber', shop: 'Grand Barber', email: 'post@grandbarber.no', slug: 'grand-barber' });
     if (p === '/api/dashboard/bookings') return J([BOOKING]);
     if (p === '/api/dashboard/services') return J({ hoved: [{ id: 's1', name: 'Klipp', price: 350, duration: 30, min: 30, sort: 0 }], tillegg: [] });
     if (p === '/api/dashboard/hours') return J([1, 2, 3, 4, 5, 6, 0].map(wd => ({ weekday: wd, is_closed: wd === 0, open_time: wd === 0 ? null : '09:00', close_time: wd === 0 ? null : '17:00', breaks: [] })));

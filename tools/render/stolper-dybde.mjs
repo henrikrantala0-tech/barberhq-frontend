@@ -61,7 +61,8 @@ async function aapne({ bredde, hoyde=900, bevegelse=false }) {
     if (p === '/api/dashboard/bookings') return J(BOOKINGER);
     if (p === '/api/dashboard/aktivering') return J({ har_bookingside_booking:true, har_booking:true });
     if (p === '/api/dashboard/ledige') return J({ antall:0, vis_banner:false });
-    return J(/images|recent|services|hours|referrals|customers|winback|loyalty|date-overrides/.test(p) ? [] : {}); });
+    if (/date-overrides/.test(p)) return J({ overrides: [] });   // backendens form
+    return J(/images|recent|services|hours|referrals|customers|winback|loyalty/.test(p) ? [] : {}); });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil:'domcontentloaded' });
   await page.waitForSelector('#chartBars .cbar-col');
   await page.evaluate(() => document.fonts && document.fonts.ready); await page.waitForTimeout(300);

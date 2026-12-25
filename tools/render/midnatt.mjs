@@ -69,7 +69,7 @@ async function side({ bredde = 375, naa, tema = 'dark', dagskille = true, natt =
     if (p === '/api/dashboard/dagskille' && dagskilleMs) await new Promise(r => setTimeout(r, dagskilleMs));   // tregt kall (8b)
     if (p === '/api/dashboard/dagskille') return dagskille ? J({ dagskille: D.DAGSKILLE }) : J({ error: 'finnes ikke' }, 404);
     if (p === '/api/dashboard/billing/status') return J(BILLING);
-    if (p === '/api/dashboard/profile') return J({ hasPassword: true, name: 'Test', shop: 'Grand Barber', email: 't@example.no', slug: 'grand-barber', grafstil: 'gradient' });
+    if (p === '/api/dashboard/profile') return J({ booking_horizon_days: 28, hasPassword: true, name: 'Test', shop: 'Grand Barber', email: 't@example.no', slug: 'grand-barber', grafstil: 'gradient' });
     if (p === '/api/dashboard/settings') return J({ sms_paaminnelse_enabled: true, sms_rebooking_enabled: false, rebooking_interval_days: 28 });
     if (p === '/api/dashboard/stats') return J({ daily: [], months: [], months_with_data: [], completed_all_time: 40, weekly_revenue: [] });
     if (p === '/api/dashboard/bookings') return J(BK);

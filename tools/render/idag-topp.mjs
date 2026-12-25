@@ -37,7 +37,8 @@ for (const bredde of [320, 375]) for (const [nk, navn] of Object.entries(NAVN)) 
     if (p === '/api/dashboard/bookings') return J([b]);
     if (p === '/api/dashboard/aktivering') return J({ har_bookingside_booking: true, har_booking: true });
     if (p === '/api/dashboard/ledige') return J({ dato: null, antall: 0, vis_banner: false });
-    return J(/images|recent|referrals|winback|customers|date-overrides|hours/.test(p) ? [] : {}); });
+    if (/date-overrides/.test(p)) return J({ overrides: [] });   // backendens form
+    return J(/images|recent|referrals|winback|customers|hours/.test(p) ? [] : {}); });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#idagInnhold .idag-neste', { timeout: 15000 }); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400);
   if (FALLBACK) await page.evaluate(() => {   // simuler en nettleser uten text-box: slå det av og bruk @supports not-reglene ubetinget

@@ -62,7 +62,8 @@ for (const bredde of [320, 375]) {
     if (p === '/api/dashboard/bookings') return J(BOOKINGER);
     if (p === '/api/dashboard/aktivering') return J({ har_bookingside_booking: true, har_booking: true });
     if (p === '/api/dashboard/ledige') return J({ dato: u.searchParams.get('dato'), antall: 0, vis_banner: false });
-    return J(/images|recent|referrals|winback|customers|date-overrides|hours/.test(p) ? [] : {}); });
+    if (/date-overrides/.test(p)) return J({ overrides: [] });   // backendens form
+    return J(/images|recent|referrals|winback|customers|hours/.test(p) ? [] : {}); });
   await page.goto(`http://localhost:${PORT}/no/dashboard.html`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#komBoks .kom-rad', { timeout: 15000 }); await page.waitForTimeout(500);
   const m = await page.evaluate(() => {

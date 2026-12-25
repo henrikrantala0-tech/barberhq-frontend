@@ -55,6 +55,7 @@ function router() {
   return route => {
     const p = new URL(route.request().url()).pathname;
     const j = o => route.fulfill({ status:200, contentType:'application/json', body:JSON.stringify(o) });
+    if (p === '/api/dashboard/date-overrides') return j({ overrides: [] });
     if (p === '/api/dashboard/profile')        return j(PROFILE);
     if (p === '/api/dashboard/billing/status') return j(BILLING);
     if (p === '/api/dashboard/bookings')       return j(BOOKINGS);

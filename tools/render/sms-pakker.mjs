@@ -38,7 +38,7 @@ const imorgen=osloDato(1);
 const bk=(id,navn,dato=imorgen,status='booket')=>({id, start:`${dato}T12:00:00Z`, end:`${dato}T12:30:00Z`, name:navn, service:'Herreklipp', status});
 const dagerSiden=n=>new Date(Date.now()-n*864e5).toISOString();
 
-const PROFIL={hasPassword:true,name:'Henrik',shop:'Grand Barber',email:'h@g.no',slug:'grand-barber'};
+const PROFIL={ booking_horizon_days: 28,hasPassword:true,name:'Henrik',shop:'Grand Barber',email:'h@g.no',slug:'grand-barber'};
 let prodForsok=0, prodAvbrutt=0;
 async function nySide(bredde,{billing,bookings=[],story=false,paa=false,settingsPut,avvis,kjop,sync}={},url='/no/dashboard.html',vent='networkidle'){
   const page=await browser.newPage({viewport:{width:bredde,height:1000},deviceScaleFactor:2});
@@ -62,6 +62,7 @@ async function nySide(bredde,{billing,bookings=[],story=false,paa=false,settings
     if(p==='/api/billing/sms-pakke'){ logg.kjop=req.postData(); return json(kjop||{url:`http://localhost:${PORT}/__stripe-sms`}); }
     if(p==='/api/billing/sync-checkout'){ logg.sync++; if(!sync) return json({},500);
       const s=sync(); if(s.delay) await new Promise(r=>setTimeout(r,s.delay)); return json(s.body); }
+    if (p==='/api/dashboard/date-overrides') return json({ overrides: [] });
     if(p==='/api/dashboard/profile') return json(PROFIL);
     if(p==='/api/dashboard/preview') return route.fulfill({status:200,contentType:'text/html',body:'<html></html>'});
     return json(/images|recent|services|hours|referrals|winback|rebooking/.test(p)?[]:{});

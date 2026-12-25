@@ -82,6 +82,7 @@ async function kobleMock(page, ut) {
     if (p === '/api/dashboard/anmeldelser/qr.png') return route.fulfill({ status: 200, contentType: 'image/png', body: PNG1 });
     if (p === '/api/dashboard/images') return J([{ id: '1', slot: 'galleri', url: '/images/raw/1', sort_order: 0 }]);
     if (p === '/api/dashboard/loyalty') return J({ enabled: true, threshold: 10, pct: 100, count_history: false, participants: [], eligible: [], totals: { in_progress: 0, ready: 0, redeemed_month: 0, participants: 0, eligible: 0 } });
+    if (p === '/api/dashboard/din-side') return J({ utseende: { color_mode: 'mork' } });   // backend sender alltid lys eller mork
     if (p === '/api/dashboard/plakat/regler') return J(REGLER);
     if (p === '/api/dashboard/plakat/layout') return route.fulfill({ status: 200, contentType: 'application/json', body: MAL2_LAYOUT });
     if (p === '/api/dashboard/plakat/preview') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: MAL2_PREVIEW });

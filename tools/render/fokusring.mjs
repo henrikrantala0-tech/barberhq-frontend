@@ -46,6 +46,7 @@ async function aapne(motor, w, touch) {
   await page.route('**/book/_/datovelger.*', route => route.fulfill(datovelgerSvar(route.request().url())));
   await page.route('**/api/**', route => { mocket.add(route.request());
     const u = new URL(route.request().url()), p = u.pathname, J = x => route.fulfill({ status:200, contentType:'application/json', body:JSON.stringify(x) });
+    if (p === '/api/dashboard/date-overrides') return J({ overrides: [] });
     if (p === '/api/dashboard/profile') return J({ slug:'grand-barber', email:'g@b.no', hasPassword:true, name:'Henrik', shop:'Grand Barber', booking_horizon_days:28 });
     if (p === '/api/dashboard/billing/status') return J({ subscription_status:'active', plan:'vekst', effective_plan:'vekst', effective_plan_grunn:'subscription', page_status:'live', needs_attention:false });
     if (p === '/api/dashboard/hours') return J([0,1,2,3,4,5,6].map(wd => ({ weekday:wd, is_closed:wd === 0, open_time:'10:00', close_time:'18:00', breaks:[] })));

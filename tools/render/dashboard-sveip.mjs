@@ -72,7 +72,8 @@ const BOOKINGER=[
 ];
 
 const SVAR={
-  '/api/dashboard/profile':{hasPassword:true,name:'Henrik Rantala',shop:'Grand Barber',
+  '/api/dashboard/date-overrides':{overrides:[]},
+  '/api/dashboard/profile':{booking_horizon_days:28,hasPassword:true,name:'Henrik Rantala',shop:'Grand Barber',
     email:'henrik@grandbarber.no',slug:'grand-barber',address:'Storgata 12, 0155 Oslo',
     tagline:'Fades & klassiske klipp',bio:'Presisjon i hvert klipp. Skarpe fades, rene linjer.'},
   '/api/dashboard/stats':STATS,

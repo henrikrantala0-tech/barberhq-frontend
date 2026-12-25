@@ -23,7 +23,7 @@ await new Promise(r => server.listen(0, r));
 const URL0 = `http://localhost:${server.address().port}/no/dashboard.html`;
 
 const NAA = new Date('2026-12-15T11:00:00Z');   // tirsdag 15.12.2026 kl. 12:00 i Oslo
-const PROFIL = { hasPassword: true, name: 'Sander', shop: 'Saxe Cuts', email: 's@example.no', slug: 'saxe-cuts' };
+const PROFIL = { booking_horizon_days: 28, hasPassword: true, name: 'Sander', shop: 'Saxe Cuts', email: 's@example.no', slug: 'saxe-cuts' };
 const BILLING = { subscription_status: 'active', page_status: 'live', plan: 'vekst', effective_plan: 'vekst', effective_plan_grunn: 'subscription', trial_start_at: null, trial_days_left: null,
   trial_ends_at: null, days_left: null, needs_attention: false, attention_grunn: null, cancel_at_period_end: false, current_period_end: '2026-12-27T00:00:00Z', sms_pakke_kan_kjopes: false };
 const UUID = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -83,7 +83,8 @@ async function apne({ bredde = 375, tema = 'dark', motor = 'chromium', mobil = b
     if (p === '/api/dashboard/ledige') return J({ dato: u.searchParams.get('dato'), antall: 0, vis_banner: false });
     if (p === '/api/dashboard/story/ledige-timer/data') return J({ tjenester: 2, har_ledige: true, apne_dager: 4, tilgjengelige_dager: 4, dager: [] });
     if (p === '/api/dashboard/loyalty') return J({ enabled: false, threshold: 10, pct: 100, participants: [], eligible: [], totals: {} });
-    return J(/images|recent|referrals|winback|customers|date-overrides/.test(p) ? [] : {});
+    if (/date-overrides/.test(p)) return J({ overrides: [] });   // backendens form
+    return J(/images|recent|referrals|winback|customers/.test(p) ? [] : {});
   });
   await page.goto(URL0, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#idagInnhold .idag-tom, #idagInnhold .idag-neste', { timeout: 15000 });

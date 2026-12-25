@@ -56,7 +56,8 @@ async function ny(bredde, { b, tjenester = { hoved: [{ name: 'Klipp', price: 450
     if (p === '/api/dashboard/loyalty') return json({ ...loyalty, threshold: 10, pct: 100, participants: [], eligible: [], totals: {} });
     if (p === '/api/dashboard/billing/checkout') return json({ url: `http://localhost:${server.address().port}/__stripe-mock` });
     if (p === '/api/dashboard/settings') return json({ sms_paaminnelse_enabled: true, sms_rebooking_enabled: true, payment_methods: [] });
-    return json(/images|bookings|recent|services|hours|stats|winback|referrals|rebooking|sms-logg|momentum|date-overrides/.test(p) ? [] : {});
+    if (/date-overrides/.test(p)) return json({ overrides: [] });   // backendens form
+    return json(/images|bookings|recent|services|hours|stats|winback|referrals|rebooking|sms-logg|momentum/.test(p) ? [] : {});
   });
   await page.goto(URL_ + hash, { waitUntil: 'networkidle' }); await page.waitForTimeout(500);
   return { ctx, page, errs, logg };

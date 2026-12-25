@@ -598,6 +598,7 @@
   /* Tredje tilstand: tilkoblet, men skriving når ikke fram (scope_ok:false).
      Ser annerledes ut enn både «tilkoblet» og «ikke tilkoblet» — ellers drukner den.
      MÅ stå utenfor @media — varselet gjelder alle skjermbredder, ikke bare mobil. */
+  #gcalBtn[hidden]{display:none}
   .gcal.gcal-warn{border-color:var(--bad);background:var(--bad-bg)}
   .gcal.gcal-warn #gcalStatus{color:var(--bad);font-weight:500}
   .savebar{display:flex;align-items:center;gap:13px;margin-top:14px}
@@ -2855,7 +2856,7 @@ var Aapner=(function(){
         <p class="block-h" style="margin-top:0">Google Kalender</p>
         <p class="block-s" id="gcalStatus" style="margin-bottom:0">Sjekker tilkobling …</p>
       </div>
-      <button class="btn-outline" id="gcalBtn">Koble til</button>
+      <button class="btn-outline" id="gcalBtn" disabled>Koble til</button>
     </div>
     <!-- Vises KUN når kalenderen IKKE er tilkoblet (loadGoogleStatus toggler display). Er den
          tilkoblet — også i scope-varsel-tilstanden — skjules teksten helt. Default skjult så den
@@ -3310,7 +3311,11 @@ var Aapner=(function(){
   .cal-feil[hidden]{display:none}
   .cal-feil .wb-empty{font-size:15px;line-height:1.5}
   .cal-overlay.har-feil :is(.cal-datebtn,.cal-add){visibility:hidden}
-  .cal-overlay.har-feil :is(.cal-daystrip,.cal-grid,.cal-monthpick){display:none}
+  .cal-overlay.har-feil :is(.cal-daystrip,.cal-grid,.cal-monthpick,.cal-mangler){display:none}
+  .cal-mangler{padding:12px 16px;border-bottom:1px solid var(--line);flex-shrink:0}   /* det kalenderen ikke fikk hentet (tegnCalMangler) */
+  .cal-mangler[hidden]{display:none}
+  :is(.cal-mangler,.ed-horisont,.gcal) .wb-empty{padding:0;font-size:inherit;line-height:1.5}
+  .cal-mangler .wb-empty{font-size:13.5px;color:var(--ink)}
   .cal-daystrip{display:flex;gap:7px;overflow-x:auto;padding:14px 16px;border-bottom:1px solid var(--line);flex-shrink:0;scrollbar-width:none}
   .cal-daystrip::-webkit-scrollbar{display:none}
   .cal-chip{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 11px;cursor:pointer;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:46px;position:relative}
@@ -3659,6 +3664,8 @@ var Aapner=(function(){
   .plakat-back[hidden]{display:none} /* author-display slår ellers av UA [hidden]{display:none} */
   .plakat-scroll{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch}
   /* Tre like kort i én rad på alle bredder — ingen anbefalt-tier, ingen «Flere maler». */
+  .plakat-hentefeil{padding:32px 20px;text-align:center}
+  .plakat-hentefeil .wb-empty{font-size:15px;line-height:1.5}
   .plakat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:16px}
   .plakat-kort{position:relative;aspect-ratio:4/5;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;cursor:pointer;display:flex;align-items:flex-end;padding:12px;text-align:left}
   .plakat-kort-navn{font-size:13px;font-weight:600;color:var(--ink)}
@@ -4096,6 +4103,11 @@ async function _apiFetch(path,opts={},forsok=0){
   return r;
 }
 
+// Hentet eller ukjent (Henrik 25.12.2026): svaret fra backend, eller null når vi ikke vet (ikke 2xx, brutt nett, ødelagt JSON, eller et svar uten
+// det vi skal vise — gyldig(j) usann). null vises ALLTID med feilMedRetry, aldri som en fast verdi, en tom liste eller «ikke koblet til».
+async function hentSvar(path,gyldig,opts){
+  try{ var r=await apiFetch(path,opts); if(!r||!r.ok)return null; var j=await r.json(); return gyldig(j)?j:null; }catch(e){ return null; }
+}
 // Felles lagre-request: gir ALLTID {ok:true,res} eller {ok:false,error:<melding for bruker>} —
 // aldri stille. Rot-årsak til den gamle arbeidstid-buggen var at et svar UTEN {error}-felt (f.eks.
 // 403 fra en middleware) ble degradert til bar {ok:false}, og handleren viste da ingenting.
@@ -4174,7 +4186,7 @@ const api={
     if(r&&r.ok){ let j=null; try{ j=await r.json(); }catch(_){} return {ok:true,svar:j||{}}; }
     var feil=null; if(r&&r.status===409){ try{ var j2=await r.json(); if(j2&&typeof j2.error==='string'&&j2.error.trim()) feil=j2.error.trim(); }catch(_){} }
     return {ok:false,feil:feil}; },
-  async images(){ const r=await apiFetch('/api/dashboard/images'); if(!r)return []; if(!r.ok)return []; return r.json(); },
+  async images(){ return hentSvar('/api/dashboard/images',Array.isArray); },   // null = ukjent, [] = ingen bilder
   async hours(){
     const r=await apiFetch('/api/dashboard/hours');
     if(!r||!r.ok)return null;   // M-6: ALDRI mock på redigerbare data — null → feilstate i loadArbeidstider
@@ -4211,20 +4223,12 @@ const api={
   },
   // «Samle bookinger» + bookinghorisont → {cluster_bookings, booking_horizon_days}. Feil → null
   // (kontrollene forblir av + feiltekst; ALDRI en oppdiktet verdi som ser lagret ut).
-  async bookingSettings(){
-    const r=await apiFetch('/api/dashboard/booking-settings');
-    if(!r||!r.ok)return null;
-    return r.json();
-  },
+  async bookingSettings(){ return hentSvar('/api/dashboard/booking-settings',function(v){ return !!v&&typeof v.cluster_bookings==='boolean'&&v.booking_horizon_days>0; }); },
   // Patch med ett eller begge feltene. Via lagreRequest → {ok,res}|{ok:false,error}, aldri stille.
   async saveBookingSettings(patch){
     return lagreRequest('/api/dashboard/booking-settings', patch, 'bookinginnstillingene');
   },
-  async googleStatus(){
-    const r=await apiFetch('/api/dashboard/google/status');
-    if(!r||!r.ok)return{connected:false,scope_ok:false,missing_scopes:[]};
-    return r.json();
-  },
+  async googleStatus(){ return hentSvar('/api/dashboard/google/status',function(s){ return !!s&&typeof s.connected==='boolean'; }); },   // null = ukjent, ALDRI «ikke koblet til»
   async googleDisconnect(){
     try{ const r=await apiFetch('/api/dashboard/google/disconnect',{method:'POST'}); return r&&r.ok; }
     catch(_){ return false; }
@@ -5510,7 +5514,7 @@ document.body.addEventListener("click",e=>{
 // ═══ KALENDER-OVERLEGG + DELT BOOKING-DETALJFLATE ═════════════════════════════
 // Rad-klikk (lister, data-bk) OG blokk-klikk (kalender, .cal-block[data-id]) → openDetalj(id).
 // «Kom ikke»/«Angre» i detaljflaten = [data-ki]-knappen → body-delegeringen over (settKomIkke).
-var CAL={open:false,built:false,dombuilt:false,active:0,alle:[],hours:[],svcIdx:{},minKey:0,maxKey:0,tick:null,viewKeys:null,viewY:null};
+var CAL={open:false,built:false,dombuilt:false,active:0,alle:[],hours:null,svcIdx:null,minKey:0,maxKey:0,tick:null,viewKeys:null,viewY:null};
 var bkDetalj={openId:null};
 var PX_PER_MIN=1.8, CAL_HFALL=[480,1200]; // 08–20-ramme for ubundet åpen dag (NULL-tider). 1.8 → 15-min ≈ 27px (leselig navn)
 // Tjenestefarge = tjenestens POSISJON (0-basert) i hovedtjeneste-lista sortert på sort, slått opp
@@ -5617,40 +5621,41 @@ async function calFetch(utenBookinger){
   // De fire kallene er uavhengige → parallelt (før etter hverandre: fire rundturer før kalenderen kunne tegnes).
   var svar=await Promise.all([
     utenBookinger?null:stille(hentBookinger()),          // 30 bakover + alle framtidige
-    stille(apiFetch('/api/dashboard/hours')),            // RÅ (ikke api.hours(), som tvinger NULL→09:00/17:00)
-    hentAvvik(true),                                     // Enkeltdager-unntakene (dagTimer). Feil → ukedagstidene alene.
-    stille(apiFetch('/api/dashboard/services'))          // {hoved,tillegg}, sortert på sort
+    hentSvar('/api/dashboard/hours',Array.isArray),      // RÅ (ikke api.hours(), som tvinger NULL→09:00/17:00)
+    hentAvvik(true),                                     // Enkeltdager-unntakene (dagTimer)
+    hentSvar('/api/dashboard/services',function(j){ return !!j&&Array.isArray(j.hoved); })   // {hoved,tillegg}, sortert på sort
   ]);
   var bs=svar[0], hr=svar[1], sv=svar[3];
   if(!CAL.built&&!bs&&!_bookingerOk) return false;       // ingen bookinger å vise og kallet feilet → feiltilstanden
-  if(hr&&hr.ok) CAL.hours=await hr.json();               // {weekday(0=søn),is_closed,open_time,close_time}
-  else if(!CAL.built) CAL.hours=[];
-  if(!(sv&&sv.ok)){
-    if(!CAL.built) CAL.svcIdx={};
-    CAL.built=true;
-    if(bs){ _bookingerOk=true; settUpcoming(bs); } else { calSettBookinger(); calTegnHvisEndret(); }
-    return true;
-  }
-  var svj=await sv.json();
+  // Første gang et kall feiler, står verdien som null = ukjent, og kalenderen sier det (calMangler). Senere står det vi sist fikk.
+  if(hr) CAL.hours=hr;               // {weekday(0=søn),is_closed,open_time,close_time}
   // KUN hovedtjenester gir posisjon/farge. Nøkkel = service_id (ikke navn); posisjon = indeks i
   // lista sortert på sort. sort-fallback 0: dagens deployede backend leverer allerede hoved i sort-
   // rekkefølge, og dette blir robust når GET /services tar med `sort` eksplisitt. En booking hvis
   // service_id er en tilleggstjeneste eller mangler → ikke i kartet → svcFarge faller til grå.
-  CAL.svcIdx={};
-  (svj.hoved||[]).slice()
-    .sort(function(a,b){return (a.sort==null?0:a.sort)-(b.sort==null?0:b.sort);})
-    .forEach(function(s,i){CAL.svcIdx[s.id]=i;});
+  if(sv){ CAL.svcIdx={};
+    sv.hoved.slice()
+      .sort(function(a,b){return (a.sort==null?0:a.sort)-(b.sort==null?0:b.sort);})
+      .forEach(function(s,i){CAL.svcIdx[s.id]=i;}); }
   CAL.built=true;
   if(bs){ _bookingerOk=true; settUpcoming(bs); }   // → calSettBookinger + calTegnHvisEndret
   else { calSettBookinger(); calTegnHvisEndret(); }
+  tegnCalMangler();   // også når ingenting er endret: «Henter …» blir til «Prøv igjen»
   return true;
+}
+// Det kalenderen ikke fikk hentet. Bookingene står, men da vet vi ikke hvilke dager som er stengt eller når dagen starter: det sies rett ut
+// øverst, med «Prøv igjen», og ingen dag vises som stengt (dagTimer). Før ble alle dager 08–20, og fridager så åpne ut (25.12.2026).
+function calMangler(){ var m=[]; if(!CAL.hours)m.push('arbeidstidene'); if(!AVVIK.lastet)m.push('enkeltdagene'); if(!CAL.svcIdx)m.push('fargene på tjenestene'); return m; }
+function tegnCalMangler(){
+  var el=$("#calMangler"); if(!el)return; var m=calMangler(); el.hidden=!m.length; if(!m.length){ el.innerHTML=''; return; }
+  feilMedRetry(el,'Klarte ikke å hente '+(m.length>1?m.slice(0,-1).join(', ')+' og '+m[m.length-1]:m[0])+'.',function(){ this.disabled=true; this.textContent='Henter …'; calFetch(true); });
 }
 // Kalenderens vindu og bookinger av _bookingerKilde (samme liste som Oversikt). Vinduet regnes fra Oslo-dagen (før:
 // nettleserens tidssone), og på nytt ved hver henting → riktig også etter midnatt.
 function calSettBookinger(){
   var bs=_bookingerKilde, today=osloTodayKey();
   CAL.minKey=calNesteKey(today,-14);
-  CAL.maxKey=calNesteKey(today,(CONFIG.BOOKING_HORIZON||28));
+  CAL.maxKey=calNesteKey(today,bookingHorisont()||365);   // ukjent: et helt år (så langt fram barberen selv kan legge inn), så ingenting skjules
   // Vinduet strekkes til den siste bookingen: barberen kan legge inn bookinger inntil ett år fram (langt
   // forbi kundenes horisont), og horisonten kan være kortet ned etter at kunder booket. Uten dette falt de
   // ut av CAL.alle, og calGoto klampet dagen så de aldri kunne vises.
@@ -5664,7 +5669,7 @@ function calSettBookinger(){
 }
 // Åpen kalender tegnes på nytt BARE når noe den viser er endret (bookinger, arbeidstider, unntak, tjenestefarger, «i dag»).
 // Scroll-posisjonen i timene beholdes.
-function calSig(){ return JSON.stringify([osloTodayKey(),CAL.minKey,CAL.maxKey,CAL.hours,CAL.svcIdx,AVVIK.map,CAL.alle]); }
+function calSig(){ return JSON.stringify([osloTodayKey(),CAL.minKey,CAL.maxKey,CAL.hours,CAL.svcIdx,AVVIK.lastet,AVVIK.map,CAL.alle]); }
 function calTegnHvisEndret(){
   if(!CAL.open||!CAL.dombuilt||CAL.feil) return;
   var sig=calSig(); if(sig===CAL._sig) return;
@@ -5709,12 +5714,14 @@ function byggSegIndeks(){
   CAL._seg=idx; CAL._segKilde=CAL.alle;
 }
 function dagTimer(key){   // → {closed} | {open,close} i minutter. getDay() 0=søn matcher /hours weekday.
+  // Arbeidstidene eller enkeltdagene er ukjent (se calMangler): ingen dag er «Stengt», og tidene er bare rammen timene tegnes i.
+  var ukjent=!CAL.hours||!AVVIK.lastet;
   // Enkeltdager (datoavvik) overstyrer ukedagen: samme AVVIK-kart som Tjenester & tider tegner fra.
   var av=AVVIK.map[edYmd(new Date(key))];
   if(av){ if(av.closed)return{closed:true}; var ao=hmMin(av.open_time), ac=hmMin(av.close_time); if(ao!=null&&ac!=null&&ac>ao)return{closed:false,open:ao,close:ac};
     if(ao!=null&&ac!=null&&forbiMidnatt(av.open_time,av.close_time))return{closed:false,open:ao,close:ac+1440}; }
-  var row=CAL.hours.find(function(h){return Number(h.weekday)===new Date(key).getDay();});
-  if(row&&row.is_closed)return{closed:true};
+  var row=(CAL.hours||[]).find(function(h){return Number(h.weekday)===new Date(key).getDay();});
+  if(row&&row.is_closed)return ukjent?{closed:false,open:CAL_HFALL[0],close:CAL_HFALL[1]}:{closed:true};
   var o=row?hmMin(row.open_time):null, c=row?hmMin(row.close_time):null;
   if(o!=null&&c!=null&&c<o&&forbiMidnatt(String(row.open_time).slice(0,5),String(row.close_time).slice(0,5)))return{closed:false,open:o,close:c+1440};   // forbi midnatt
   if(o==null||c==null||c<=o)return{closed:false,open:CAL_HFALL[0],close:CAL_HFALL[1]}; // ubundet → 08–20-ramme
@@ -5766,6 +5773,7 @@ function byggCal(){
     +'<button type="button" class="lukk-x cal-close" id="calClose" aria-label="Lukk">'+LUKK_X_SVG+'</button></div>'
     +'<div class="cal-monthpick" id="calMonthpick" hidden></div>'
     +'<div class="cal-feil" id="calFeil" hidden></div>'
+    +'<div class="cal-mangler" id="calMangler" hidden></div>'
     +'<div class="cal-daystrip" id="calDaystrip"></div>'
     +'<div class="cal-grid"><div class="cal-scroll"><div class="cal-axis" id="calAxis"></div><div class="cal-days" id="calDays"></div></div></div>';
   $("#calClose").onclick=lukkKalender;
@@ -5897,7 +5905,7 @@ function oppdaterNaaStrek(){   // per-minutt: fjern gammel strek, tegn på nytt 
 }
 function startNaaTikk(){stopNaaTikk();CAL.tick=setInterval(function(){if(!CAL.open){stopNaaTikk();return;}oppdaterNaaStrek();},60000);}
 function stopNaaTikk(){if(CAL.tick){clearInterval(CAL.tick);CAL.tick=null;}}
-function renderCal(){renderDaystrip();renderGrid();}
+function renderCal(){renderDaystrip();renderGrid();tegnCalMangler();}
 // Dagbytte: stripa bygges IKKE på nytt (antallene endres ikke av å bytte dag) — bare markeringen flyttes. Ligger dagen
 // utenfor stripa (mobil starter på i dag; datovelgeren kan gå bakover), bygges den på nytt.
 function calGoto(key){CAL.active=Math.max(CAL.minKey,Math.min(CAL.maxKey,key));if(!markerDaystrip())renderDaystrip();renderGrid();}
@@ -7013,10 +7021,13 @@ async function loadArbeidstider(){
 // Lagres ved endring (ingen egen knapp). _bkLagret = siste verdi backend har bekreftet; feil ruller
 // tilbake til den. Kontrollene er av til en ekte GET har lyktes, og mens en PUT er i lufta (racevakt:
 // to raske endringer skal ikke lande i svar-rekkefølge).
-var _bkLagret=null;
+var _bkLagret=null, _bkFeilet=false;
+// Hvor mange dager fram kundene kan booke: innstillingen, ellers /profile. null = ukjent, aldri et gjettet antall.
+function bookingHorisont(){ var h=Number(_bkLagret?_bkLagret.booking_horizon_days:CONFIG.BOOKING_HORIZON); return h>0?h:null; }
 function visBookingInnst(v){
   var t=$("#bkSamle"), s=$("#bkHorisont");
   t.checked=!!v.cluster_bookings;
+  CONFIG.BOOKING_HORIZON=Number(v.booking_horizon_days);   // så en senere feilet henting ikke faller tilbake til tallet fra /profile
   var h=String(v.booking_horizon_days);
   // Ukjent horisont (eldre verdi utenfor lista) → vis den som den er, ikke som et annet valg.
   if(!s.querySelector('option[value="'+h+'"]')){
@@ -7028,9 +7039,11 @@ function bkLaas(av){ $("#bkSamle").disabled=av; $("#bkHorisont").disabled=av; }
 async function loadBookingInnst(){
   var err=$("#bkErr");
   bkLaas(true);
-  var v=null; try{ v=await api.bookingSettings(); }catch(_){ v=null; }
-  if(!v||typeof v.cluster_bookings!=='boolean'||v.booking_horizon_days==null){
+  var v=await api.bookingSettings();
+  _bkFeilet=!v;
+  if(!v){
     _bkLagret=null;
+    if(window.Enkeltdager)Enkeltdager.horisontEndret();
     $("#bkHorisont").selectedIndex=-1;   // ukjent skal SE ukjent ut — ikke «1 uke» som om det var lagret
     err.innerHTML='Klarte ikke å laste bookingreglene. <button type="button" class="retry-lenke">Prøv igjen</button>';
     err.hidden=false; err.querySelector('.retry-lenke').addEventListener('click',loadBookingInnst);
@@ -7088,9 +7101,10 @@ function hentAvvik(tving){
   var idag=osloTodayStr();
   var deler=[[edPluss(idag,-14),edPluss(idag,-1)],[idag,edPluss(idag,AVVIK_MAKS_DAGER)]];
   var p=Promise.all(deler.map(function(d){
-    return apiFetch('/api/dashboard/date-overrides?from='+d[0]+'&to='+d[1]).then(function(r){ if(!r||!r.ok)throw new Error('avvik'); return r.json(); });
+    return hentSvar('/api/dashboard/date-overrides?from='+d[0]+'&to='+d[1],function(j){ return !!j&&Array.isArray(j.overrides); });
   })).then(function(svar){
-    var m={}; svar.forEach(function(j){ (j&&j.overrides||[]).forEach(function(o){ if(o&&o.date)m[o.date]=edAvvikFra(o); }); });
+    if(!svar.every(Boolean)) throw new Error('avvik');
+    var m={}; svar.forEach(function(j){ j.overrides.forEach(function(o){ if(o&&o.date)m[o.date]=edAvvikFra(o); }); });
     AVVIK.map=m; AVVIK.lastet=true; return true;
   }).catch(function(){ if(AVVIK.p===p)AVVIK.p=null; return false; });
   AVVIK.p=p; return p;
@@ -7105,8 +7119,7 @@ window.Enkeltdager=(function(){
   var grid=el('edGrid'), ark=el('edArk'), fra=el('edFra'), til=el('edTil');
   function idag(){return osloTodayStr();}
   function maks(){return edPluss(idag(),AVVIK_MAKS_DAGER);}
-  function horisont(){ var h=(_bkLagret&&_bkLagret.booking_horizon_days)||CONFIG.BOOKING_HORIZON||28; return Number(h)||28; }
-  function sisteBookbar(){return edPluss(idag(),horisont());}   // inklusivt: i dag + horisont (backend lastBookableDate)
+  function sisteBookbar(){ var h=bookingHorisont(); return h?edPluss(idag(),h):null; }   // inklusivt: i dag + horisont (backend lastBookableDate). null = ukjent
   function kanVelges(ymd){return ymd>=idag()&&ymd<=maks();}
   function fasteFor(ymd){ if(!_fasteLagret)return null; var wd=(edDato(ymd).getDay()+6)%7; return _fasteLagret.find(function(h){return h.day===wd;})||null; }
   // Ukedagens faste vindu {open,close}, eller null når ukedagen er stengt.
@@ -7162,7 +7175,7 @@ window.Enkeltdager=(function(){
       var ymd=b.dataset.ymd, st=status(ymd), forbi=ymd<t, etter=ymd>mx, valgt=ED.valgt.has(ymd);
       var c=b.classList;
       c.toggle('forbi',forbi); c.toggle('etter',etter); c.toggle('idag',ymd===t);
-      c.toggle('vindu',!forbi&&!etter&&ymd>sb);
+      c.toggle('vindu',!!sb&&!forbi&&!etter&&ymd>sb);
       c.toggle('s-faste',st==='faste'); c.toggle('s-egne',st==='egne'); c.toggle('s-stengt',st==='stengt');
       c.toggle('valgt',valgt);
       b.disabled=forbi||etter;
@@ -7171,7 +7184,10 @@ window.Enkeltdager=(function(){
       if(endret&&endret.indexOf(ymd)>=0&&!stille()){ c.add('bytt'); setTimeout(function(){c.remove('bytt');},220); }
     });
   }
-  function tegnHorisont(){ el('edHorisont').textContent='Kundene kan booke frem til '+datoLang(sisteBookbar())+'.'; }
+  function tegnHorisont(){ var e=el('edHorisont'), sb=sisteBookbar();
+    if(sb) e.textContent='Kundene kan booke frem til '+datoLang(sb)+'.';
+    else if(_bkFeilet) feilMedRetry(e,'Klarte ikke å hente hvor langt frem kundene kan booke.',function(){ this.disabled=true; this.textContent='Henter …'; loadBookingInnst(); });
+    else e.textContent=''; }   // hentes fortsatt
   function tegnListe(){
     var t=idag(), keys=Object.keys(AVVIK.map).filter(function(k){return k>=t&&!!endring(k);}).sort();   // unntak lik faste = ingen endring
     var l=el('edListe');
@@ -7667,12 +7683,13 @@ function standardPause(open,close){
 
 /* Hva knappen gjør — ikke det samme som "er tilkoblet". I den tredje tilstanden ER
    barbereren tilkoblet, men knappen skal koble til PÅ NYTT, ikke koble fra. */
-let gcalAction="connect";
+let gcalAction=null;   // null = ukjent (ikke hentet, eller hentingen feilet): knappen gjør ingenting
 async function loadGoogleStatus(){
   const st=$("#gcalStatus"), btn=$("#gcalBtn"), box=$("#gcal"), ctx=$("#gcalCtx");
-  try{
     const s=await api.googleStatus();
-    box.classList.remove("gcal-warn");
+    box.classList.remove("gcal-warn"); btn.disabled=btn.hidden=!s;
+    // Før sto det «Ikke tilkoblet ennå» når hentingen feilet, også for barbere som er koblet til (25.12.2026).
+    if(!s){ gcalAction=null; if(ctx)ctx.style.display="none"; feilMedRetry(st,'Klarte ikke å sjekke Google Kalender.',function(){ this.disabled=true; this.textContent='Henter …'; loadGoogleStatus(); }); return; }
     // Forklaringsteksten er en verdi-pitch for å KOBLE TIL — vises kun når hen ikke er
     // tilkoblet. Både scope-varsel og full tilkobling regnes som «tilkoblet» → skjult.
     if(s.connected&&s.scope_ok===false){
@@ -7695,7 +7712,6 @@ async function loadGoogleStatus(){
       btn.textContent="Koble til Google Calendar"; btn.classList.remove("connected");
       if(ctx)ctx.style.display="";
     }
-  }catch(e){ st.textContent="Kunne ikke sjekke status."; }
 }
 
 
@@ -8032,6 +8048,7 @@ $("#pauseModalList").addEventListener('change',function(){ merkUlagret('timer');
 $("#pf-name").addEventListener('input',function(){ merkUlagret('navn'); });
 
 $("#gcalBtn").addEventListener("click",async()=>{
+  if(!gcalAction)return;
   if(gcalAction==="disconnect"){
     if(!confirm("Koble fra Google Calendar? Opptatte tider fra Google vil ikke lenger sperre bookbare timer."))return;
     await api.googleDisconnect(); loadGoogleStatus();
@@ -8133,7 +8150,7 @@ async function loadProfilInnhold(){
   // krever, men ikke beriker selv). Lagres på CONFIG så begge leser samme kilde.
   CONFIG.BARBER_EMAIL=p.email||null;
   // Bookinghorisont (per-barber, /profile 85d7afe). Styrer kalenderens framover-rekkevidde.
-  CONFIG.BOOKING_HORIZON=(typeof p.booking_horizon_days==='number'&&p.booking_horizon_days>0)?p.booking_horizon_days:28;
+  CONFIG.BOOKING_HORIZON=p.booking_horizon_days>0?Number(p.booking_horizon_days):null;   // null = ukjent (bookingHorisont)
   var ep=$("#kontoEpost");if(ep){ep.textContent=p.email||'—';ep.title=p.email||'';} // Konto → E-post-raden, ren visning
   settInnloggingTilstand(!!p.hasPassword); // false → «Lag passord», true → «Endre»
   // /profile og /billing/status lastes parallelt. Rakk billing å tegne publiseringsblokka
@@ -11227,9 +11244,13 @@ function settPlakatVersjon(v){
   var _bilder=null;
   async function hentBilder(){
     if(typeof imgs!=='undefined' && imgs && imgs.length){ _bilder=imgs.slice(); return; }
-    if(typeof api!=='undefined' && api && api.images){ try{ var r=await api.images(); if(Array.isArray(r)) _bilder=r; }catch(e){} }
-    if(!_bilder) _bilder=[];
+    _bilder=await api.images();   // null = ukjent (render() sier det). Før ble det til «ingen bilder», med tomme bildeplasser i alle malene.
   }
+  // Alt plakaten bygger på: bildene, lys/mørk fra bookingsiden og reglene. Mangler noe, viser render() «Prøv igjen» i stedet for malene.
+  var _henter=false;
+  async function hentAlt(){ _henter=true; _regler=null; _mode=null; if(PS&&overlay().classList.contains('open')) render();
+    await Promise.all([hentBilder(),hentDesign(),hentRegler()]); _henter=false; }
+  function manglerTekst(){ var u=!_mode||!_regler; return !_bilder ? 'Klarte ikke å hente bildene '+(u?'og utseendet ditt.':'dine.') : u ? 'Klarte ikke å hente utseendet ditt.' : ''; }
   // Galleri-bilder (samme kilde som bookingsiden), sortert på sort_order.
   function galleriBilder(){
     var g=(_bilder||[]).filter(function(x){return x.slot==='galleri';});
@@ -11299,8 +11320,7 @@ function settPlakatVersjon(v){
     // utseendeVersjon (fra _regler.barber) på første åpning → miniatyr-cache-busteren (v=) oppdaterte seg
     // aldri etter en innstillings-endring (rabatt/terskel) → HTTP-cache serverte gammel kampanjecopy.
     // Backend bumper allerede updated_at ved PUT /settings; frontend måtte bare slutte å fryse versjonen.
-    _regler=null; _mode=null;
-    await hentBilder(); await hentDesign(); await hentRegler();
+    await hentAlt();
     if(!PS) PS=last()||seed();
     if(!PS.plakater || PS.plakater.length!==MALER.length || !malDef((PS.plakater[0]||{}).id)){ var _k=PS.kampanjetype; PS=seed(); PS.kampanjetype=_k; } // migrer gammel tilstand
     if(type) PS.kampanjetype=type; // knappen setter kampanjetype for hele økten (valgt ved inngangen)
@@ -11325,6 +11345,13 @@ function settPlakatVersjon(v){
     var tittel=document.getElementById('plakatTittel');
     if(!scroll) return;
     scroll.innerHTML='';
+    if(_henter||manglerTekst()){
+      back.hidden=true; tittel.textContent='Velg plakat';
+      var boks=document.createElement('div'); boks.className='plakat-hentefeil'; scroll.appendChild(boks);
+      if(_henter) boks.innerHTML='<div class="wb-empty">Laster …</div>';
+      else feilMedRetry(boks,manglerTekst(),function(){ hentAlt().then(render); });
+      return;
+    }
     if(PS.valgtId==null){
       back.hidden=true; tittel.textContent='Velg plakat';
       var g=galleriBilder().length;
@@ -11410,17 +11437,19 @@ function settPlakatVersjon(v){
 
   // Lys eller mørk modus = bookingsidens (Din side → Utseende): GET /api/dashboard/din-side → utseende.color_mode ('lys'|'mork').
   // (Før: GET /api/dashboard/design, som ble borte med v1 i backend 15.12.2026 — da fikk alle plakatene mørk bakgrunn.)
-  // Feiler hentingen, står _mode tom → mørk (alltid gyldig), og den hentes på nytt ved neste åpning.
+  // Feiler hentingen, er _mode tom = ukjent, og malene vises ikke (manglerTekst). Før ble plakaten mørk, også for dem som har lys side.
   async function hentDesign(){
     if(_mode) return;
-    try{ var r=await apiFetch('/api/dashboard/din-side',{sameOrigin:true}); if(r&&r.ok){ var d=await r.json(); var cm=d&&d.utseende&&d.utseende.color_mode; if(cm) _mode = cm==='lys' ? 'lys' : 'mork'; } }catch(e){}
+    var d=await hentSvar('/api/dashboard/din-side',function(d){ return !!d&&!!d.utseende&&/^(lys|mork)$/.test(d.utseende.color_mode); },{sameOrigin:true});
+    if(d) _mode=d.utseende.color_mode;
   }
   // /regler gir plan-oppløste grenser (bl.a. skjoldStyrke {min,max,default}) — hentes én gang ved
   // editor-oppstart så slideren leser området fra backend i stedet for å hardkode. Fallbacken er kun
   // en trygghet hvis kallet feiler; den speiler dagens backend-verdier (symmetrisk 0.6–1.4 om 1).
   async function hentRegler(){
     if(_regler) return;
-    try{ var r=await apiFetch(PREVIEW_BASE+'/regler',{sameOrigin:true}); if(r&&r.ok){ var j=await r.json(); if(j){ _regler=j; if(j.barber) settPlakatVersjon(j.barber.utseendeVersjon); } } }catch(e){}
+    var j=await hentSvar(PREVIEW_BASE+'/regler',function(j){ return !!j&&typeof j==='object'; },{sameOrigin:true});
+    if(j){ _regler=j; if(j.barber) settPlakatVersjon(j.barber.utseendeVersjon); }
   }
   function styrkeOmr(){
     var s=_regler&&_regler.skjoldStyrke;
@@ -12028,8 +12057,8 @@ function settPlakatVersjon(v){
     window.addEventListener('resize', function(){ if(PS && PS.valgtId!=null && overlay().classList.contains('open')){ skalerFrame(); tegnCeller(); tegnTekst(); } });
     // Gjenopprett hvis økten var åpen (refresh/tapt nett skal ikke lukke editoren).
     var s=last();
-    if(s && s.aapen){ PS=s; PS.valgtId=null; _layout=null; document.body.classList.add('plakat-lock'); overlay().classList.add('open'); render(); // bug 3: gjenoppta alltid på skjerm 1
-      Promise.all([hentBilder(),hentDesign(),hentRegler()]).then(render); }
+    if(s && s.aapen){ PS=s; PS.valgtId=null; _layout=null; document.body.classList.add('plakat-lock'); overlay().classList.add('open'); // bug 3: gjenoppta alltid på skjerm 1
+      hentAlt().then(render); }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', plakatInit); else plakatInit();
 })();

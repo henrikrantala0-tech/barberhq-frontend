@@ -57,6 +57,8 @@ paths:
   `visLenkeFeil()`. Bilder fra backend går via `pngSvar()`, så en feilside aldri lagres som bilde.
 - Hent aldri data til en låst flate. `/customers/recent` er åpen på Gratis med vilje.
 - All oppfriskning går via `friskOpp()` og `lastPanel()`, bookingene via `hentBookinger()`. En feil vises aldri som tom liste.
+- Hent det som skal vises, med `hentSvar(sti, gyldig)`: svaret, eller `null` = ukjent. `null` vises med `feilMedRetry`, aldri som en fast
+  verdi (08–20, 28 dager, «ikke tilkoblet», ingen bilder). Feiler en senere oppfriskning av kalenderen, står det vi sist fikk. Vakt: `hentefeil-visning`.
 - `/bookings` gir nå minus 30 døgn, så den eldste dagen er delvis. Dropp den når du teller hele dager.
 - Meld story-inngangen som vist (`meldVist`) først når den faktisk synes. Ellers brukes ukas visning opp.
 - Bekreftelser i selve siden trenger `data-bekreftelse`, ellers tegnes fanen på nytt mens barberen svarer.

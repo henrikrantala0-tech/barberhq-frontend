@@ -44,6 +44,7 @@ async function aapne(bredde,scen){
     const u=new URL(route.request().url()), p=u.pathname;
     if(u.hostname==='api.trybarberhq.com') prodFanget++;
     const json=o=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(o)});
+    if (p==='/api/dashboard/date-overrides') return json({ overrides: [] });
     if(p==='/api/dashboard/profile') return json({slug:'grand-barber',email:'g@b.no',hasPassword:true,name:'Henrik',shop:'Grand',booking_horizon_days:28});
     if(p==='/api/dashboard/hours') return json(scen.hours);
     if(p==='/api/dashboard/services') return json({hoved:[{id:1,name:'Klipp',sort:0,price:300,min:30}],tillegg:[]});

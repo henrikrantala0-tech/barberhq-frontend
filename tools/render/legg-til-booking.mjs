@@ -99,6 +99,7 @@ async function aapne(w, st) {
     if (st.forsinkMs && route.request().method() === 'POST') await new Promise(r => setTimeout(r, st.forsinkMs));
     const q = route.request(), u = new URL(q.url()), p = u.pathname, m = q.method();
     const J = (o, s = 200) => route.fulfill({ status:s, contentType:'application/json', body:JSON.stringify(o) });
+    if (p === '/api/dashboard/date-overrides') return J({ overrides: [] });
     if (p === '/api/dashboard/profile') return J({ slug:'grand-barber', email:'g@b.no', hasPassword:true, name:'Henrik', shop:'Grand Barber', booking_horizon_days:28 });
     if (p === '/api/dashboard/billing/status') return J(bill);
     if (p === '/api/dashboard/hours') return J(HOURS);
