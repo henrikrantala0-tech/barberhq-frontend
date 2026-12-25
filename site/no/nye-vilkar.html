@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="format-detection" content="telephone=no">
+<title>Nye vilkår fra 11. januar 2027 – BarberHQ</title>
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://trybarberhq.com/no/nye-vilkar.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BarberHQ">
+  <meta property="og:locale" content="nb_NO">
+  <meta property="og:title" content="Nye vilkår fra 11. januar 2027 – BarberHQ">
+  <meta property="og:description" content="Nye vilkår, databehandleravtale og personvern for BarberHQ. Gjelder fra 11. januar 2027.">
+  <meta property="og:url" content="https://trybarberhq.com/no/nye-vilkar.html">
+  <meta property="og:image" content="https://trybarberhq.com/no/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Nye vilkår fra 11. januar 2027 – BarberHQ">
+  <meta name="twitter:description" content="Nye vilkår, databehandleravtale og personvern for BarberHQ. Gjelder fra 11. januar 2027.">
+  <meta name="twitter:image" content="https://trybarberhq.com/no/icons/og-image.png">
+  <link rel="icon" href="icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+  <link rel="manifest" href="icons/site.webmanifest">
+  <meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Nye vilkår, databehandleravtale og personvern for BarberHQ. Gjelder fra 11. januar 2027.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+/* scroll-padding-top = sticky-navens høyde (.nav-wrap 68px) + 16px luft, så footer-ankrene
+   #personvern/#cookies (og alle andre) lander UNDER navigasjonen, ikke bak den. */
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;color:#fff;line-height:1.6;overflow-x:hidden}
+.wrap{max-width:1100px;margin:0 auto;padding:0 32px}
+.eyebrow{color:#7a7a7a;font-size:12px;letter-spacing:.2em;font-weight:600}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+/* Alfa .97, ikke .72/.9 — se index.html (d0242bd): på .9 leser broedteksten
+   seg gjennom headeren under scroll. Maalt luminans-spredning i header-baandet:
+   sd 8.12 paa .9, sd 1.41 her. backdrop-filter bidrar knapt (sd 9.11 uten) —
+   det er alfaen som baerer, blurren er der for glass-inntrykket. */
+.nav{position:sticky;top:0;z-index:50;background:rgba(10,10,10,.97);backdrop-filter:blur(20px);border-bottom:1px solid transparent;transition:border-color .25s,background .25s}
+.nav.scrolled{border-bottom-color:#1f1f1f;background:rgba(10,10,10,.97)}
+.nav-wrap{max-width:1100px;margin:0 auto;padding:0 32px;height:68px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:21px;font-weight:800;letter-spacing:-.03em;color:#fff;text-decoration:none}
+.nav .logo img{height:22px;width:auto;display:block}
+.nav-links{display:flex;align-items:center;gap:6px}
+.nav-links a{color:#bdbdbd;font-size:14.5px;font-weight:500;text-decoration:none;padding:8px 14px;border-radius:8px;transition:color .2s,background .2s}
+.nav-links a:hover{color:#fff;background:#161616}
+.nav-login{color:#fff!important}
+.nav-cta{background:#2563eb!important;color:#fff!important;font-size:14px!important;font-weight:600!important;padding:9px 18px!important;border-radius:99px!important;margin-left:8px;white-space:nowrap!important;text-decoration:none;transition:opacity .2s!important}
+.nav-cta:hover{background:#1d4ed8!important}
+/* Én nav-knapp for begge tilstander: innloggingssjekken (#navCta) bytter tekst og lenke, og den ANDRE
+   teksten ligger usynlig i samme rute (::after) — knappen har samme bredde før og etter, ingen hopp. */
+.nav-cta{display:inline-grid;justify-items:center}
+.nav-cta>span,.nav-cta::after{grid-area:1/1}
+.nav-cta::after{content:attr(data-annen);visibility:hidden}
+/* Innlogget («Mitt dashbord»): hvit knapp med mørk tekst, som forsidens gamle pille. Samme form og bredde. */
+.nav-cta.nav-cta-inn{background:#fff!important;color:#000!important}
+.nav-cta.nav-cta-inn:hover{background:#fff!important;opacity:.85}
+.nav-cta.nav-cta-inn:active{background:#fff!important;opacity:.75}
+.nav-right{display:flex;align-items:center;gap:14px}.nav-right a{text-decoration:none}
+.nav-burger{display:none;flex-direction:column;justify-content:center;gap:4px;width:32px;height:32px;background:none;border:none;cursor:pointer;padding:6px 4px}
+.nav-burger span{display:block;width:20px;height:2px;background:#fff;border-radius:2px;transition:transform .2s,opacity .2s}
+.nav.open .nav-burger span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.nav.open .nav-burger span:nth-child(2){opacity:0}
+.nav.open .nav-burger span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+/* Lukket meny: visibility:hidden tar lenkene ut av tab-rekkefølgen og skjermleseren (max-height:0 alene gjorde ikke det).
+   visibility slår av først når lukke-animasjonen er ferdig (0s forsinket .25s), og på med en gang ved åpning. */
+.nav-panel{max-height:0;overflow:hidden;visibility:hidden;background:rgba(10,10,10,.96);transition:max-height .25s ease,visibility 0s linear .25s}
+.nav.open .nav-panel{max-height:280px;visibility:visible;transition:max-height .25s ease,visibility 0s}
+.nav-panel a{display:block;padding:16px 24px;font-size:15px;color:#e0e0e0;text-decoration:none;border-bottom:1px solid #141414;transition:color .2s}
+.nav-panel a:last-child{border-bottom:none}
+.nav-panel a:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:600;padding:15px 30px;border-radius:99px;text-decoration:none;transition:background-color .2s,border-color .2s,color .2s,opacity .2s;cursor:pointer;border:0}
+.btn-fill{background:#2563eb;color:#fff}
+.btn-fill:hover{background:#1d4ed8}
+.nav-cta:active{background:#1e40af!important}
+.btn-fill:active{background:#1e40af}
+/* Tastaturfokus: ÉN synlig blå ring for ALLE interaktive elementer (lenker, knapper, tabindex).
+   Erstatter de gamle per-element-reglene. Kun :focus-visible → ingen ring ved museklikk.
+   Inputs beholder sin egen synlige fokus via border. */
+a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid #4d8bff;outline-offset:2px}
+.btn-line{background:transparent;color:#fff;border:1px solid #2e2e2e}
+.btn-line:hover{border-color:#fff}
+.ph-hero{max-width:820px;margin:0 auto;padding:84px 32px 36px;text-align:center}
+.ph-hero .eyebrow{margin-bottom:18px;display:block}
+.ph-hero h1{font-size:clamp(38px,7vw,66px);font-weight:800;line-height:1.04;letter-spacing:-.04em}
+.ph-hero .hl-blue{color:#4d8bff}
+.ph-hero p{color:#b4b4b4;font-size:clamp(16px,2.2vw,18px);line-height:1.6;max-width:520px;margin:22px auto 0}
+.section{max-width:1100px;margin:0 auto;padding:64px 32px}
+.sec-head{text-align:center}
+.sec-head .eyebrow{margin-bottom:14px;display:block}
+.sec-head h2{font-size:clamp(32px,5vw,52px);font-weight:800;line-height:1.02;letter-spacing:-.035em}
+.sec-head p{color:#9a9a9a;font-size:16px;line-height:1.55;max-width:480px;margin:16px auto 0}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:50px}
+.feat-card{background:#0e0e0e;border:1px solid #1f1f1f;border-radius:16px;padding:28px 24px;transition:border-color .2s,transform .2s;position:relative}
+.feat-card:hover{border-color:#333;transform:translateY(-2px)}
+.feat-ico{width:46px;height:46px;border-radius:13px;background:#141414;border:1px solid #262626;display:flex;align-items:center;justify-content:center;color:#4d8bff;font-size:23px;margin-bottom:18px}
+.feat-card h3{font-size:18px;font-weight:700;letter-spacing:-.01em;margin-bottom:9px}
+.feat-card p{color:#9a9a9a;font-size:14.5px;line-height:1.55}
+.feat-badge{position:absolute;top:20px;right:20px;font-size:10px;font-weight:700;letter-spacing:.1em;color:#4d8bff;border:1px solid #243a5e;background:#0d1626;padding:4px 9px;border-radius:99px}
+.price-wrap{display:flex;justify-content:center;padding:0 32px;margin-top:8px}
+.price-card{width:100%;max-width:420px;background:linear-gradient(180deg,#101010,#0b0b0b);border:1px solid #2a2a2a;border-radius:22px;padding:40px 36px;text-align:center;box-shadow:0 30px 70px -40px rgba(0,0,0,.7)}
+.price-num{font-size:60px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.price-num span{font-size:18px;font-weight:500;color:#9a9a9a;letter-spacing:0}
+.price-card .pc-sub{color:#9a9a9a;font-size:14px;margin-top:12px;margin-bottom:26px}
+.price-list{text-align:left;display:flex;flex-direction:column;gap:12px;margin-bottom:28px}
+.price-list div{display:flex;align-items:flex-start;gap:11px;font-size:15px;color:#e0e0e0}
+.price-list i{color:#4d8bff;font-size:18px;flex-shrink:0;margin-top:1px}
+.price-card .btn-fill{width:100%;justify-content:center;font-size:16px;padding:16px}
+.price-card .pc-note{color:#8c8c8c;font-size:13px;margin-top:14px}
+.price-extra{max-width:420px;margin:22px auto 0;display:flex;flex-direction:column;gap:10px}
+.price-extra div{background:#0e0e0e;border:1px solid #1a1a1a;border-radius:12px;padding:14px 18px;font-size:13.5px;color:#9a9a9a;line-height:1.5}
+.price-extra strong{color:#fff;font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:46px}
+.step{background:#0e0e0e;border:1px solid #1f1f1f;border-radius:16px;padding:26px 22px;text-align:left}
+.step .num{font-size:13px;font-weight:700;color:#4d8bff;letter-spacing:.1em;margin-bottom:14px}
+.step h4{font-size:16px;font-weight:700;margin-bottom:8px}
+.step p{color:#9a9a9a;font-size:14px;line-height:1.5}
+.faq{max-width:720px;margin:46px auto 0;display:flex;flex-direction:column;gap:14px}
+.faq-item{background:#0e0e0e;border:1px solid #1f1f1f;border-radius:14px;padding:22px 24px;text-align:left}
+.faq-item h4{font-size:16px;font-weight:700;margin-bottom:8px}
+.faq-item p{color:#9a9a9a;font-size:14.5px;line-height:1.55}
+.final-cta{text-align:center;padding:90px 32px}
+.final-cta h2{font-size:clamp(36px,6vw,60px);font-weight:800;line-height:1;letter-spacing:-.04em;margin-bottom:18px}
+.final-cta p{color:#9a9a9a;font-size:17px;line-height:1.55;max-width:420px;margin:0 auto 34px}
+.final-cta .btn{font-size:16px;padding:16px 38px}
+.final-cta .final-note{color:#8c8c8c;font-size:13.5px;margin-top:20px}
+.login-wrap{min-height:calc(100vh - 68px - 90px);display:flex;align-items:center;justify-content:center;padding:50px 24px}
+.login-card{width:100%;max-width:400px;background:#0e0e0e;border:1px solid #1f1f1f;border-radius:20px;padding:40px 34px;text-align:center}
+.login-card .logo{font-size:24px;display:inline-block;margin-bottom:22px}
+.login-card h1{font-size:26px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.login-card .lc-sub{color:#9a9a9a;font-size:14px;margin-bottom:26px}
+.field{text-align:left;margin-bottom:14px}
+.field label{display:block;font-size:13px;color:#bdbdbd;margin-bottom:7px}
+.field input{width:100%;background:#0a0a0a;border:1px solid #2a2a2a;border-radius:10px;padding:13px 15px;color:#fff;font:inherit;font-size:15px;outline:none;transition:border-color .2s}
+.field input:focus{border-color:#4d8bff}
+.field input::placeholder{color:#666}
+.login-card .btn-fill{width:100%;justify-content:center;margin-top:8px}
+.forgot{display:inline-block;color:#8c8c8c;font-size:13px;margin-top:16px;text-decoration:none}
+.forgot:hover{color:#fff}
+.login-alt{margin-top:24px;padding-top:20px;border-top:1px solid #1a1a1a;color:#8c8c8c;font-size:14px}
+.login-alt a{color:#4d8bff;text-decoration:none}
+.login-alt a:hover{text-decoration:underline}
+.foot{border-top:1px solid #1f1f1f;background:#0a0a0a}
+.foot-wrap{max-width:1100px;margin:0 auto;padding:72px 32px 36px}
+.foot-top{display:grid;grid-template-columns:1fr;gap:56px;padding-bottom:52px;border-bottom:1px solid #1a1a1a}
+.foot-brand .logo{font-size:26px}
+.foot-tag{color:#8c8c8c;font-size:14px;line-height:1.6;margin-top:16px;max-width:300px}
+.sub-label{color:#8a8a8a;font-size:12px;letter-spacing:.18em;font-weight:600;margin-bottom:14px}
+.sub-row{display:flex;gap:9px;flex-wrap:wrap}
+.sub-row input{flex:1;min-width:210px;background:#0e0e0e;border:1px solid #2a2a2a;border-radius:99px;padding:13px 20px;color:#fff;font:inherit;font-size:14px;outline:none;transition:border-color .2s}
+.sub-row input::placeholder{color:#666}
+.sub-row input:focus{border-color:#fff}
+.sub-row button{appearance:none;border:0;background:#fff;color:#000;font:inherit;font-size:14px;font-weight:600;padding:13px 26px;border-radius:99px;cursor:pointer;transition:opacity .2s}
+.sub-row button:hover{opacity:.85}
+.sub-note{color:#666;font-size:12px;line-height:1.5;margin-top:12px;max-width:420px}
+.sub-ok{display:none;color:#fff;font-size:14px;font-weight:500;margin-top:13px}
+.foot-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;padding:48px 0 6px}
+.foot-col h5{font-size:13px;font-weight:600;letter-spacing:.04em;color:#fff;margin-bottom:16px}
+.foot-col a{display:block;color:#8c8c8c;font-size:14px;text-decoration:none;margin-bottom:11px;transition:color .2s}
+.foot-col a:hover{color:#fff}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding-top:30px;border-top:1px solid #1a1a1a}
+.foot-bottom span,.foot-bottom a{color:#666;font-size:13px;text-decoration:none}
+.foot-bottom a:hover{color:#fff}
+.foot-social{display:flex;gap:9px}
+.foot-social a{width:36px;height:36px;border-radius:50%;border:1px solid #2a2a2a;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;transition:background-color .2s,border-color .2s,color .2s,opacity .2s}
+.foot-social a:hover{background:#fff;color:#000;border-color:#fff}
+@media(max-width:760px){.nav-links{display:none}.nav-burger{display:flex}.nav-wrap{padding:0 16px}.nav .logo img{height:19px}.feat-grid{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}.foot-top{grid-template-columns:1fr;gap:40px;padding-bottom:42px}.foot-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 24px}.foot-wrap{padding:56px 24px 32px}}
+@media(max-width:560px){.feat-grid{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}}
+
+.contact{max-width:560px;margin:46px auto 0}
+.contact .field{margin-bottom:16px;text-align:left}
+.contact label{display:block;font-size:13px;color:#bdbdbd;margin-bottom:7px;font-weight:500}
+.contact input,.contact select,.contact textarea{width:100%;background:#0e0e0e;border:1px solid #2a2a2a;border-radius:11px;padding:13px 15px;color:#fff;font:inherit;font-size:15px;outline:none;transition:border-color .2s}
+.contact input:focus,.contact select:focus,.contact textarea:focus{border-color:#4d8bff}
+.contact input::placeholder,.contact textarea::placeholder{color:#666}
+.contact textarea{min-height:130px;resize:vertical}
+.contact .btn-fill{width:100%;justify-content:center;font-size:16px;padding:15px;margin-top:6px;cursor:pointer}
+.contact-ok{display:none;text-align:center;background:#0d1f14;border:1px solid #1f4a30;border-radius:14px;padding:30px 26px;margin-top:10px}
+.contact-ok strong{display:block;font-size:18px;margin-bottom:6px;color:#fff}
+.contact-ok span{color:#9a9a9a;font-size:14.5px}
+.contact-err{display:none;margin-top:14px;text-align:center;color:#c0594a;font-size:14px;line-height:1.55}
+.contact-err a{color:#4d8bff;text-decoration:underline}
+.legal{max-width:720px;margin:0 auto;padding:0 32px 56px}
+.legal .oppdatert{color:#8c8c8c;font-size:14px;margin-bottom:6px}
+.legal h2{font-size:21px;font-weight:700;letter-spacing:-.02em;margin:40px 0 12px}
+.legal p{color:#b4b4b4;font-size:15.5px;line-height:1.7;margin-bottom:14px}
+.legal ul{margin:0 0 14px;padding-left:20px}
+.legal li{color:#b4b4b4;font-size:15.5px;line-height:1.7;margin-bottom:10px}
+.legal a{color:#4d8bff;text-decoration:none}
+.legal a:hover{text-decoration:underline}
+@media(max-width:760px){.legal{padding:0 24px 40px}.legal h2{font-size:19px;margin-top:32px}}
+.legal .kap{font-size:clamp(26px,4vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:0 0 10px;padding-top:44px;border-top:1px solid #1f1f1f;scroll-margin-top:72px}
+.legal section{margin-top:56px}
+.legal h3{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:36px 0 12px}
+.legal h4{font-size:16.5px;font-weight:700;margin:26px 0 8px}
+.legal li ul{margin:8px 0 0}
+.legal .ny{position:relative}
+.legal .ny::before{content:"";position:absolute;left:-14px;top:5px;bottom:5px;width:3px;border-radius:2px;background:#4d8bff}
+.legal li.ny::before{left:-34px}
+.endret{border:1px solid #1f1f1f;background:#0e0e0e;border-radius:16px;padding:26px 28px 14px;margin:0 0 20px}
+.endret h2{margin:0 0 4px!important}
+.endret h3{font-size:16px!important;margin:20px 0 6px!important}
+.endret li{margin-bottom:7px}
+.legal .dpa-table-wrap{overflow-x:auto;margin:14px 0 18px}
+.legal .dpa-table{width:100%;min-width:600px;border-collapse:collapse;font-size:14px}
+.legal .dpa-table :is(th,td){border:1px solid #262626;padding:10px 12px;text-align:left;vertical-align:top;color:#c0c0c0;line-height:1.55}
+.legal .dpa-table th{background:#0e0e0e;color:#fff;font-weight:600;font-size:13px}
+.legal td.ny::before{left:0;top:0;bottom:0;border-radius:0}
+.strek{display:inline-block;width:3px;height:16px;border-radius:2px;background:#4d8bff;vertical-align:-3px;margin-right:8px}
+@media(max-width:760px){.endret{padding:22px 20px 10px}.legal h3{font-size:18.5px}}
+</style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="nav-wrap">
+    <a href="index.html" class="logo" aria-label="BarberHQ"><img src="logo/barberhq-ordmerke-mork-transparent.svg" alt="BarberHQ" width="107" height="22"></a>
+    <div class="nav-links">
+      <a href="funksjoner.html">Funksjoner</a>
+      <a href="priser.html">Priser</a>
+      <a href="vanlige-sporsmal.html">Vanlige spørsmål</a>
+      <a href="support.html">Support</a>
+      <a href="logg-inn.html" class="nav-login">Logg inn</a>
+    </div>
+    <div class="nav-right">
+      <a href="kom-i-gang.html" class="nav-cta" id="navCta" data-annen="Mitt dashbord"><span>Kom i gang gratis</span></a>
+      <button class="nav-burger" id="nav-burger" aria-label="Meny"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="nav-panel" id="nav-panel">
+    <a href="funksjoner.html">Funksjoner</a>
+    <a href="priser.html">Priser</a>
+    <a href="vanlige-sporsmal.html">Vanlige spørsmål</a>
+    <a href="support.html">Support</a>
+    <a href="logg-inn.html">Logg inn</a>
+  </div>
+</nav>
+
+<header class="ph-hero">
+  <h1>Nye vilkår fra <span class="hl-blue" style="white-space:nowrap">11. januar 2027</span></h1>
+</header>
+
+<main class="legal">
+  <p>Dagens versjoner gjelder til og med 10.&nbsp;januar 2027: <a href="vilkar.html">vilkår</a>, <a href="databehandleravtale.html">databehandleravtale</a> og <a href="personvern.html">personvern for kunder</a>.</p>
+
+  <div class="endret">
+    <h2>Dette er endret</h2>
+    <h3><a href="#vilkar">Vilkår</a></h3>
+    <ul>
+      <li>Rebooking på Vekst kan sende opptil to SMS, ikke én. Kunder som har vært hos deg flere ganger, får dem etter sin egen rytme.</li>
+      <li>«Før du drar» står i lista over SMS vi sender for deg.</li>
+      <li>Vervevarsel sendes bare til kunder som har sagt ja til SMS om belønninger.</li>
+      <li>De 100 SMS-ene i Vekst er ikke lenger knyttet til bestemte typer SMS.</li>
+    </ul>
+    <h3><a href="#databehandleravtale">Databehandleravtale</a></h3>
+    <ul>
+      <li>Rebooking, «Før du drar» og vervevarsel er beskrevet hver for seg.</li>
+      <li>SMS-loggen, anmeldelser og notatet kunden kan skrive ved booking, er med i lista over opplysninger.</li>
+      <li>Vi lagrer hva kunden har sagt ja til, teksten kunden så, og når.</li>
+      <li>Det står at tjenesten også sendes til Google-kalenderen, hvis du har koblet den til.</li>
+      <li>Varseltjenestene fra Google, Apple, Mozilla og Microsoft er nevnt i vedlegg IV.</li>
+    </ul>
+    <h3><a href="#personvern">Personvern for kunder</a></h3>
+    <ul>
+      <li>De samme endringene, forklart for kundene dine.</li>
+    </ul>
+  </div>
+  <p>Prisen er den samme. Er du uenig i endringene, kan du avslutte når som helst. Send oss en e-post, så hjelper vi deg: <a href="mailto:info@trybarberhq.com">info@trybarberhq.com</a>.</p>
+  <p><span class="strek"></span>Blå strek viser hva som er nytt i tekstene under.</p>
+
+  <section>
+  <h2 class="kap" id="vilkar">Vilkår</h2>
+  <p class="oppdatert">Gjelder fra 11. januar 2027</p>
+
+  <h3>Hva BarberHQ er</h3>
+  <p>BarberHQ gir deg din egen bookingside og et dashbord der du styrer tjenester, priser og arbeidstider. Siden er din — den er ikke en profil i en markedsplass, og vi viser aldri andre barberere på den.</p>
+  <p>Vi tar ikke imot betaling fra kundene dine. De betaler deg direkte, akkurat som før.</p>
+
+  <h3>Pris</h3>
+  <p>Gratis koster ingenting. Du trenger ikke legge inn betalingskort for å bruke Gratis.</p>
+  <p class="ny">Vekst koster 179 kr per måned eks.&nbsp;mva. Vekst har 100 SMS inkludert hver måned.</p>
+  <p>Ingen binding, ingen etableringsgebyr.</p>
+
+  <h3>SMS-pakker</h3>
+  <p>På Gratis kan du kjøpe SMS-pakker. En SMS-pakke er et engangskjøp, ikke et abonnement. Kjøpte SMS utløper ikke. Prisen står i dashbordet før du kjøper. Kjøpte SMS følger kontoen din og beholdes hvis du bytter mellom Gratis og Vekst.</p>
+
+  <h3>Betaling</h3>
+  <p>Betaling håndteres av Stripe. Vi lagrer aldri kortnummeret ditt. Vekst trekkes når du oppgraderer, og deretter månedlig. SMS-pakker betales når du kjøper dem.</p>
+
+  <h3>Oppsigelse</h3>
+  <p>Du kan si opp Vekst når som helst fra Konto-fanen i dashbordet. Oppsigelsen gjelder fra slutten av perioden du har betalt for. Ut perioden beholder du Vekst. Deretter går du over til Gratis, og bookingsiden din blir stående. Vi ber ikke om en begrunnelse, og du trenger ikke kontakte oss først.</p>
+
+  <h3>Hvis en betaling feiler</h3>
+  <p>Feiler et trekk for Vekst, ber vi deg oppdatere kortet. Til betalingen går gjennom, sendes ingen SMS. Bookingsiden blir stående, og innholdet ditt slettes ikke. Går betalingen ikke gjennom etter Stripes nye forsøk, avsluttes Vekst, og du går over til Gratis.</p>
+
+  <h3>Angrerett</h3>
+  <p>Du har 14 dagers angrerett fra første betaling. Angrer du, får du pengene tilbake. Send en e-post til <a href="mailto:info@trybarberhq.com">info@trybarberhq.com</a>.</p>
+
+  <h3>Innholdet ditt</h3>
+  <p>Bildene, teksten og prisene dine er dine. Vi bruker dem kun til å vise bookingsiden din, og vi bruker dem ikke i markedsføring uten at du har sagt ja.</p>
+  <p>Sier du opp, kan du be om å få innholdet ditt utlevert eller slettet.</p>
+
+  <h3>Kundene dine</h3>
+  <p>Når noen booker time hos deg, lagrer vi navn, telefonnummer og hva som ble bestilt. Dette er dine kunder og dine data. Du bestemmer over dem — vi behandler dem kun på dine vegne, for at bookingen skal fungere.</p>
+  <p>Vi selger dem ikke. Vi deler dem ikke. Vi kontakter dem aldri på egen hånd.</p>
+
+  <h3>SMS</h3>
+  <p class="ny">BarberHQ sender fire typer meldinger til kundene dine på dine vegne:</p>
+  <ul>
+    <li>Påminnelse dagen før en time som er booket. Den sendes når påminnelser er slått på og du har Vekst eller SMS igjen fra en SMS-pakke.</li>
+    <li class="ny">Rebooking på Vekst: opptil to meldinger når det er en stund siden sist. Du slår den på selv og velger 28, 35 eller 45 dager. Kunder som har vært hos deg flere ganger, får meldingene etter sin egen rytme. De sendes bare til kunder som har sagt ja, og aldri til noen som har meldt seg av.</li>
+    <li class="ny">Før du drar på Vekst: en melding til kunder som trenger klipp mens du er borte. Du velger selv hvem som får den, og den sendes bare til kunder som har sagt ja.</li>
+    <li class="ny">Vervevarsel på Vekst: en melding til en kunde som har vervet noen, når belønningen er klar. Den sendes bare til kunder som har sagt ja til SMS om belønninger.</li>
+  </ul>
+  <p class="ny">Kunden kan melde seg av rebooking, «Før du drar» og vervevarsler når som helst via lenken i meldingen. Avmelding gjelder umiddelbart og påvirker ikke påminnelser om timer kunden faktisk har bestilt.</p>
+
+  <h3>Data om deg</h3>
+  <p>Vi lagrer navn, e-post, telefonnummer og opplysningene om virksomheten din. Vi bruker dem til å drive tjenesten og til å kontakte deg om ting som gjelder kontoen din.</p>
+  <p>Du kan be om innsyn i, retting av eller sletting av opplysningene dine ved å sende en e-post.</p>
+
+  <h3>Cookies</h3>
+  <p>Vi bruker én informasjonskapsel: en innloggingscookie som holder deg logget inn i dashbordet. Den settes først når du logger inn, varer i 30 dager, og kan ikke leses av andre nettsteder.</p>
+  <p>Vi har ingen sporing, ingen analyseverktøy og ingen annonsecookies.</p>
+  <p>Kundene dine får ingen informasjonskapsler når de booker time.</p>
+  <p>Valget ditt av lys eller mørk modus lagres lokalt i nettleseren din og sendes aldri til oss.</p>
+  <p>Sidene våre laster skrifttyper og ikoner fra Google og jsDelivr. De setter ingen informasjonskapsler, men mottar IP-adressen din når siden lastes.</p>
+
+  <h3>Underleverandører</h3>
+  <p>Vi bruker Stripe (betaling), Railway (drift), Netlify (nettsider), Cloudflare (bilder), Resend (e-post) og GatewayAPI (SMS). Bruker du Google Kalender-koblingen, sendes bookingene dine dit.</p>
+
+  <h3>Ansvar</h3>
+  <p>Vi gjør vårt beste for at tjenesten skal være tilgjengelig hele tiden, men vi kan ikke garantere det. Oppstår det feil, retter vi dem så raskt vi kan.</p>
+
+  <h3>Endringer</h3>
+  <p>Endrer vi vilkårene, sier vi fra på e-post i god tid. Er du uenig i endringen, kan du si opp.</p>
+
+  <h3>Hvem du handler med</h3>
+  <p>BarberHQ drives av Aron Haugen, org.nr 938315124. Spørsmål: <a href="mailto:info@trybarberhq.com">info@trybarberhq.com</a> — vi svarer på e-post.</p>
+  </section>
+
+  <section>
+  <h2 class="kap" id="databehandleravtale">Databehandleravtale</h2>
+  <p class="oppdatert">Versjon 1.2 &middot; Gjelder fra 11. januar 2027</p>
+  <p>Bare vedlegg II og vedlegg IV er endret. Resten av <a href="databehandleravtale.html">databehandleravtalen</a>, også EU-kommisjonens standardvilkår, er uendret.</p>
+  <h3>Vedlegg II — Beskrivelse av behandlingen</h3>
+    <h4>Kategorier av registrerte</h4>
+    <ul>
+      <li>Barberens kunder (sluttbrukere som booker time via bookingsiden).</li>
+      <li>Ansatte eller flere brukere per konto er ikke støttet i dag — det er én barber-konto per side.</li>
+    </ul>
+    <h4>Kategorier av personopplysninger</h4>
+    <ul>
+      <li>Navn — oppgitt ved booking.</li>
+      <li>Mobilnummer — lagret i normalisert internasjonalt format.</li>
+      <li class="ny">Bookinghistorikk — per booking: tidspunkt, valgt tjeneste og tillegg, pris og eventuell rabatt, valgt betalingsmåte, status (bekreftet / avlyst / fullført / ikke møtt), hvem som avlyste eller flyttet timen, og opprettelsestidspunkt.</li>
+      <li class="ny">Notat (valgfritt) — tekst på høyst 200 tegn som kunden selv kan skrive ved booking, hvis barbereren har slått på feltet.</li>
+      <li class="ny">Samtykke til markedsførings-SMS — hva kunden har sagt ja til, teksten kunden så, og tidspunktet.</li>
+      <li>Avmelding fra markedsførings-SMS — med tidspunkt (varig avmelding).</li>
+      <li class="ny">SMS-logg — per SMS: type, mobilnummer, tidspunkt, antall deler, kostnad og leveringsstatus. Meldingsteksten lagres ikke i loggen.</li>
+      <li>Lojalitet — deltakelse med tidspunkt, samt opptjente stempler og belønninger (hvis salongen har et lojalitetsprogram).</li>
+      <li>Verving — vervekode og relasjon til den som vervet, samt rabatt- og oppgjørsstatus på den vervede bookingen.</li>
+      <li class="ny">Anmeldelser — stjerner, valgfri tekst, tidspunkt og barbererens svar. Anmeldelsen vises på bookingsiden med fornavn, forbokstav i etternavnet, tjeneste og måned.</li>
+      <li class="ny">Google-kalender (valgfritt) — hvis barbereren selv har koblet til: kundens navn, tjeneste og bookingtidspunkt sendes enveis til barbererens egen kalender.</li>
+    </ul>
+    <h4>Særlige kategorier av personopplysninger (art. 9)</h4>
+    <p>Ingen. Skal ikke forekomme (jf. Vilkår 7.5). Ingen fritekstfelt er ment for helseopplysninger eller andre sensitive opplysninger.</p>
+    <h4>Behandlingens art og formål</h4>
+    <p>Å levere en bookingside-tjeneste på vegne av barbereren:</p>
+    <ul>
+      <li>Motta og lagre bookinger.</li>
+      <li>Sende transaksjonelle timepåminnelser på SMS. Påminnelsen sendes når barbereren har påminnelser på, uavhengig av markedsføringssamtykke — den gjelder kundens egen time.</li>
+      <li class="ny">Sende markedsførings-SMS — kun for Vekst-abonnement og kun med samtykke, med obligatorisk avmeldingslenke:
+        <ul>
+          <li><strong>Rebooking:</strong> opptil to meldinger etter kundens siste besøk, når det er tid for ny klipp. Barbereren slår den på og velger intervallet. For kunder med flere besøk beregnes tidspunktet ut fra kundens egen bookinghistorikk.</li>
+          <li><strong>«Før du drar»:</strong> en melding til kunder som trenger klipp mens barbereren er borte. Barbereren velger selv hvem som får den.</li>
+          <li><strong>Vervevarsel:</strong> en melding til en kunde som har vervet noen, når belønningen er klar. Den sendes bare til kunder som har sagt ja til SMS om belønninger.</li>
+        </ul></li>
+      <li class="ny">Samle inn anmeldelser fra kunder etter en time, og vise dem på bookingsiden.</li>
+      <li>Føre kunde-, lojalitets- og verveoversikt i dashbordet.</li>
+      <li>Valgfri enveis push av booking til barbererens Google-kalender.</li>
+    </ul>
+    <h4>Hyppighet</h4>
+    <p>Løpende og kontinuerlig, så lenge kunder booker.</p>
+    <h4>Behandlingens varighet og sletting</h4>
+    <ul>
+      <li>Behandlingen varer så lenge avtaleforholdet mellom BarberHQ og barbereren løper.</li>
+      <li>Kundens forespørsel om sletting (art. 17) håndteres innen 30 dager etter mottatt forespørsel (til salongen eller info@trybarberhq.com).</li>
+      <li>Ved avslutning av avtalen med en barber slettes barberens kundedata innen 90 dager etter at avtaleforholdet avsluttes.</li>
+      <li>Ærlig avgrensning: dette er en rutine, ikke automatikk i koden i dag — fristene overholdes ved manuell utførelse. Automatisering kan bygges senere.</li>
+    </ul>
+    <h2 class="dpa-h2">Vedlegg IV — Liste over underdatabehandlere</h2>
+    <p>Barbereren gir generell forhåndsgodkjenning (jf. Vilkår 7.7 alternativ 2) til underdatabehandlerne under. BarberHQ varsler minst 30 dager i forveien ved planlagt tilføyelse eller utskiftning, slik at barbereren kan protestere.</p>
+    <div class="dpa-table-wrap">
+      <table class="dpa-table">
+        <thead><tr><th>Underdatabehandler</th><th>Funksjon</th><th>Behandler kundedata?</th><th>Region</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Railway</strong></td><td>Hosting av backend og database (all kunde- og bookingdata)</td><td>Ja</td><td>EU West (Amsterdam) — innenfor EØS</td></tr>
+          <tr><td><strong>Cloudflare R2</strong></td><td>Bildelagring (barberens egne bilder) og krypterte databasebackuper</td><td>Backup: ja (kryptert). Bilder: barberens egne bilder, ikke kundedata</td><td>Backup: EU-jurisdiksjon (EØS). Bildelagring: Øst-Europa (EEUR)</td></tr>
+          <tr><td><strong>GatewayAPI</strong></td><td>Utsending av SMS</td><td>Ja — navn, mobilnummer og meldingstekst</td><td>Danmark — innenfor EØS</td></tr>
+          <tr><td><strong>GitHub (Actions)</strong></td><td>Kjører den nattlige backup-jobben; har den ukrypterte kopien kortvarig før kryptering</td><td>Ja (kortvarig, på runneren)</td><td>USA</td></tr>
+          <tr><td><strong>Netlify</strong></td><td>Frontend-hosting og edge-proxy for bookingsiden (formidler booking-forespørsler videre)</td><td>Ja — i transitt (formidler, lagrer ikke)</td><td>USA</td></tr>
+          <tr><td><strong>Google (Calendar)</strong></td><td>Valgfri enveis push av booking til barberens kalender</td><td class="ny">Ja, hvis aktivert — kundens navn, tjeneste og tid</td><td>USA</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Overføring utenfor EØS.</strong> De USA-baserte underdatabehandlerne (Netlify, GitHub, Google) behandler personopplysninger under EU-U.S. Data Privacy Framework, en godkjent ordning for overføring av personopplysninger til USA. Øvrige underdatabehandlere behandler opplysningene innenfor EØS, og da kreves ikke eget overføringsgrunnlag.</p>
+    <p class="ny">Ikke underdatabehandlere for kundedata (listet for åpenhet): Telegram (mottar kun drifts- og feilvarsler uten kundedata), Stripe (behandler barberens egne abonnements- og betalingsopplysninger, ikke kundenes), Resend (sender e-post kun til barbereren, ikke til sluttkunder) og varseltjenestene til Google, Apple, Mozilla og Microsoft (leverer varsler til barbererens telefon eller nettleser hvis varsler er slått på; innholdet er kryptert, så tjenestene ikke kan lese det).</p>
+  </section>
+
+  <section>
+  <h2 class="kap" id="personvern">Personvern for kunder</h2>
+  <p class="oppdatert">Gjelder fra 11. januar 2027</p>
+  <p>Når du booker time hos en salong via BarberHQ, behandles noen personopplysninger om deg. Her er hva vi lagrer, hvorfor, hva grunnlaget er, og hvilke valg du har.</p>
+
+  <h3>Hvem er ansvarlig?</h3>
+  <p>Salongen du booker hos er <strong>behandlingsansvarlig</strong> — det er salongen som bestemmer at opplysningene samles inn og til hva. <strong>BarberHQ (Aron Haugen, org.nr 938315124)</strong> leverer booking-tjenesten på salongens vegne og er <strong>databehandler</strong> — vi behandler opplysningene kun etter salongens instruks, ikke til egne formål.</p>
+
+  <h3>Hvilke opplysninger behandler vi?</h3>
+  <ul>
+    <li><strong>Navn og telefonnummer</strong> — som du oppgir når du booker.</li>
+    <li class="ny"><strong>Bookinghistorikk</strong> — timene du har booket hos salongen (tidspunkt, tjeneste, pris, betalingsmåte og status).</li>
+    <li class="ny"><strong>Notat</strong> — det du selv skriver til barberen når du booker, hvis salongen har slått på feltet.</li>
+    <li class="ny"><strong>SMS-samtykke</strong> — hvilke SMS du har sagt ja til fra salongen, teksten du så da du sa ja, og når du gjorde det.</li>
+    <li class="ny"><strong>SMS-logg</strong> — hvilke typer SMS du har fått, når de ble sendt, og om de kom fram. Teksten i meldingen lagres ikke i loggen.</li>
+    <li><strong>Lojalitet</strong> — antall fullførte klipp hos salongen (stempler), hvis salongen har et lojalitetsprogram.</li>
+    <li><strong>Verving</strong> — hvis du kom via en vervelenke, hvem som vervet deg (slik at belønningen kan gis).</li>
+    <li class="ny"><strong>Anmeldelser</strong> — stjernene og teksten, hvis du legger igjen en anmeldelse. Den vises på bookingsiden med fornavnet ditt, første bokstav i etternavnet, tjenesten og måneden.</li>
+  </ul>
+
+  <h3>Hva brukes opplysningene til, og hva er behandlingsgrunnlaget?</h3>
+  <ul>
+    <li><strong>Å administrere timen din</strong> — bekrefte, minne om, endre eller avbestille bookingen. <em>Grunnlag: avtalen (bookingen) mellom deg og salongen.</em></li>
+    <li><strong>Påminnelse på SMS</strong> før timen — en transaksjonell melding knyttet til timen du har booket. Den sendes når salongen har påminnelser på, <strong>uavhengig av om du har samtykket til markedsføring</strong>. <em>Grunnlag: avtalen / salongens berettigede interesse i at du møter til timen.</em></li>
+    <li class="ny"><strong>Markedsførings-SMS</strong> — sendes <strong>kun hvis du har samtykket</strong> ved booking. <em>Grunnlag: samtykke, som du når som helst kan trekke tilbake.</em> Du kan få tre typer:
+      <ul>
+        <li><strong>Tid for ny klipp:</strong> opptil to meldinger når det er en stund siden sist. Har du vært hos salongen flere ganger, regnes tidspunktet ut fra hvor ofte du pleier å klippe deg.</li>
+        <li><strong>Barbereren skal bort:</strong> en melding hvis du trenger klipp mens barbereren er borte.</li>
+        <li><strong>Du har vervet noen:</strong> en melding når belønningen din er klar, hvis du har sagt ja til det.</li>
+      </ul></li>
+    <li class="ny"><strong>SMS-logg</strong> — så salongen vet hva som er sendt, og du ikke får for mange meldinger. <em>Grunnlag: salongens berettigede interesse.</em></li>
+    <li class="ny"><strong>Anmeldelser</strong> — vises på bookingsiden så andre kan se hva kundene synes. <em>Grunnlag: salongens berettigede interesse.</em></li>
+    <li class="ny"><strong>Google-kalender (valgfritt)</strong> — hvis salongen har koblet på sin Google-kalender, kan timen din legges der så salongen har oversikt: navn, tjeneste og tidspunkt. <em>Grunnlag: avtalen / salongens berettigede interesse.</em></li>
+  </ul>
+
+  <h3>Påminnelser vs. markedsføring</h3>
+  <p>Dette er to forskjellige ting. Å melde deg av markedsføring stopper <strong>ikke</strong> påminnelsen om en time du selv har bestilt — den hører til bookingen.</p>
+
+  <h3>Avmelding fra markedsførings-SMS</h3>
+  <p>Hver markedsførings-SMS har en avmeldingslenke. Trykker du på den, meldes du av videre markedsføring fra den salongen umiddelbart.</p>
+
+  <h3>Underleverandører</h3>
+  <p>For å levere tjenesten bruker vi noen underleverandører. De behandler opplysningene dine kun på våre og salongens vegne, etter databehandleravtale:</p>
+  <ul>
+    <li><strong>Railway</strong> — drift og database (EU, Amsterdam)</li>
+    <li><strong>Netlify</strong> — videresender bookingforespørsler (USA)</li>
+    <li><strong>GatewayAPI</strong> — sender SMS (Danmark)</li>
+    <li><strong>Cloudflare R2</strong> — kryptert sikkerhetskopi (EU) og bilder (Europa)</li>
+    <li><strong>GitHub</strong> — kjører sikkerhetskopieringen (USA)</li>
+    <li><strong>Google Kalender</strong> — bare hvis salongen har koblet den til, for å legge timen i salongens kalender (USA)</li>
+  </ul>
+  <p>Underleverandørene i USA behandler opplysninger under EU-U.S. Data Privacy Framework — en godkjent ordning for overføring av personopplysninger.</p>
+
+  <h3>Sletting, innsyn og klage</h3>
+  <p>Vil du se, rette eller slette opplysningene dine, kan du kontakte <strong>salongen</strong> (som er ansvarlig), eller <a href="mailto:info@trybarberhq.com">info@trybarberhq.com</a> — så hjelper vi salongen med å utføre det. Du kan også klage til <strong>Datatilsynet</strong> (<a href="https://www.datatilsynet.no" target="_blank" rel="noopener">datatilsynet.no</a>) hvis du mener behandlingen er i strid med regelverket.</p>
+
+  <h3>Oppbevaring</h3>
+  <p>Opplysningene lagres så lenge salongen bruker BarberHQ og har et kundeforhold til deg, og slettes når det ikke lenger er nødvendig for formålene over.</p>
+  <p>Databasen sikkerhetskopieres hver natt. Kopiene krypteres før de lagres hos Cloudflare R2 i EU, og slettes automatisk etter 30 dager. Vi har testet at de kan gjenopprettes. Data som slettes, forsvinner også fra sikkerhetskopiene innen 30 dager.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <div class="logo"><img src="logo/barberhq-ordmerke-mork-transparent.svg" alt="BarberHQ" width="127" height="26"></div>
+        <p class="foot-tag">Din egen bookingside med kalender, kundeliste og galleri. Du lager den selv, gratis.</p>
+      </div>
+    </div>
+    <div class="foot-cols">
+      <div class="foot-col">
+        <h5>Slik fungerer det</h5>
+        <a href="funksjoner.html">Funksjoner</a>
+        <a href="priser.html">Priser</a>
+        <a href="vanlige-sporsmal.html">Vanlige spørsmål</a>
+        <a href="index.html#produkt">Alt på ett sted</a>
+        <a href="kom-i-gang.html">Kom i gang</a>
+      </div>
+      <div class="foot-col">
+        <h5>Kontakt</h5>
+        <a href="mailto:info@trybarberhq.com">info@<wbr>trybarberhq.com</a>
+        <a href="https://www.instagram.com/barberhq__/" target="_blank" rel="noopener">Instagram</a>
+      </div>
+      <div class="foot-col">
+        <h5>Juridisk</h5>
+        <a href="vilkar.html">Vilkår</a>
+        <a href="vilkar.html#personvern">Personvern for barbere</a>
+        <a href="personvern.html">Personvern for kunder</a>
+        <a href="databehandleravtale.html">Databehandleravtale</a>
+        <a href="vilkar.html#cookies">Cookies</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>&copy; 2026 BarberHQ. Alle rettigheter forbeholdt.</span>
+      <div class="foot-social">
+        <a href="https://www.instagram.com/barberhq__/" target="_blank" rel="noopener" aria-label="Instagram"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4m0 4a4 4 0 0 1 4 -4h8a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4z"/><path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M16.5 7.5l0 .01"/></svg></a>
+        <a href="https://www.tiktok.com/@barber_hq_" target="_blank" rel="noopener" aria-label="TikTok"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 7.917v4.034a9.948 9.948 0 0 1 -5 -1.951v4.5a6.5 6.5 0 1 1 -8 -6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"/></svg></a>
+        <a href="mailto:info@trybarberhq.com" aria-label="E-post"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+var nav=document.getElementById('nav');
+window.addEventListener('scroll',function(){nav.classList.toggle('scrolled',window.scrollY>10);});
+var burger=document.getElementById('nav-burger');
+if(burger){burger.addEventListener('click',function(){nav.classList.toggle('open');});
+  document.querySelectorAll('#nav-panel a').forEach(function(a){a.addEventListener('click',function(){nav.classList.remove('open');});});}
+</script>
+<script>
+/* «Mitt dashbord» i nav-hjørnet når barberen er innlogget — ett trykk tilbake til dashbordet fra alle
+   markedssidene (f.eks. Vilkår/Personvern/Support fra Konto i hjemskjerm-appen). Innloggingssjekken er
+   GET /api/dashboard/session (svarer {loggedIn}). Sist kjente svar huskes, så en innlogget barber ser riktig
+   knapp med en gang; sjekken retter det etterpå. Feil/timeout → ingen endring. Utlogget/401 → «Kom i gang gratis». */
+(function(){
+  var a=document.getElementById('navCta'); if(!a||!a.firstElementChild) return;
+  var UT={t:'Kom i gang gratis',h:'kom-i-gang.html'}, INN={t:'Mitt dashbord',h:'dashboard.html'};
+  function sett(inn){ var v=inn?INN:UT, o=inn?UT:INN; a.firstElementChild.textContent=v.t; a.setAttribute('href',v.h); a.setAttribute('data-annen',o.t);
+    a.classList.toggle('nav-cta-inn',!!inn); }   // innlogget: hvit knapp (.nav-cta-inn)
+  try{ if(localStorage.getItem('bhq-innlogget')==='1') sett(true); }catch(e){}
+  fetch('https://api.trybarberhq.com/api/dashboard/session',{credentials:'include'})
+    .then(function(r){ if(r.status===401) return {loggedIn:false}; return r.ok?r.json():null; })
+    .then(function(d){ if(!d) return; var inn=d.loggedIn===true; sett(inn);
+      try{ localStorage.setItem('bhq-innlogget',inn?'1':'0'); }catch(e){} })
+    .catch(function(){});
+})();
+</script>
+</body>
+</html>
