@@ -37,6 +37,8 @@ Backend-koden ligger ett nivå ned: `C:\Users\henri\Desktop\barberhq-backend\bar
 - **Større tekniske oppgaver:** legg fram en plan og vent på ja før du koder. Design kan du bygge rett i `_utkast/`.
 - **Det siste Henrik har sagt gjelder.** Endrer det en låst beslutning, nevn det kort og oppdater regelen. Ta ikke opp lukkede
   saker uoppfordret.
+- **Før du foreslår eller bygger noe nytt:** les strategien (mål, rekkefølge og tre spørsmål) i backend-repoet:
+  `C:\Users\henri\Desktop\barberhq-backend\barberhq-backend\docs\strategi-2027.md`.
 - Si fra når en idé er dårlig.
 - **Én økt per repo.** Endrer filer seg uten at du gjorde det: stopp, ikke commit eller stash.
 - Start servere, Docker og watchere bare når oppgaven trenger dem, og stopp dine egne før du rapporterer. Si hva som kjørte.
