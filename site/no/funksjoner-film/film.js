@@ -16,10 +16,13 @@
   var redusert = matchMedia('(prefers-reduced-motion: reduce)');
   var NAV = 69, SLUTT = 5.74, ANKER = 4.16;
   /* Tempoet: [til filmtid, px scroll på mobil, 1 = hvilepunkt]. I et hvilepunkt står teksten helt framme. Mellom to hvilepunkter ligger en kort
-     overgang. Stopper siden midt i en overgang, legger filmen seg til ro i nærmeste hvilepunkt (hvil), så ingen stopp er uten tekst. */
-  var PX = 560, TAKT = [[.17, 230, 1], [.40, 85], [.92, 300, 1], [1.27, 90], [1.45, 225, 1], [1.80, 90], [2.13, 245, 1], [2.50, 95], [2.71, 75, 1], [2.95, 150, 1], [3.19, 85], [3.39, 230, 1], [3.62, 80], [3.77, 230, 1], [4.12, 90],
+     overgang. Stopper siden midt i en overgang, legger filmen seg til ro i nærmeste hvilepunkt (hvil), så ingen stopp er uten tekst.
+     Fram til START følger bildet fingeren hele veien, uten overganger og uten etterslep. Bare overskriften har egen klokke. På mobil er det de fire
+     første scenene. På desktop bytter tekst og bilde side etter «Siden er din», og da trengs de korte overgangene. */
+  var PX = 560, START, TAKT, TEMPO, FORST = [[.42, 300, 1], [.98, 390, 1], [1.10, 186, 1], [1.28, 85, 1], [1.46, 115, 1], [1.64, 70, 1], [2.13, 380, 1]], FORST_B = [[.42, 300, 1], [.98, 370, 1], [1.27, 90], [1.45, 225, 1], [1.80, 90], [2.13, 245, 1]],
+    RESTEN = [[2.50, 95], [2.71, 75, 1], [2.95, 150, 1], [3.19, 85], [3.39, 230, 1], [3.62, 80], [3.77, 230, 1], [4.12, 90],
     [4.27, 225, 1], [4.52, 85], [4.70, 240, 1], [4.99, 90], [5.21, 245, 1], [5.45, 85], [SLUTT, 260, 1]];
-  var TEMPO = TAKT.map(function (q, i) { var fra = i ? TAKT[i - 1][0] : 0; return [fra, q[1] / PX / (q[0] - fra)]; }).concat([[SLUTT, 1]]);
+  function settTakt(B) { START = B ? .98 : 2.13; TAKT = (B ? FORST_B : FORST).concat(RESTEN); TEMPO = TAKT.map(function (q, i) { var fra = i ? TAKT[i - 1][0] : 0; return [fra, q[1] / PX / (q[0] - fra)]; }).concat([[SLUTT, 1]]); }
   function hvil(t) { for (var i = 1; i < TAKT.length; i++) if (!TAKT[i][2] && t > TAKT[i - 1][0] && t < TAKT[i][0]) return t - TAKT[i - 1][0] < TAKT[i][0] - t ? TAKT[i - 1][0] : TAKT[i][0]; return t; }
   function skru(t) { for (var s = 0, i = 0; i < TEMPO.length && t > TEMPO[i][0]; i++) s += (Math.min(t, i + 1 < TEMPO.length ? TEMPO[i + 1][0] : t) - TEMPO[i][0]) * TEMPO[i][1]; return s; }
   function uskru(s) { for (var i = 0; ; i++) { var l = i + 1 < TEMPO.length ? (TEMPO[i + 1][0] - TEMPO[i][0]) * TEMPO[i][1] : Infinity; if (s <= l) return TEMPO[i][0] + s / TEMPO[i][1]; s -= l; } }
@@ -59,7 +62,7 @@
 
   /* ---------- Motoren ---------- */
   var E = { lin: function (p) { return p; }, io: function (p) { return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }, s: function (p) { return p * p * (3 - 2 * p); },
-    ut: function (p) { return 1 - Math.pow(1 - p, 3); }, inn: function (p) { return p * p * p; }, sprett: function (p) { var c = 1.5; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); } };
+    ut: function (p) { return 1 - Math.pow(1 - p, 3); }, inn: function (p) { return p * p * p; }, g: function (p) { return p * (1.5 - .5 * p); }, u: function (p) { return p * (1.75 - .75 * p); }, sprett: function (p) { var c = 1.5; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); } };
   var spor = [];
   function verdi(k, t) {
     if (t <= k[0][0]) return k[0][1]; var n = k.length - 1; if (t >= k[n][0]) return k[n][1];
@@ -70,19 +73,26 @@
   function K(el, p, valg) {
     if (!el) return; var a = Infinity, b = -Infinity, tr = [];
     for (var n in p) { if (n === 'fn') continue; a = Math.min(a, p[n][0][0]); b = Math.max(b, p[n][p[n].length - 1][0]); if (TR.indexOf(n) >= 0) tr.push(n); }
-    spor.push({ el: el, p: p, a: a, b: b, tr: tr, skjul: !(valg && valg.synlig), kl: valg && valg.kl, sist: {}, forrige: null });
+    spor.push({ el: el, p: p, a: a, b: b, tr: tr, skjul: !(valg && valg.synlig), kl: valg && valg.kl, alltid: valg && valg.alltid, sist: {}, forrige: null });
   }
   /* Klokker: en bevegelse som først har startet, skal alltid bli ferdig, uansett hvor den besøkende stopper. Scrollen bestemmer bare OM den har
      startet (t >= naar). Da går p fra 0 til 1 på ms millisekunder, og sporet går fra a til e. Scroller du opp igjen, går den tilbake. I ro er
      p alltid 0 eller 1 og følger av scrollposisjonen alene, så reload og ankerlenker blir riktige. */
   var klokker = [], klNye = true;
   function klokke(naar, a, e, ms, opp) { var c = { naar: naar, a: a, e: e, ms: ms, opp: opp || ms * .65, p: 0 }; klokker.push(c); return c; }
-  function klTid(kl, t) { for (var i = kl.length - 1; i >= 0; i--) if (kl[i].p > 0) return kl[i].a + kl[i].p * (kl[i].e - kl[i].a); return Math.min(t, kl[0].a); }
-  function klGaa(t, dt) { var gaar = false; klokker.forEach(function (c) { var m = t >= c.naar ? 1 : 0; if (c.p === m) return; c.p = dt == null || (c.hopp && !m) || t < c.naar - .35 ? m : m ? Math.min(1, c.p + dt / c.ms) : Math.max(0, c.p - dt / c.opp); if (c.p !== m) gaar = true; }); return gaar; }
+  function klTid(kl, t) { if (kl[0].til) return txTid(kl[0], t); for (var i = kl.length - 1; i >= 0; i--) if (kl[i].p > 0) return kl[i].a + kl[i].p * (kl[i].e - kl[i].a); return Math.min(t, kl[0].a); }
+  function klGaa(t, dt) { var gaar = false; klokker.forEach(function (c) { var m = t >= c.naar ? 1 : 0; if (c.p === m) return; c.p = dt == null || (c.hopp && !m) || t < c.naar - .35 ? m : m ? Math.min(1, c.p + dt / c.ms) : Math.max(0, c.p - dt / c.opp); if (c.p !== m) gaar = true; }); return txGaa(t, dt) || gaar; }
+  /* Overskriftene i de fire første scenene: scrollen bestemmer hvilken som gjelder, og byttet går av seg selv. q er −1 før teksten kommer, 0 når den
+     står og 1 når den er borte. Den gamle er ute før den nye kommer inn. En overskrift som hoppes over i et raskt sveip, vises ikke. */
+  var tekster = [], TI = .17, TU = .09;
+  function txKl(fra, til, inn, ut, fri) { var c = { fra: fra, til: til, inn: inn, ut: ut, fri: fri, q: -1 }; tekster.push(c); return c; }
+  function txTid(c, t) { return c.q < 0 ? c.inn + (1 + c.q) * TI : c.q > 0 ? c.ut + c.q * TU : c.fri ? Math.max(c.inn + TI, t) : c.inn + TI; }
+  function txGaa(t, dt) { var gaar = false, opptatt = false; tekster.forEach(function (c) { var m = t < c.fra ? -1 : t >= c.til ? 1 : 0; if (dt == null || c.q * m === -1) c.q = m; if (!m || c.q === m) return; gaar = true; c.q = m > 0 ? Math.min(1, c.q + dt / 150) : Math.max(-1, c.q - dt / 150); if (Math.abs(c.q) < .7) opptatt = true; });
+    tekster.forEach(function (c) { if (!c.q || t < c.fra || t >= c.til) return; gaar = true; if (!opptatt) c.q = c.q < 0 ? Math.min(0, c.q + dt / 260) : Math.max(0, c.q - dt / 200); }); return gaar; }
   var HVIL = 'translate3d(0px,0px,0px)';
   function f2(v) { return Math.round(v * 100) / 100; }
   function skriv(q, t) {
-    var side = t <= q.a ? -1 : t >= q.b ? 1 : 0; if (side && q.forrige === side) return; q.forrige = side;
+    var side = t <= q.a ? -1 : t >= q.b ? 1 : 0; if (side && q.forrige === side && !q.alltid) return; q.forrige = side;
     var p = q.p, st = q.el.style, l = q.sist, v = {};
     for (var n in p) if (n !== 'fn') v[n] = verdi(p[n], t);
     if (p.o) { var o = f2(v.o); if (l.o !== o) { l.o = o; st.opacity = o; if (q.skjul) st.visibility = o <= 0 ? 'hidden' : 'visible'; } if (o <= 0 && q.skjul) { q.forrige = side || null; if (!side) return; } }
@@ -225,8 +235,8 @@
   function oppsett() {
     W = lerret.clientWidth; H = $('[data-sc="hero"]').clientHeight; var LH = lerret.offsetHeight, B = W >= 900, lav = H < 640, brett = !B && W >= 600, m = $('[data-sc="hero"] .tx').offsetLeft;
     var sp = (W - 2 * m - 64) / 2, vm = m + sp / 2, hm0 = W - m - sp / 2; U = B ? Math.max(620, Math.min(860, H * .88)) : Math.max(PX, Math.min(600, H * .70));
-    var SPOR = Math.round(skru(SLUTT) * U); rot.style.setProperty('--spor', SPOR + 'px'); rot.style.setProperty('--anker', Math.round(skru(ANKER) * U) + 'px');
-    spor = []; klokker = []; klNye = true; $$('[style]', film).forEach(function (e) { if (e === lys) return; ['transform', 'opacity', 'visibility', 'clipPath', 'borderRadius'].forEach(function (p) { e.style[p] = ''; }); });
+    settTakt(B); var SPOR = Math.round(skru(SLUTT) * U); rot.style.setProperty('--spor', SPOR + 'px'); rot.style.setProperty('--anker', Math.round(skru(ANKER) * U) + 'px');
+    spor = []; klokker = []; tekster = []; klNye = true; $$('[style]', film).forEach(function (e) { if (e === lys) return; ['transform', 'opacity', 'visibility', 'clipPath', 'borderRadius'].forEach(function (p) { e.style[p] = ''; }); });
     timen.innerHTML = ''; flater = {}; lerret.classList.remove('slipp');
     var P = B ? { hero: 'midt', side: 'midt', varsel: 'midt hoyre', kal: 'midt', tall: 'bunn', story: 'midt hoyre', sms: 'bunn', reb: 'bunn', linje: 'midt hoyre', verv: 'midt', lojal: 'midt' }
       : { hero: 'topp', side: 'topp', varsel: 'bunn', kal: 'bunn', tall: 'bunn', story: 'topp', sms: 'bunn', reb: 'bunn', linje: 'topp', verv: 'bunn', lojal: 'topp' };
@@ -235,8 +245,12 @@
     malRund(B ? 900 : 620); lysOppsett(B ? Math.round(W * .30) : 0, NAV, B ? W - Math.round(W * .30) : W, H - NAV);
 
     // Overskriften står til den neste kommer: hver inn-tid ligger rett etter ut-tiden før
-    var BYTT = [['hero', .17], ['side', B ? 1.03 : .98], ['varsel', 1.50], ['kal', 2.17], ['tall', 3.01], ['story', 3.43], ['sms', 3.90], ['reb', B ? 4.35 : 4.33], ['linje', 4.74], ['verv', B ? 5.215 : 5.25], ['lojal', 0]];
-    BYTT.forEach(function (q, i) { tekst(q[0], i ? BYTT[i - 1][1] + (B && q[0] === 'lojal' ? .07 : .02) : 0, q[1]); });   // desktop: de to siste overskriftene står på samme sted, så den ene må ut først
+    var KLOKKET = B ? 2 : 4, BYTT = [['hero', .35], ['side', B ? 1.03 : .98], ['varsel', B ? 1.50 : 1.55], ['kal', 2.17], ['tall', 3.01], ['story', 3.43], ['sms', 3.90], ['reb', B ? 4.35 : 4.33], ['linje', 4.74], ['verv', B ? 5.215 : 5.25], ['lojal', 0]];
+    BYTT.forEach(function (q, i) { var inn = i ? BYTT[i - 1][1] + (B && q[0] === 'lojal' ? .07 : .02) : 0; tekst(q[0], inn, q[1], i < KLOKKET ? [txKl(i ? BYTT[i - 1][1] : -1, i < KLOKKET - 1 ? q[1] : 9, inn, q[1], i === KLOKKET - 1)] : null); });   // desktop: de to siste overskriftene står på samme sted, så den ene må ut først
+
+    // På mobil glir siden opp bak «Ny booking.», og kalenderen trekker seg ut bak «Hele dagen». Skyggen under teksten holder den lesbar imens. Den følger
+    // teksten, som har egen klokke, og skrives derfor også utenfor sporet (alltid). Ellers ble den stående når man scrollet opp igjen.
+    [['varsel', [[.98, 1], [1.05, 1], [1.085, 0]]], ['kal', [[1.64, 1], [1.95, 1], [2.08, 0]]]].forEach(function (q, i) { var c = tekster[i + 2], tx = $('[data-sc="' + q[0] + '"] .tx'); tx.style.removeProperty('--skygge'); if (c) K(tx, { v: q[1], fn: function (v, t, st) { st.setProperty('--skygge', f2(v.v * Math.max(0, 1 - Math.abs(c.q)))); } }, { synlig: 1, alltid: 1 }); });
 
     /* 0–1,1: tre barbere, tre sider. De ligger som en kortstokk der alle logoene og navnene synes, samles til én, og siden bytter eier:
        Grand Barber → BarberHQ → FadesByNoah → Grand Barber, der timen bookes. Så går kameraet ned til knappen. */
@@ -244,22 +258,23 @@
     var ark = [$('.ark1'), $('.ark2'), $('.ark3'), $('.ark0')]; ark.forEach(function (a) { a.style.width = pw + 'px'; });
     var ss = B ? Math.min(.84, H / 1000) : 1, stripe = pw * ss * (B ? .45 : .415), hy = B ? NAV + 34 + stripe * 2 + ph * ss / 2 : under('hero') + (lav ? 15 : 16) + stripe * 1.62 + ph * .44, sy = B ? H * .56 + ph * .06 : under('side') + 20 + ph / 2, by = (B ? H * .5 : H * .56) - (785 / 826 - .5) * ph;
     var V = B ? [[-pw * .30, 0, 0], [pw * .02, -stripe, -60], [pw * .34, -stripe * 1.96, -120]] : [[-W * .015, 0, 0], [W * .035, -stripe * .96, -50], [W * .085, -stripe * 1.9, -100]], h = B ? { rx: 14, ry: -16, rz: 4 } : { rx: 26, ry: 0, rz: -7 };
-    var TOERK = [[.46, .60], [.64, .78], [.82, .95]];
-    ark.forEach(function (a, i) { var v = V[i] || [0, 0, 0], siste = i === 3;
-      K(a, { x: [[0, sx + v[0] - pw / 2], [.42, sx - pw / 2, 'io'], [1.10, sx - pw / 2]], y: [[0, hy + v[1] - ph / 2], [.42, sy - ph / 2, 'io'], [.92, sy - ph / 2 - 14, 'lin'], [1.09, by - ph / 2, 'io'], [1.28, by - ph / 2 - 40]],
-        z: [[0, v[2]], [.42, 0, 'io'], [1.10, 0], [1.28, -260]], rx: [[0, h.rx], [.44, 0, 'io']], ry: [[0, h.ry], [.44, 0, 'io']], rz: [[0, h.rz], [.44, 0, 'io']], s: [[0, ss], [.42, 1, 'io']],
-        o: siste ? [[.60, 0], [.601, 1], [1.09, 1], [1.165, 0]] : [[TOERK[i][1], 1], [TOERK[i][1] + .001, 0]],
-        v: siste ? [[0, 0], [.01, 0]] : [[TOERK[i][0], 0], [TOERK[i][1], 1, 's']],
-        fn: siste ? null : function (v, t, st) { var y = -22 + v.v * 144; st.clipPath = v.v <= 0 ? '' : 'polygon(-6% ' + f2(y + 11) + '%,106% ' + f2(y - 11) + '%,106% 106%,-6% 106%)'; } }); });
+    /* Skillet mellom to sider går oppover med fingeren, i jevn fart. Det neste kommer inn nederst idet det forrige går ut øverst, så noe beveger seg hele tiden. */
+    var TOERK = [[.22, .61], [.445, .795], [.63, .98]], v0 = Math.min(1.12, (H - (sy - ph / 2)) / ph + .13), TOPP = 1.084;
+    var stokk = function (v, r) { return { x: [[0, sx + v[0] - pw / 2], [.42, sx - pw / 2, r], [1.10, sx - pw / 2]], y: [[0, hy + v[1] - ph / 2], [.42, sy - ph / 2 + 8, r], [.98, sy - ph / 2 - 8, 'lin'], [TOPP, by - ph / 2, 'lin'], [1.26, by - ph / 2 - ph * .2, 'lin']],
+      z: [[0, v[2]], [.42, 0, r], [1.10, 0], [1.26, -260, 'lin']], rx: [[0, h.rx], [.42, 0, r]], ry: [[0, h.ry], [.42, 0, r]], rz: [[0, h.rz], [.42, 0, r]], s: [[0, ss], [.42, 1, r]] }; };
+    ark.forEach(function (a, i) { var siste = i === 3, k = stokk(V[i] || [0, 0, 0], 'g');
+      k.o = siste ? [[.60, 0], [.601, 1], [1.086, 1], [1.13, 0]] : [[TOERK[i][1], 1], [TOERK[i][1] + .001, 0]];
+      if (!siste) { k.v = [[TOERK[i][0], v0 * 100], [TOERK[i][1], -13, 'lin']]; k.fn = function (v, t, st) { st.clipPath = v.v >= v0 * 100 ? '' : 'polygon(-6% -6%,106% -6%,106% ' + f2(v.v - 11) + '%,-6% ' + f2(v.v + 11) + '%)'; }; }
+      K(a, k); });
 
     // En lys kant følger skillet når siden bytter eier, ellers ser to mørke sider ut som én ødelagt side
-    var sv = $('.sveip'), sk0 = Math.atan2(-.22 * ph, 1.12 * pw) * 180 / Math.PI; sv.style.width = pw + 'px'; sv.style.height = ph + 'px'; K(sv, { x: [[.45, sx - pw / 2], [.96, sx - pw / 2]], y: [[.42, sy - ph / 2], [.92, sy - ph / 2 - 14, 'lin'], [1.09, by - ph / 2, 'io']], o: [[.459, 0], [.46, 1], [.95, 1], [.951, 0]] });
-    var svy = [], svo = []; TOERK.forEach(function (q) { svy.push([q[0], -.22 * ph, 'lin'], [q[1], 1.22 * ph], [q[1] + .001, -.22 * ph]); svo.push([q[0], 1], [q[1], 1], [q[1] + .001, 0], [q[1] + .002, 0]); }); K(sv.firstElementChild, { y: svy, rz: [[0, sk0], [.01, sk0]], o: svo });
+    var sv = $('.sveip'), sk0 = Math.atan2(-.22 * ph, 1.12 * pw) * 180 / Math.PI, svk = stokk(V[0], 'g'); sv.style.width = pw + 'px'; sv.style.height = ph + 'px'; svk.o = [[TOERK[0][0] - .001, 0], [TOERK[0][0], 1], [TOERK[2][1], 1], [TOERK[2][1] + .001, 0]]; K(sv, svk);
+    TOERK.forEach(function (q, i) { K(sv.children[i], { y: [[q[0], v0 * ph], [q[1], -.13 * ph, 'lin']], rz: [[0, sk0], [.01, sk0]], o: [[q[0], 0], [q[0] + .001, 1], [q[1], 1], [q[1] + .001, 0]] }); });
 
     /* Timen. Hver form er et rektangel [x, y, bredde, høyde, radius] og en flate med eget innhold. */
     var kn = { x: sx - pw / 2 + 16 / 390 * pw, y: by - ph / 2 + 759 / 826 * ph, w: 358 / 390 * pw, h: 52 / 826 * ph, r: 12 * pw / 390 };
-    var vw = B ? Math.min(460, sp) : Math.min(W - 2 * m, brett ? 440 : 360), vh = B ? 96 : 76, va = { x: B ? vm - vw / 2 : (W - vw) / 2, y: B ? H * .55 - vh / 2 : H * .41, w: vw, h: vh, r: B ? 26 : 22 };
-    var ur = $('.ur'); var urx = B ? vm - ur.offsetWidth / 2 : (W - ur.offsetWidth) / 2; K(ur, { x: [[1.1, urx], [1.11, urx]], y: [[1.16, va.y - ur.offsetHeight + 34], [1.29, va.y - ur.offsetHeight - (B ? 34 : 26), 'ut'], [1.44, va.y - ur.offsetHeight - (B ? 34 : 26)], [1.56, va.y - ur.offsetHeight - 90, 'inn']], o: [[1.165, 0], [1.26, 1], [1.45, 1], [1.53, 0]] });
+    var vw = B ? Math.min(460, sp) : Math.min(W - 2 * m, brett ? 440 : 360), vh = B ? 96 : 76, va = { x: B ? vm - vw / 2 : (W - vw) / 2, y: B ? H * .62 - vh / 2 : H * .50, w: vw, h: vh, r: B ? 26 : 22 }, vb0 = { x: va.x, y: B ? H * .52 - vh / 2 : H * .40, w: vw, h: vh, r: va.r };
+    var ur = $('.ur'); var urx = B ? vm - ur.offsetWidth / 2 : (W - ur.offsetWidth) / 2; K(ur, { x: [[1.1, urx], [1.11, urx]], y: [[1.15, va.y - ur.offsetHeight + 44], [1.28, va.y - ur.offsetHeight - 14, B ? 'ut' : 'lin'], [1.46, vb0.y - ur.offsetHeight - 26, 'lin'], [1.57, vb0.y - ur.offsetHeight - 90, B ? 'inn' : 'lin']], o: [[1.17, 0], [1.25, 1], [1.45, 1], [1.53, 0]] });
     // Kalenderen: kameraet tett på 15:00 → hele dagen på skrå → rett opp og klemt sammen til én stolpe
     var KW = B ? Math.min(440, sp * .92) : Math.min(350, W - 26); kal.style.width = KW + 'px'; var ks = B ? Math.min(1.45, sp / (KW - 44)) : (W - 28) / (KW - 44), kcx = B ? hm0 : W / 2, klx = B ? kcx : 14 - (44 - KW / 2) * ks;
     var j = DAG[JONAS], jy = KTOPP + (j[0] - 600) * PPM, jh = (j[1] - j[0]) * PPM - 2, jm = B ? H * .5 : H * .40;
@@ -274,13 +289,13 @@
       kam: { tx: [[2.40, 13], [2.56, 8.6, 's'], [2.72, 7], [3.2, 7]], d: [[2.40, d0], [2.55, d1 * .72, 's'], [2.73, d1 * 1.0, 's'], [2.96, d1], [3.12, d1 * .9]], yaw: [[2.40, 0], [2.55, .72, 's'], [2.74, 0, 's']], pit: [[2.40, 0], [2.54, .20], [2.75, .07, 's']],
         ox: [[2.40, B ? ox1 : W / 2], [2.72, ox1]], oy: [[2.36, oy], [3, oy]] } };
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    var st0 = boksen(IDAG, 2.36, LA['2uker']), KD = KH - KTOPP;   // stolpen kalenderdagen skal bli til
-    K(kal, { x: [[1.64, k0.x - KW / 2], [1.90, kcx - KW / 2 - (B ? 0 : 6), 's'], [2.14, kcx - KW / 2 - (B ? 0 : 14)], [2.36, st0.x + st0.w / 2 - KW / 2 - 22 * (st0.w / (KW - 44)), 'io']],
-      y: [[1.64, k0.y - KH / 2], [1.90, ky - KH / 2, 's'], [2.14, ky - KH / 2 - 14], [2.36, st0.y + st0.h / 2 - KH / 2 - KTOPP / 2 * (st0.h / KD), 'io']],
-      rx: [[1.64, 0], [1.90, B ? 16 : 26, 's'], [2.14, B ? 12 : 20], [2.34, 0, 'io']], ry: [[1.64, 0], [1.90, B ? -24 : 0, 's'], [2.14, B ? -18 : 0], [2.34, 0, 'io']], rz: [[1.64, 0], [1.90, B ? 5 : -9, 's'], [2.14, B ? 3 : -6], [2.34, 0, 'io']],
-      sx: [[1.64, ks], [1.90, kf, 's'], [2.14, kf * 1.03], [2.36, st0.w / (KW - 44), 'io']], sy: [[1.64, ks], [1.90, kf, 's'], [2.14, kf * 1.03], [2.36, st0.h / KD, 'io']], o: [[1.48, 0], [1.62, 1], [2.372, 1], [2.40, 0]] });
+    var st0 = boksen(IDAG, 2.36, LA['2uker']), KD = KH - KTOPP, KA = B ? 1.90 : 2.10, KK = B ? 's' : 'u';   // stolpen kalenderdagen skal bli til
+    K(kal, { x: [[1.64, k0.x - KW / 2], [KA, kcx - KW / 2 - (B ? 0 : 6), KK], [2.14, kcx - KW / 2 - (B ? 0 : 14)], [2.36, st0.x + st0.w / 2 - KW / 2 - 22 * (st0.w / (KW - 44)), 'io']],
+      y: [[1.64, k0.y - KH / 2], [KA, ky - KH / 2, KK], [2.14, ky - KH / 2 - 14], [2.36, st0.y + st0.h / 2 - KH / 2 - KTOPP / 2 * (st0.h / KD), 'io']],
+      rx: [[1.64, 0], [KA, B ? 16 : 26, KK], [2.14, B ? 12 : 20], [2.34, 0, 'io']], ry: [[1.64, 0], [KA, B ? -24 : 0, KK], [2.14, B ? -18 : 0], [2.34, 0, 'io']], rz: [[1.64, 0], [KA, B ? 5 : -9, KK], [2.14, B ? 3 : -6], [2.34, 0, 'io']],
+      sx: [[1.64, ks], [KA, kf, KK], [2.14, kf * 1.03], [2.36, st0.w / (KW - 44), 'io']], sy: [[1.64, ks], [KA, kf, KK], [2.14, kf * 1.03], [2.36, st0.h / KD, 'io']], o: [[1.48, 0], [1.62, 1], [2.372, 1], [2.40, 0]] });
     var rekkefolge = [9, 7, 6, 10, 5, 11, 4, 3, 2, 1, 0];
-    $$('.blk', kal).forEach(function (b, i) { var a = 1.66 + rekkefolge.indexOf(i) * .028;
+    $$('.blk', kal).forEach(function (b, i) { var a = 1.65 + rekkefolge.indexOf(i) * .028;
       if (i === JONAS) K(b, { o: [[1.638, 0], [1.64, 1]] }); else K(b, { o: [[a, 0], [a + .05, 1]], z: [[a, 190], [a + .1, 0, 'ut']], y: [[a, i < JONAS ? -46 : 46], [a + .1, 0, 'ut']] });
       $$('b,time,span', b).forEach(function (e) { K(e, { o: [[2.14, 1], [2.24, 0]] }, { synlig: 1 }); }); });
     $$('.kal-topp,.kal-kl,.kal-linje', kal).forEach(function (e) { K(e, { o: [[2.13, 1], [2.22, 0]] }, { synlig: 1 }); });
@@ -349,17 +364,17 @@
     K($('#cta'), { o: [[LA1 + .002, 0], [LA1 + .006, 1]] }, { synlig: 1, kl: [fly] });
 
     /* Formene til timen, i rekkefølge: [t fra, t til, form] */
-    var p0 = prikk(0), p1 = prikk(1), tom = { x: 0, y: 0, w: 0, h: 0 }, ap = [[1.085, kn], [1.12, kn], [1.28, va], [1.46, va], [1.64, blk], [1.645, blk], [2.955, tom], [3.16, sm], [3.42, sm], [3.60, s1], [3.77, s1], [3.86, p0], [3.861, p0], [4.02, p1], [4.13, s2], [4.29, s2], [4.47, mld], [4.70, mld], [4.89, ml], [5.21, ml], [5.34, t10], [5.70, t10]];
-    var T = { x: [], y: [], w: [], h: [], r: [] }; tomK = {}; ap.forEach(function (a) { for (var q in T) { var ny = [a[0], q === 'x' || q === 'y' ? Math.round(a[1][q]) : a[1][q] || 0, a[0] === 4.02 ? 's' : 'io']; T[q].push(ny); if (a[1] === tom) tomK[q] = ny; } });
+    var p0 = prikk(0), p1 = prikk(1), tom = { x: 0, y: 0, w: 0, h: 0 }, ap = [[1.085, kn], [B ? 1.12 : 1.086, kn], [B ? 1.28 : 1.27, va], [1.46, vb0], [1.64, blk], [1.645, blk], [2.955, tom], [3.16, sm], [3.42, sm], [3.60, s1], [3.77, s1], [3.86, p0], [3.861, p0], [4.02, p1], [4.13, s2], [4.29, s2], [4.47, mld], [4.70, mld], [4.89, ml], [5.21, ml], [5.34, t10], [5.70, t10]];
+    var T = { x: [], y: [], w: [], h: [], r: [] }; tomK = {}; ap.forEach(function (a) { for (var q in T) { var ny = [a[0], q === 'x' || q === 'y' ? Math.round(a[1][q]) : a[1][q] || 0, a[0] === 1.46 || !B && a[0] < 1.7 ? 'lin' : a[0] === 4.02 ? 's' : 'io']; T[q].push(ny); if (a[1] === tom) tomK[q] = ny; } });
     if (B) { for (var im = 0; T.x[im][0] !== 4.89;) im++; T.y[im] = [4.79, Math.round(ml.y), 'io']; T.x.splice(im, 0, [4.765, Math.round(mld.x)]); }   // desktop: SMS-en går opp før den krysser siden, så den aldri ligger over en overskrift
     var D = LA1 - LA0, m1 = LA0 + D * .42, m2 = LA0 + D * .74, dd = t10.w, xr = Math.round(ct.x + ct.w - dd), yr = Math.round(ct.y + (ct.h - dd) / 2);
     T.x.push([m1, xr, 's'], [m2, xr], [LA1, Math.round(ct.x), 's']); T.y.push([m2, yr, 's'], [LA1, Math.round(ct.y), 's']); T.w.push([m2, dd], [LA1, ct.w, 's']); T.h.push([m2, dd], [LA1, ct.h, 's']); T.r.push([m2, dd / 2], [LA1, ct.r]);
     T.ha = [[4.78, 0], [4.89, 1], [5.21, 1], [5.25, 0]]; T.fn = function (v, t, st) { var r = f2(v.r) + 'px'; st.borderRadius = v.ha > 0 ? r + ' ' + r + ' ' + f2(v.r + (lh - v.r) * v.ha) + 'px ' + r : r; };   // hjørnet på meldingen
     T.o = [[1.084, 0], [1.085, 1], [1.640, 1], [1.645, 0], [2.95, 0], [2.96, 1], [LA1 + .006, 1], [LA1 + .012, 0]]; T.rz = [[2.96, 0], [3.16, B ? -5 : -4], [3.40, B ? -3 : -2], [3.58, 0]]; K(timen, T, { kl: [fly] });
     var u = pw / 390, vis = function (n, a, b, c, d, kl) { K(flater[n], { o: [[a, 0], [b, 1], [c, 1], [d, 0]] }, { kl: kl }); };
-    flate('knapp', '<span>Velg dato og tid</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>', 'background:#b08c32;color:#1d1d1f;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:600;font-size:' + 15 * u + 'px'); $('svg', flater.knapp).style.cssText = 'position:absolute;right:' + 15 * u + 'px;width:' + 19 * u + 'px;height:' + 19 * u + 'px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round'; K(flater.knapp, { o: [[1.12, 1], [1.22, 0]] });
-    flate('varsel', '<div class="varsel" style="width:' + vw + 'px;height:' + vh + 'px;max-width:none;border-radius:0;' + (B ? 'font-size:18px;gap:16px;padding:0 20px' : '') + '"><img src="icons/icon-192.png" alt="" ' + (B ? 'style="width:52px;height:52px;border-radius:13px"' : '') + '><span><b>Ny booking</b>Jonas, fredag 15:00, Skinfade</span></div>', 'background:#1d1d21;box-shadow:inset 0 0 0 1px #33333a'); vis('varsel', 1.13, 1.22, 1.52, 1.58); K($('.varsel', flater.varsel), { o: [[1.45, 1], [1.515, 0]] }, { synlig: 1 });
-    flate('blk', '<div class="blk" style="--b:#4d8bff;left:0;right:auto;top:0;width:' + (KW - 44) + 'px;height:' + jh + 'px;transform:scale(' + ks + ');transform-origin:0 0">' + blkHtml(j) + '</div>', 'background:#17223a'); vis('blk', 1.50, 1.56, 1.8, 1.81); $$('.blk>*', flater.blk).forEach(function (e) { K(e, { o: [[1.545, 0], [1.60, 1]] }, { synlig: 1 }); });
+    flate('knapp', '<span>Velg dato og tid</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>', 'background:#b08c32;color:#1d1d1f;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-weight:600;font-size:' + 15 * u + 'px'); $('svg', flater.knapp).style.cssText = 'position:absolute;right:' + 15 * u + 'px;width:' + 19 * u + 'px;height:' + 19 * u + 'px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round'; K(flater.knapp, { o: [[1.12, 1], [1.22, 0]] }); $$('span,svg', flater.knapp).forEach(function (e) { K(e, { o: [[1.086, 1], [1.115, 0]] }, { synlig: 1 }); });
+    flate('varsel', '<div class="varsel" style="width:' + vw + 'px;height:' + vh + 'px;max-width:none;border-radius:0;' + (B ? 'font-size:18px;gap:16px;padding:0 20px' : '') + '"><img src="icons/icon-192.png" alt="" ' + (B ? 'style="width:52px;height:52px;border-radius:13px"' : '') + '><span><b>Ny booking</b>Jonas, fredag 15:00, Skinfade</span></div>', 'background:#1d1d21;box-shadow:inset 0 0 0 1px #33333a'); vis('varsel', 1.09, 1.14, 1.55, 1.60); K($('.varsel', flater.varsel), { o: [[1.12, 0], [1.175, 1], [1.48, 1], [1.53, 0]] }, { synlig: 1 });
+    flate('blk', '<div class="blk" style="--b:#4d8bff;left:0;right:auto;top:0;width:' + (KW - 44) + 'px;height:' + jh + 'px;transform:scale(' + ks + ');transform-origin:0 0">' + blkHtml(j) + '</div>', 'background:#17223a'); vis('blk', 1.50, 1.56, 1.8, 1.81); $$('.blk>*', flater.blk).forEach(function (e) { K(e, { o: [[1.535, 0], [1.59, 1]] }, { synlig: 1 }); });
     flate('story', '<img src="funksjoner-film/story.webp" alt="" style="width:100%;height:auto;display:block">', 'background:#dfe8fa;box-shadow:inset 0 0 0 2px #4d8bff'); K(flater.story, { o: [[2.95, 0], [2.951, 1], [3.50, 1], [3.51, 0]] }); K($('img', flater.story), { o: [[2.99, 0], [3.09, 1]] }, { synlig: 1 });
     var bob = 'padding:' + (B ? '20px 26px' : '14px 18px') + ';font-size:' + (B ? 21 : 16.5) + 'px;line-height:1.42;letter-spacing:-.01em;width:' + bw + 'px';
     flate('sms1', '<p style="' + bob + '">Hei Jonas! Minner om timen din hos Grand Barber i morgen kl 15:00.</p>', 'background:#28282e'); vis('sms1', 3.42, 3.49, 3.77, 3.81);
@@ -371,7 +386,7 @@
     flate('cta', '<span>Kom i gang gratis</span>', 'background:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;letter-spacing:-.02em;white-space:nowrap'); K(flater.cta, { o: [[m2 - .03, 0], [m2 + .01, 1]] }, { kl: [fly] }); K($('span', flater.cta), { o: [[m2 + (LA1 - m2) * .45, 0], [LA1 - .005, 1]] }, { synlig: 1, kl: [fly] });
 
     /* Den runde gløden følger timen, og i vervingen ligger den bak billettene. I stolpene er den av, der kommer lyset fra det som vises. Høyden holdes under menyen, så gløden aldri kuttes. */
-    var mid = function (r) { return [r.x + r.w / 2, r.y + r.h / 2]; }, L = [[0, [sx, B ? H * .55 : H * .62], .95, B ? 1.25 : .95], [.6, [sx, B ? sy : H * .6], .6, 1], [1.10, mid(kn), .55, .8], [1.26, mid(va), 1, B ? 1.1 : .85], [1.46, mid(va), .85, .9], [1.66, mid(blk), .8, 1], [2.0, [kcx, ky], .5, 1.1], [2.36, [st0.x + st0.w / 2, st0.y + st0.h / 2], 0, .9], [3.05, mid(sm), 0, .8], [3.22, mid(sm), .95, B ? 1.15 : .95],
+    var mid = function (r) { return [r.x + r.w / 2, r.y + r.h / 2]; }, L = [[0, [sx, B ? H * .55 : H * .62], .95, B ? 1.25 : .95], [.6, [sx, B ? sy : H * .6], .6, 1], [1.10, mid(kn), .55, .8], [1.26, mid(va), 1, B ? 1.1 : .85], [1.46, mid(vb0), .85, .9], [1.66, mid(blk), .8, 1], [2.0, [kcx, ky], .5, 1.1], [2.36, [st0.x + st0.w / 2, st0.y + st0.h / 2], 0, .9], [3.05, mid(sm), 0, .8], [3.22, mid(sm), .95, B ? 1.15 : .95],
       [3.42, mid(sm), .75, 1], [3.60, mid(s1), .6, .85], [3.86, mid(p0), .6, .55], [4.02, mid(p1), .75, .65], [4.13, mid(s2), .9, .9], [4.47, mid(mld), .6, .9], [4.70, mid(mld), .6, .9], [4.90, vmid, .95, B ? 1 : .95], [5.21, vmid, .95, B ? 1 : .95], [5.36, mid(t10), 0, .5], [5.60, mid(t10), 0, .45], [5.66, mid(t10), .9, .5], [5.72, mid(t10), 0, .5]];
     var gl = { x: [], y: [], sx: [], sy: [], o: [] }; L.forEach(function (l) { var y = l[1][1], sy = Math.min(l[3], Math.max(.2, (y - NAV) / (GLO / 2 * .9))); gl.x.push([l[0], l[1][0]]); gl.y.push([l[0], y]); gl.o.push([l[0], l[2]]); gl.sx.push([l[0], l[3]]); gl.sy.push([l[0], sy]); }); K($('.glo'), gl);
     settTom(); rot.classList.add('film-klar');
@@ -410,11 +425,11 @@
   }
   function rett(t) { naa = t; forrigeT = null; klNye = true; tegn(t); }   // uten bevegelse: start, reload, ny skjermstørrelse
   function ramme(tid) {
-    rulle = 0; if (!paa) return; var mt = vistT(), d = mt - naa, dt = Math.min(50, tid - sistTid || 16); sistTid = tid;
-    if (Math.abs(d) > 1.2) klNye = true; if (Math.abs(d) > 1.2 || Math.abs(d) < .0006) naa = mt; else naa += d * (1 - Math.exp(-dt / (ro ? 110 : TREG)));
+    rulle = 0; if (!paa) return; var mt = vistT(), d = mt - naa, dt = Math.max(1, Math.min(50, tid - sistTid || 16)), treg = (ro ? 110 : TREG) * (GROV ? Math.max(0, Math.min(1, (Math.max(mt, naa) - START) / .3)) : 1); sistTid = tid;   // mobil: ingen utjevning i starten, så bildet står når fingeren står
+    if (Math.abs(d) > 1.2) klNye = true; if (treg < 1 || Math.abs(d) > 1.2 || Math.abs(d) < .0006) naa = mt; else naa += d * (1 - Math.exp(-dt / treg));
     var l = lev(dt), k = !klNye && klGaa(naa, dt); if (l) forrigeT = null; iRo = !l && naa === mt; tegn(naa); iRo = true; if (l || k || naa !== mt) rulle = requestAnimationFrame(ramme);
   }
-  var TREG = matchMedia('(pointer:coarse)').matches ? 45 : 95;
+  var GROV = matchMedia('(pointer:coarse)').matches, TREG = GROV ? 45 : 95;
   function vekk() { if (!rulle && paa) { sistTid = performance.now(); rulle = requestAnimationFrame(ramme); } }
   function rullet() { ro = false; clearTimeout(roTid); roTid = setTimeout(function () { ro = true; vekk(); }, 140); vekk(); }
   function start() {
