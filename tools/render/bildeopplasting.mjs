@@ -199,7 +199,7 @@ async function plakat({ bilder = PLAKAT_BILDER, mal = 'Ett bilde', velger = true
       return json({ canvas: { w: 1080, h: 1350 }, celler: (PLAKAT_CELLER[n] || []).map(c => ({ ...c, aspect: Math.round(c.w / c.h * 1e4) / 1e4 })), tekst: n ? { x: 90, y: 760, w: 900, h: 340 } : null }); }
     if (p === '/api/dashboard/plakat/regler') return json(PLAKAT_REGLER);
     if (p === '/api/dashboard/profile') return json({ slug: 'grand-barber', email: 'g@b.no', hasPassword: true, name: 'Henrik', shop: 'Grand Barber', booking_horizon_days: 28 });
-    if (p === '/api/dashboard/design') return json({ palette: 'krem', font: 'jakarta', layout: 'profil', mode: 'mork', customAccent: null, savedLayout: 'profil' });
+    if (p === '/api/dashboard/din-side') return json({ utseende: { color_mode: 'mork' } });   // herfra leser plakaten lys/mørk; /design finnes ikke i backend
     if (p === '/api/dashboard/images') return json(bilder);
     if (p === '/api/dashboard/billing/status') return json({ subscription_status: 'active', page_status: 'live', plan: 'vekst', effective_plan: 'vekst', effective_plan_grunn: 'subscription', needs_attention: false, sms_pakker: [], sms_pakke_kan_kjopes: false });
     if (p === '/api/dashboard/settings') return json({ referral_reward_recipient: 'begge', referral_discount_pct: 45, loyalty_enabled: true, loyalty_threshold: 10, loyalty_pct: 100 });
