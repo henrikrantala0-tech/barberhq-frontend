@@ -49,10 +49,10 @@ const br = await chromium.launch(); let wk = null, prod = 0;
 let feil = 0, ok = 0;
 const sjekk = (c, t, d = '') => { if (c) ok++; else { feil++; console.log('  FEIL  ' + t + (d ? '  ' + String(d).slice(0, 320) : '')); } };
 
-async function apne({ bredde = 375, tema = 'dark', motor = 'chromium', mobil = bredde < 768, st = {} } = {}) {
+async function apne({ bredde = 375, tema = 'dark', motor = 'chromium', mobil = bredde < 768, hoyde = 900, st = {} } = {}) {
   st.bookinger = st.bookinger || BOOKINGER();
   const nett = motor === 'webkit' ? (wk ||= await webkit.launch()) : br;
-  const ctx = await nett.newContext({ viewport: { width: bredde, height: 900 }, deviceScaleFactor: 2, timezoneId: 'Europe/Oslo', reducedMotion: 'reduce', hasTouch: mobil, isMobile: mobil && motor === 'chromium',
+  const ctx = await nett.newContext({ viewport: { width: bredde, height: hoyde }, deviceScaleFactor: 2, timezoneId: 'Europe/Oslo', reducedMotion: 'reduce', hasTouch: mobil, isMobile: mobil && motor === 'chromium',
     ...(motor === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
   const page = await ctx.newPage(), s = { errs: [], avlys: [], skriv: [] };
   await page.clock.setFixedTime(NAA);
@@ -231,6 +231,24 @@ for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'],
   sjekk(s.errs.length === 0, `${T}: ingen JS-feil`, s.errs.join(' | '));
   await ctx.close();
 }
+// ── Lav skjerm, langt innhold: hvert trinn i «Fjern timen» er synlig uten at barberen ruller, og en oppfriskning flytter ikke arket (26.12.2026) ──
+await Promise.all([[375, 553, 'dark'], [320, 568, 'light'], [320, 460, 'dark']].map(async ([bredde, hoyde, tema]) => {
+  const T = `lav skjerm ${bredde}x${hoyde}`, liste = BOOKINGER(), b = liste.find(x => x.id === MADHAV);
+  Object.assign(b, { name: 'Christoffer Alexander Wilhelmsen-Bjørnstad', service: 'Klipp, skjegg og varmt håndkle med barbering', addons: ['Hårvask', 'Varmt håndkle'], price_label: '690 kr', price_nok: 690, referral_discount: { pct: 15, price_after_nok: 587 },
+    kundenotat: 'Kort på sidene, la det være litt lengde på toppen. Har sensitiv hud, så helst uten barberskum. Kommer kanskje fem minutter for sent.' });
+  const { ctx, page, s, st, trykk } = await apne({ bredde, hoyde, tema, st: { bookinger: liste } }); await detalj(page, MADHAV);
+  const synlig = (...v) => page.evaluate(v => { const a = document.querySelector('#bkDetailBackdrop .bk-detail').getBoundingClientRect(); return v.map(x => [...document.querySelectorAll('#bkDetailBackdrop ' + x)]).every(l => l.length && l.every(e => { const r = e.getBoundingClientRect(); return r.top >= a.top - 1 && r.bottom <= Math.min(a.bottom, innerHeight) + 1; })); }, v);
+  const topp = () => page.$eval(`${D} .bk-detail`, e => Math.round(e.scrollTop));
+  sjekk(await page.$eval(`${D} .bk-detail`, e => e.scrollHeight > e.clientHeight + 20), `${T}: arket er lengre enn skjermen (testen tester noe)`);
+  await trykk(`${D} .bk-avlys`); sjekk(await synlig('.bk-avlys-spm', '.at-bekr-knapper button'), `${T}: spørsmålet, «Avbryt» og «Fjern timen» er synlige rett etter trykket`, await topp());
+  const y = await topp(); await page.evaluate(id => renderDetalj(id), MADHAV); sjekk(y > 0 && await topp() === y, `${T}: ferske data flytter ikke arket`, `${y}→${await topp()}`);
+  await trykk(`${D} [data-avlys="avbryt"]`); sjekk(await synlig('.bk-avlys'), `${T}: «Avbryt» → «Fjern timen» er fortsatt synlig`, await topp());
+  await trykk(`${D} .bk-avlys`); st.avlys409 = 'Timen har startet og kan ikke avlyses.'; await trykk(`${D} [data-avlys="ja"]`); await page.waitForSelector(`${D} .bk-avlys-bekreft .fld-err`);
+  sjekk(await synlig('.at-bekr-knapper button', '.bk-avlys-bekreft .fld-err'), `${T}: feilen og knappene er synlige`, await topp());
+  delete st.avlys409; await trykk(`${D} [data-avlys="ja"]`); await page.waitForSelector(`${D} .bk-avlyst-ok`); sjekk(await synlig('.bk-avlyst-ok', '.bk-avlys-husk'), `${T}: «Timen er fjernet» er synlig`, await topp());
+  await page.click(`${D} .bk-detail-close`); await detalj(page, ALI); sjekk(await topp() === 0, `${T}: en annen booking åpnes fra toppen`, await topp());
+  sjekk(s.errs.length === 0, `${T}: ingen JS-feil`, s.errs.join(' | ')); await ctx.close();
+}));
 sjekk(prod === 0, 'ingen request mot trybarberhq.com', prod);
 console.log('ark: ' + await lagArk(br, { tittel: 'Kalenderen — «Fjern timen» i detaljvinduet (320/375, mørk/lys)', bilder, ut: `${OUT}/ARK-avlys-timen.png`, kolonner: 4,
   merknad: 'TESTDATA i formen til backend-kontrakten (docs/kontrakt-avlys-timen.md) — mocket API, fast klokke tirsdag 15.12 kl. 12.' }));

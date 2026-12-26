@@ -6013,26 +6013,29 @@ function avlysHtml(b){
 async function avlysHandling(el){
   var hva=el.dataset.avlys, a=bkDetalj.avlys, id=bkDetalj.openId; if(!id) return;
   var fokus=function(sel){ var x=$("#bkDetailBackdrop "+sel); if(x) x.focus({preventScroll:true}); };
-  if(hva==='start'){ bkDetalj.avlys={id:id,trinn:'bekreft'}; renderDetalj(id); fokus('[data-avlys="avbryt"]'); return; }
+  if(hva==='start'){ bkDetalj.avlys={id:id,trinn:'bekreft'}; visAvlysTrinn(id); fokus('[data-avlys="avbryt"]'); return; }
   if(hva==='avbryt'){ bkDetalj.avlys=null; renderDetalj(id); fokus('.bk-avlys'); return; }
   if(hva==='ja'&&a&&a.trinn==='bekreft'){
     var b=finnBooking(id); if(!b) return;
     a.trinn='sender'; a.feil=''; renderDetalj(id);
     var r=await api.avlysBooking(id);
     var aapen=bkDetalj.avlys===a;                          // usann: vinduet er lukket eller byttet mens kallet gikk
-    if(!r.ok){ if(aapen){ a.trinn='bekreft'; a.feil=r.feil||'Kunne ikke fjerne timen. Prøv igjen.'; renderDetalj(id); } return; }   // 409 → backendens grunn
+    if(!r.ok){ if(aapen){ a.trinn='bekreft'; a.feil=r.feil||'Kunne ikke fjerne timen. Prøv igjen.'; visAvlysTrinn(id); } return; }   // 409 → backendens grunn
     // Avlyst i ALLE delte kilder, så Oversikt og kalenderen følger uten ny henting (settUpcoming filtrerer bort 'avlyst').
     // Gjøres også når vinduet er lukket imens — timen ER avlyst.
     var naa=new Date().toISOString();
     [_bookingerKilde,_upcoming,CAL.alle].forEach(function(arr){ var x=arr&&arr.find(function(y){ return String(y.id)===String(id); }); if(x){ x.status='avlyst'; x.avlyst_av='barber'; x.avlyst_at=(r.svar&&r.svar.avlyst_at)||naa; } });
     if(aapen){ a.trinn='ferdig'; a.svar=r.svar; a.b=Object.assign({},b,{status:'avlyst',avlyst_av:'barber'}); }
     settUpcoming(_bookingerKilde);                          // I dag, Kommende, SMS-tilbudet og kalenderen
-    if(aapen) renderDetalj(id);
+    if(aapen) visAvlysTrinn(id);
     _ledigeCache={}; if(typeof loadNesteLedige==='function') loadNesteLedige();   // tiden er ledig igjen («Neste ledige», story-linja)
     return;
   }
 }
+// Tegner hele arket på nytt. Er det samme booking som alt står åpen («Fjern timen», «Kom ikke», ferske data), beholdes rulleposisjonen —
+// et nytt ark starter ellers på toppen, og det barberen nettopp trykket på, havner utenfor skjermen.
 function renderDetalj(id){
+  var forrige=$("#bkDetailBackdrop .bk-detail"), rullet=(forrige&&bkDetalj.openId===String(id))?forrige.scrollTop:0;
   var av=bkDetalj.avlys&&bkDetalj.avlys.id===String(id)?bkDetalj.avlys:null;
   var b=finnBooking(id)||(av&&av.b);if(!b){lukkDetalj();return;}   // kvitteringen etter fjerningen står også om bookingen er ute av listene
   bkDetalj.openId=String(id);
@@ -6064,7 +6067,10 @@ function renderDetalj(id){
     +(typeof b.kundenotat==='string'&&b.kundenotat.trim()?'<div class="bk-notat"><dt>Notat fra kunden</dt><dd>'+esc(b.kundenotat.trim())+'</dd></div>':'')+'<div><dt>Pris</dt><dd>'+prisHtml+'</dd></div><div><dt>Tid</dt><dd>'+tid+'</dd></div></dl>'
     +(handling?'<div class="bk-detail-actions">'+handling+'</div>':'')+avlysHtml(b)+'</div>';
   $("#bkDetailBackdrop .bk-detail-close").onclick=lukkDetalj;
+  if(rullet) $("#bkDetailBackdrop .bk-detail").scrollTop=rullet;
 }
+// Et nytt trinn i «Fjern timen» (spørsmålet med knappene, feilen, kvitteringen) står nederst i arket: vis det uten at barberen ruller.
+function visAvlysTrinn(id){ renderDetalj(id); var ark=$("#bkDetailBackdrop .bk-detail"); if(ark) ark.scrollTop=ark.scrollHeight; }
 function lukkDetalj(){$("#bkDetailBackdrop").hidden=true;bkDetalj.openId=null;bkDetalj.avlys=null;}
 $("#bkDetailBackdrop").addEventListener('click',function(e){ var el=e.target.closest('[data-avlys]'); if(el) avlysHandling(el); });
 $("#bkDetailBackdrop").addEventListener('click',function(e){if(e.target===this)lukkDetalj();});
