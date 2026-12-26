@@ -55,7 +55,7 @@ const FILREGLER = [
   [/^site\/no\/kom-i-gang\.html$/, ['onboarding-grenser', 'overflow-kom-i-gang', 'bildeopplasting', 'onboarding-409-support']],
   [/^site\/no\/support\.html$/, ['onboarding-409-support']],
   [/^site\/no\/logg-inn\.html$/, ['logg-inn-epost']],
-  [/^site\/no\/sw\.js$/, ['varsler', 'varsler-uten-sw']],   // service workeren for varsler (web-push, 18.12.2026)
+  [/^site\/no\/sw\.js$/, ['varsler', 'varsler-uten-sw', 'sms-lenke']],   // service workeren for varsler (web-push, 18.12.2026)
   [/^netlify\.toml$/, ['sprak-301']],   // ruting/proxy: sv/da/en → no/, /no/ og /:slug (lokal netlify dev + mock-backend)
 ];
 const DASHBORDREGLER = [
@@ -66,6 +66,7 @@ const DASHBORDREGLER = [
   [/plakat|hqDel/i, ['plakat-editor']],
   [/[aA]apner|aapneDashbord|_sesjonOk|_tilInnlogging/, ['aapning', 'uinnlogget', 'stolper-dybde']],   // lasteikonet når dashbordet åpnes (24.12.2026)
   [/apiFetch|tidsavbrudd/i, ['tidsavbrudd', 'komma-og-feilstater', 'bunnmeny-faner']],
+  [/TIL_MAAL|lesTil|rullTil|aapneTil|holdPaa|smsKjopNiva|aapneFraVarsel/, ['sms-lenke']],   // ?til=sms i SMS-varselet og e-posten → «Kjøp SMS» (26.12.2026)
   [/konto|abonnement|billing|sms-?pakke|kontoTilstand/i, ['konto-mobil', 'konto-prismodell', 'sms-pakker', 'konto-innstillinger', 'konto-vekst']],
   [/billing|loadBilling|settBilling|skjold/i, ['billing-omlasting']],
   // ovsSiste/sisteListe/_bookingerLastet: «Siste bookinger» og når den vises (3c11d26 traff ingen av de andre ordene)

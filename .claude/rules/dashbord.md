@@ -58,6 +58,8 @@ paths:
   `erBillingShape()`, så et delvis svar ikke overskriver et helt.
 - `trial_days_left` er vår klokke, `days_left` er Stripes. Dato for første trekk er `trial_ends_at`.
 - Etter Stripe-retur styrer `kjop` i svaret hvilket banner som vises, ikke saldoen.
+- `?til=sms#konto` (SMS-varselet og e-posten, `PAKKER_STI` i backend) åpner Konto og ruller til «Kjøp SMS»; på Vekst bare toppen av Konto.
+  Målet huskes i `localStorage` i 30 min, så det overlever innloggingen. Nye mål legges i `TIL_MAAL`. `#konto` alene ruller aldri.
 - SMS-påminnelsen har to brytere, i Vekst og Konto. Bare `settPaamBrytere()` skriver dem.
 - Gjett aldri noe barberen har valgt selv (Henrik 25.12.2026). Er det ikke hentet, er feltet tomt og låst, med «Prøv igjen». Vervemeldingen
   lages bare av `_vervLagret`, og den er `null` til satsen er hentet.

@@ -2031,6 +2031,7 @@
   .kt{display:flex;flex-direction:column;gap:30px;margin-top:22px}
   .kt [hidden]{display:none!important}   /* author-display på radene slår UA [hidden] */
   .kt-seksjon{scroll-margin-top:16px}
+  #smsKjopNiva{scroll-margin-top:calc(24px + env(safe-area-inset-top,0px))}   /* ?til=sms: «Kjøp SMS» øverst, under klokka på telefonen */
   .kt-h{font-size:11px;font-weight:600;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px 2px;display:flex;align-items:center}
   .kt-kort{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   .kt-kort+.kt-kort{margin-top:12px}
@@ -4828,6 +4829,64 @@ function aapneKontoSeksjon(id){
   if(sek && !sek.hidden) sek.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function aapneAbonnement(){ aapneKontoSeksjon('kontoAbonnement'); }
+/* ── Lenka i SMS-varselet og e-posten (Henrik 26.12.2026): /no/dashboard.html?til=sms#konto ──
+   Backend: saldoVarsel.js PAKKER_STI. Åpner Konto og ruller til «Kjøp SMS». Uten SMS-pakker (Vekst) åpnes bare Konto. #konto uten
+   ?til virker som før. Målet ligger i _til til Konto er åpen og planen er kjent, for først da finnes pakkene. Det ligger også i localStorage til
+   sesjonen er bekreftet: innloggingen lander alltid på dashboard.html uten ?til, og lenka i e-posten åpnes i en ny fane.
+   Bare målene i TIL_MAAL godtas. En annen fane eller en annen lenke sletter målet. */
+var TIL_KEY='bhq-til', TIL_LEVETID=30*60*1000, TIL_MAAL={sms:'smsKjopNiva'}, _til=null;
+function gyldigTil(v){ return typeof v==='string'&&Object.prototype.hasOwnProperty.call(TIL_MAAL,v)?v:null; }
+function huskTil(til){ try{ localStorage.setItem(TIL_KEY,JSON.stringify({til:til,utloper:Date.now()+TIL_LEVETID})); }catch(e){} }
+function glemTil(){ _til=null; try{ localStorage.removeItem(TIL_KEY); }catch(e){} }
+// Ved åpning, før hash-rutingen. Fra lenka, eller fra lageret når barberen nettopp har logget inn.
+function lesTil(){
+  var q=new URLSearchParams(location.search), iLenka=q.has('til'), til=gyldigTil(q.get('til'));
+  if(iLenka) q.delete('til');
+  else if(!location.search&&/^(#konto)?$/i.test(location.hash)){
+    try{ var l=JSON.parse(localStorage.getItem(TIL_KEY)||'null'); if(l&&l.utloper>Date.now()) til=gyldigTil(l.til); }catch(e){}
+  }
+  glemTil();
+  if(!iLenka&&!til) return;   // alle andre lenker er urørt
+  var qs=q.toString();
+  history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+(til?'#konto':location.hash));   // en ny lasting ruller ikke på nytt
+  if(til){ _til=til; huskTil(til); }
+}
+// Kalles når Konto åpnes og når planen er hentet. Gjør ingenting før begge deler er klare.
+function rullTil(){
+  if(!_til||!_billing||aktivtPanel()!=='abonnement') return;
+  var id=TIL_MAAL[_til];
+  Aapner.naarVist(function(){
+    if(!_til||aktivtPanel()!=='abonnement') return;
+    glemTil();
+    var el=document.getElementById(id);
+    if(!el||!el.getClientRects().length){ window.scrollTo(0,0); return; }   // ingen pakker å kjøpe → toppen av Konto
+    var rolig=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+    holdPaa(el,function(){ el.scrollIntoView({behavior:rolig,block:'start'}); });
+  });
+}
+// Linja «… har Vekst betalt seg» i Vekst-kortet kommer ofte etter at det er rullet, og skyver pakkene nedover. Rull videre til samme sted når høyden
+// endrer seg, i høyst 8 s, og aldri etter at barberen selv har rørt siden eller byttet fane.
+function holdPaa(el,rull){
+  rull();
+  if(!window.ResizeObserver) return;
+  var hendelser=['wheel','touchstart','pointerdown','keydown'], ro=new ResizeObserver(function(){ if(el.getClientRects().length) rull(); else slutt(); });
+  function slutt(){ ro.disconnect(); clearTimeout(tid); hendelser.forEach(function(h){ window.removeEventListener(h,slutt,true); }); }
+  var tid=setTimeout(slutt,8000);
+  hendelser.forEach(function(h){ window.addEventListener(h,slutt,{capture:true,passive:true}); });
+  ro.observe($("#abonnement"));
+}
+// Dashbordet er alt åpent (trykk på varselet). Kalenderen ligger over fanene og lukkes, men ikke mens barberen skriver i den. Saldoen er
+// ofte eldre enn varselet, så planen hentes på nytt før det rulles (høyst 3 s; feiler det, står den vi har). Er økta utløpt, går det via innloggingen.
+function aapneTil(til){
+  if(CAL.open&&!panelOpptatt()) lukkKalender();
+  glemTil(); huskTil(til); switchPanel('abonnement');
+  var hentet=hentSvar('/api/dashboard/billing/status',erBillingShape).then(function(d){ if(d) settBilling(d); });
+  Promise.race([hentet,wait(3000)]).then(function(){
+    var p=aktivtPanel();
+    if(_tilInnlogging||(p!=='abonnement'&&p!=='design')) return;   // design: Din side lagrer først, og bytter fane etterpå
+    _til=til; rullTil();
+  });
+}
 // Legg/fjern skjold på et kort. Sjekker erBasis() selv → kall settSkjold(host) etter enhver render.
 // opts.eksempel=true → «Eksempel»-merke øverst (KUN attribusjonskortene), lagt som eget host-barn
 // OVER skjoldet. Deaktiverer bare kontroller VI slår av (data-skjold-disabled), så fjernSkjold ikke
@@ -7730,6 +7789,7 @@ document.querySelectorAll(".nav button").forEach(t=>t.addEventListener("click",(
   $("#"+id).classList.add("active");
   if(window.__syncBunnNav)window.__syncBunnNav();   // speil aktiv fane i bunn-nav (mobil)
   apneFane(id);
+  if(id!=='abonnement') glemTil(); else rullTil();
   // Hold URL i synk med valgt fane (tilbake/fram virker). Samme verdi → ingen hashchange;
   // ny verdi → hashchange, men anvendHash finner panelet alt aktivt og gjør ingenting.
   if(PANEL_TO_HASH[id])location.hash=PANEL_TO_HASH[id];
@@ -10317,6 +10377,7 @@ async function velgGrafstil(st){
 /* init */
 initTheme();
 initChartTouch(); // lag 2: koble pointer-events på #chartBars (én gang; overlever innerHTML-rebuild)
+lesTil();   // ?til=sms: før første kall, så målet er husket når en utlogget barber sendes til innloggingen
 var _aapneNr=0;   // «Prøv igjen» → en ny runde; svar fra den forrige teller ikke
 aapneDashbord();
 setTimeout(function(){ oversiktVist(); },0);   // etter hash-rutingen: bare når Oversikt faktisk er fanen
@@ -10333,7 +10394,7 @@ try{ await profil; }catch(e){ console.error('loadProfil', e); }
 if(nr!==_aapneNr || _tilInnlogging) return;
 if(!_sesjonOk){ Aapner.feilet(); return; }
 try{ await Promise.all([plan, aktivtPanel()==='oversikt' ? tall : null]); }catch(e){ console.error('aapneDashbord', e); }
-if(!_tilInnlogging) Aapner.ferdig();
+if(!_tilInnlogging){ Aapner.ferdig(); rullTil(); }
 }
 anvendHash(); // åpne panelet fra location.hash (ukjent/tom → standardpanel). Stripe-retur over
               // kjører async etterpå og kan overstyre til Konto — det er tilsiktet.
@@ -11140,6 +11201,7 @@ function meldBorteBrukt(kilde, fra, til){
   // Med dato: kalenderen på dagen. Uten (testvarselet, SMS-saldoen — backend docs/kontrakt-sms-saldo-varsel.md): fanen i url-ens
   // #-del (#konto → Konto). Før 21.12.2026 gjorde et varsel uten dato ingenting når dashbordet alt var åpent.
   function aapneFraVarsel(dato,url){ var k=datoKey(dato); if(k!=null && typeof openKalender==='function'){ openKalender(k); return; }
+    var til=null; try{ til=gyldigTil(new URL(url,location.href).searchParams.get('til')); }catch(_){} if(til){ aapneTil(til); return; }   // ?til=sms → «Kjøp SMS»
     var h=String(url||'').split('#')[1]; h=h?h.toLowerCase():''; if(HASH_TO_PANEL[h]) switchPanel(HASH_TO_PANEL[h]); }
   if(swOk()) try{ navigator.serviceWorker.addEventListener('message', function(ev){
     var d=ev.data; if(d && d.type==='bhq-varsel') aapneFraVarsel(d.dato,d.url);
