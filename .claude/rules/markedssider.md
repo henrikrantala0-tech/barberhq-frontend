@@ -12,6 +12,9 @@ paths:
 - `vilkar.html` endres bare når Henrik ber om det.
 - Engangskode eller lenke på e-post er hovedveien inn. Passord er sekundært.
 - Onboarding-bilder er klippbilder og blir aldri brukt som portrett automatisk.
+- **Knappene (låst 26.12.2026):** piller i `#2563eb`, 48 px høye, 15/600. Menyknappen er 40 px, 14/600. «Mitt dashbord» er hvit. Det gjelder også
+  forsiden og `#cta` på Funksjoner. Bryterne i Kom i gang er grønne, som i dashbordet.
+- Endrer dashbordets knapper seg, lages dashbordklonen og hero-skjermene på nytt (`docs/forside.md`).
 
 ## Tekniske feller
 

@@ -68,9 +68,9 @@ for (const navn of SIDER) for (const bredde of [320, 375]) {
     // før sjekken, er det ingenting som kan hoppe; «står stille» måles bare på de andre sidene.
     const forside = navn === 'index';
     sjekk(etter.tekst === vent[0] && etter.href === vent[1] && etter.synlig === (forside ? innlogget : true) && etter.linjer === 1, `${id}: etter sjekken «${etter.tekst}» → ${etter.href} (én linje${forside ? (innlogget ? ', synlig øverst' : ', skjult øverst') : ''})`);
-    // Farge følger tilstanden: innlogget = hvit knapp med mørk tekst, utlogget = blå med hvit tekst. Forsiden: hvit i begge.
-    const fargeVent = forside ? ['rgb(255, 255, 255)', 'rgb(10, 10, 10)'] : innlogget ? ['rgb(255, 255, 255)', 'rgb(0, 0, 0)'] : ['rgb(37, 99, 235)', 'rgb(255, 255, 255)'];
-    sjekk(foer.bg === (forside ? 'rgb(255, 255, 255)' : 'rgb(37, 99, 235)') && etter.bg === fargeVent[0] && etter.farge === fargeVent[1], `${id}: farge før ${foer.bg}, etter ${etter.bg} / tekst ${etter.farge}`);
+    // Farge følger tilstanden: innlogget = hvit knapp med mørk tekst, utlogget = blå med hvit tekst. Forsiden har samme regel (26.12.2026).
+    const fargeVent = innlogget ? ['rgb(255, 255, 255)', forside ? 'rgb(10, 10, 10)' : 'rgb(0, 0, 0)'] : ['rgb(37, 99, 235)', 'rgb(255, 255, 255)'];
+    sjekk(foer.bg === 'rgb(37, 99, 235)' && etter.bg === fargeVent[0] && etter.farge === fargeVent[1], `${id}: farge før ${foer.bg}, etter ${etter.bg} / tekst ${etter.farge}`);
     if (!forside) sjekk(etter.x === foer.x && etter.y === foer.y && etter.w === foer.w && etter.h === foer.h,
       `${id}: knappen står stille (${foer.w}×${foer.h} @ ${foer.x},${foer.y} → ${etter.w}×${etter.h} @ ${etter.x},${etter.y})`);
     if (navn === 'vilkar') await navBilde(page, `vilkar-${innlogget ? 'innlogget' : 'utlogget'}-${bredde}`);

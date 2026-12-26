@@ -51,7 +51,7 @@ body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;c
 .nav-links a{color:#bdbdbd;font-size:14.5px;font-weight:500;text-decoration:none;padding:8px 14px;border-radius:8px;transition:color .2s,background .2s}
 .nav-links a:hover{color:#fff;background:#161616}
 .nav-login{color:#fff!important}
-.nav-cta{background:#2563eb!important;color:#fff!important;font-size:14px!important;font-weight:600!important;padding:9px 18px!important;border-radius:99px!important;margin-left:8px;white-space:nowrap!important;text-decoration:none;transition:opacity .2s!important}
+.nav-cta{background:#2563eb!important;color:#fff!important;font-size:14px!important;font-weight:600!important;align-content:center;box-sizing:border-box;height:40px;padding:0 18px!important;border-radius:99px!important;margin-left:8px;white-space:nowrap!important;text-decoration:none;transition:opacity .2s!important}
 .nav-cta:hover{background:#1d4ed8!important}
 /* Én nav-knapp for begge tilstander: innloggingssjekken (#navCta) bytter tekst og lenke, og den ANDRE
    teksten ligger usynlig i samme rute (::after) — knappen har samme bredde før og etter, ingen hopp. */
@@ -75,7 +75,7 @@ body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;c
 .nav-panel a{display:block;padding:16px 24px;font-size:15px;color:#e0e0e0;text-decoration:none;border-bottom:1px solid #141414;transition:color .2s}
 .nav-panel a:last-child{border-bottom:none}
 .nav-panel a:hover{color:#fff}
-.btn{display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:600;padding:15px 30px;border-radius:99px;text-decoration:none;transition:background-color .2s,border-color .2s,color .2s,opacity .2s;cursor:pointer;border:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;box-sizing:border-box;height:48px;padding:0 28px;border-radius:99px;border:0;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s,opacity .2s}
 .btn-fill{background:#2563eb;color:#fff}
 .btn-fill:hover{background:#1d4ed8}
 .nav-cta:active{background:#1e40af!important}
@@ -129,7 +129,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 .pr-note{color:#8c8c8c;font-size:13px;margin-top:14px;text-align:center}   /* = .cta-note (index) */
 .pr-tillegg{color:#9a9a9a;font-size:13.5px;line-height:1.5;margin:-10px 0 26px}   /* SMS-pakken under Gratis-lista: et tillegg, ikke et punkt */
 .pr-later{color:#9a9a9a;font-size:14px;line-height:1.5;padding:15px 0 8px}
-.pr-card .btn{width:100%;justify-content:center;font-size:15.5px;padding:15px}
+.pr-card .btn{width:100%}
 .pp-sec{max-width:1000px;margin:0 auto;padding:56px 32px 0;text-align:center}
 .pp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .pp-item{background:#0e0e0e;border:1px solid #1a1a1a;border-radius:14px;padding:18px 14px;display:flex;align-items:center;justify-content:center;--pp-gap:9px;font-size:14px;font-weight:600;color:#d6d6d6;line-height:1.35;text-align:center}
@@ -149,7 +149,6 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 .final-cta{text-align:center;padding:90px 32px}
 .final-cta h2{font-size:clamp(36px,6vw,60px);font-weight:800;line-height:1;letter-spacing:-.04em;margin-bottom:18px}
 .final-cta p{color:#9a9a9a;font-size:17px;line-height:1.55;max-width:420px;margin:0 auto 34px}
-.final-cta .btn{font-size:16px;padding:16px 38px}
 .final-cta .final-note{color:#8c8c8c;font-size:13.5px;margin-top:20px}
 .login-wrap{min-height:calc(100vh - 68px - 90px);display:flex;align-items:center;justify-content:center;padding:50px 24px}
 .login-card{width:100%;max-width:400px;background:#0e0e0e;border:1px solid #1f1f1f;border-radius:20px;padding:40px 34px;text-align:center}
@@ -161,7 +160,7 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid 
 .field input{width:100%;background:#0a0a0a;border:1px solid #2a2a2a;border-radius:10px;padding:13px 15px;color:#fff;font:inherit;font-size:15px;outline:none;transition:border-color .2s}
 .field input:focus{border-color:#4d8bff}
 .field input::placeholder{color:#666}
-.login-card .btn-fill{width:100%;justify-content:center;margin-top:8px}
+.login-card .btn-fill{width:100%;margin-top:8px}
 .forgot{display:inline-block;color:#8c8c8c;font-size:13px;margin-top:16px;text-decoration:none}
 .forgot:hover{color:#fff}
 .login-alt{margin-top:24px;padding-top:20px;border-top:1px solid #1a1a1a;color:#8c8c8c;font-size:14px}

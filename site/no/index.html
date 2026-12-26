@@ -63,10 +63,14 @@ body{background:#0a0a0a;font-family:'Inter',-apple-system,system-ui,sans-serif;c
 .nav-links a{color:#c8c8c8;font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;transition:color .2s}
 .nav-links a:hover{color:#fff}
 .nav-right{display:flex;align-items:center;gap:14px}
-.nav-cta{background:#fff;color:#0a0a0a;font-size:14px;font-weight:600;padding:9px 18px;border-radius:99px;text-decoration:none;white-space:nowrap}
-.nav-cta:hover{background:#e6e6e9}
-.nav-cta:active{background:#d4d4d8}
-.nav-cta{display:inline-grid;justify-items:center}
+.nav-cta{background:#2563eb;color:#fff;font-size:14px;font-weight:600;box-sizing:border-box;height:40px;padding:0 18px;border-radius:99px;text-decoration:none;white-space:nowrap}
+.nav-cta:hover{background:#1d4ed8}
+.nav-cta:active{background:#1e40af}
+/* Blått er «Kom i gang gratis». «Mitt dashbord» (innlogget) er hvit, som på de andre sidene (Henrik 26.12.2026). */
+.nav-cta.nav-cta-inn{background:#fff;color:#0a0a0a}
+.nav-cta.nav-cta-inn:hover{background:#e6e6e9}
+.nav-cta.nav-cta-inn:active{background:#d4d4d8}
+.nav-cta{display:inline-grid;justify-items:center;align-content:center}
 .nav-cta>span,.nav-cta::after{grid-area:1/1}
 .nav-cta::after{content:attr(data-annen);visibility:hidden}
 /* Bare én «Kom i gang»-knapp synlig om gangen: menyknappen er skjult mens hero-knappen synes, og tones inn (200 ms) når hero-knappen
@@ -96,7 +100,7 @@ a:focus-visible,button:focus-visible,.scene .ph:focus-visible{outline:2px solid 
   .nav .logo img{height:19px}
   .nav-links{display:none}
   .nav-burger{display:flex}
-  .nav-cta{padding:8px 14px;font-size:13px}
+  .nav-cta{padding:0 16px}
   .nav-cta-lang{display:none}        /* mobil: «Kom i gang» */
   .nav-cta::after{display:none}      /* ingen plass holdt av til «Mitt dashbord»: pillen skal være kompakt mellom logo og hamburger */
 }
@@ -119,10 +123,9 @@ a:focus-visible,button:focus-visible,.scene .ph:focus-visible{outline:2px solid 
 .hero-sub{margin:20px auto 0;max-width:30ch;color:#a3a3a8;font-size:clamp(16px,4.3vw,19px);line-height:1.5}
 .hero-cta{margin-top:30px;display:flex;flex-direction:column;align-items:center}
 /* a.btn, ikke .btn: rammens sideknapper heter også .btn (<i class="btn …"> i ramme/iphone.css) og skal ikke få knappestilen. */
-a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;border:0;transition:background-color .2s}
-.hero a.btn{background:#fff;color:#0a0a0a;border-radius:13px;height:54px;padding:0 32px}
-.hero a.btn:hover{background:#e6e6e9}
-.hero a.btn:active{background:#d4d4d8}
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;box-sizing:border-box;height:48px;padding:0 28px;border-radius:99px;border:0;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;transition:background-color .2s;background:#2563eb;color:#fff}
+a.btn:hover{background:#1d4ed8}
+a.btn:active{background:#1e40af}
 .hero-note{color:#8c8c8c;font-size:13px;margin-top:14px}
 
 /* Motivlaget: starter like under småteksten på mobil (toppen tones inn, ingen rett kant) og dekker resten av heroen i full bredde.

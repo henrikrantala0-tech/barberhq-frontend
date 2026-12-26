@@ -43,8 +43,12 @@ const STATE = () => window.bhqHero.hjorne();
 async function meny(b, w, h, slor) {
   const { ctx, page } = await ny(b, w, h); let minst = 99, hvor = '';
   if (slor !== undefined) await page.addStyleTag({ content: `.bg-hjorne::before{opacity:${slor}!important}` });
+  await page.addStyleTag({ content: '.nav *{transition:none!important}' });
   for (const s of [0, 1, 2]) { await page.evaluate(s => window.bhqHero.vis(s), s); await page.waitForTimeout(850);
+    // Fargen leses først når vaktas egen skjuling fra forrige tilstand er helt borte. Overgangen (color .2s) kan stå stille i sekunder i WebKit når
+    // maskinen er presset; da leste vakta sin egen gjennomsiktige tekst (kontrast 1,06). Derfor er overgangene i menyen av i hele målingen.
     const lenker = await page.evaluate(() => [...document.querySelectorAll('.nav a')].filter(a => a.checkVisibility() && !a.classList.contains('nav-cta') && a.textContent.trim()).map(a => { const r = a.getBoundingClientRect(), c = getComputedStyle(a).color.match(/[\d.]+/g).slice(0, 3).map(Number); return { tekst: a.textContent.trim(), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), farge: c }; }));
+    krav(lenker.length >= 4 && lenker.every(l => Math.max(...l.farge) > 0), `menylenkene hadde ingen lesbar farge på ${w} (${JSON.stringify(lenker.map(l => l.farge))})`);
     // Teksten skjules UTEN overgang (lenkene har transition:color .2s — ellers måles halvveis skjult tekst som bakgrunn).
     const st = await page.addStyleTag({ content: '.nav *{color:transparent!important;transition:none!important}.nav svg,.nav img{opacity:0!important}' }); await page.waitForTimeout(150);
     const { data } = await sharp(await page.screenshot({ clip: { x: 0, y: 0, width: w, height: 120 } })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
