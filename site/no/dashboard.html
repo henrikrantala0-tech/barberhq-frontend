@@ -946,7 +946,7 @@
   .subcard .sms-fot{font-size:12px;color:var(--mut);text-align:center;line-height:1.45;margin:10px 0 0}
   /* No-show-linja: Konto-kortets brødtekst (13px, --ink-2 — lysere enn dempet), ikke finskrift. Luft
      ned til finskriften så de to linjene leses som to ting. */
-  .subcard .sms-noshow-linje{font-size:13px;color:var(--ink-2);text-align:center;line-height:1.45;margin:14px 0 0}
+  .subcard .sms-noshow-linje{font-size:13px;color:var(--ink-2);text-align:center;text-wrap:balance;line-height:1.45;margin:14px 0 0}
   .subcard .sms-noshow-linje + .sms-fot{margin-top:8px}
   .subcard .sms-fot[hidden]{display:none}
   /* SMS-tilbud på Oversikt: samme mønster og plass som «Lag story»-inngangen (linje + flatknapp). */
@@ -4327,7 +4327,7 @@ function kpiCardsHtml(count,rev){
       +'<span class="ovs-kpi-s">fullførte timer</span>'   // hvert besøk = én kunde, som Vekst (Henrik 04.12.2026) — aldri «klipp»
     +'</div>'
     +'<div class="ovs-kpi-kol">'
-      +'<span class="ovs-kpi-l" title="Anslaget baseres på fullførte timer × gjennomsnittspris. No-shows og kommende bookinger er ikke inkludert.">Estimert omsetning</span>'
+      +'<span class="ovs-kpi-l" title="Anslaget baseres på fullførte timer × gjennomsnittspris. Kunder som ikke kom, og kommende bookinger er ikke inkludert.">Estimert omsetning</span>'
       +'<span class="ovs-kpi-v" style="color:var(--omsetning)"><span id="estRevValue">'+rev.toLocaleString("no-NO")+'</span><span class="u"> kr</span></span>'
       +'<span class="ovs-kpi-s">fra fullførte timer</span>'
     +'</div>';
@@ -9860,8 +9860,8 @@ function renderSmsKonto(b){
   var pakker=smsPakker(b), niva=$("#smsKjopNiva");
   niva.hidden=!pakker.length;
   if(!pakker.length){ $("#smsFliser").innerHTML=''; return; }
-  // «Én no-show koster mer enn [antall i minste pakke] SMS.» — regnet av sms_pakker, aldri hardkodet.
-  $("#smsNoshow").textContent='Én no-show koster mer enn '+nok(pakker[0].antall)+' SMS.';
+  // «Én kunde som ikke kommer, koster mer enn [antall i minste pakke] SMS.» — regnet av sms_pakker, aldri hardkodet.
+  $("#smsNoshow").textContent='Én kunde som ikke kommer, koster mer enn '+nok(pakker[0].antall)+' SMS.';
   // Standardvalg: den midterste pakken (250 med dagens tre). Et tidligere valg som fortsatt finnes, beholdes.
   if(!pakker.some(function(p){return p.antall===_smsValgt;})) _smsValgt=pakker[Math.floor((pakker.length-1)/2)].antall;
   var minstPer=Number(pakker[0].per_sms_kr);

@@ -161,7 +161,7 @@ for(const c of KONTO){
     like('forhåndsvisning',await tekstAv(page,'#smsBoble'),c.vent.eks,f);
     if(c.vent.eks!=='—') like('etikett',await tekstAv(page,'.sms-eksempel-etikett'),'Dette får kunden dagen før',f);
     like('kjøp-overskrift',await tekstAv(page,'.sms-niva-h'),'Kjøp SMS',f);
-    like('no-show',await tekstAv(page,'#smsNoshow'),'Én no-show koster mer enn 100 SMS.',f);
+    like('no-show',await tekstAv(page,'#smsNoshow'),'Én kunde som ikke kommer, koster mer enn 100 SMS.',f);
     if(await page.$('.sms-noshow')) f.push('den gamle no-show-boksen finnes fortsatt');
     // No-show-linja = brødtekst (13px, --ink-2, lysere enn dempet); finskriften under = liten og dempet; luft mellom.
     const lin=await page.evaluate(()=>{ const n=document.getElementById('smsNoshow'), t=document.getElementById('smsFot'), cs=getComputedStyle(n), ct=getComputedStyle(t),

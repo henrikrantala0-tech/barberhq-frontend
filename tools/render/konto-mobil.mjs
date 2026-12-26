@@ -159,7 +159,7 @@ for (const bredde of [320, 375, 1280]) for (const scen of Object.keys(SCEN)) {
     const forv = scen === 'andre-priser' ? ['false:100/139', 'true:250/299', 'false:500/525'] : SMS_PAKKER.map((p, i) => `${i === 1}:${p.antall}/${p.pris_kr}`);
     const p = scen === 'andre-priser' ? ANDRE_PRISER : SMS_PAKKER;
     ok(m.sms.gratis && m.sms.boble && JSON.stringify(m.sms.fliser) === JSON.stringify(forv) && m.sms.spar === 2 && m.sms.kjop === `Kjøp ${p[1].antall} SMS · ${p[1].pris_kr} kr`
-      && m.sms.noshow === `Én no-show koster mer enn ${p[0].antall} SMS.` && m.sms.fot && !m.sms.kjopKnappForan,
+      && m.sms.noshow === `Én kunde som ikke kommer, koster mer enn ${p[0].antall} SMS.` && m.sms.fot && !m.sms.kjopKnappForan,
       `SMS: boble, pakkene fra sms_pakker med «Spar», midterste valgt, «${m.sms.kjop}», ingen «Kjøp SMS» foran`, JSON.stringify(m.sms));
     ok(scen !== 'gratis-0' || m.sms.saldo === '0 SMS igjen', '«0 SMS igjen»', m.sms.saldo);
   } else {
