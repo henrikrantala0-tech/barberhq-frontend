@@ -115,6 +115,7 @@
 </script>
 <style>
   :root{
+    --kn-r:99px;--kn-h:46px;--kn-h-liten:40px;--kn-h-kjop:48px;--kn-kjop:#2563eb;   /* knappene; hvit tekst på --kn-kjop = 5,2:1 */
     /* Native UA-kontroller (klokkeikon i input[type=time], select-nedtrekk, number-spinnere,
        scrollfelt) følger color-scheme, ikke --bg. Uten den rendrer nettleseren dem i LYS modus
        → svart klokkeikon på mørk flate. color-scheme bindes til aktivt tema: light her (:root =
@@ -312,11 +313,10 @@
      Klikk på ::after bobler til knappen. Gjelder små ikon-/tekstknapper. WCAG 2.5.5. */
   /* .pause-modal-close og .fokus-x er ute (03.12.2026): de er .lukk-x, alltid 44×44. .fokus-x mistet position:relative da
      utseendet flyttet til .lukk-x, og ::after dekket da en stor flate i fokusmodus og fanget trykk (f.eks. «Lys» i Din side). */
-  .verv-btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
   /* Gjennomgang 20.12.2026 (målt med elementFromPoint): vis passord 26×26, «Hva vises her?» 29,
      periodepillene i Rebooking/Verving 32,5, «Avbryt» i Konto 41, «Lag story» 40. .pw-toggle er alt absolute (beholdes). */
-  .sms-info-i,.kt-avbryt,.segs button,.kl-story,.vk-knapp,#vekst .btn-outline,#vekst .momentum .btn{position:relative}
-  .pw-toggle::after,.sms-info-i::after,.kt-avbryt::after,.segs button::after,.kl-story::after,.vk-knapp::after,#vekst .btn-outline::after,#vekst .momentum .btn::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
+  .sms-info-i,.kt-avbryt,.segs button{position:relative}
+  .pw-toggle::after,.sms-info-i::after,.kt-avbryt::after,.segs button::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
   /* Dialoggjennomgangen (09.12.2026): samme usynlige ::after på kontrollene i ark og dialoger som var under 44 px —
      bryteren og «Svar»/«Rapporter» i anmeldelser, dato- og «+»-knappen i kalenderen, telefonlenka i bookingdetaljer,
      knappene i beskjæring/verving (39 px), story-dagene og «Prøv igjen».
@@ -324,10 +324,10 @@
      ⚠ ALDRI på en etikett/beholder med en kontroll inni: ::after legger seg OPPÅ kontrollen (avkrysningsboksen, brytertråden).
      Avkrysningsradene er derfor 44 px høye selv (.pm-check padding, .pk-check min-height), og bryteren har flaten på .sl.
      Utseendet er uendret; målt med elementFromPoint i tools/render/dialoger.mjs. */
-  .anm-tknapp,.bk-detail-phone,.cal-datebtn,.cal-add,.cal-mp-idag,.crop-btn-cancel,.crop-btn-save,.pk-seg,
+  .anm-tknapp,.bk-detail-phone,.cal-add,.cal-mp-idag,.pk-seg,
   :is([role=dialog],[data-dialog-rot],.header-lenke,#fbIkke) .retry-lenke{position:relative}   /* .sw er allerede relative; flaten ligger på .sl (under) */
-  .anm-tknapp::after,.bk-detail-phone::after,.cal-datebtn::after,.cal-add::after,.cal-mp-idag::after,.crop-btn-cancel::after,.crop-btn-save::after,.pk-seg::after,
-  :is([role=dialog],[data-dialog-rot],.header-lenke,#fbIkke) .retry-lenke::after,:is([role=dialog],[data-dialog-rot]) .sw .sl::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
+  .anm-tknapp::after,.bk-detail-phone::after,.cal-add::after,.cal-mp-idag::after,.pk-seg::after,
+  :is([role=dialog],[data-dialog-rot],.header-lenke,#fbIkke) .retry-lenke::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
 
   /* Hours */
   .day{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
@@ -350,11 +350,15 @@
   #hoursList .day input[type=time]::-webkit-date-and-time-value,.ed-tidrad input[type=time]::-webkit-date-and-time-value{text-align:center;margin:0;min-width:0}
   /* Dempet pause-tekst under dagraden, sentrert under de to tidsboksene (JS-plassert via
      centerPauseTexts — flukter på alle bredder). Dagnavn-kolonnen tom. Ikke klikkbar, ingen felt. */
+  /* Arbeidstidene: litt mindre bryter, så den får samme luft til klokkeslettet som før (Henrik 26.12.2026). */
+  .day .sw{width:38px;height:22px}
+  .day .sw .sl:before{width:16px;height:16px}
+  .day .sw input:checked + .sl:before{transform:translateX(16px)}
+  .day .sw input:indeterminate + .sl:before{transform:translateX(8px)}
   .pause-under{position:relative;height:16px;margin-bottom:9px}
   .pu-txt{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:var(--mut)}
   /* «Legg til pause» / «Endre pauser» — diskret knapp under dagslista. */
-  .pause-btn{appearance:none;display:block;margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 15px;font:inherit;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer}
-  .pause-btn:hover{border-color:var(--line-2)}
+  .pause-btn{display:block;margin-top:12px}
   /* Bookingregler under arbeidstidene: etikett venstre, bryter/select høyre. Lagres ved endring. */
   .bk-regler{margin-top:28px;padding-top:28px;border-top:1px solid var(--line)}   /* samme luft som .svc-divider: 28 over, 28 under */
   .bk-rad{display:flex;align-items:center;gap:12px}
@@ -387,8 +391,7 @@
   .ed-kal{margin-top:8px;-webkit-user-select:none;user-select:none}
   .ed-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
   .ed-mnd{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
-  .ed-pil{appearance:none;flex-shrink:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ov-seg-line);border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;padding:0}
-  .ed-pil:disabled{opacity:.3;cursor:default}
+  .ed-pil{flex-shrink:0;width:var(--kn-h-liten);display:inline-flex;align-items:center;justify-content:center;padding:0}
   .ed-ukedager,.ed-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   .ed-ukedager span{font-size:11px;font-weight:600;color:var(--mut);text-align:center;padding:8px 0 4px}
   .ed-flate{touch-action:pan-y;overflow:hidden}
@@ -482,8 +485,7 @@
   .ed-tid-l{font-size:12px;font-weight:600;color:var(--mut)}
   .ed-pause{margin:10px 0 0;font-size:12.5px;color:var(--mut);line-height:1.5}
   .ed-pause p{margin:0}
-  .ed-lagre{display:block;width:100%;min-height:46px;margin-top:16px;font-size:14px}
-  .ed-lagre:disabled{opacity:.4;cursor:default}
+  .ed-lagre{display:block;width:100%;margin-top:16px}
   .ed-lagre[hidden],.ed-pause[hidden],.ed-chips[hidden]{display:none}   /* author display slår UA [hidden] */
   .ed-feil{margin:12px 0 0;font-size:13px;color:var(--bad);line-height:1.5}
   .ed-feil[hidden]{display:none}
@@ -503,7 +505,7 @@
   .ed-adv-tid{flex-shrink:0;color:var(--mut);font-variant-numeric:tabular-nums}
   .ed-adv-s{margin:12px 0 0;font-size:13px;color:var(--ink-2);line-height:1.5}
   .ed-adv-knapper{display:flex;gap:10px;margin-top:14px}
-  .ed-adv-knapper .btn,.ed-adv-knapper .btn-outline{flex:1;min-height:46px;font-size:14px}
+  .ed-adv-knapper .btn,.ed-adv-knapper .btn-outline{flex:1}
   .ed-adv[hidden],#edHoved[hidden]{display:none}
   .ed-ark #edHoved,.ed-ark .ed-adv{transition:opacity .15s}
   .ed-ark[aria-busy=true] #edHoved,.ed-ark[aria-busy=true] .ed-adv{opacity:.6;transition-delay:.15s}   /* raske kall blinker ikke */
@@ -533,8 +535,7 @@
   .at-bekr-b[hidden]{display:none}
   .at-bekr-b .ed-adv-h{margin:0 0 4px}
   .at-bekr-knapper{display:flex;gap:10px;margin-top:18px}
-  .at-bekr-knapper .btn,.at-bekr-knapper .btn-outline{flex:1;min-height:46px;font-size:14px}
-  .at-bekr-knapper .btn:disabled{opacity:.4;cursor:default}
+  .at-bekr-knapper .btn,.at-bekr-knapper .btn-outline{flex:1}
   .pause-modal-list{display:flex;flex-direction:column}
   .pm-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;row-gap:8px;padding:12px 0;border-top:1px solid var(--line)}   /* 12 (var 11): radene står 45 px fra hverandre, så avkrysningens 44 px-flate får plass (09.12.2026) */
   /* 44 px høy etikett uten ::after (09.12.2026): en ::after over avkrysningsboksen la seg OPPÅ boksen (Playwright: «intercepts pointer
@@ -549,13 +550,14 @@
   .pm-bunn{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));margin:0 -20px calc(-20px - env(safe-area-inset-bottom,0px));padding:14px 20px calc(20px + env(safe-area-inset-bottom,0px));background:var(--surface)}
   .pm-bunn .ed-feil{margin:0 0 12px}
   #pauseLagre{width:100%}
-  #pauseLagre:disabled{opacity:.4;cursor:default}
-  .sw{position:relative;width:38px;height:22px;flex-shrink:0}
+  /* ÉN bryter i hele dashbordet: 46×28, grønn når den er på (Henrik 26.12.2026). Trykkflaten er 44 px via ::before, som ligger UNDER .sl. */
+  .sw{position:relative;width:46px;height:28px;flex-shrink:0}
+  .sw::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
   .sw input{opacity:0;width:0;height:0}
-  .sw .sl{position:absolute;inset:0;background:var(--line-2);border-radius:99px;cursor:pointer;transition:.18s}
-  .sw .sl:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.18s}
-  .sw input:checked + .sl{background:var(--ink)}
-  .sw input:checked + .sl:before{transform:translateX(16px)}
+  .sw .sl{position:absolute;inset:0;background:var(--ov-null);border-radius:99px;cursor:pointer;transition:.18s}
+  .sw .sl:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:var(--mut);border-radius:50%;transition:.18s}
+  .sw input:checked + .sl{background:var(--good)}
+  .sw input:checked + .sl:before{transform:translateX(18px);background:#fff}
   /* Tastaturfokus på bryteren: selve avkrysningsfeltet er usynlig (opacity 0), så ringen tegnes på sporet (.sl).
      Bare ved tastaturnavigering (html.tastatur, som all annen fokusring) — et trykk på bryteren gir ingen ring. */
   html.tastatur .sw input:focus + .sl{outline:2px solid #4d8bff;outline-offset:2px}
@@ -565,8 +567,8 @@
      ukjent bryter som AV, og det er en påstand vi ikke har dekning for.
      :indeterminate er checkboxens egen tilstand, ikke en klasse vi finner på — den nullstilles
      automatisk av nettleseren når brukeren klikker, så handleren må sette den tilbake. */
-  .sw input:indeterminate + .sl{background:var(--line);cursor:default}
-  .sw input:indeterminate + .sl:before{transform:translateX(8px);background:var(--mut);width:14px;height:14px;top:4px}
+  .sw input:indeterminate + .sl{cursor:default}
+  .sw input:indeterminate + .sl:before{transform:translateX(9px)}
   /* Handlingslåst rad (Basis): bryteren rendres AV (visBryter) + markeres tydelig ikke-interaktiv. */
   .handlingslaas .sw{opacity:.55}
   .handlingslaas .sw .sl{cursor:not-allowed}
@@ -581,19 +583,25 @@
   .lukk-x{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer;line-height:0;-webkit-tap-highlight-color:transparent}
   .lukk-x[hidden]{display:none}
   .lukk-x svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;pointer-events:none}
-  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:13px;padding:10px 20px;border-radius:8px;cursor:pointer;background:var(--ink);color:#fff;letter-spacing:-.01em}
-  .btn:active{transform:scale(.985)}
-  .btn-outline{appearance:none;font:inherit;font-weight:600;font-size:13px;padding:9px 18px;border-radius:8px;cursor:pointer;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);letter-spacing:-.01em}
-  .btn-outline:hover{border-color:var(--ink)}
-  /* Låst/inaktiv sekundærknapp dempes som .btn:disabled — ellers ser en handlingslåst (Basis) eller
-     travel («Lagrer …») .btn-outline fullt aktiv ut. Editorens egne .pk-*-varianter beholder sine
-     spesifikke :disabled-regler (høyere/lik spesifisitet, står lenger ned). */
-  .btn-outline:disabled{opacity:.4;cursor:default}
-  .btn-outline:disabled:hover{border-color:var(--line-2)}
+  /* ══ KNAPPER (Henrik 26.12.2026): én familie, pilleform. Tre typer, og utseendet bor BARE her:
+     .btn = hovedknapp (hvit i mørk, svart i lys) · .btn-outline = mindre knapp (tynn ramme) · .btn-kjop = kjøp, den ENESTE blå.
+     Andre klasser på en knapp (.up-knapp, .fb-knapp, .ed-pil …) gir bare plassering: bredde, marg, flex. Aldri farge, høyde eller hjørner.
+     Pille er bare for knapper. Valg («28 / 35 / 45 dager», «Begge / Kun ny kunde», dagene i storyen) har radius 8. */
+  .btn,.btn-outline,.btn-kjop{appearance:none;box-sizing:border-box;font:inherit;font-weight:600;letter-spacing:-.01em;line-height:1.2;border-radius:var(--kn-r);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .btn{height:var(--kn-h);padding:0 22px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:14px}
+  .btn-outline{position:relative;height:var(--kn-h-liten);padding:0 18px;border:1px solid var(--ov-btn-line);background:transparent;color:var(--ink);font-size:13.5px}
+  .btn-kjop{height:var(--kn-h-kjop);padding:0 22px;border:0;background:var(--kn-kjop);color:#fff;font-size:15px}
+  /* Rammeknapp rett ved en hovedknapp («Avbryt | Fjern timen»): samme høyde og tekst som den. */
+  .btn + .btn-outline{height:var(--kn-h);padding:0 22px;font-size:14px}
+  .btn-outline:has(+ .btn){height:var(--kn-h);padding:0 22px;font-size:14px}
+  .btn-outline::after{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}   /* usynlig 44 px trykkflate */
+  @media (hover:hover){ .btn:hover{opacity:.9} .btn-outline:hover{border-color:var(--mut)} .btn-kjop:hover{background:#1d4ed8} }
+  .btn:active,.btn-kjop:active{transform:scale(.985)}
+  .btn-outline:active{background:var(--ov-seg-sel)}
+  .btn-kjop:active{background:#1e40af}
+  .btn:disabled,.btn-outline:disabled,.btn-kjop:disabled{opacity:.4;cursor:default;transform:none}
+  .btn-outline:disabled{border-color:var(--ov-btn-line);background:transparent}
   .btn-outline.connected{color:var(--good);border-color:var(--good-bg);background:var(--good-bg)}
-  /* Touch-mål ≥44px på mobil: base-knappene (padding ga ~39px) løftes til 44px min-høyde. Kun mobil
-     (desktop uendret, muspeker). min-height vokser bare korte knapper → ingen bredde-/flyt-endring. */
-  @media(max-width:719px){ .btn,.btn-outline,.pause-btn{min-height:44px} }
   .gcal{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:26px;padding:18px 20px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
   /* Tredje tilstand: tilkoblet, men skriving når ikke fram (scope_ok:false).
      Ser annerledes ut enn både «tilkoblet» og «ikke tilkoblet» — ellers drukner den.
@@ -667,8 +675,6 @@
     --omsetning:#35d07a;
     --ed-fyll-vanlig:rgba(62,207,126,.18);--ed-fyll-endret:rgba(77,139,255,.18);--ed-tall-fylt:#fff;   /* hvitt tall 14,8:1 / 16,1:1 */
   }
-  html[data-theme="dark"] .btn{background:#fff;color:#0a0a0a}
-  html[data-theme="dark"] .sw input:checked + .sl{background:#4d8bff}
   /* .themebtn er FJERNET 08.08 — tema velges nå med to .preset-kort, ikke en toggle-knapp. */
   .nav{overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
   .nav button{white-space:nowrap}
@@ -793,13 +799,11 @@
   .tj-legg{appearance:none;display:block;height:44px;margin-top:4px;padding:0;background:none;border:0;font:inherit;font-size:15px;font-weight:600;color:var(--info);text-align:left;letter-spacing:-.01em;cursor:pointer}
   .tj-legg[hidden]{display:none}
   .tj-legg:disabled{opacity:.4;cursor:default}
-  .btn:disabled{opacity:.4;cursor:default}
   /* Momentum-kort (Vekst): positiv bonus-nudge, grønn venstrekant. Skjult by default. */
   .momentum{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--good);border-radius:12px;padding:16px 18px;margin:24px 0}
   .momentum[hidden]{display:none}
   .momentum-h{font-size:15px;font-weight:700;color:var(--ink);letter-spacing:-.01em;margin:0 0 6px}
   .momentum-t{font-size:13.5px;color:var(--mut);line-height:1.5;margin:0 0 14px}
-  .momentum .btn{display:inline-block;width:auto}
   /* Vekst-skjold (Basis-visning): halvgjennomsiktig lås over hele kortet. Hele laget klikkbart
      → Konto. Innholdet under er dimmet + ikke-interaktivt (pointer-events:none + inputs disabled).
      .eksempel-merke ligger OVER skjoldet (z 6 > 5) så «Eksempel» leses tydelig, ikke bak lås-laget. */
@@ -935,13 +939,8 @@
     .sms-flis-b{align-items:flex-end}
     .sms-flis-spar{left:16px;transform:none}
   }
-  /* Kjøpsknappen: samme blå som «Kom i gang gratis» på markedssidene (#2563eb), full bredde, én linje. */
-  .sms-kjop{display:block;width:100%;margin:18px 0 0;appearance:none;border:0;border-radius:99px;background:#2563eb;
-    color:#fff;font:inherit;font-size:15px;font-weight:600;padding:14px 16px;min-height:48px;cursor:pointer;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color .2s}
-  .sms-kjop:hover{background:#1d4ed8}
-  .sms-kjop:active{background:#1e40af}
-  .sms-kjop:disabled{opacity:.55;cursor:default}
+  /* Kjøpsknappen (.btn-kjop): full bredde, én linje. */
+  .sms-kjop{display:block;width:100%;margin:18px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sms-kjop[hidden]{display:none}
   .subcard .sms-fot{font-size:12px;color:var(--mut);text-align:center;line-height:1.45;margin:10px 0 0}
   /* No-show-linja: Konto-kortets brødtekst (13px, --ink-2 — lysere enn dempet), ikke finskrift. Luft
@@ -1018,15 +1017,9 @@
   /* Kort-flate (var(--card) finnes ikke i temaet → --surface = kort-fargen), IKKE hvit (hvit er reservert
      «Oppgrader til Vekst»). Leser som trykkbar flate mot panelets --bg, konkurrerer ikke med oppsalget. */
   /* «Åpne kalender» + «Legg til booking» side om side under Kommende — samme knapp, delt bredde. */
-  /* Oversikt-redesign: «Åpne kalender» (hvit fyll — primær, tema-invertert) + «Legg til booking» (ramme), like brede, 46px. */
-  /* «Åpne kalender» + «Legg til booking» (29.11, Henrik): rolige og like — ingen fylt knapp, skal ikke være det mest synlige.
-     44 px trykkflate, men rammen (::before) er bare 34 px høy; 13 px tekst. Samme stil på «Lag story» (.kl-story). */
-  .up-knapper{display:flex;gap:10px;margin:14px 0 0}
-  .up-knapp,.kl-story{position:relative;height:44px;appearance:none;border:0;background:transparent;font-family:inherit;font-size:13px;font-weight:600;color:var(--ink-2);letter-spacing:-.01em;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-  .up-knapp{flex:1;min-width:0;padding:0 10px}
-  .up-knapp::before,.kl-story::before{content:"";position:absolute;left:0;right:0;top:5px;bottom:5px;border:1px solid var(--ov-btn-line);border-radius:8px;pointer-events:none;transition:background .15s}
-  @media (hover:hover){ .up-knapp:hover::before,.kl-story:hover::before{border-color:var(--mut)} }
-  .up-knapp:active::before,.kl-story:active::before{background:var(--ov-seg-sel);transition:none}
+  /* «Åpne kalender» + «Legg til booking»: rolige og like (.btn-outline) — skal ikke være det mest synlige (29.11, Henrik). */
+  .up-knapper{display:flex;gap:10px;margin:16px 0 0}
+  .up-knapp{flex:1;min-width:0;padding:0 8px;white-space:nowrap}
   /* Fast «Lag story»-inngang på Oversikt (under Kommende bookinger). Full-bredde, åpner SAMME generator-
      modal (#storyOverlay) som Vekst-kortet, i posisjon over Oversikt. Tall-linja kommer i Commit 2. */
   /* Tall-linje over «Lag story»-knappen (Commit 2): «Du har N ledige timer i dag/i morgen». Skjult (hidden) til /ledige svarer med antall>0. */
@@ -1074,12 +1067,10 @@
   .kom-rad.idag .up-svc{color:var(--svc-lys)}
   /* Roligere vekt (Henrik 17.11): 800 bare på tall — tomtilstandene er tekst, 20px/600. */
   .idag-tom{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.2;color:var(--ink)}
-  /* «Kom ikke» / «Angre» i booking-detaljflaten (kalenderen): nøytral rammeknapp 44px, full bredde. */
-  .ki-knapp{height:44px;width:100%;padding:0 14px;appearance:none;border:1px solid var(--ov-btn-line);border-radius:8px;background:transparent;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:-.01em;cursor:pointer;white-space:nowrap}
-  .ki-knapp:disabled{opacity:.5;cursor:default}
+  /* «Kom ikke» / «Angre» i booking-detaljflaten (kalenderen): full bredde. */
+  .ki-knapp{width:100%;white-space:nowrap}
   .ki-knapp.angre{font-weight:500;color:var(--ink-2)}
   @media (hover:hover){   /* bare ekte peker: :hover henger igjen etter trykk på telefon */
-    .ki-knapp:hover{border-color:var(--mut)}
     .ki-knapp.angre:hover{color:var(--ink);text-decoration:underline}
   }
   /* «Ny siden sist» (steg 2): liten blå tekst «Ny» rett etter navnet (I dag + Kommende). --info: #4d8bff mørk, #1456a8 lys.
@@ -1168,14 +1159,13 @@
   .kl-neste{display:flex;flex-direction:column;gap:3px;min-width:0}
   .kl-etikett{font-size:12.5px;font-weight:500;color:var(--mut)}
   .kl-neste-tid{font-size:16px;font-weight:600;letter-spacing:-.015em;color:var(--ink)}
-  .kl-story{flex-shrink:0;padding:0 14px}
+  .kl-story{flex-shrink:0;white-space:nowrap}
   .kl-fullt{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
   .kom-tom{margin:0;padding:14px 0 8px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
   /* «Intern utvidelse»-form (FASIT): rammet boks, full bredde, sentrert, chevron ▾/▴, dempet
      farge. Delt av Kommende bookinger, Siste bookinger, Verving og SMS-logg. padding 12px gir
      ≥44px trykkhøyde. */
-  .up-more{width:100%;margin-top:14px;padding:12px;font:inherit;font-size:13px;font-weight:500;background:transparent;border:1px solid var(--line-2);border-radius:8px;color:var(--ink-2);cursor:pointer;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:8px;transition:border-color .12s,color .12s}
-  .up-more:hover{border-color:var(--mut-2);color:var(--ink)}
+  .up-more{width:100%;margin-top:14px;display:flex;align-items:center;justify-content:center;gap:8px}
   /* Chevron som CSS-caret (rotert firkant) — skarp, skalerbar, ingen font-avhengighet.
      Tom <span class="chev"> = ned; <span class="chev up"> = opp. currentColor følger knappen. */
   .up-more .chev{display:inline-block;width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .12s}
@@ -1519,9 +1509,9 @@
   .anm-qr[hidden]{display:none}
   .anm-qr svg{display:block;width:100%;height:100%}
   .anm-qrtekst{margin:0;max-width:34ch;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
-  .anm-qrdel .anm-knapp{width:100%;max-width:320px;height:44px;font-size:13.5px}
+  .anm-qrdel .anm-knapp{width:100%;max-width:320px}
   .anm-qrfeil{margin:0 0 12px;font-size:13px;color:var(--mut)}
-  /* «Spør om anmeldelse i SMS-påminnelsen»: dashbordets bryter (.sw.sw-green, som Konto → SMS), egen rad med hårlinje under. */
+  /* «Spør om anmeldelse i SMS-påminnelsen»: dashbordets bryter (.sw, som Konto → SMS), egen rad med hårlinje under. */
   .anm-paam-boks{padding:0 0 16px;margin-bottom:16px;border-bottom:1px solid var(--ov-hair)}
   .anm-paam-boks[hidden]{display:none}
   .anm-paam{display:flex;align-items:flex-start;gap:12px}
@@ -1552,20 +1542,10 @@
   .anm-feil{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--bad)}
   .anm-hjelp{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--mut)}
   .anm-knapper{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:10px}
-  .anm-knapp{min-height:44px}
   .anm-tom{margin:16px 0 4px;font-size:14px;color:var(--mut)}
   .anm-ark button:focus{outline:none}
   html.tastatur .anm-ark button:focus{outline:2px solid #4d8bff;outline-offset:2px}
   #vekst .acc-body{padding:0 0 16px}
-  /* Bryter 46×28 (pille). På = grønn, hvit knott. Av = --ov-null (#262626 mørk) med grå knott. Trykkflate ≥44px. */
-  #vekst .sw{width:46px;height:28px}
-  /* Trykkflate ≥44px: ::before (tegnes UNDER .sl) — ::after la seg over bryteren og tok imot klikket. */
-  #vekst .sw::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
-  #vekst .sw .sl{background:var(--ov-null)}
-  #vekst .sw .sl:before{width:22px;height:22px;left:3px;top:3px;background:var(--mut)}
-  #vekst .sw input:checked + .sl{background:var(--good)}
-  #vekst .sw input:checked + .sl:before{transform:translateX(18px);background:#fff}
-  #vekst .sw input:indeterminate + .sl:before{transform:translateX(9px);width:22px;height:22px;top:3px}
   #vekst .acc-sw{margin:18px 0 0}
   /* Lås (Gratis): grå hengelås 13px + «Vekst» 12.5/500 der bryteren/statusen ellers står. */
   .laas-merke{position:relative;display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;color:var(--mut);white-space:nowrap;flex-shrink:0;cursor:pointer}
@@ -1610,8 +1590,7 @@
   .vk-rad-tekst{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
   .vk-rad-tittel{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
   .vk-rad-sub{font-size:13px;color:var(--mut);line-height:1.45}
-  .vk-knapp,#vekst .btn-outline,#vekst .verv-btn,#vekst .momentum .btn{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;appearance:none;border-radius:8px;background:transparent;border:1px solid var(--ov-btn-line);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:600;letter-spacing:-.01em;cursor:pointer;white-space:nowrap}
-  .vk-knapp:hover,#vekst .btn-outline:hover,#vekst .verv-btn:hover,#vekst .momentum .btn:hover{border-color:var(--mut);background:transparent}
+  .vk-knapp,.verv-btn{flex-shrink:0;white-space:nowrap}
   /* Momentum-nudgen: ingen boks lenger — tekst + knapp rett på siden. */
   #vekst .momentum{background:none;border:0;border-radius:0;padding:0;margin:32px 0 0}
   #vekst .momentum-h{font-size:15px;font-weight:600}
@@ -1629,8 +1608,6 @@
   #vekst .kl-tot .l{font-size:12.5px;font-weight:400;letter-spacing:0}
   #vekst .kl-offwarn{border:0;border-radius:0;padding:0}
   #vekst .kl-hr{border-top-color:var(--ov-hair)}
-  #vekst .up-more{min-height:44px;padding:0 16px;border:1px solid var(--ov-btn-line);border-radius:8px;font-size:13.5px;font-weight:600;color:var(--ink)}
-  #vekst .kl-empty-cta{height:46px;padding:0 20px;border-radius:8px}
   #vekst .block-h{font-size:14px;font-weight:600}
   /* Crop-modal */
   .crop-modal{position:fixed;inset:0;z-index:400;background:rgba(10,10,10,.97);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px}
@@ -1653,11 +1630,6 @@
   @keyframes cropPuls{0%,100%{background:#111}50%{background:#1c1c1c}}
   @media (prefers-reduced-motion:reduce){ .crop-canvas-wrap.laster{animation:none} }
   .crop-actions{display:flex;gap:10px;justify-content:flex-end}
-  .crop-btn-cancel{padding:10px 22px;border-radius:8px;border:1.5px solid var(--line-2);background:transparent;color:var(--ink);font-size:14px;font-weight:500;cursor:pointer}
-  .crop-btn-cancel:hover{border-color:var(--mut)}
-  .crop-btn-save{padding:10px 22px;border-radius:8px;border:0;background:#4d8bff;color:#fff;font-size:14px;font-weight:500;cursor:pointer}
-  .crop-btn-save:hover{background:#3a72e0}
-  .crop-btn-save:disabled{opacity:.45;cursor:not-allowed}
   .crop-err{font-size:13px;color:var(--bad);min-height:18px;text-align:left}
 
   /* Demo-banner */
@@ -1707,7 +1679,6 @@
   .hs-kopier{margin-top:14px}
   /* «Få varsel når noen booker» (web-push, 18.12.2026): samme kort som hjemskjerm-kortet. «Slå på» = .btn, «Ikke nå» = .lnk-quiet.
      iPhone i Safari (ikke fra Hjem-skjermen): forklaringen med Del-ikonet i stedet for knappen. */
-  /* [hidden] må vinne over .hs-kort .btn{display:inline-flex} (samme spesifisitet, står lenger ned) — ellers står «Slå på» i Safari. */
   .hs-kort.vs-kort [hidden]{display:none}
   .vs-knapper{display:flex;align-items:center;gap:18px;margin-top:14px}
   .vs-knapper .lnk-quiet{margin-top:0;font-size:13.5px}
@@ -1727,7 +1698,7 @@
   .vs-dempet{font-size:13px;font-weight:400;color:var(--mut);line-height:1.45;margin:0}
   .vs-forklaring b{font-weight:600;color:var(--ink)}
   .vs-forklaring .hs-ic-inline{color:var(--ink)}
-  .vs-paa-knapp{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:16px;font-size:14px}
+  .vs-paa-knapp{width:100%;margin-top:16px}
   .vs-skille{height:1px;background:var(--line);margin:16px -16px 0}
   .vs-sporsmal{margin-top:14px}
   .vs-valg-liste{margin-top:4px}
@@ -1765,26 +1736,15 @@
   .fb-nr{font-size:14px;font-weight:600;color:var(--mut);line-height:20px;font-variant-numeric:tabular-nums}   /* stegnummer → 600 */
   .fb-tittel{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink);margin:0;line-height:20px}   /* radnavn → 600 */
   .fb-melding{font-size:13.5px;font-weight:400;color:var(--mut);line-height:1.5;margin:4px 0 0;overflow-wrap:anywhere}
-  .fb-knapp{display:inline-flex;align-items:center;justify-content:center;height:40px;margin-top:12px;padding:0 16px;appearance:none;
-    border-radius:8px;background:transparent;border:1px solid var(--ov-btn-line);color:var(--ink);font-family:inherit;font-size:13.5px;
-    font-weight:600;letter-spacing:-.01em;cursor:pointer;white-space:nowrap}
-  .fb-knapp:hover{border-color:var(--mut)}
+  .fb-knapp{margin-top:12px;white-space:nowrap}
   /* Første booking via bookingsiden kom: én grønn linje med hake, ÉN gang (fbTegn). */
   .fb-inne{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--good);line-height:20px}
   .fb-inne .ikon{width:18px;height:18px;flex-shrink:0;stroke-width:2.4}
-  /* Knapper i de midlertidige kortene = Oversiktens knapper: 46px, radius 8, 14/600. Primær = ink-fyll (hvit i mørk). */
-  /* «Se SMS-pakker» er IKKE med her (30.11, Henrik): den er en .up-knapp som «Åpne kalender», ikke hvit fyll. */
-  .hs-kort .btn{display:inline-flex;align-items:center;justify-content:center;height:46px;min-height:46px;padding:0 18px;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:-.01em}
-  .hs-kort .btn{width:100%;background:var(--ink);color:var(--bg);border:1px solid var(--ink)}
-  .hs-kort .btn:hover{opacity:.9}
+  .hs-kort .btn{width:100%}
   /* Mens stegene vises, bor story-inngangen bare i steg 3 — den vanlige i I DAG skjules (Henrik 27.11). */
   #oversikt.fb-aktiv #upcomingList>.up-empty{display:none}   /* mens stegene står: ingen «Ingen bookinger de neste 7 dagene.» (som da Kommende var skjult) */
   .hs-kort-tekst + .hs-steg{margin-top:12px}
   .hs-installer{margin-top:14px}
-
-  /* ---- Grønn toggle-variant ---- */
-  .sw-green input:checked + .sl{background:#22c55e}
-  html[data-theme="dark"] .sw-green input:checked + .sl{background:#22c55e}
 
   /* ---- Innstillings-kort (Vekst: SMS-knotter · Konto: Utseende) ---- */
   /* .tog-row/.tog-label/.tog-sub er FJERNET 08.08 sammen med tema-toggelen — de var
@@ -1840,8 +1800,6 @@
   /* .more-btn er FJERNET — den var byte-identisk med .see-all-btn. Verving-knappene som
      brukte den er intern utvidelse og bruker nå .up-more (rammet boks). (.verv-note er
      fjernet — forklaringen bor nå i undertittelen, der den ikke dubler seg selv.) */
-  .verv-btn{appearance:none;border:1px solid var(--line-2);background:var(--surface);font:inherit;font-size:12px;font-weight:500;color:var(--info);padding:5px 11px;border-radius:7px;cursor:pointer;letter-spacing:-.01em;white-space:nowrap;position:relative}
-  .verv-btn:hover{background:var(--info-bg);border-color:var(--info)}
   .verv-modal{position:fixed;inset:0;z-index:400;background:rgba(10,10,10,.6);display:none;align-items:center;justify-content:center;padding:20px}
   .verv-modal.open{display:flex}
   .verv-modal-inner{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
@@ -1851,8 +1809,6 @@
   #vervMsg:focus{outline:none;border-color:var(--info)}
   .verv-modal-note{font-size:12px;color:var(--mut);margin:10px 0 0}
   .verv-modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
-  /* Knappene er lånt fra beskjæringen (.crop-btn-*) og følger temaet, som flaten de står på. */
-  .verv-modal-actions button[disabled]{opacity:.5;cursor:not-allowed}
 
   /* ---- Lojalitetsprogram (Vekst) — read-only oversikt (steg 1) + innstillinger (steg 2) ---- */
   /* Tre totaler: samme 1px-hairline-grid som .stats, men kompakt for å ligge inne i et trekkspill.
@@ -1869,23 +1825,11 @@
   .kl-tel:hover{text-decoration:underline}
   /* «Kan hente»-pillen på meta-linja, ved «X av Y». */
   .wb-meta .rpill{vertical-align:middle;margin-left:4px}
-  /* «Slå på»-knapp (av-tilstand): tydelig primær-CTA (fylt), ikke en dempet lenke — det er
-     neste handling barberen skal gjøre. Bruker samme .btn-verdier som resten av dashbordet. */
-  .kl-empty-cta{appearance:none;margin-top:14px;padding:11px 20px;border:0;background:var(--ink);color:var(--bg);border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:-.01em;
-    min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
-  .kl-empty-cta:hover{opacity:.9}
+  .kl-empty-cta{margin-top:14px}
   /* Trykkflater ≥44px i lojalitetskortet (padding/min-height, ALDRI større skrift → layouten vokser
      bare med selve kontrollhøyden). Scopet så global .btn/.verv-btn/.sw ikke røres.
      Selects: border-box + min-height. «Legg til» + «Vis flere» + endrings-bekreftelsens .btn-knapper. */
   #loyalSett .kl-select{box-sizing:border-box;min-height:44px}
-  /* Toggle: slideren er position:absolute;inset:0, så min-height ville strekt selve pillen til 44px.
-     I stedet en USYNLIG 44px hitboks (::after) sentrert på bryteren — trykkflate uten visuell endring
-     og uten at raden vokser (::after er absolutt). ±6px horisontalt gir litt slark på den smale toggelen. */
-  .kl-sw{position:relative}
-  .kl-sw::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;transform:translateY(-50%);height:44px}
-  .kl-save-ja,.kl-save-nei{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-  #loyalLeggTil .verv-btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-  #loyalLeggTilMore{min-height:44px}
   /* Innstillings-etikettene skal LESE som aktive, ikke deaktiverte — samme farge som kortets
      overskrifter (--ink), ikke den dempede --mut-2 fra delte .seg-lead. Scopet til #loyalSett
      så Rebooking/Verving-etikettene er urørt. Kontrast: --ink er hovedtekstfargen i begge temaer. */
@@ -2116,9 +2060,7 @@
   .ab-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .ab-ja{color:var(--good)}
   .ab-nei{color:var(--tt-mut)}
-  .ab-opp{display:block;width:100%;min-height:48px;margin:22px 0 0;padding:0 16px;appearance:none;border:0;border-radius:12px;background:#4d8bff;color:#fff;font:inherit;font-size:15px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
-  html:not([data-theme="dark"]) .ab-opp{background:var(--info)}
-  .ab-opp:disabled{opacity:.6;cursor:default}
+  .ab-opp{display:block;width:100%;margin:22px 0 0}
   .ab-binding{margin:12px 0 0;font-size:12px;color:var(--tt-mut);text-align:center}
   .ab-kort{max-width:none;padding:22px 20px 22px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
   .ab-kort.vekst{border-color:transparent;box-shadow:0 0 0 1px rgba(62,207,126,.35),0 8px 32px rgba(62,207,126,.12)}
@@ -2192,7 +2134,6 @@
   .kt .ovs-seg{margin-bottom:0}
   /* Statuskortet: lik luft over og under innholdet (22 px). Den tomme lenkeraden skjules (renderKonto). */
   .ab-kort .konto-lenker[hidden]{display:none}
-  .ab-kort .konto-lenker{margin-bottom:-5px}   /* knappen er 44 px, rammen 34 px midt i: lik SYNLIG luft over og under */
   /* «Sendt denne måneden» folder ut loggen: nedoverpil som før, snur opp når den er åpen */
   .kt .kt-pil.ned{transform:rotate(90deg)}
   .kt [aria-expanded="true"] .kt-pil.ned{transform:rotate(-90deg)}
@@ -2383,8 +2324,8 @@ var Aapner=(function(){
       <!-- Resten av i dag («Senere i dag») + de neste dagene i ÉN boks (renderUpcoming). Ingen egen Kommende-seksjon (29.11). -->
       <div id="upcomingList"></div>
       <div class="up-knapper">
-        <button class="up-knapp up-knapp-hoved" id="calOpenUpcoming" type="button">Åpne kalender</button>
-        <button class="up-knapp" id="upLeggTil" type="button">Legg til booking</button>
+        <button class="btn-outline up-knapp up-knapp-hoved" id="calOpenUpcoming" type="button">Åpne kalender</button>
+        <button class="btn-outline up-knapp" id="upLeggTil" type="button">Legg til booking</button>
       </div>
       <!-- SMS-tilbud (Gratis): vises KUN når sms_pakke_kan_kjopes, SMS-saldoen er 0 (saldo igjen → aldri, også med
            påminnelser av), minst 3 bookinger i morgen (SMS_TILBUD_MIN_BOOKINGER), og tilbudet ikke er avvist siste 14 dager.
@@ -2394,7 +2335,7 @@ var Aapner=(function(){
         <p class="sms-tilbud-h" id="smsTilbudH" hidden>Påminnelsene har stoppet</p>
         <p class="ovs-story-linje" id="smsTilbudLinje"></p>
         <div class="sms-tilbud-knapper">
-          <button type="button" class="up-knapp" id="smsTilbudSe">Se SMS-pakker</button>
+          <button type="button" class="btn-outline up-knapp" id="smsTilbudSe">Se SMS-pakker</button>
           <button type="button" class="lnk-quiet" id="smsTilbudIkkeNaa">Ikke nå</button>
         </div>
       </div>
@@ -2418,21 +2359,21 @@ var Aapner=(function(){
             <div>
               <p class="fb-tittel">Svar med lenka når noen spør om time</p>
               <p class="fb-melding" id="fbMelding"></p>
-              <button type="button" class="fb-knapp" data-fb-handling="svarmelding">Kopier svar</button>
+              <button type="button" class="btn-outline fb-knapp" data-fb-handling="svarmelding">Kopier svar</button>
             </div>
           </li>
           <li>
             <span class="fb-nr" aria-hidden="true">2</span>
             <div>
               <p class="fb-tittel">Legg lenka i Instagram-bioen</p>
-              <button type="button" class="fb-knapp" data-fb-handling="bio">Kopier lenke</button>
+              <button type="button" class="btn-outline fb-knapp" data-fb-handling="bio">Kopier lenke</button>
             </div>
           </li>
           <li>
             <span class="fb-nr" aria-hidden="true">3</span>
             <div>
               <p class="fb-tittel">Del ledige timer på story</p>
-              <button type="button" class="fb-knapp" data-fb-handling="story">Lag story</button>
+              <button type="button" class="btn-outline fb-knapp" data-fb-handling="story">Lag story</button>
             </div>
           </li>
         </ol>
@@ -2535,7 +2476,7 @@ var Aapner=(function(){
           <span class="vk-rad-tittel">Ledige timer</span>
           <span class="vk-rad-sub">Story til Instagram eller TikTok med de neste ledige timene.</span>
         </div>
-        <button type="button" class="vk-knapp" id="storyOpen">Lag story</button>
+        <button type="button" class="btn-outline vk-knapp" id="storyOpen">Lag story</button>
       </div>
     </section>
 
@@ -2544,7 +2485,7 @@ var Aapner=(function(){
     <div class="momentum" id="momentumCard" hidden>
       <p class="momentum-h">Godt momentum</p>
       <p class="momentum-t">Nesten alle faste kundene dine har booket ny time. Nå er et godt tidspunkt å hente inn nye.</p>
-      <button class="btn" id="momentumVerveBtn" type="button">Åpne verving</button>
+      <button class="btn-outline" id="momentumVerveBtn" type="button">Åpne verving</button>
     </div>
     <!-- Liste-stil (Henrik 17.11): AUTOMATIKK / PERSONLIG / DEL er etiketter som på Oversikt (.ovs-etikett), 32px mellom
          seksjonene. Hver funksjon er én rad uten boks (hårlinje under). «Automatikk» står i opposisjon til «Personlig»:
@@ -2577,7 +2518,7 @@ var Aapner=(function(){
             </span>
             <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </button>
-          <label class="sw sw-green acc-sw"><input type="checkbox" id="tog-paam"><span class="sl"></span></label>
+          <label class="sw acc-sw"><input type="checkbox" id="tog-paam"><span class="sl"></span></label>
         </div>
         <p class="sett-err" id="paamErr" hidden></p>
         <!-- Gratis med 0 SMS: ingenting sendes, så bryteren står AV og deaktivert (oppdaterPaamVekst). -->
@@ -2605,7 +2546,7 @@ var Aapner=(function(){
             </span>
             <svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </button>
-          <label class="sw sw-green acc-sw"><input type="checkbox" id="tog-rebook" aria-label="Rebooking"><span class="sl"></span></label>
+          <label class="sw acc-sw"><input type="checkbox" id="tog-rebook" aria-label="Rebooking"><span class="sl"></span></label>
         </div>
         <!-- «3 kunder kom tilbake denne måneden»: bare når rebooking er på og minst én er tilbake (visRebookRes) -->
         <p class="rb-res" id="rebookRes" hidden></p>
@@ -2689,13 +2630,13 @@ var Aapner=(function(){
                egen lenke …») rett under en undertittel som bare gjentok tittelen. -->
           <p class="block-s">Hver kunde har sin egen lenke.</p>
           <div id="vervSendList"><p class="wb-empty">Laster …</p></div>
-          <button class="up-more" id="vervSendMore" type="button" hidden></button>
+          <button class="btn-outline up-more" id="vervSendMore" type="button" hidden></button>
 
           <p class="block-h" style="margin-top:22px">Utløste belønninger</p>
-          <button class="up-more" id="vervRefToggle" type="button" aria-expanded="false" aria-controls="vervRefWrap">Vis utløste belønninger <span class="chev"></span></button>
+          <button class="btn-outline up-more" id="vervRefToggle" type="button" aria-expanded="false" aria-controls="vervRefWrap">Vis utløste belønninger <span class="chev"></span></button>
           <div id="vervRefWrap" hidden>
             <div id="vervReferrals"><p class="wb-empty">Laster …</p></div>
-            <button class="up-more" id="vervRefMore" type="button" hidden></button>
+            <button class="btn-outline up-more" id="vervRefMore" type="button" hidden></button>
           </div>
 
           <!-- «Generer plakat» (Vekst) — nederst i seksjonen, under alt innhold. kampanjetype=verving. -->
@@ -2723,7 +2664,7 @@ var Aapner=(function(){
           <div id="loyalSett" hidden>
             <div class="seg-line">
               <span class="seg-lead">Program på</span>
-              <label class="sw sw-green kl-sw"><input type="checkbox" id="tog-loyal"><span class="sl"></span></label>
+              <label class="sw kl-sw"><input type="checkbox" id="tog-loyal"><span class="sl"></span></label>
             </div>
             <!-- Advarsel ved forsøk på å slå AV programmet mens det finnes uthentede belønninger. -->
             <div id="loyalOffWarn" class="kl-offwarn" hidden></div>
@@ -2739,7 +2680,7 @@ var Aapner=(function(){
             <div id="loyalSaveWarn" class="kl-offwarn" hidden></div>
             <div class="seg-line">
               <span class="seg-lead">Tell med klipp fra før</span>
-              <label class="sw sw-green kl-sw"><input type="checkbox" id="tog-loyalHistory"><span class="sl"></span></label>
+              <label class="sw kl-sw"><input type="checkbox" id="tog-loyalHistory"><span class="sl"></span></label>
             </div>
             <p class="sett-note" id="loyalHistoryNote">Slås den på, får kunder du legger til med klippene de allerede har hos deg — noen kan da ha en belønning klar med en gang.</p>
             <p class="sett-hint" id="loyalSettErr" hidden></p>
@@ -2755,7 +2696,7 @@ var Aapner=(function(){
             <p class="block-h" style="margin-top:22px">Legg til kunde</p>
             <p class="block-s">Du velger hvem som blir med i lojalitetsprogrammet.</p>
             <div id="loyalLeggTil"></div>
-            <button class="up-more" id="loyalLeggTilMore" type="button" hidden></button>
+            <button class="btn-outline up-more" id="loyalLeggTilMore" type="button" hidden></button>
             <!-- «Generer plakat» (Vekst) — nederst i seksjonen, i #loyalLeggTilWrap → vises kun når programmet er PÅ. kampanjetype=lojalitet. -->
             <div class="plakat-gen"><button type="button" class="btn-outline" id="plakatOpenLojalitet">Lag innlegg</button></div>
           </div>
@@ -2790,8 +2731,8 @@ var Aapner=(function(){
         <p class="crop-laster" id="cropLaster" role="status">Laster bildet …</p>
       </div>
       <div class="crop-actions">
-        <button class="crop-btn-cancel" id="cropCancel">Avbryt</button>
-        <button class="crop-btn-save" id="cropSave">Lagre beskjæring</button>
+        <button class="btn-outline crop-btn-cancel" id="cropCancel">Avbryt</button>
+        <button class="btn crop-btn-save" id="cropSave">Lagre beskjæring</button>
       </div>
       <p class="crop-err" id="cropErr"></p>
     </div>
@@ -2806,8 +2747,8 @@ var Aapner=(function(){
       <textarea id="vervMsg" rows="11"></textarea>
       <p class="verv-modal-note" id="vervNote">Rediger gjerne teksten før du kopierer. BarberHQ sender ingenting — du sender selv.</p>
       <div class="verv-modal-actions">
-        <button class="crop-btn-cancel" id="vervCancel" type="button">Lukk</button>
-        <button class="crop-btn-save" id="vervCopy" type="button">Kopier melding</button>
+        <button class="btn-outline crop-btn-cancel" id="vervCancel" type="button">Lukk</button>
+        <button class="btn crop-btn-save" id="vervCopy" type="button">Kopier melding</button>
       </div>
     </div>
   </div>
@@ -2907,7 +2848,7 @@ var Aapner=(function(){
       <p class="tt-h2">Faste tider</p>
       <div class="card" id="hoursList"><div class="loading">Laster …</div></div>
       <!-- Åpner pause-modalen. Teksten blir «Endre pauser» når minst én dag har pause. -->
-      <button class="pause-btn" id="pauseBtn" type="button">Legg til pause</button>
+      <button class="btn-outline pause-btn" id="pauseBtn" type="button">Legg til pause</button>
       <div class="savebar">
         <button class="btn" id="saveHours">Lagre arbeidstider</button>
         <span class="saved" id="hoursSaved">Lagret ✓</span>
@@ -2926,9 +2867,9 @@ var Aapner=(function(){
       <p class="ed-hint">Trykk på dagene du vil endre.</p>
       <div class="ed-kal">
         <div class="ed-head">
-          <button type="button" class="ed-pil" id="edForrige" aria-label="Forrige måned"><svg class="ikon venstre" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg></button>
+          <button type="button" class="btn-outline ed-pil" id="edForrige" aria-label="Forrige måned"><svg class="ikon venstre" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg></button>
           <p class="ed-mnd" id="edMnd" aria-live="polite"></p>
-          <button type="button" class="ed-pil" id="edNeste" aria-label="Neste måned"><svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg></button>
+          <button type="button" class="btn-outline ed-pil" id="edNeste" aria-label="Neste måned"><svg class="ikon" aria-hidden="true" focusable="false"><use href="ikoner.svg#chevron"></use></svg></button>
         </div>
         <div class="ed-ukedager" aria-hidden="true"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div>
         <div class="ed-flate" id="edFlate"><div class="ed-grid" id="edGrid"><div class="loading">Laster …</div></div></div>
@@ -3091,7 +3032,7 @@ var Aapner=(function(){
           <div class="ab-tr" role="row"><span role="cell">Lojalitetsprogram</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
           <div class="ab-tr" role="row"><span role="cell">Hvor kundene kommer fra</span><span role="cell"><span class="ab-nei" aria-label="Nei">–</span></span><span role="cell"><svg class="ikon ab-ja" aria-hidden="true" focusable="false"><use href="ikoner.svg#hake"></use></svg></span></div>
       </div>
-      <button class="ab-opp" id="kontoOppBtn" type="button">Oppgrader til Vekst</button>
+      <button class="btn-kjop ab-opp" id="kontoOppBtn" type="button">Oppgrader til Vekst</button>
       <p class="ab-binding">Ingen binding. Si opp når du vil.</p>
     </div>
         <div class="ab-kort" id="abKort">
@@ -3112,7 +3053,7 @@ var Aapner=(function(){
       <!-- Vekst/prøve med kjøpte SMS igjen: én dempet linje (pakkene vises kun på Gratis). -->
       <p class="sub-micro" id="kontoSmsRest" style="display:none"></p>
       <div class="konto-lenker">
-        <button type="button" class="kl-story" id="manageSub" style="display:none">Administrer abonnement</button>
+        <button type="button" class="btn-outline kl-story" id="manageSub" style="display:none">Administrer abonnement</button>
       </div>
     </div>
       </section>
@@ -3131,7 +3072,7 @@ var Aapner=(function(){
                 <span class="kt-etikett" id="smsBryterTekst">Påminnelse dagen før</span>
                 <span class="kt-under" id="smsSub">Sendes automatisk dagen før timen</span>
               </span>
-              <label class="sw sw-green" id="smsBryterRad"><input type="checkbox" id="tog-smsPaam" aria-labelledby="smsBryterTekst"><span class="sl"></span></label>
+              <label class="sw" id="smsBryterRad"><input type="checkbox" id="tog-smsPaam" aria-labelledby="smsBryterTekst"><span class="sl"></span></label>
             </div>
             <p class="sett-err" id="smsInnstErr" hidden></p>
           </div>
@@ -3153,7 +3094,7 @@ var Aapner=(function(){
                 <div class="sms-fliser-wrap" id="smsFliserWrap">
                   <div class="sms-fliser" id="smsFliser" role="radiogroup" aria-label="Velg SMS-pakke"></div>
                 </div>
-                <button type="button" class="sms-kjop" id="smsKjop"></button>
+                <button type="button" class="btn-kjop sms-kjop" id="smsKjop"></button>
                 <p class="sett-err" id="smsPakkeErr" hidden></p>
                 <p class="sms-noshow-linje" id="smsNoshow"></p>
                 <p class="sms-fot" id="smsFot">Engangskjøp, eks.&nbsp;mva. Kjøpte SMS utløper aldri.</p>
@@ -3283,7 +3224,7 @@ var Aapner=(function(){
   .cal-overlay{position:fixed;inset:0;z-index:500;background:var(--bg);display:flex;flex-direction:column}
   .cal-overlay[hidden]{display:none}
   .cal-topbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-shrink:0}
-  .cal-datebtn{appearance:none;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:6px}
+  .cal-topbar .cal-datebtn{height:var(--kn-h-liten);padding:0 18px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
   .cal-close{margin-left:auto}   /* utseende: .lukk-x */
   /* ── Månedvelger (egenbygd) ── */
   .cal-monthpick{position:absolute;top:56px;left:16px;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:12px;width:280px}
@@ -3434,10 +3375,10 @@ var Aapner=(function(){
      Knappen i kalenderens toppbar: primærflate (--ink) så den skiller seg fra lukk-knappen. Under 480px
      bare plusstegnet — toppbaren har ikke plass til teksten ved siden av «Fredag 18. sep ▾» + «I dag».
      Modalen bruker pause-modalens skall (.pause-modal*) og dashbordets felt (.fld, .kl-select, .btn). */
-  .cal-add{margin-left:auto;appearance:none;border:0;background:var(--ink);color:var(--surface);height:36px;min-width:36px;padding:0 12px 0 9px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;letter-spacing:-.01em;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0}
+  .cal-add{margin-left:auto;height:var(--kn-h-liten);min-width:var(--kn-h-liten);padding:0 14px 0 11px;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0}
   .cal-add svg{width:18px;height:18px;flex-shrink:0}
   .cal-add + .cal-close{margin-left:0}
-  @media(max-width:479px){.cal-add{padding:0;width:36px}.cal-add-txt{display:none}}
+  @media(max-width:479px){.cal-add{padding:0;width:var(--kn-h-liten)}.cal-add-txt{display:none}}
   .bkn .fld{max-width:none;margin-bottom:14px}
   /* Lik høyde på alle felt (dato-, klokke- og tekstfelt rendres ellers 44–47px, select 45px). */
   .bkn .fld input,.bkn .kl-select{height:46px}
@@ -3507,7 +3448,7 @@ var Aapner=(function(){
   .bkn-ok-tekst{display:flex;flex-direction:column;min-width:0}
   .bkn-ok-tekst strong{font-weight:600}
   .bkn-ok-tekst span{color:rgba(255,255,255,.72)}
-  .bkn-ok-vis{flex-shrink:0;appearance:none;border:0;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:7px;cursor:pointer;min-height:36px}
+  .bkn-ok-vis{flex-shrink:0;appearance:none;border:0;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:var(--kn-r);cursor:pointer;min-height:36px}
   .bkn-ok-vis:hover{background:rgba(255,255,255,.2)}
   .bkn-ok-vis[hidden]{display:none}
   @media(max-width:719px){.bkn-ok{bottom:calc(var(--bunn-nav-topp) + 12px)}.bkn-ok.over-kal{bottom:calc(16px + env(safe-area-inset-bottom))}}
@@ -3515,9 +3456,6 @@ var Aapner=(function(){
   /* «Generer plakat» bor inne i Verving- og Lojalitet-trekkspillet (sekundær .btn-outline),
      ikke som egen primærknapp. .plakat-gen gir bare luft over knappen. */
   .plakat-gen{margin-top:18px}
-  /* Base .btn-outline (padding 9px) blir ~39px høy — under 44px touch-mål. Løft KUN plakat-gen-
-     knappene til 44px (scopet, rører ikke andre outline-knapper). Matcher touch-mål-jobben i f955de8. */
-  .plakat-gen .btn-outline{min-height:44px}
   /* ===== «Lag story»-generator (ledige timer) ===== */
   /* Inngangen i Vekst er raden #accStory (.vk-rad, DEL-seksjonen) — utenfor skjoldVekstFlater → aldri låst. */
   /* Fullskjerm-editor (samme idiom som .plakat-overlay) */
@@ -3536,7 +3474,7 @@ var Aapner=(function(){
   .story-block .pk-label{flex:0 0 auto}
   /* Antall dager: knapper 5–7 på én rad, lik bredde. .pk-seg gir valgt-markering (.on). */
   .story-dager-row{display:flex;gap:6px}
-  .story-dager-row .pk-seg{flex:1;text-align:center;padding:9px 0}
+  .story-dager-row .pk-seg{flex:1;text-align:center;padding:0}
   /* Lenke: to gjensidig utelukkende avkrysninger (.pk-check). Hjelpetekst innrykket under «Book her ↓». */
   .story-lenke{display:flex;flex-direction:column;gap:0}   /* avkrysningene er 44 px høye selv (.pk-check) — før gap 10 og 31 px mellom dem (09.12.2026) */
   .story-lenke .pk-check{margin-top:0}
@@ -3554,7 +3492,7 @@ var Aapner=(function(){
      På mobil står en liten forhåndsvisning til venstre og de valgte dagene til høyre, så storyen ses oppdatere seg mens man trykker. */
   .story-modus{display:flex;gap:6px;width:100%;max-width:420px}
   .story-modus[hidden]{display:none}
-  .story-modus .pk-seg{flex:1;text-align:center;padding:9px 0}
+  .story-modus .pk-seg{flex:1;text-align:center;padding:0}
   .story-prev-tom{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:var(--mut);font-size:13px;line-height:1.5;background:var(--surface)}
   .story-prev-tom[hidden]{display:none}
   .story-valgte{display:none;flex:1;min-width:0;flex-direction:column;gap:8px}
@@ -3621,14 +3559,14 @@ var Aapner=(function(){
   .bt-info p.mut{color:var(--mut)}
   .bt-info p.ok{color:var(--ok,#35d07a)}
   .bt-info p.feil{color:var(--bad)}
-  .bt-info .btn{align-self:flex-start;min-height:44px;padding:0 20px}
+  .bt-info .btn{align-self:flex-start}
   .st-tittel-rad{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
   .st-tittel-tekst{font-size:15px;font-weight:600;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .st-tittel-tekst.std{color:var(--ink-2)}
   .st-tittel-felt{display:flex;flex-direction:column}
   .st-tittel-felt .fld{margin-bottom:10px;max-width:none}
   .st-tittel-felt input{font-size:16px}
-  .st-tittel-felt .btn{align-self:flex-start;min-height:44px;padding:0 22px}
+  .st-tittel-felt .btn{align-self:flex-start}
   /* «Info» (16.12.2026): «Ledige timer | Info» øverst (.ovs-seg), fanene som stegene i Din side (.dv2-steg fra dinside-v2.css; den
      trenger --dv2-trykk), bladingen mellom to prisbilder under forhåndsvisningen, bryterne for Priser og teksten + lenka når kortet
      ikke kan lages. */
@@ -3741,8 +3679,8 @@ var Aapner=(function(){
   .pk-row{display:flex;align-items:center;gap:12px;margin-top:16px}
   .pk-label{flex:0 0 96px;font-size:13px;font-weight:600;color:var(--ink)}
   .pk-seg-row{display:flex;gap:8px;flex-wrap:wrap;flex:1}
-  .pk-seg{appearance:none;font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);letter-spacing:-.01em}
-  .pk-seg.on{background:#2563eb;color:#fff;border-color:#2563eb}
+  .pk-seg{appearance:none;box-sizing:border-box;height:40px;padding:0 14px;font:inherit;cursor:pointer;letter-spacing:-.01em;font-size:12.5px;font-weight:500;border:1px solid var(--line);border-radius:8px;background:none;color:var(--mut)}   /* et VALG: samme utseende som «28 / 35 / 45 dager» (.segs-val) — ikke en knapp, ikke pille (Henrik 26.12.2026) */
+  .pk-seg.on{background:var(--line);color:var(--ink);border-color:var(--line-2)}
   .pk-seg:disabled{opacity:.4;cursor:default}
   .pk-slider{flex:1;accent-color:#2563eb;padding:14px 0;margin:-14px 0}   /* 44 px treffhøyde, samme plass i raden (09.12.2026) */
   /* 44 px høy etikett (09.12.2026): to avkrysninger under hverandre (QR-kode/Lenke, Book her/bio) sto 31–35 px fra hverandre,
@@ -3753,8 +3691,7 @@ var Aapner=(function(){
   .pk-check.av{opacity:.4;cursor:default}
   .pk-check input{width:18px;height:18px;accent-color:#2563eb}
   .pk-actions{display:flex;gap:12px;margin-top:22px}
-  .pk-actions .btn-outline{flex:1;justify-content:center;padding:12px}
-  .pk-actions .btn-outline:disabled{opacity:.55;cursor:default}
+  .pk-actions .btn-outline{flex:1}
   /* Nedlastings-kvittering: sentrert på skjermen (spec), grønn hake. Egen fra den delte
      bunn-toasten (#toast) fordi posisjon + hake avviker; z over editor (1000) og crop-lag (1100). */
   .pk-toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);display:flex;
@@ -3765,8 +3702,7 @@ var Aapner=(function(){
   .pk-toast svg{width:20px;height:20px;color:#39d98a;flex-shrink:0}
   /* ── Skjerm 2-layout: «Beskjær»/«Endre bilde»-knapper + enkeltkolonne (mobil) → to kolonner (≥768px) ── */
   .pk-bildeknapper{display:flex;flex-wrap:wrap;gap:10px;padding:0 16px;margin:16px 0 0}
-  .pk-bildeknapper-btn{flex:1;min-width:120px;justify-content:center;padding:12px}
-  .pk-bildeknapper-btn:disabled{opacity:.4;cursor:default}
+  .pk-bildeknapper-btn{flex:1;min-width:120px}
   .pk-hint{flex-basis:100%;margin:0;padding-top:6px;text-align:center;font-size:12px;color:var(--mut)}
   @media(min-width:768px){
     .pk-layout{display:grid;grid-template-columns:auto minmax(300px,360px);gap:28px;align-items:start;justify-content:center;padding:20px}
@@ -3807,7 +3743,7 @@ var Aapner=(function(){
     <div class="anm-paam-boks" id="anmPaamRad" hidden>
     <div class="anm-paam">
       <span class="anm-paam-tekst"><span class="anm-paam-l" id="anmPaamL">Spør om anmeldelse i SMS&#8209;påminnelsen</span><span class="anm-paam-u">Gjelder når SMS-påminnelser er på.</span></span>
-      <label class="sw sw-green"><input type="checkbox" id="tog-anmPaam" aria-labelledby="anmPaamL"><span class="sl"></span></label>
+      <label class="sw"><input type="checkbox" id="tog-anmPaam" aria-labelledby="anmPaamL"><span class="sl"></span></label>
     </div>
     <p class="sett-err anm-paam-feil" id="anmPaamFeil" role="alert" hidden></p>
     </div>
@@ -5159,7 +5095,7 @@ function komLedigeHtml(){
   var s=_ledige; if(!s) return '';
   if(s.fullt) return '<p class="kl-fullt">Fullbooket de neste dagene.</p>';
   return '<div class="kl-hode"><div class="kl-neste"><span class="kl-etikett">Neste ledige</span><span class="kl-neste-tid">'+esc(s.neste)+'</span></div>'
-      +(s.story?'<button type="button" class="kl-story" data-kl-story>Lag story</button>':'')+'</div>';
+      +(s.story?'<button type="button" class="btn-outline kl-story" data-kl-story>Lag story</button>':'')+'</div>';
 }
 document.addEventListener('click',function(e){ var k=e.target.closest&&e.target.closest('[data-kl-story]'); if(k&&window.aapneStory) window.aapneStory(); });
 var _idagRest=[];   // dagens timer etter «Neste kunde» (renderIdag) → «Senere i dag» i boksen
@@ -5472,7 +5408,7 @@ function renderSmsLogg(harMer){
     if(n)n.hidden=false; if(t)t.setAttribute('aria-expanded','true');
     return;
   }
-  var more=harMer?'<button class="up-more" data-sms-more>Vis flere <span class="chev"></span></button>':'';
+  var more=harMer?'<button class="btn-outline up-more" data-sms-more>Vis flere <span class="chev"></span></button>':'';
   el.innerHTML='<div class="card">'+_smsRows.map(smsRowHTML).join("")+'</div>'+more;
 }
 async function smsMer(btn){
@@ -5783,8 +5719,8 @@ function calVisibleKeys(){var n=(window.innerWidth>760)?3:1,out=[];for(var i=0;i
 
 function byggCal(){
   var ov=$("#calOverlay");
-  ov.innerHTML='<div class="cal-topbar"><button class="cal-datebtn" id="calDateBtn"></button>'
-    +'<button class="cal-add" id="calAdd" type="button" aria-label="Legg til booking" title="Legg til booking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="cal-add-txt">Legg til booking</span></button>'
+  ov.innerHTML='<div class="cal-topbar"><button class="btn-outline cal-datebtn" id="calDateBtn"></button>'
+    +'<button class="btn cal-add" id="calAdd" type="button" aria-label="Legg til booking" title="Legg til booking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="cal-add-txt">Legg til booking</span></button>'
     +'<button type="button" class="lukk-x cal-close" id="calClose" aria-label="Lukk">'+LUKK_X_SVG+'</button></div>'
     +'<div class="cal-monthpick" id="calMonthpick" hidden></div>'
     +'<div class="cal-feil" id="calFeil" hidden></div>'
@@ -5942,7 +5878,7 @@ function toggleMonthpick(forceClose){var mp=$("#calMonthpick");if(!mp)return;
 function renderMonthpick(){
   var mp=$("#calMonthpick"),y=mpYm.y,m=mpYm.m,startWd=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
   var todayKey=osloTodayKey();
-  var html='<div class="cal-mp-head"><button class="ed-pil" data-mp="-1" aria-label="Forrige måned">'+ikonHtml('chevron','venstre')+'</button><span class="cal-mp-title">'+MONTHS[m].charAt(0).toUpperCase()+MONTHS[m].slice(1)+' '+y+'</span><button class="ed-pil" data-mp="1" aria-label="Neste måned">'+ikonHtml('chevron')+'</button></div><div class="cal-mp-grid">';
+  var html='<div class="cal-mp-head"><button class="btn-outline ed-pil" data-mp="-1" aria-label="Forrige måned">'+ikonHtml('chevron','venstre')+'</button><span class="cal-mp-title">'+MONTHS[m].charAt(0).toUpperCase()+MONTHS[m].slice(1)+' '+y+'</span><button class="btn-outline ed-pil" data-mp="1" aria-label="Neste måned">'+ikonHtml('chevron')+'</button></div><div class="cal-mp-grid">';
   ['M','T','O','T','F','L','S'].forEach(function(w){html+='<span class="cal-mp-wd">'+w+'</span>';});
   for(var i=0;i<startWd;i++)html+='<span></span>';
   for(var dd=1;dd<=dim;dd++){var k=new Date(y,m,dd);k.setHours(0,0,0,0);k=k.getTime();var dis=(k<CAL.minKey||k>CAL.maxKey);
@@ -6061,8 +5997,8 @@ function renderDetalj(id){
   // «Kom ikke» / «Angre» (settKomIkke) — fra timens start, også tidligere dager.
   if(!IS_DEMO&&kanMarkeresKomIkke(b))
     handling=(b.status==='ikke_mott')
-      ? '<button type="button" class="ki-knapp angre" data-ki="av" data-id="'+esc(String(b.id))+'">Angre</button>'
-      : '<button type="button" class="ki-knapp" data-ki="paa" data-id="'+esc(String(b.id))+'">Kom ikke</button>';
+      ? '<button type="button" class="btn-outline ki-knapp angre" data-ki="av" data-id="'+esc(String(b.id))+'">Angre</button>'
+      : '<button type="button" class="btn-outline ki-knapp" data-ki="paa" data-id="'+esc(String(b.id))+'">Kom ikke</button>';
   var tel=b.phone?'<a class="bk-detail-phone" href="tel:'+esc(b.phone)+'">'+esc(b.phone)+'</a>':'';
   // Pris: har bookingen verve-rabatt (backend sender price_after_nok, ferdig rundet), vis original
   // gjennomstreket + rabattert som hovedtall. Ingen prosentregning her. Fallback = listepris.
@@ -8762,8 +8698,8 @@ function renderSendList(list){
       // lagt inn før verving fantes, kan ha NULL. Da skal knappen ikke kunne kopiere en
       // ødelagt lenke — den sier i stedet at lenka ikke finnes for akkurat den kunden.
       +'<div class="wb-right">'+(c.referral_code
-        ? '<button class="verv-btn" data-name="'+esc(c.name||'')+'" data-code="'+esc(c.referral_code)+'">Kopier</button>'
-        : '<button class="verv-btn" disabled title="Verve-lenka lages ved kundens første booking gjennom siden din.">Ingen lenke</button>')
+        ? '<button class="btn-outline verv-btn" data-name="'+esc(c.name||'')+'" data-code="'+esc(c.referral_code)+'">Kopier</button>'
+        : '<button class="btn-outline verv-btn" disabled title="Verve-lenka lages ved kundens første booking gjennom siden din.">Ingen lenke</button>')
       +'</div></div>';
   }).join('')+'</div>';
   if(mer){
@@ -9025,7 +8961,7 @@ function renderLoyalOversikt(d){
     var advarsel = uthentet>0 ? '<p class="kl-warn">'+loyalUthentetTekst(uthentet)+'</p>' : '';
     el.innerHTML='<p class="wb-empty">Du velger selv hvilke kunder som er med.</p>'
       +advarsel
-      +'<button class="kl-empty-cta" id="loyalSlaaPaa" type="button">Slå på lojalitetsprogram</button>';
+      +'<button class="btn kl-empty-cta" id="loyalSlaaPaa" type="button">Slå på lojalitetsprogram</button>';
     if(wrap)wrap.hidden=true;   // ingen «legg til» før programmet er på
     return;
   }
@@ -9088,7 +9024,7 @@ function renderLoyalLeggTil(list){
     return '<div class="wb-row"><div class="wb-info">'
       +'<div class="wb-name">'+esc(c.name||'–')+'</div>'
       +'<div class="wb-meta">'+meta+'</div></div>'
-      +'<div class="wb-right"><button class="verv-btn" data-id="'+esc(String(c.customer_id||''))+'" data-name="'+esc(c.name||'')+'">Legg til</button></div></div>';
+      +'<div class="wb-right"><button class="btn-outline verv-btn" data-id="'+esc(String(c.customer_id||''))+'" data-name="'+esc(c.name||'')+'">Legg til</button></div></div>';
   }).join('')+'</div>';
   if(mer){
     var rest=_loyalKand.length-LOYAL_FORST;
@@ -9476,7 +9412,7 @@ function visEndringLinje(k){
   if(!el){
     var a=$(c.anker); if(!a) return;
     el=document.createElement('div'); el.className='endring-linje'; el.id='endring-'+k; el.setAttribute('role','status');
-    el.innerHTML='<div class="endring-tekst"><span class="endring-t"></span><span class="endring-u"></span></div><button type="button" class="kl-story endring-knapp">Lag story</button>';
+    el.innerHTML='<div class="endring-tekst"><span class="endring-t"></span><span class="endring-u"></span></div><button type="button" class="btn-outline kl-story endring-knapp">Lag story</button>';
     el.querySelector('.endring-t').textContent=c.tittel; el.querySelector('.endring-u').textContent=c.tekst;
     el.querySelector('.endring-knapp').addEventListener('click', function(){ skjulEndringLinjer(k); c.aapne(); });
     a.parentNode.insertBefore(el, a.nextSibling);
@@ -12622,7 +12558,7 @@ window.hqDel = (function(){
     if(!st.tittelApen){
       var rad=document.createElement('div'); rad.className='st-tittel-rad';
       var t=document.createElement('span'); t.className='st-tittel-tekst'+(egen?'':' std'); t.textContent=egen||stdTittel(m);
-      var b=document.createElement('button'); b.type='button'; b.className='kl-story'; b.textContent='Rediger tittel';
+      var b=document.createElement('button'); b.type='button'; b.className='btn-outline kl-story'; b.textContent='Rediger tittel';
       b.addEventListener('click', function(){ st.tittelApen=true; tegnTittel(); var i=blk.querySelector('input'); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } });
       rad.appendChild(t); rad.appendChild(b); blk.appendChild(rad); return;
     }

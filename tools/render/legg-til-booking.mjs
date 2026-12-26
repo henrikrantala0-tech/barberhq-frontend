@@ -346,7 +346,7 @@ for (const w of [320, 375]) {
           c = document.querySelector('#calClose').getBoundingClientRect(), t = document.querySelector('#calDateBtn').getBoundingClientRect();
     return { over: bar.scrollWidth - bar.clientWidth, luft: Math.round(c.left - a.right), etterDato: Math.round(a.left - t.right), aH: Math.round(a.height) };
   });
-  sjekk(topp.over === 0 && topp.luft >= 8 && topp.etterDato >= 8 && topp.aH === 36, `${w} «+» får plass i toppbaren (lørdag i datoknappen)`, JSON.stringify(topp));
+  sjekk(topp.over === 0 && topp.luft >= 8 && topp.etterDato >= 8 && topp.aH === 40, `${w} «+» får plass i toppbaren (lørdag i datoknappen)`, JSON.stringify(topp));
   await page.click('#calAdd'); await venteDag(page, 'Pause');
   v = await les(page);
   sjekk(v.aapen && v.dato === LOR, `${w} modalen fra kalenderen har kalenderens dag`, v.dato);

@@ -102,9 +102,11 @@ for (const [bredde, tema, motor = 'chromium'] of [[320, 'dark'], [320, 'light'],
   const { ctx, page, errs } = await apne({ bredde, tema, motor, hoyde: 1100 });
   await rediger(page, 'hovedList', 0, { pris: 480 });
   sjekk(await linje(page) !== null, `${T}: linja etter ny pris`);
-  const r = await page.evaluate(() => { const e = document.getElementById('endring-priser'), b = e.querySelector('.endring-knapp').getBoundingClientRect(), t = e.querySelector('.endring-tekst').getBoundingClientRect();
-    return { knappH: Math.round(b.height), knappHoyre: Math.round(b.right), overlapp: t.right > b.left + 1, bredde: innerWidth, sw: document.documentElement.scrollWidth }; });
-  sjekk(r.knappH >= 44 && r.knappHoyre <= r.bredde && !r.overlapp && r.sw <= r.bredde, `${T}: knappen 44 px, innenfor skjermen, ingen overlapp`, JSON.stringify(r));
+  const r = await page.evaluate(() => { const e = document.getElementById('endring-priser'), kn = e.querySelector('.endring-knapp'); kn.scrollIntoView({ block: 'center', behavior: 'instant' }); const b = kn.getBoundingClientRect(), t = e.querySelector('.endring-tekst').getBoundingClientRect();
+    // trykkflaten slik fingeren møter den: piksler loddrett gjennom midten der trykket treffer knappen (synlig 40 px + usynlig ::after)
+    let flate = 0; for (let y = Math.floor(b.top) - 12; y < b.bottom + 12; y++) { const x = document.elementFromPoint(b.left + b.width / 2, y + .5); if (x && (x === kn || kn.contains(x))) flate++; }
+    return { knappH: Math.round(b.height), flate, knappHoyre: Math.round(b.right), overlapp: t.right > b.left + 1, bredde: innerWidth, sw: document.documentElement.scrollWidth }; });
+  sjekk(r.knappH >= 40 && r.flate >= 44 && r.knappHoyre <= r.bredde && !r.overlapp && r.sw <= r.bredde, `${T}: knappen 40 px med trykkflate på 44 px, innenfor skjermen, ingen overlapp`, JSON.stringify(r));
   await page.evaluate(() => document.getElementById('endring-priser').scrollIntoView({ block: 'center' })); await page.mouse.move(0, 0);
   const fil = `${OUT}/linje-${motor === 'webkit' ? 'webkit-' : ''}${bredde}-${tema === 'light' ? 'lys' : 'mork'}.png`;
   await page.screenshot({ path: fil }); bilder.push({ fil, tekst: `Etter ny pris (${T})` });

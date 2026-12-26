@@ -73,12 +73,12 @@ const MAAL = `() => {
   const overflow = document.documentElement.scrollWidth - vw;
   const stikkerUt = all.filter(el=>{const r=el.getBoundingClientRect(); return r.width>0 && r.right > vw+1;})
     .map(el=>({sel:(el.className&&typeof el.className==='string'?'.'+el.className.split(' ')[0]:el.tagName), right:Math.round(el.getBoundingClientRect().right)}));
-  // Trykkflater: knapper/select/toggle-label i kortet. EFFEKTIV størrelse (inkl. ::after-hitboks,
+  // Trykkflater: knapper/select/toggle-label i kortet. EFFEKTIV størrelse (inkl. usynlig hitboks på ::before/::after,
   // som toggelen bruker for 44px uten å strekke selve pillen). <44px min-dimensjon flagges.
   const tap = [...card.querySelectorAll('button, select, label.sw')].filter(el=>el.offsetParent!==null);
   const smaa = tap.map(el=>{
     const r=el.getBoundingClientRect();
-    const cs=getComputedStyle(el,'::after');
+    const flate=q=>{const c=getComputedStyle(el,q); return c.content && c.content!=='none' && c.position==='absolute' ? parseFloat(c.height)||0 : 0;}, cs=getComputedStyle(el, flate('::before')>flate('::after') ? '::before' : '::after');
     const ah=(cs.content && cs.content!=='none') ? (parseFloat(cs.height)||0) : 0;
     const extraW = ah>0 ? (Math.abs(parseFloat(cs.left)||0)+Math.abs(parseFloat(cs.right)||0)) : 0;
     const effH=Math.max(r.height, ah), effW=r.width+extraW;

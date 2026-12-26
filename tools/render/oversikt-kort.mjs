@@ -3,7 +3,7 @@
 // Kortene: hjemskjerm-kortet (.hs-kort), «Fullfør siden» (.dv2-fullfor) og SMS-tilbudet (.sms-tilbud). «Få din første
 // booking» er ikke kort lenger (rammefri seksjon 27.11.2026 — vaktes av forste-booking.mjs), men står i K1-bildet. Funksjon og synlighetsregler er uendret — bare stilen:
 //   boks: --surface, 1px --ov-seg-line, radius 12, padding 18, ingen skygge · tittel 15/600/-0.01em ·
-//   brødtekst 13.5/400 --mut/1.5 · knapper 46px/r8 (primær = ink-fyll; «Se SMS-pakker» = .up-knapp 44px, ingen fyll) · hjemskjerm: ÉN tekstlinje (ingen dobbeltekst).
+//   brødtekst 13.5/400 --mut/1.5 · knapper 46px/pille (primær = ink-fyll; «Se SMS-pakker» = .up-knapp 40px, ingen fyll) · hjemskjerm: ÉN tekstlinje (ingen dobbeltekst).
 // Kortene utelukker hverandre delvis (hjemskjerm venter på «første booking», «Fullfør siden» krever upublisert side),
 // så de tegnes i fire tilstander:
 //   K1 første booking + SMS-tilbud (live, Gratis) · K2 hjemskjerm iPhone · K3 hjemskjerm Android (Installer) · K4 Fullfør siden
@@ -83,8 +83,8 @@ const MAAL_KORT = (sel) => {
     tittel: ct ? ct.fontSize+' '+ct.fontWeight+' '+ct.letterSpacing : null,
     brod: cb ? cb.fontSize+' '+cb.fontWeight+' '+cb.lineHeight+' '+cb.color : null, mut: rot.getPropertyValue('--mut').trim(),
     knapper: knapper.map(b => { const r = b.getBoundingClientRect(), s = getComputedStyle(b);
-      // «Se SMS-pakker» er en .up-knapp som «Åpne kalender» (30.11): rammen ligger på ::before, ingen fyll.
-      if (b.classList.contains('up-knapp')) return 'up/'+Math.round(r.height)+'/'+getComputedStyle(b,'::before').borderTopLeftRadius+'/'+s.backgroundColor;
+      // «Se SMS-pakker» er en .up-knapp som «Åpne kalender» (30.11): tynn ramme, ingen fyll (26.12: pille).
+      if (b.classList.contains('up-knapp')) return 'up/'+Math.round(r.height)+'/'+s.borderTopLeftRadius+'/'+s.backgroundColor;
       return Math.round(r.height)+'/'+s.borderTopLeftRadius+'/'+s.backgroundColor; }),
     ink: rot.getPropertyValue('--ink').trim(), tekstHs: [...k.querySelectorAll('p:not(.hs-kort-h)')].filter(p => p.offsetParent).map(p => p.textContent.trim()) };
 };
@@ -119,7 +119,7 @@ for (const id of Object.keys(TILSTANDER)) for (const tema of ['dark','light']) f
       JSON.stringify({ bg:m.bg, ramme:m.ramme, venstre:m.rammeV, r:m.radius, p:m.padding, s:m.skygge }));
     if (m.tittel) sjekk(`${tag} ${sel}: tittel 15px/600/-0.01em`, m.tittel==='15px 600 -0.15px', m.tittel);
     if (m.brod) sjekk(`${tag} ${sel}: brødtekst 13.5px/400/1.5 i --mut`, m.brod==='13.5px 400 20.25px '+rgb(m.mut), m.brod);
-    sjekk(`${tag} ${sel}: knapper 46px / r8 (rammeknapp: 44px / r8, ingen fyll)`, m.knapper.every(k => /^46\/8px\//.test(k) || /^up\/44\/8px\/rgba\(0, 0, 0, 0\)$/.test(k)), m.knapper.join(' '));
+    sjekk(`${tag} ${sel}: knapper 46px / pille (rammeknapp: 40px / pille, ingen fyll)`, m.knapper.every(k => /^46\/99px\//.test(k) || /^up\/40\/99px\/rgba\(0, 0, 0, 0\)$/.test(k)), m.knapper.join(' '));
     if (sel==='#hsKort') sjekk(`${tag}: hjemskjerm uten dobbeltekst${id.includes('android')?' — «Ett trykk, så ligger dashbordet på hjemskjermen.»':''}`,
       !m.tekstHs.some(t => /Da åpner du dashbordet/.test(t)) && (!id.includes('android') || JSON.stringify(m.tekstHs)==='["Ett trykk, så ligger dashbordet på hjemskjermen."]'), JSON.stringify(m.tekstHs));
   }

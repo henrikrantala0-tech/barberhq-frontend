@@ -9,7 +9,7 @@
 //     hårlinje under raden, ingen breddehopp ved bytte, trykkflate 44 px (mobil), ingen fokusramme ved trykk.
 //   • DIREKTE TRYKK: hvert steg trykkes i vilkårlig rekkefølge (3, 1, 2, 0) uten «Neste» — riktig steg valgt og bare dets innhold
 //     synlig, ingenting ligger over raden (elementFromPoint). I begge tilstandene og på alle bredder.
-//   • «Se siden»: 36 px, tynn ramme (--ov-btn-line), tekst --ink-2, 13/600, radius 8 (= «Lag story»/«Åpne kalender»), øye fra
+//   • «Se siden»: 40 px, tynn ramme (--ov-btn-line), tekst --ink, 13,5/600, pille (= «Lag story»/«Åpne kalender»), øye fra
 //     ikoner.svg#oye foran teksten, ingen ↗, trykkflate 44 px, åpner forhåndsvisningen; skjult fra 1024 px (forhåndsvisningen
 //     står fast ved siden av).
 //   • Desktop: stegene er underordnet hovedmenyen (mindre tekst, tettere, lavere, tynnere strek).
@@ -61,8 +61,8 @@ const maalTopp = page => page.evaluate(() => {
   const r = e => e.getBoundingClientRect(), t = document.getElementById('dv2Tittel'), k = document.getElementById('dv2SeSiden'), steg = document.getElementById('dv2Steg');
   const kn = [...steg.querySelectorAll('button[data-steg]')], sel = steg.querySelector('[aria-selected="true"]'), andre = kn.find(b => b !== sel);
   const ts = getComputedStyle(t), ks = getComputedStyle(k), ss = getComputedStyle(steg), sels = getComputedStyle(sel);
-  // Streken (valgt), hårlinja (raden) og rammen («Se siden») er pseudo-elementer; tekstposisjonen måles med Range.
-  const selFor = getComputedStyle(sel, '::before'), andreFor = getComputedStyle(andre, '::before'), linje = getComputedStyle(steg, '::after'), kFor = getComputedStyle(k, '::before');
+  // Streken (valgt), og hårlinja (raden) er pseudo-elementer; rammen på «Se siden» sitter på knappen (.btn-outline); tekstposisjonen måles med Range.
+  const selFor = getComputedStyle(sel, '::before'), andreFor = getComputedStyle(andre, '::before'), linje = getComputedStyle(steg, '::after');
   const tekstR = b => { const rg = document.createRange(); rg.selectNodeContents(b.firstChild); return rg.getBoundingClientRect(); };
   const tittelVenstre = (() => { const rg = document.createRange(); rg.selectNodeContents(t); return rg.getBoundingClientRect().left; })();
   const tok = v => { const d = document.createElement('div'); d.style.color = `var(${v})`; document.getElementById('dinsideV2').appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; };
@@ -72,9 +72,9 @@ const maalTopp = page => page.evaluate(() => {
     tittel: { tekst: t.textContent, px: ts.fontSize, vekt: ts.fontWeight, font: ts.fontFamily, linjer: Math.round(r(t).height / parseFloat(ts.lineHeight)),
       // linjebreddene (Range per linje): balansert = siste linje minst 60 % av den første, ikke ett ord alene
       linjeB: (() => { const rg = document.createRange(); rg.selectNodeContents(t); const rs = [...rg.getClientRects()]; const pr = {}; rs.forEach(x => { const k = Math.round(x.top); pr[k] = (pr[k] || 0) + x.width; }); return Object.values(pr).map(Math.round); })() },
-    knapp: { synlig: k.offsetParent !== null, tekst: k.textContent.trim(), h: Math.round(r(k).height), synligH: Math.round(r(k).height - parseFloat(kFor.top) - parseFloat(kFor.bottom)),
-      fs: ks.fontSize, fw: ks.fontWeight, rad: kFor.borderTopLeftRadius,
-      ramme: kFor.borderTopWidth + ' ' + kFor.borderTopStyle + ' ' + kFor.borderTopColor, farge: ks.color, ikon: [...k.querySelectorAll('svg use')].map(u => u.getAttribute('href')).join(),
+    knapp: { synlig: k.offsetParent !== null, tekst: k.textContent.trim(), h: Math.round(r(k).height),
+      fs: ks.fontSize, fw: ks.fontWeight, rad: ks.borderTopLeftRadius,
+      ramme: ks.borderTopWidth + ' ' + ks.borderTopStyle + ' ' + ks.borderTopColor, farge: ks.color, ikon: [...k.querySelectorAll('svg use')].map(u => u.getAttribute('href')).join(),
       ikonForst: k.firstElementChild && k.firstElementChild.tagName.toLowerCase(), ikonPx: k.querySelector('svg') ? Math.round(r(k.querySelector('svg')).width) : 0, pil: /[↗→]/.test(k.textContent),
       trykk: k.offsetParent !== null && treff(k), hoyre: Math.round(r(k).right) },
     tok: { linje: tok('--ov-btn-line'), ink2: tok('--ink-2'), ink: tok('--ink'), mut: tok('--mut'), line: tok('--line') },
@@ -121,8 +121,8 @@ for (const tilstand of ['oppsett', 'live']) for (const bredde of [320, 375, 1280
   // «Se siden»
   if (bredde < 1024) {
     ok(t.knapp.synlig && t.knapp.tekst === 'Se siden' && !t.knapp.pil, '«Se siden», ingen pil', JSON.stringify(t.knapp));
-    ok(t.knapp.h === 44 && t.knapp.synligH === 36 && t.knapp.fs === '13px' && t.knapp.fw === '600' && t.knapp.rad === '8px' && t.knapp.ramme === `1px solid ${t.tok.linje}` && t.knapp.farge === t.tok.ink2,
-      '44 px trykkflate, synlig ramme 36 px (--ov-btn-line), tekst --ink-2, 13/600, radius 8 (som «Lag story»/«Åpne kalender»)', JSON.stringify([t.knapp, t.tok]));
+    ok(t.knapp.h === 40 && t.knapp.trykk && t.knapp.fs === '13.5px' && t.knapp.fw === '600' && t.knapp.rad === '99px' && t.knapp.ramme === `1px solid ${t.tok.linje}` && t.knapp.farge === t.tok.ink,
+      'trykkflate over 40 px, synlig ramme 40 px (--ov-btn-line), tekst --ink, 13,5/600, pille (som «Lag story»/«Åpne kalender»)', JSON.stringify([t.knapp, t.tok]));
     ok(t.knapp.ikon === 'ikoner.svg#oye' && t.knapp.ikonForst === 'svg' && t.knapp.ikonPx === 15, 'øye fra ikoner.svg#oye foran teksten (15 px)', JSON.stringify(t.knapp));
     ok(t.knapp.trykk && t.knapp.hoyre <= bredde - 16, 'trykkflate 44 px, innenfor kanten', JSON.stringify(t.knapp));
     await page.click('#dv2SeSiden'); await page.waitForTimeout(700);
@@ -226,7 +226,7 @@ for (const tilstand of ['oppsett', 'live']) {
   console.log(`\n${tilstand} 375 lys`);
   const { ctx, page, errs } = await ny(375, tilstand, 'light');
   const t = await maalTopp(page);
-  ok(t.steg.selFarge === t.tok.ink && t.steg.andreFarge === t.tok.mut && t.knapp.farge === t.tok.ink2 && t.knapp.ramme === `1px solid ${t.tok.linje}` && t.ow <= 0, 'lys: samme tokens for stegene og knappen', JSON.stringify([t.steg, t.knapp, t.tok]));
+  ok(t.steg.selFarge === t.tok.ink && t.steg.andreFarge === t.tok.mut && t.knapp.farge === t.tok.ink && t.knapp.ramme === `1px solid ${t.tok.linje}` && t.ow <= 0, 'lys: samme tokens for stegene og knappen', JSON.stringify([t.steg, t.knapp, t.tok]));
   await page.screenshot({ path: path.join(OUT, `TESTDATA-dinside-topp-${tilstand}-375-lys.png`), clip: { x: 0, y: 0, width: 375, height: 560 } });
   ok(errs.length === 0, 'ingen pageerror', errs.join(' | '));
   await ctx.close();

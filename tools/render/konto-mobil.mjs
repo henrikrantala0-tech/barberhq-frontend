@@ -115,8 +115,8 @@ for (const bredde of [320, 375, 1280]) for (const scen of Object.keys(SCEN)) {
       // Lik luft over og under innholdet i det synlige abonnementskortet (punkt 4); full bredde som kortene ellers (punkt 6)
       luft: (() => { const k = syn(document.getElementById('abKort')) ? document.getElementById('abKort') : document.getElementById('kontoVekst'); if (!syn(k)) return null;
         const barn = [...k.children].filter(e => syn(e) && getComputedStyle(e).display !== 'none'); if (!barn.length) return null;
-        // synlig bunn: for knapper med ramme på ::before (.kl-story) er det rammen som teller, ikke 44 px-trykkflaten
-        const synBunn = e => { const ks = e.querySelector('.kl-story'); if (ks && syn(ks)) { const f = getComputedStyle(ks, '::before'); return r(ks).bottom - parseFloat(f.bottom); } return r(e).bottom; };
+        // synlig bunn: for «Administrer abonnement» (.kl-story) er det rammen som teller, ikke den usynlige 44 px-trykkflaten
+        const synBunn = e => { const ks = e.querySelector('.kl-story'); if (ks && syn(ks)) { return r(ks).bottom; } return r(e).bottom; };
         const kr = r(k); const over = Math.round(r(barn[0]).top - kr.top), under = Math.round(kr.bottom - Math.max(...barn.map(synBunn)));
         return { over, under, kort: k.id }; })(),
       bredde: (() => { const k = [document.getElementById('abKort'), document.getElementById('kontoVekst')].find(syn), ref = document.querySelector('#kontoKonto .kt-kort'); return k ? Math.round(r(k).width) - Math.round(r(ref).width) : null; })(),
@@ -125,8 +125,8 @@ for (const bredde of [320, 375, 1280]) for (const scen of Object.keys(SCEN)) {
         feil: syn(document.getElementById('abHentetFeil')), rader: [...document.querySelectorAll('#abRader .ab-rad')].map(x => x.innerText.replace(/[\s ]+/g, ' ').trim()) } : null,
       administrer: syn(document.getElementById('manageSub')) ? document.getElementById('manageSub').className : null,
       // «Administrer abonnement»: rammens venstre kant flukter med teksten over (innholdspolstringen i kortet)
-      administrerFlukt: syn(document.getElementById('manageSub')) ? (() => { const k = document.getElementById('manageSub'), f = getComputedStyle(k, '::before');
-        const ramme = r(k).left + parseFloat(f.left), tekst = r(document.getElementById('abBunn')).left; return Math.round(ramme - tekst); })() : null,
+      administrerFlukt: syn(document.getElementById('manageSub')) ? (() => { const k = document.getElementById('manageSub');
+        const ramme = r(k).left, tekst = r(document.getElementById('abBunn')).left; return Math.round(ramme - tekst); })() : null,
       aksjon: (() => { const k = document.getElementById('kontoAksjon'); if (!syn(k)) return null; const s = getComputedStyle(k); return { t: k.textContent.trim(), kl: k.className, stil: [s.backgroundColor, s.color, s.borderTopLeftRadius, s.fontSize].join(' ') }; })(),
       sms: { gratis: syn(document.getElementById('smsGratis')), saldo: syn(document.getElementById('smsSaldoRad')) ? document.getElementById('smsSaldoRad').innerText.replace(/\s+/g, ' ').trim() : null,   // synlig tekst (skjult «Lav saldo» ikke med)
         boble: syn(document.getElementById('smsEksempel')), fliser: [...document.querySelectorAll('#smsFliser .sms-flis')].filter(syn).map(f => f.getAttribute('aria-checked') + ':' + f.dataset.smsAntall + '/' + f.dataset.smsPris),
@@ -172,7 +172,7 @@ for (const bredde of [320, 375, 1280]) for (const scen of Object.keys(SCEN)) {
   if (TILSTAND[scen] === 3) {
     if (scen === 'vekst-hentetfeil') ok(m.hentet && m.hentet.feil && !m.hentet.sum, '«Hentet inn»: feiltilstanden «Kunne ikke hente tallene akkurat nå.»', JSON.stringify(m.hentet));
     else ok(m.hentet && m.hentet.sum === '3 250 kr' && m.hentet.rader.length === 3 && /Rebooking 2 250 kr/.test(m.hentet.rader[0]), `«Hentet inn»: ${m.hentet && m.hentet.sum}, ${m.hentet && m.hentet.rader.join(' · ')}`, JSON.stringify(m.hentet));
-    ok(m.administrer === 'kl-story', '«Administrer abonnement» = knappen med tynn ramme (.kl-story, som «Lag story»)', m.administrer);
+    ok(m.administrer === 'btn-outline kl-story', '«Administrer abonnement» = knappen med tynn ramme (.kl-story, som «Lag story»)', m.administrer);
     ok(m.administrerFlukt === 0, `«Administrer abonnement»: rammen flukter med teksten over (avvik ${m.administrerFlukt} px)`, m.administrerFlukt);
   }
   // «Sendt denne måneden» folder ut loggen som før: nedoverpil lukket, opp når åpen, lista vises

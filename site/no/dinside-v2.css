@@ -27,19 +27,15 @@
 .dv2-lasting.feil{color:var(--bad)}
 
 /* ── Knapper ─────────────────────────────────────────────────────────────── */
-.dv2-btn{appearance:none;font:inherit;font-weight:600;font-size:var(--dv2-tekst);min-height:var(--dv2-trykk);padding:0 var(--dv2-s2);border-radius:var(--dv2-radius);cursor:pointer;border:1px solid var(--line-2);background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2}   /* 6 px = avstanden til pil-ikonet (.ikon) */
-.dv2-btn:hover{border-color:var(--ink)}
+/* Utseendet kommer fra .btn / .btn-outline i dashboard.html. Her bare plassering, og «Slett»/«Fjern» som er dempet. */
+.dv2-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}   /* 6 px = avstanden til pil-ikonet (.ikon) */
 /* Ringen KUN ved tastaturnavigering — html.tastatur settes av dashbordets <head>-skript (Tab/piltaster), fjernes ved
    trykk/klikk. Skrivefelt har kantfargen sin; tabindex="-1" (overskrifter koden fokuserer) får ingen ring. */
 html.tastatur .dv2-btn:focus,html.tastatur #dinsideV2 :focus:not(input):not(textarea):not(select):not([tabindex="-1"]),html.tastatur .dv2-dialog button:focus,html.tastatur .dv2-fullfor:focus{outline:2px solid var(--info);outline-offset:2px}
-.dv2-btn[disabled]{opacity:.4;cursor:default}
-.dv2-btn.prim{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.dv2-btn.prim:hover{opacity:.9}
-.dv2-btn.prim[disabled]{opacity:1;background:transparent;color:var(--mut);border-color:var(--line-2)}   /* inaktiv = dempet omriss, ikke en grå plate */
 .dv2-btn.farlig{color:var(--mut);border-color:transparent;font-weight:500;padding:0 var(--dv2-s15)}
 .dv2-btn.farlig:hover{color:var(--bad);border-color:transparent}
-.dv2-dialog .dv2-btn.farlig{color:var(--bad);border-color:var(--bad);font-weight:600;padding:0 var(--dv2-s2)}   /* i bekreftelsen ER sletting hovedhandlingen */
-.dv2-btn.liten{padding:0 var(--dv2-s15)}
+.dv2-dialog .dv2-btn{height:var(--kn-h);font-size:14px}
+.dv2-dialog .dv2-btn.farlig{color:var(--bad);border-color:var(--bad);font-weight:600;padding:0 22px}   /* i bekreftelsen ER sletting hovedhandlingen */
 
 /* ── Layout ──────────────────────────────────────────────────────────────── */
 .dv2-grid{display:block}
@@ -57,12 +53,8 @@ html.tastatur .dv2-btn:focus,html.tastatur #dinsideV2 :focus:not(input):not(text
 /* «Se siden»: samme oppbygging som «Lag story»/«Åpne kalender» (.kl-story): selve knappen er 44 px høy (trykkflaten), og den
    synlige rammen (36 px, --ov-btn-line, radius 8) tegnes av ::before. Tekst --ink-2, 13/600, øye (ikoner.svg#oye) foran.
    margin -4px: tittelraden regnes med 36 px, ikke 44. Fra 1024 px er forhåndsvisningen alltid synlig, og knappen skjules. */
-.dv2-pvknapp{flex:0 0 auto;position:relative;display:inline-flex;align-items:center;gap:6px;height:var(--dv2-trykk);margin:-4px 0;padding:0 13px 0 11px;
-  appearance:none;border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;letter-spacing:-.01em;
-  white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.dv2-pvknapp::before{content:"";position:absolute;left:0;right:0;top:4px;bottom:4px;border:1px solid var(--ov-btn-line);border-radius:8px;pointer-events:none}
+.dv2-pvknapp{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;margin:-2px 0;padding:0 16px 0 14px;white-space:nowrap}
 .dv2-pvknapp .ikon{width:15px;height:15px}
-@media(hover:hover){ .dv2-pvknapp:hover::before{border-color:var(--mut)} }
 @media(min-width:1024px){ #dinsideV2 .dv2-pvknapp{display:none} }
 /* Stegraden: fire tekstfaner. Valgt = --ink + strek under teksten (2 px); de andre --mut; hårlinje under hele raden. Hvert steg
    trykkes direkte (uten «Neste»), også i oppsettet. Samme vekt på valgt og uvalgt → ingen breddehopp ved bytte.
@@ -233,7 +225,7 @@ body:not(.fokus) .dv2-bar{margin-top:var(--dv2-s3)}
   body.sm-v2:not(.fokus) #design{padding-bottom:calc(var(--bunn-nav-topp,calc(56px + env(safe-area-inset-bottom,0px))) + 62px)}
 }
 #dinsideV2 .dv2-provigjen{appearance:none;border:0;background:0;font:inherit;font-weight:600;color:var(--info);text-decoration:underline;text-underline-offset:2px;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;padding:0 6px;margin:-12px 0 -12px -6px;vertical-align:middle}
-/* Bryterrad (notatfeltet, 21.12.2026): tekst til venstre, dashbordets bryter (.sw.sw-green) til høyre. */
+/* Bryterrad (notatfeltet, 21.12.2026): tekst til venstre, dashbordets bryter (.sw) til høyre. */
 #dinsideV2 .dv2-bryterrad{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--dv2-s2);margin-top:var(--dv2-s3);padding-top:var(--dv2-s3);border-top:1px solid var(--line)}
 #dinsideV2 .dv2-bryterrad label[for]{display:block;font-size:var(--dv2-brod,15px);font-weight:600;color:var(--ink);margin:0}
 #dinsideV2 .dv2-bryterrad .fld-hint{margin-top:4px}

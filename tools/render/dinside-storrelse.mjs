@@ -5,8 +5,8 @@
 // Måler mot de felles stilene i dashboard.html, ikke mot tall skrevet her:
 //   • fanetittel  #dv2Tittel  ↔ .panel-h i Tjenester & tider (font-size, font-weight)
 //   • felt        Profil-feltene (input + textarea-skrift) og @-feltene ↔ tjenestefeltene (arket #tjArk, .tj-inp): høyde, skrift
-//   • knapp       «Se siden» ↔ «Lag story»/«Åpne kalender» (.kl-story/.up-knapp): skrift, tekstfarge (--ink-2), ramme (--ov-btn-line),
-//                 radius; 36 px høy; øye fra ikoner.svg#oye (03.12.2026 — var «Forhåndsvis» = .btn-outline uten ikon).
+//   • knapp       «Se siden» ↔ «Lag story»/«Åpne kalender» (.kl-story/.up-knapp): skrift, tekstfarge (--ink), ramme (--ov-btn-line),
+//                 pille; 40 px høy; øye fra ikoner.svg#oye (03.12.2026 — var «Forhåndsvis» = .btn-outline uten ikon).
 //                 Hele toppen (stegene, trykk, desktop) vaktes av dinside-topp.mjs.
 // Bilder (.render-ut/dinside-storrelse/): Din side Profil, Utseende, Bilder, Kontakt og Tjenester & tider @320/375, mørk.
 // Alle API-kall mockes (fixtures/dinside-v2.mjs); exit 1 ved avvik eller request mot prod.
@@ -63,9 +63,9 @@ for (const w of [320, 375]) {
   const refTittel = await stil(page, '#tjenester .panel-h');
   await page.click('#hovedList .tj-rad [data-tj="rediger"]');   // tjenestefeltene står i arket (#tjArk) siden 27.11.2026
   const refFelt   = await stil(page, '#tjArkNavn');
-  // Referansen for «Se siden»: «Lag story»/«Åpne kalender» (.kl-story/.up-knapp). Rammen deres sitter på ::before.
-  const refKnapp  = await page.evaluate(() => { const b = document.createElement('button'); b.className = 'kl-story'; document.getElementById('tjenester').appendChild(b);
-    const s = getComputedStyle(b), f = getComputedStyle(b, '::before'), r = { fs: s.fontSize, fw: s.fontWeight, farge: s.color, ramme: f.borderTopColor, rad: f.borderTopLeftRadius }; b.remove(); return r; });
+  // Referansen for «Se siden»: «Lag story»/«Åpne kalender» (.kl-story/.up-knapp). Felles .btn-outline (26.12.2026): rammen sitter på knappen.
+  const refKnapp  = await page.evaluate(() => { const b = document.createElement('button'); b.className = 'btn-outline kl-story'; document.getElementById('tjenester').appendChild(b);
+    const s = getComputedStyle(b), r = { fs: s.fontSize, fw: s.fontWeight, farge: s.color, ramme: s.borderTopColor, rad: s.borderTopLeftRadius }; b.remove(); return r; });
   await page.screenshot({ path: `${OUT}/${NAVN}-tjenester-${w}.png` });
   ok(errs.length === 0, `Tjenester: ingen pageerror (${errs.join(' | ')})`);
   ok(m.prod === 0, `Tjenester: ingen request mot prod`);
@@ -76,9 +76,10 @@ for (const w of [320, 375]) {
   await page.waitForSelector('#dv2Grid:not([hidden])', { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(500);
   const tittel = await stil(page, '#dv2Tittel');
-  // Rammen sitter på ::before (som .kl-story): synlig høyde = knappen minus innrykket over og under.
-  const knapp  = { ...(await stil(page, '#dv2SeSiden')), ...(await page.$eval('#dv2SeSiden', e => { const s = getComputedStyle(e), f = getComputedStyle(e, '::before');
-    return { farge: s.color, ramme: f.borderTopColor, rad: f.borderTopLeftRadius, synligH: Math.round(e.getBoundingClientRect().height - parseFloat(f.top) - parseFloat(f.bottom)) }; })) };
+  // Trykkflaten måles slik fingeren møter den: piksler loddrett gjennom midten der trykket treffer knappen (synlig 40 px + usynlig ::after).
+  const knapp  = { ...(await stil(page, '#dv2SeSiden')), ...(await page.$eval('#dv2SeSiden', e => { const s = getComputedStyle(e), q = e.getBoundingClientRect(); let flate = 0;
+    for (let y = Math.floor(q.top) - 12; y < q.bottom + 12; y++) { const x = document.elementFromPoint(q.left + q.width / 2, y + .5); if (x && (x === e || e.contains(x))) flate++; }
+    return { farge: s.color, ramme: s.borderTopColor, rad: s.borderTopLeftRadius, flate }; })) };
   const svg    = await page.$$eval('#dv2SeSiden svg use', a => a.map(u => u.getAttribute('href')).join());
   const knTekst = await page.$eval('#dv2SeSiden', e => e.innerText.trim());
   const felt   = await stil(page, '#dv2Tagline');
@@ -106,8 +107,8 @@ for (const w of [320, 375]) {
   ok(Math.abs(felt.h - refFelt.h) <= 1.5 && felt.fs === refFelt.fs, 'tekstfelt: høyde og skrift = tjenestefeltene');
   ok(Math.abs(handle.h - refFelt.h) <= 1.5 && Math.abs(tlf.h - refFelt.h) <= 1.5, '@-felt og telefon: høyde = tjenestefeltene');
   ok(tekst.fs === refFelt.fs, 'tekstområde: skrift = tjenestefeltene');
-  ok(knapp.h === 44 && knapp.synligH === 36 && knapp.fs === refKnapp.fs && knapp.fw === refKnapp.fw && knapp.rad === refKnapp.rad && knapp.farge === refKnapp.farge && knapp.ramme === refKnapp.ramme,
-    '«Se siden» = «Lag story»/«Åpne kalender» (skrift, farge, ramme, radius), 44 px trykkflate, 36 px synlig');
+  ok(knapp.h === 40 && knapp.flate >= 44 && knapp.rad === '99px' && knapp.fs === refKnapp.fs && knapp.fw === refKnapp.fw && knapp.rad === refKnapp.rad && knapp.farge === refKnapp.farge && knapp.ramme === refKnapp.ramme,
+    '«Se siden» = «Lag story»/«Åpne kalender» (skrift, farge, ramme, radius), 44 px trykkflate, 40 px synlig, pille');
   ok(svg === 'ikoner.svg#oye' && knTekst === 'Se siden', '«Se siden» med øye fra ikoner.svg, teksten synlig');
   ok(ov === 0, `ingen horisontal overflow (${ov})`);
   ok(errs.length === 0, `Din side: ingen pageerror (${errs.join(' | ')})`);

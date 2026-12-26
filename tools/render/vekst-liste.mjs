@@ -123,7 +123,7 @@ for (const plan of ['vekst','basis']) for (const tema of ['dark','light']) for (
   sjekk(`${tag}: ingen «Hentet inn» (fjernet 27.11.2026), ingen gammel velger, ingen doble id-er`, !m.hentet && !m.gammelVelger && m.dobbeltId.length===0, JSON.stringify(m.dobbeltId));
   sjekk(`${tag}: tekster (Rebooking / Lojalitet / Ledige timer)`, m.tekster.rebook==='Kunden får opptil to SMS når det er tid for ny klipp. Du slipper å mase.'
     && m.tekster.loyal==='Ett stempel per klipp. Gratis eller rabattert klipp når kortet er fullt.' && /^Ledige timer Story til Instagram eller TikTok med de neste ledige timene\. Lag story$/.test(m.tekster.story), JSON.stringify(m.tekster));
-  sjekk(`${tag}: «Lag story» 40px / radius 8`, m.storyKnapp==='40/8px', m.storyKnapp);
+  sjekk(`${tag}: «Lag story» 40px / pille`, m.storyKnapp==='40/99px', m.storyKnapp);
   sjekk(`${tag}: ingen blå «Vekst»-pille`, m.blaaPille===0, m.blaaPille);
   if (plan==='vekst') {
     sjekk(`${tag}: Rebooking-bryter 46×28, ingen lås`, m.bryter==='46×28' && m.laas.length===0, m.bryter+' '+JSON.stringify(m.laas));

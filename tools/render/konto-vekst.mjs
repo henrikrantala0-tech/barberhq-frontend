@@ -111,7 +111,7 @@ for (const bredde of [320, 375, 1280]) {
     sjekk(tab.rad === '14px' && tab.hode === '11px/11px' && tab.kol === '40px 64px', `${k} Gratis: tabell 14/11 px, kolonner 40/64`, JSON.stringify(tab));
     sjekk(bredde === 320 ? tab.pad === '16px' : (tab.brutt.length === 0 && tab.pad === '20px'), `${k} Gratis: ${bredde === 320 ? 'padding 16 px' : 'ingen rad brytes'}`, JSON.stringify(tab));
     if (bredde === 320) console.log(`  (320: rader som brytes: ${tab.brutt.length ? tab.brutt.join(', ') : 'ingen'})`);
-    sjekk(m.knapp === 'Oppgrader til Vekst' && m.knappStil === '15px 700 12px rgb(255, 255, 255)' && m.knappBredde, `${k} Gratis: knappen`, m.knappStil);
+    sjekk(m.knapp === 'Oppgrader til Vekst' && m.knappStil === '15px 600 99px rgb(255, 255, 255)' && m.knappBredde, `${k} Gratis: knappen`, m.knappStil);
     sjekk(m.binding === 'Ingen binding. Si opp når du vil.' && m.fin, `${k} Gratis: binding, og ingen pris per ekstra SMS (overforbruk faktureres ikke ennå)`);
     sjekk(m.anim === 'abSveve 6s infinite', `${k} Gratis: kortet svever`, m.anim);
     await bilde(page, SEKSJON, `${k}-a-gratis-${navn}`);

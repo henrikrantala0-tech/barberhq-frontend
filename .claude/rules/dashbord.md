@@ -42,6 +42,11 @@ paths:
 
 **Komponenter**
 - Ved vanlige endringer: gjenbruk `.btn`, `.ovs-seg`, `.lukk-x` og `ikonHtml()`. Ikke lag en ny variant av noe som finnes.
+- **Knappene er én familie (låst 26.12.2026).** Tre klasser, alle piller: `.btn` (hovedknapp, hvit i mørk, 46 px), `.btn-outline` (tynn ramme, 40 px
+  synlig med 44 px trykkflate) og `.btn-kjop` (blå `#2563eb`, 48 px, **bare kjøp**). Målene står i `--kn-*` øverst. Andre klasser på en knapp
+  gir bare plassering, aldri høyde, farge eller hjørner.
+- Pille er bare for knapper. Et valg («35 dager», periodene, «Lag story»-dagene) har avrundede hjørner.
+- Alle brytere er `.sw`: 46×28, grønn når den er på. I arbeidstidene 38×22, så klokkeslettet får luft.
   Et nytt design kan bytte dem ut, men da overalt.
 
 ## Tekniske feller

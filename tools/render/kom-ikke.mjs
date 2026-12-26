@@ -179,7 +179,8 @@ for(const bredde of [320,375]){
 // ── 3) Kalenderen, 320/375 ────────────────────────────────────────────────────────────────────────────
 const detalj=page=>page.evaluate(()=>{const d=document.querySelector('#bkDetailBackdrop .bk-detail'); if(!d||document.getElementById('bkDetailBackdrop').hidden) return null;
   const k=d.querySelector('[data-ki]'); return {tag:d.querySelector('.bk-detail-head .tag').textContent,knapp:k?k.textContent.trim():null,
-    kh:k?Math.round(k.getBoundingClientRect().height):0,tagFarge:getComputedStyle(d.querySelector('.bk-detail-head .tag')).color};});
+    kh:k?(()=>{ // trykkflaten slik fingeren møter den: piksler loddrett gjennom midten der trykket treffer knappen (synlig 40 px + usynlig ::after)
+      k.scrollIntoView({block:'center',behavior:'instant'}); const r=k.getBoundingClientRect(),x=r.left+r.width/2; let n=0; for(let y=Math.floor(r.top)-12;y<r.bottom+12;y++){const e=document.elementFromPoint(x,y+.5); if(e&&(e===k||k.contains(e)))n++;} return n;})():0,tagFarge:getComputedStyle(d.querySelector('.bk-detail-head .tag')).color};});
 for(const bredde of [320,375]){
   const st={bookinger:REALISTISK(),stats:STATS};
   const {ctx,page,s}=await nySide(bredde,st), k=`kalender ${bredde}`;

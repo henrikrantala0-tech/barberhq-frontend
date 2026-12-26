@@ -215,7 +215,7 @@
           '<div class="dv2-fast">' +
             // Tittelen er dashbordets felles fanetittel (.panel-h). «Se siden» (åpner forhåndsvisningen, under 1024 px):
             // tynn ramme som «Lag story»/«Åpne kalender», øye fra ikoner.svg (Henrik 03.12.2026, ?ds=4).
-            '<div class="dv2-tittelrad"><h2 class="panel-h" id="dv2Tittel">Din side</h2><button type="button" class="dv2-pvknapp" id="dv2SeSiden">' + ik('oye') + '<span>Se siden</span></button></div>' +
+            '<div class="dv2-tittelrad"><h2 class="panel-h" id="dv2Tittel">Din side</h2><button type="button" class="btn-outline dv2-pvknapp" id="dv2SeSiden">' + ik('oye') + '<span>Se siden</span></button></div>' +
             '<div class="dv2-steg" id="dv2Steg" role="tablist" aria-label="Steg">' +
               STEG.map(function (s, i) { return '<button type="button" role="tab" id="dv2Tab' + i + '" data-steg="' + i + '" aria-controls="dv2Sek' + i + '">' + s.navn + '<span class="feilpunkt" hidden></span></button>'; }).join('') +
             '</div>' +
@@ -258,7 +258,7 @@
             // Notatfeltet (21.12.2026): kunden kan skrive et valgfritt notat til barberen i bookingen. Av som standard, lagres med en gang.
             '<div class="dv2-bryterrad" data-felt="notatfelt"><div class="dv2-bryter-tekst"><label for="dv2Notatfelt">Notatfelt på bookingsiden</label>' +
               '<p class="fld-hint" id="dv2NotatfeltHjelp">Kundene kan skrive et kort notat til deg når de booker, f.eks. hvordan de vil ha det.</p><p class="fld-err" role="alert" hidden></p></div>' +
-              '<label class="sw sw-green"><input type="checkbox" id="dv2Notatfelt" aria-describedby="dv2NotatfeltHjelp"><span class="sl"></span></label></div>' +
+              '<label class="sw"><input type="checkbox" id="dv2Notatfelt" aria-describedby="dv2NotatfeltHjelp"><span class="sl"></span></label></div>' +
             '<p class="dv2-hjelpelinje" id="dv2Hjelpelinje" hidden>Når du publiserer, går siden live og kundene kan booke.</p>' +
           '</section>' +
           '</div>' +
@@ -268,13 +268,13 @@
           // på desktop) og «Publiser siden» hvis en side som ikke er live åpnes utenfor oppsettet.
           '<div class="dv2-bar" id="dv2Bar"><div class="dv2-bar-inn">' +
             '<p class="dv2-status" id="dv2Status" role="status" aria-live="polite"></p>' +
-            '<div class="dv2-bar-rad"><button type="button" class="dv2-btn" id="dv2Tilbake">' + ik('pil-v') + 'Tilbake</button>' +
-              '<button type="button" class="dv2-btn prim hoved" id="dv2Neste">Neste' + ik('pil-h') + '</button>' +
-              '<button type="button" class="dv2-btn prim hoved" id="dv2Publiser" hidden>Publiser siden</button></div>' +
+            '<div class="dv2-bar-rad"><button type="button" class="btn-outline dv2-btn" id="dv2Tilbake">' + ik('pil-v') + 'Tilbake</button>' +
+              '<button type="button" class="btn dv2-btn prim hoved" id="dv2Neste">Neste' + ik('pil-h') + '</button>' +
+              '<button type="button" class="btn dv2-btn prim hoved" id="dv2Publiser" hidden>Publiser siden</button></div>' +
           '</div></div>' +
         '</div>' +
         '<aside class="dv2-pv" id="dv2Pv" aria-label="Forhåndsvisning av siden din">' +
-          '<div class="dv2-pv-topp"><button type="button" class="dv2-btn liten dv2-pv-lukk" id="dv2PvLukk">' + ik('pil-v') + 'Tilbake</button><span class="dv2-pv-tittel">Forhåndsvisning</span>' +
+          '<div class="dv2-pv-topp"><button type="button" class="btn-outline dv2-btn liten dv2-pv-lukk" id="dv2PvLukk">' + ik('pil-v') + 'Tilbake</button><span class="dv2-pv-tittel">Forhåndsvisning</span>' +
             '<div class="dv2-visning" role="group" aria-label="Hva skal vises"><button type="button" data-side="forside" aria-pressed="true">Forside</button><button type="button" data-side="book" aria-pressed="false">Bookingside</button></div></div>' +
           '<div class="dv2-ramme" id="dv2Ramme"><iframe id="dv2Iframe" title="Forhåndsvisning av siden din" sandbox="allow-scripts"></iframe></div>' +
         '</aside>' +
@@ -284,7 +284,7 @@
         '<div class="dv2-hake" aria-hidden="true">✓</div><h2 id="dv2BekreftH" tabindex="-1">Siden din er live</h2>' +
         '<p class="ingress">Kundene kan booke nå. Del lenken der de finner deg.</p>' +
         '<div class="dv2-lenkerad"><span id="dv2Lenke"></span></div><div id="dv2LenkeFeil" hidden></div>' +
-        '<div class="dv2-bar-rad"><button type="button" class="dv2-btn" id="dv2Kopier">Kopier lenke</button><button type="button" class="dv2-btn prim hoved" id="dv2TilOversikt">Gå til Oversikt</button></div>' +
+        '<div class="dv2-bar-rad"><button type="button" class="btn-outline dv2-btn" id="dv2Kopier">Kopier lenke</button><button type="button" class="btn dv2-btn prim hoved" id="dv2TilOversikt">Gå til Oversikt</button></div>' +
         '<p class="dv2-status" id="dv2Kopiert" role="status" aria-live="polite"></p>' +
       '</section>';
     el.lasting = $('#dv2Lasting'); el.grid = $('#dv2Grid'); el.publiser = $('#dv2Publiser'); el.status = $('#dv2Status');
@@ -1010,8 +1010,8 @@
       var d = lagEl('div', { class: 'dv2-dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'dv2DlgT', 'aria-describedby': 'dv2DlgP' });
       d.appendChild(lagEl('h4', { id: 'dv2DlgT' }, o.tittel)); d.appendChild(lagEl('p', { id: 'dv2DlgP' }, o.tekst));
       var rad = lagEl('div', { class: 'rad' });
-      var ja = lagEl('button', { type: 'button', class: 'dv2-btn' + (o.farlig ? ' farlig' : ' prim') }, o.ja);
-      var nei = lagEl('button', { type: 'button', class: 'dv2-btn' }, o.nei);
+      var ja = lagEl('button', { type: 'button', class: o.farlig ? 'btn-outline dv2-btn farlig' : 'btn dv2-btn prim' }, o.ja);
+      var nei = lagEl('button', { type: 'button', class: 'btn-outline dv2-btn' }, o.nei);
       rad.appendChild(ja); rad.appendChild(nei); d.appendChild(rad); bak.appendChild(d); document.body.appendChild(bak);
       function lukk(v) { document.removeEventListener('keydown', tast, true); bak.remove(); if (forrige && forrige.focus) forrige.focus({ preventScroll: true }); resolve(v); }
       function tast(e) {
@@ -1103,10 +1103,10 @@
     t.appendChild(lagEl('span', null, p ? 'Vises som en sirkel ved sjappenavnet.' : 'Et lite bilde ved navnet ditt. Vises som en sirkel.'));
     var h = lagEl('div', { class: 'dv2-handl' });
     if (p) {
-      h.appendChild(lagEl('button', { type: 'button', class: 'dv2-btn liten', 'data-h': 'beskjaer', 'data-id': p.id }, 'Beskjær'));
-      h.appendChild(lagEl('button', { type: 'button', class: 'dv2-btn liten', 'data-h': 'bytt' }, 'Bytt bilde'));
-      h.appendChild(lagEl('button', { type: 'button', class: 'dv2-btn liten farlig', 'data-h': 'slett', 'data-id': p.id }, 'Fjern'));
-    } else h.appendChild(lagEl('button', { type: 'button', class: 'dv2-btn liten', 'data-h': 'legg-til' }, 'Legg til bilde'));
+      h.appendChild(lagEl('button', { type: 'button', class: 'btn-outline dv2-btn liten', 'data-h': 'beskjaer', 'data-id': p.id }, 'Beskjær'));
+      h.appendChild(lagEl('button', { type: 'button', class: 'btn-outline dv2-btn liten', 'data-h': 'bytt' }, 'Bytt bilde'));
+      h.appendChild(lagEl('button', { type: 'button', class: 'btn-outline dv2-btn liten farlig', 'data-h': 'slett', 'data-id': p.id }, 'Fjern'));
+    } else h.appendChild(lagEl('button', { type: 'button', class: 'btn-outline dv2-btn liten', 'data-h': 'legg-til' }, 'Legg til bilde'));
     rad.appendChild(t); box.appendChild(rad); box.appendChild(h);
 
     // Galleri
@@ -1135,20 +1135,20 @@
           var rk = lagEl('div', { class: 'dv2-rekkefolge' });
           rk.appendChild(lagEl('span', { class: 'dv2-etikett', id: 'dv2RekkeEtikett' }, 'Rekkefølge'));
           var rr = lagEl('div', { class: 'dv2-rekke-rad', role: 'group', 'aria-labelledby': 'dv2RekkeEtikett' });
-          var tidl = lagEl('button', { type: 'button', class: 'dv2-btn dv2-ikonknapp', 'data-h': 'tidligere', 'aria-label': 'Flytt bildet tidligere' }); tidl.innerHTML = ik('pil-v'); tidl.disabled = idx === 0;
-          var sen = lagEl('button', { type: 'button', class: 'dv2-btn dv2-ikonknapp', 'data-h': 'senere', 'aria-label': 'Flytt bildet senere' }); sen.innerHTML = ik('pil-h'); sen.disabled = idx === n - 1;
+          var tidl = lagEl('button', { type: 'button', class: 'btn-outline dv2-btn dv2-ikonknapp', 'data-h': 'tidligere', 'aria-label': 'Flytt bildet tidligere' }); tidl.innerHTML = ik('pil-v'); tidl.disabled = idx === 0;
+          var sen = lagEl('button', { type: 'button', class: 'btn-outline dv2-btn dv2-ikonknapp', 'data-h': 'senere', 'aria-label': 'Flytt bildet senere' }); sen.innerHTML = ik('pil-h'); sen.disabled = idx === n - 1;
           rr.appendChild(tidl); rr.appendChild(lagEl('span', { class: 'dv2-rekke-pos', 'aria-live': 'polite' }, (idx + 1) + ' av ' + n)); rr.appendChild(sen);
           rk.appendChild(rr); v.appendChild(rk);
         }
         var hh = lagEl('div', { class: 'dv2-handl' });
-        hh.appendChild(lagEl('button', { type: 'button', class: 'dv2-btn liten', 'data-h': 'beskjaer', 'data-id': valgt.id }, 'Beskjær'));
-        hh.appendChild(lagEl('button', { type: 'button', class: 'dv2-btn liten farlig', 'data-h': 'slett', 'data-id': valgt.id }, 'Slett'));
+        hh.appendChild(lagEl('button', { type: 'button', class: 'btn-outline dv2-btn liten', 'data-h': 'beskjaer', 'data-id': valgt.id }, 'Beskjær'));
+        hh.appendChild(lagEl('button', { type: 'button', class: 'btn-outline dv2-btn liten farlig', 'data-h': 'slett', 'data-id': valgt.id }, 'Slett'));
         v.appendChild(hh);
       } else v.appendChild(lagEl('p', { style: 'margin:0' }, 'Trykk på et bilde for å flytte, beskjære eller slette det.'));
       gb.appendChild(v);
     }
     var add = lagEl('div', { class: 'dv2-handl' });
-    var legg = lagEl('button', { type: 'button', class: 'dv2-btn', 'data-h': 'legg-til-galleri' }, 'Legg til bilder');
+    var legg = lagEl('button', { type: 'button', class: 'btn-outline dv2-btn', 'data-h': 'legg-til-galleri' }, 'Legg til bilder');
     legg.disabled = n >= mx || bildeOpptatt(); add.appendChild(legg); gb.appendChild(add);
     if (n >= mx) gb.appendChild(lagEl('p', { class: 'dv2-hjelp' }, 'Du har lagt til alle ' + mx + ' bildene du kan ha. Slett et bilde for å legge til et nytt.'));
     var opptatt = S.opplaster || (S.bildeLagrer ? 'Lagrer …' : '');
