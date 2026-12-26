@@ -4,17 +4,19 @@
 // → {forrige, sett}: bookinger fra bookingsiden med created_at > forrige får «Ny». «Kom ikke»/«Angre» = PATCH
 // /bookings/:id {status:'ikke_mott'|'bekreftet'} (steg 1).
 // Verifiserer (måler, ikke bare bilde):
-//   • Siste bookinger står rett under Nøkkeltall; passerte timer (start ≤ nå, ikke avlyst) nyeste først, gruppert «I dag» /
+//   • Siste bookinger står rett under Nøkkeltall; ferdige timer (sluttiden passert eller «Kom ikke», ikke avlyst) nyeste først, gruppert «I dag» /
 //     «I går» / «Fredag 27. nov»; ingen «Vis flere»; følger IKKE periodevelgeren
 //   • rammen (utseende A4b): 8 px fra skjermkanten, innholdet flukter med overskriften; INGEN egen scroll (dagsgrupper, Henrik
 //     03.12.2026): ingen max-height/overflow-scroll; de 3 siste dagene MED bookinger fullt; under dem én sentrert pil (knapp,
-//     aria-expanded, aria-label «Vis eldre dager», ingen tekst/ramme) — sammenslått er pila slutten; trykk viser de eldre dagene
+//     aria-expanded, «Vis eldre» / «Vis færre», ingen ramme) — sammenslått er pila slutten; trykk viser de eldre dagene
 //     som kompakte dagsrader «Fre 27. nov · 4 timer · 1 650 kr» (knapp med aria-expanded/aria-controls), pila snur, nytt trykk
 //     skjuler dem; ≤ 3 dager → ingen pil; antall = alle radene, sum uten «Kom ikke» og med rabattert pris; den delvise eldste
 //     dagen (nå − 30 døgn) er ikke med; radene tegnes først når de åpnes; høyden går jevnt (bilde for bilde); reduced-motion →
 //     rett til sluttilstanden; «Det er alle bookingene fra de siste 30 dagene.» nederst bare når dagsradene vises; minutt-tikken
 //     tegner ikke på nytt (åpen dag står); «Kom ikke» tegner på nytt med samme dag åpen; «Oversikt» → til toppen, ingen ny lasting
-//   • rad: klokkeslett · navn / tjeneste · pris / «Kom ikke»; pris grønn når timen er over, ikke grønn mens den pågår;
+//   • rad: klokkeslett · navn / tjeneste · pris / «Kom ikke»; pris grønn når timen er over;
+//   • en time står øverst (I dag / Kommende) til sluttiden, så i Siste bookinger: aldri begge steder, aldri ingen av dem (Henrik 26.12.2026).
+//     «Kom ikke» før sluttiden flytter den ned med en gang, «Angre» opp igjen. Fulgt fra før start til etter slutt, også over midnatt;
 //     «Kom ikke» = 13 px som tjenesteteksten, uten ramme/flate, trykkflate ≥ 44 px
 //   • trykk → PATCH ikke_mott, «Kom ikke» blir «Angre», pris grå gjennomstreket, ingen merkelapp, radhøyden står, detaljflaten åpnes ikke,
 //     /stats hentes på nytt; Angre → PATCH bekreftet; PATCH 500 → feil i vinduet
@@ -151,8 +153,8 @@ const siste=page=>page.evaluate(()=>{
     rader:[...g.querySelectorAll('.siste-rad')].map(r=>{const pr=r.querySelector('.siste-pris'), cs=getComputedStyle(pr);
       return {id:r.dataset.bk,tid:r.querySelector('.up-time').textContent,navn:r.querySelector('.up-name').textContent,
         svc:(r.querySelector('.up-svc')||{}).textContent||'',pris:pr.textContent,prisFarge:cs.color,strek:cs.textDecorationLine,
-        // ingen annen tekst i raden enn tid, navn, tjeneste og pris — og ingen knapper
-        ekstra:r.innerText.replace(/\s+/g,' ').trim()!==[r.querySelector('.up-time').textContent,r.querySelector('.up-name').textContent,(r.querySelector('.up-svc')||{}).textContent||'',pr.textContent].filter(Boolean).join(' ')||!!r.querySelector('button,.rpill'),
+        // ingen annen tekst i raden enn tid, navn, tjeneste, pris og merkelappen «Kom ikke» — og ingen knapper
+        ekstra:r.innerText.replace(/\s+/g,' ').trim()!==[r.querySelector('.up-time').textContent,r.querySelector('.up-name').textContent,(r.querySelector('.up-svc')||{}).textContent||'',pr.textContent,r.classList.contains('komikke')?'Kom ikke':''].filter(Boolean).join(' ')||!!r.querySelector('button,.rpill'),
         prisTopp:Math.round(pr.getBoundingClientRect().top-r.querySelector('.up-name').getBoundingClientRect().top),
         h:Math.round(r.getBoundingClientRect().height)};})}));
   const rekke=[...document.getElementById('oversikt').children].filter(v).map(e=>e.id||e.className);
@@ -185,14 +187,13 @@ for(const bredde of [320,375]){
   sjekk(t.synlig&&t.etikett==='Siste bookinger',`${k}: seksjonen «Siste bookinger» vises`,JSON.stringify([t.synlig,t.etikett]));
   sjekk(t.rekke.indexOf('ovsSiste')===t.rekke.indexOf('ovsTall')+1,`${k}: rett under Nøkkeltall`,t.rekke.join(','));
   sjekk(JSON.stringify(t.grupper.map(g=>g.dag))==='["I dag","I går","Fredag 27. nov"]',`${k}: dag-overskrifter «I dag», «I går», «Fredag 27. nov»`,JSON.stringify(t.grupper.map(g=>g.dag)));
-  sjekk(JSON.stringify(t.rader.map(r=>r.tid))==='["13:00","11:30","10:00","09:00","12:00","10:00","15:00"]',`${k}: nyeste først (avlyst ute)`,JSON.stringify(t.rader.map(r=>r.tid)));
+  sjekk(JSON.stringify(t.rader.map(r=>r.tid))==='["11:30","10:00","09:00","12:00","10:00","15:00"]',`${k}: nyeste først (avlyst ute)`,JSON.stringify(t.rader.map(r=>r.tid)));
   sjekk(!t.mer&&!/Vis flere/.test(await page.$eval('#ovsSiste',e=>e.textContent)),`${k}: ingen «Vis flere»`);
   sjekk(t.rammeV===8&&t.rammeH===8,`${k}: rammen 8 px fra skjermkanten`,JSON.stringify([t.rammeV,t.rammeH]));
   sjekk(t.flukt===0,`${k}: innholdet inni flukter med overskriften over`,t.flukt);
   const r=Object.fromEntries(t.rader.map(x=>[x.tid,x]));
   sjekk(r['09:00'].navn==='Jonas Berg'&&r['09:00'].svc==='Skin fade'&&r['09:00'].pris==='450 kr',`${k}: rad = navn, tjeneste, pris`,JSON.stringify(r['09:00']));
   sjekk(/rgb\(62, 207, 126\)/.test(r['09:00'].prisFarge),`${k}: pris grønn når timen er over`,r['09:00'].prisFarge);
-  sjekk(!/rgb\(62, 207, 126\)/.test(r['13:00'].prisFarge),`${k}: pris ikke grønn mens timen pågår (13:00)`,r['13:00'].prisFarge);
   sjekk(r['11:30'].pris==='280 kr',`${k}: rabattert pris (det som telles)`,r['11:30'].pris);
   const ki2=t.rader.find(x=>x.id===UUID(2));   // i dag 10:00, «Kom ikke» (i går har også en 10:00)
   sjekk(ki2.strek==='line-through'&&/rgb\(138, 138, 138\)/.test(ki2.prisFarge)&&ki2.svc==='Klipp + skjegg'&&!ki2.ekstra,
@@ -203,9 +204,9 @@ for(const bredde of [320,375]){
   sjekk(rad.role==='button'&&rad.tab===0&&rad.cursor==='pointer',`${k}: raden er en knapp (role, tabindex, peker)`,JSON.stringify(rad));
   // «Ny»
   const p=await prikker(page);
-  sjekk(p.idagNeste,`${k}: «Ny» rett etter navnet på neste (14:30, ny fra bookingsiden)`,JSON.stringify(p));
+  sjekk(!p.idagNeste,`${k}: ingen «Ny» på den som pågår (13:00, gammel)`,JSON.stringify(p));
   sjekk(p.farge==='rgb(77, 139, 255)'&&p.fs==='12px',`${k}: «Ny» liten og blå (12 px, #4d8bff)`,JSON.stringify([p.farge,p.fs]));
-  sjekk(JSON.stringify(p.idagRader)==='[["16:00",false],["17:30",false]]',`${k}: ingen «Ny» på manuell (16:00) og gammel (17:30)`,JSON.stringify(p.idagRader));
+  sjekk(JSON.stringify(p.idagRader)==='[["14:30",true],["16:00",false],["17:30",false]]',`${k}: «Ny» på ny fra bookingsiden (14:30), ikke på manuell (16:00) og gammel (17:30)`,JSON.stringify(p.idagRader));
   sjekk(JSON.stringify(p.kommende)==='[["10:00",true],["12:00",false]]',`${k}: de neste dagene: «Ny» på ny (onsdag 10:00), ikke på gammel`,JSON.stringify(p.kommende));
   sjekk(p.siste===0,`${k}: ingen «Ny» i Siste bookinger`);
   sjekk(new Set(p.hoyder).size===1,`${k}: rad med «Ny» er like høy som uten`,JSON.stringify(p.hoyder));
@@ -263,6 +264,35 @@ for(const bredde of [320,375]){
   await ctx.close();
 }
 
+// ── 1b) Hvor timen står: øverst til sluttiden, så i Siste bookinger — aldri begge, aldri ingen (Henrik 26.12.2026) ──────
+const hvor=page=>page.evaluate(()=>{ const ids=s=>[...document.querySelectorAll(s)].map(e=>e.dataset.bk.slice(-2)*1), svart=[...document.querySelectorAll('#ovsSiste .siste-rad:not(.komikke) .siste-pris:not(.fullfort)')].length;
+  return {stor:ids('#idagInnhold .idag-neste')[0]||null,opp:ids('#idagInnhold .idag-neste, #upcomingList .kom-rad'),ned:ids('#ovsSiste .siste-rad'),linje:(document.querySelector('.idag-om')||{}).textContent||'',igjen:document.getElementById('idagAntall').textContent,svart}; });
+const Z=t=>new Date('2026-12-01T'+t+'Z');   // Oslo = UTC+1
+const enGang=(h,alle)=>alle.every(n=>h.opp.filter(x=>x===n).length+h.ned.filter(x=>x===n).length===1);
+const DAGEN=()=>[bk(41,'Ferdig Fredrik','Klipp','2026-12-01T10:00:00Z',30,350),bk(42,'Nettopp Nils','Klipp','2026-12-01T11:30:00Z',30,350),bk(43,'Paagaar Per','Skin fade','2026-12-01T12:00:00Z',40,450),bk(44,'Neste Noah','Klipp','2026-12-01T13:30:00Z',30,350)];
+await Promise.all([320,375].map(async bredde=>{ const alle=[41,42,43,44], st={bookinger:DAGEN(),stats:STATS}, {ctx,page,s}=await nySide(bredde,st), k=`flytter ${bredde}`;
+  const kl=async t=>{ await page.clock.setFixedTime(Z(t)); await page.evaluate(()=>renderUpcoming()); return hvor(page); };
+  for(const [t,opp,ned,linje] of [['11:59:00',[42,43,44],[41],/^Pågår nå · ferdig 13:00$/],['12:00:00',[42,43,44],[41],/./],['12:00:01',[43,44],[42,41],/^Pågår nå · ferdig 13:40$/],['12:39:59',[43,44],[42,41],/^Pågår nå/],['12:40:01',[44],[43,42,41],/^Neste kunde · om 50 min$/],['13:29:59',[44],[43,42,41],/^Neste kunde · om 1 min$/],['13:30:00',[44],[43,42,41],/^Pågår nå · ferdig 15:00$/],['14:00:01',[],[44,43,42,41],/^$/]]){
+    const h=await kl(t); sjekk(JSON.stringify(h.opp)===JSON.stringify(opp)&&JSON.stringify(h.ned)===JSON.stringify(ned)&&enGang(h,alle)&&linje.test(h.linje)&&h.igjen===opp.length+' igjen'&&h.svart===0,`${k}: kl. ${t} UTC står hver time ett sted, og alle ferdige er grønne`,JSON.stringify(h)); }
+  // «Kom ikke» på timen som pågår: ned med en gang. «Angre» før sluttiden: opp igjen.
+  let h=await kl('12:20:00'); sjekk(h.stor===43,`${k}: 13:00-timen pågår øverst kl. 13:20`,JSON.stringify(h));
+  await page.click('#idagInnhold .idag-neste'); await page.click('#bkDetailBackdrop [data-ki="paa"]'); await page.waitForTimeout(400); h=await hvor(page);
+  sjekk(h.stor===44&&h.ned[0]===43&&enGang(h,alle)&&await page.$eval('#ovsSiste .siste-rad',e=>/Kom ikke$/.test(e.textContent.trim())),`${k}: «Kom ikke» før sluttiden → ned med en gang`,JSON.stringify(h));
+  await page.click('#bkDetailBackdrop [data-ki="av"]'); await page.waitForTimeout(400); h=await hvor(page);
+  sjekk(h.stor===43&&!h.ned.includes(43)&&enGang(h,alle),`${k}: «Angre» før sluttiden → opp igjen`,JSON.stringify(h));
+  sjekk(s.errs.length===0&&await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${k}: ingen pageerror, ingen overflow`,s.errs.join(' | ')); await ctx.close(); }));
+{ // Minutt-tikken flytter den selv, også om dagsradene animeres akkurat da; og appen som kommer tilbake fra bakgrunnen.
+  const {ctx,page,s}=await nySide(375,{bookinger:DAGEN(),stats:STATS}), k='flytter selv';
+  await page.clock.install({time:Z('12:39:30')}); await page.reload({waitUntil:'domcontentloaded'}); await page.waitForSelector('#idagInnhold .idag-neste'); await page.clock.runFor(500);
+  let h=await hvor(page); sjekk(h.stor===43,`${k}: øverst 30 s før slutt`,JSON.stringify(h));
+  await page.clock.runFor(61000); h=await hvor(page); sjekk(h.stor===44&&h.ned[0]===43&&h.svart===0,`${k}: minutt-tikken flytter den ned, grønn med en gang`,JSON.stringify(h)); await ctx.close();
+  const b=await nySide(375,{bookinger:DAGEN(),stats:STATS}); await b.page.evaluate(()=>{ window.__h=hentBookinger; _friskAt=Date.now()+9e9; }); await b.page.clock.setFixedTime(Z('12:40:05')); await b.page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  h=await hvor(b.page); sjekk(h.stor===44&&h.ned[0]===43,`${k}: tilbake fra bakgrunnen → rett med en gang, uten å vente på hentingen`,JSON.stringify(h)); await b.ctx.close(); }
+{ // Over midnatt: startet 23:40, ferdig 00:20. Kl. 00:05 hører den til i går, men pågår fortsatt → øverst.
+  const {ctx,page}=await nySide(375,{bookinger:[bk(51,'Sen Sara','Klipp','2026-12-01T22:40:00Z',40,350)],stats:STATS});
+  for(const [t,opp] of [['23:05:00',1],['23:20:01',0]]){ await page.clock.setFixedTime(Z(t)); await page.evaluate(()=>renderUpcoming()); const h=await hvor(page);
+    sjekk(h.opp.length===opp&&h.ned.length===1-opp,`over midnatt: kl. ${t} UTC ${opp?'øverst':'i Siste bookinger'}`,JSON.stringify(h)); } await ctx.close(); }
+
 // ── 2) PATCH 500 ──────────────────────────────────────────────────────────────────────────────────────
 { const {ctx,page,s}=await nySide(375,{bookinger:REALISTISK(),stats:STATS,patchFeil:true});
   await page.click(`#ovsSiste .siste-rad[data-bk="${UUID(3)}"]`); await page.waitForTimeout(300);
@@ -308,7 +338,7 @@ for(const bredde of [320,375]){
 // ── 4b) Mange timer: 3 siste dager + pil for eldre dager, uten egen scroll, 320/375/402/1280 (+ tre dager og én booking) ────────────────────
 // Forventet per dag regnes ut av testdataene (Oslo-dag), ikke av siden.
 const forventDager=liste=>{ const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit'}), by={};
-  liste.filter(b=>b.status!=='avlyst'&&new Date(b.start)<=NAA).forEach(b=>{ const k=fmt.format(new Date(b.start)); (by[k]=by[k]||[]).push(b); });
+  liste.filter(b=>b.status!=='avlyst'&&(b.status==='ikke_mott'||new Date(b.end)<NAA)).forEach(b=>{ const k=fmt.format(new Date(b.start)); (by[k]=by[k]||[]).push(b); });
   return Object.keys(by).sort().reverse().map(k=>({k,antall:by[k].length,sum:by[k].filter(b=>b.status!=='ikke_mott').reduce((a,b)=>a+(b.referral_discount&&b.referral_discount.price_after_nok!=null?b.referral_discount.price_after_nok:b.price_nok),0)})); };
 const dagsgrupper=page=>page.evaluate(()=>{
   const sek=document.getElementById('ovsSiste');
@@ -346,17 +376,21 @@ for(const bredde of [320,375,402,1280]){
   sjekk(kb&&kb[0]==='276px'&&kb[1]==='auto',`${k}: «Senere i dag» har fortsatt egen scroll (276px, overflow-y:auto)`,JSON.stringify(kb));
   // Sammenslått: de 3 siste dagene med bookinger (I dag 2 + I går 5 + lør 28. 3 = 10 rader; søndag uten bookinger telles ikke)
   sjekk(g.fulleDager===3&&g.fulle===forv[0].antall+forv[1].antall+forv[2].antall,`${k}: de 3 siste dagene med bookinger fullt (${forv[0].antall}+${forv[1].antall}+${forv[2].antall} rader)`,JSON.stringify([g.fulleDager,g.fulle]));
-  sjekk(g.mer&&g.mer.tag==='BUTTON'&&g.mer.exp==='false'&&g.mer.label==='Vis eldre dager'&&g.mer.tekst===''&&g.mer.kontroll&&/^0px\//.test(g.mer.ramme)&&g.mer.h>=44&&Math.abs(g.mer.midt)<=1,
-    `${k}: én sentrert pil under dem — knapp, aria-expanded=false, aria-label «Vis eldre dager», ingen tekst, ingen ramme, ≥ 44 px`,JSON.stringify(g.mer));
+  sjekk(g.mer&&g.mer.tag==='BUTTON'&&g.mer.exp==='false'&&g.mer.label===null&&g.mer.tekst==='Vis eldre'&&g.mer.kontroll&&/^0px\//.test(g.mer.ramme)&&g.mer.h>=44&&Math.abs(g.mer.midt)<=1,
+    `${k}: én sentrert pil under dem — knapp, aria-expanded=false, «Vis eldre», ingen ramme, ≥ 44 px`,JSON.stringify(g.mer));
   sjekk(g.dager.length===0&&g.eldre.h===0&&g.eldre.synlig==='hidden'&&!g.slutt,`${k}: sammenslått er pila slutten (ingen dagsrader, ingen sluttlinje)`,JSON.stringify([g.dager.length,g.eldre,g.slutt]));
   sjekk(g.overflow<=0,`${k}: ingen vannrett overflow`,g.overflow);
   await skuddSek(page,'#ovsSiste','TESTDATA-siste-sammen',bredde);
   // Pila: viser de eldre dagene som kompakte dagsrader, jevn høyde, pila snur
+  // Langt tjenestenavn på en vanlig rad og en «Kom ikke»-rad: innenfor raden, aldri under prisen eller merkelappen (26.12.2026)
+  const lang=await page.evaluate(()=>[...document.querySelectorAll('#ovsSiste .up-gruppe .siste-rad')].map(r=>{ const s=r.querySelector('.up-svc'), foer=s.textContent, h0=r.offsetHeight; s.textContent='Klipp, skjegg og varmt håndkle med barbering';
+    const x=s.getBoundingClientRect().right, v=(r.querySelector('.siste-hoyre')||r.querySelector('.siste-pris')).getBoundingClientRect().left, m=r.querySelector('.tag.komikke'), ut={fri:x<=v,h:r.offsetHeight===h0,ki:r.classList.contains('komikke'),m:m?m.textContent:null}; s.textContent=foer; return ut; }));
+  sjekk(lang.length>0&&lang.every(x=>x.fri&&x.h&&x.m===(x.ki?'Kom ikke':null)),`${k}: langt tjenestenavn holder seg i raden, og bare «Kom ikke»-rader har merkelappen`,JSON.stringify(lang.filter(x=>!x.fri||!x.h)));
   await page.$eval('#ovsSiste .siste-mer',e=>e.scrollIntoView({block:'center'}));
   const h0=await folgHoyde(page,'#ovsSiste .siste-eldre',()=>page.click('#ovsSiste .siste-mer'));
   const j0=jevn(h0); sjekk(j0.fra===0&&j0.til>300&&j0.mellom>=6&&j0.feilRetning===0,`${k}: pila viser de eldre dagene med jevn høyde`,JSON.stringify(j0));
   g=await dagsgrupper(page);
-  sjekk(g.mer.exp==='true'&&g.mer.snudd!=='none'&&g.eldre.synlig==='visible',`${k}: pila snur (aria-expanded=true)`,JSON.stringify(g.mer));
+  sjekk(g.mer.exp==='true'&&g.mer.tekst==='Vis færre'&&g.mer.snudd!=='none'&&g.eldre.synlig==='visible',`${k}: pila snur, «Vis færre» (aria-expanded=true)`,JSON.stringify(g.mer));
   sjekk(g.dager.length===forv.length-3,`${k}: alle eldre dager i 30-dagersvinduet som dagsrader (${forv.length-3})`,g.dager.length);
   sjekk(!g.dager.some(d=>/^\S+ 1\. nov$/.test(d.navn)),`${k}: den delvise eldste dagen (søn 1. nov) er ikke med`,JSON.stringify(g.dager.slice(-2).map(d=>d.navn)));
   const tall=x=>+(x||'').replace(/\D/g,'');
@@ -396,7 +430,7 @@ for(const bredde of [320,375,402,1280]){
   await page.$eval('#ovsSiste .siste-mer',e=>e.scrollIntoView({block:'center'}));
   const h3=await folgHoyde(page,'#ovsSiste .siste-eldre',()=>page.click('#ovsSiste .siste-mer'));
   const j3=jevn(h3); g=await dagsgrupper(page);
-  sjekk(j3.til===0&&j3.mellom>=6&&j3.feilRetning===0&&g.mer.exp==='false'&&g.mer.snudd==='matrix(0, 1, -1, 0, 0, 0)'&&g.eldre.synlig==='hidden'&&!g.slutt,`${k}: nytt trykk på pila skjuler dagsradene jevnt, pila tilbake`,JSON.stringify([j3,g.mer.exp,g.mer.snudd,g.eldre]));
+  sjekk(j3.til===0&&j3.mellom>=6&&j3.feilRetning===0&&g.mer.exp==='false'&&g.mer.tekst==='Vis eldre'&&g.mer.snudd==='matrix(0, 1, -1, 0, 0, 0)'&&g.eldre.synlig==='hidden'&&!g.slutt,`${k}: nytt trykk på pila skjuler dagsradene jevnt, pila tilbake`,JSON.stringify([j3,g.mer.exp,g.mer.snudd,g.eldre]));
   // «Oversikt» i bunnmenyen på Oversikt → til toppen, ingen ny lasting (bare mobil: menyen er skjult på 1280)
   if(bredde<720){ const statsFor=s.stats; await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
     await page.click('.bunn-nav .tab[data-panel="oversikt"]'); await page.waitForTimeout(900);

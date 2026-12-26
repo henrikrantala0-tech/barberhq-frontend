@@ -121,7 +121,7 @@ const idag=page=>page.evaluate(()=>({
   tom:(document.querySelector('#idagInnhold .idag-tom')||{}).textContent||null,
   igjen:document.getElementById('idagAntall').textContent,
   knapper:document.querySelectorAll('#ovsIdag [data-ki]').length,
-  passerte:/Tidligere i dag|09:00|10:00|11:30|13:00/.test(document.getElementById('idagInnhold').textContent),
+  passerte:/Tidligere i dag|09:00|10:00|11:30/.test(document.getElementById('idagInnhold').textContent),
   tekst:document.getElementById('idagInnhold').textContent,
   overflow:document.documentElement.scrollWidth-innerWidth}));
 
@@ -129,7 +129,7 @@ const idag=page=>page.evaluate(()=>({
 for(const bredde of [320,375]){
   { const {ctx,page,s}=await nySide(bredde,{bookinger:REALISTISK(),stats:STATS}), k=`realistisk ${bredde}`;
     const t=await idag(page);
-    sjekk(t.neste==='14:30'&&JSON.stringify(t.rader)==='["16:00","17:30"]'&&t.igjen==='3 igjen',`${k}: neste 14:30, rader 16:00/17:30, «3 igjen»`,JSON.stringify(t));
+    sjekk(t.neste==='13:00'&&/Pågår nå · ferdig 13:40$/.test(t.tekst)&&JSON.stringify(t.rader)==='["14:30","16:00","17:30"]'&&t.igjen==='4 igjen',`${k}: 13:00 pågår øverst, rader 14:30/16:00/17:30, «4 igjen»`,JSON.stringify(t));
     sjekk(t.knapper===0&&!t.passerte,`${k}: ingen «Kom ikke» og ingen passerte timer i I dag`,JSON.stringify(t));
     sjekk(t.overflow<=0&&s.errs.length===0,`${k}: ingen overflow / pageerror`,t.overflow+' '+s.errs.join(' | '));
     await skudd(page,'oversikt-realistisk',bredde); await skuddSeksjon(page,'idag',bredde); await ctx.close(); }

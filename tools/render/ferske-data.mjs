@@ -227,7 +227,8 @@ for (const bredde of [320, 375]) {
   sjekk(e.aktivErIdag && e.valgt === '11', '6 kalenderen sto på i dag → følger med til ny dag', JSON.stringify(e));
   sjekk(/Morgen Kunde/.test(await kalTekst(page)), '6 kalenderen viser den nye dagens booking', await kalTekst(page));
   sjekk(/11\. des/i.test(e.dato), '6 I DAG sier 11. des', e.dato);
-  sjekk(/Morgen Kunde/.test(await idagTekst(page)), '6 «I morgen»-bookingen står nå i «I dag»', await idagTekst(page));
+  const senere = await page.$eval('#upcomingList .kom-gruppe', g => g.innerText.replace(/\s+/g, ' '));   // 23:59-timen pågår til 00:19 og står øverst (26.12.2026)
+  sjekk(/^Senere i dag .*Morgen Kunde/.test(senere) && /Sen Kunde.*Pågår nå · ferdig 00:19/.test(await idagTekst(page)), '6 «I morgen»-bookingen står nå i «I dag», under timen som fortsatt pågår', senere + ' | ' + await idagTekst(page));
   sjekk(ant('/api/dashboard/stats') === s0 + 1 && ant(B) === b0 + 1, '6 datoskifte: tallene og bookingene hentes én gang', `stats +${ant('/api/dashboard/stats') - s0}, bookings +${ant(B) - b0}`);
   sjekk(errs.length === 0, '6 ingen JS-feil', errs.join(' · '));
   await ctx.close();

@@ -12,6 +12,8 @@ paths:
 **Tall og ord**
 - Attribusjon viser utfall («kom tilbake»), aldri at verktøyet gjorde det. Hver booking telles i én kategori:
   vervet > recovery > rebooking.
+- På Oversikt står en time øverst til sluttiden, så i Siste bookinger (`erFerdig`, Henrik 26.12.2026). «Kom ikke» flytter den ned med
+  en gang. Aldri begge steder, aldri ingen av dem.
 - Oversikt følger uke-rekorden, Vekst følger måned-rekorden. Aldri begge på samme flate.
 - Vekst viser uker til det finnes to hele måneder med data, deretter måneder. Grafen teller besøk, men kaller dem «kunder».
 - Barberen velger mellom tre grafstiler i Konto, og gull markerer rekordmåneden i Vekst. Hvordan det ser ut, er fritt.

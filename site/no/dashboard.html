@@ -1086,7 +1086,7 @@
      nowrap → «Ny» bryter aldri alene til en ny linje. */
   .ny-merke{margin-left:6px;font-size:12px;font-weight:600;letter-spacing:0;color:var(--info);white-space:nowrap}
   /* SISTE BOOKINGER: rad = tid · navn / tjeneste · pris til høyre. Markert «Kom ikke»: prisen dempet grå og gjennomstreket,
-     ingen annen tekst. Hele raden åpner booking-detaljflaten (samme som kalenderen), der «Kom ikke»/«Angre» bor.
+     med merkelappen «Kom ikke» fra kalenderen under (26.12.2026). Hele raden åpner booking-detaljflaten (samme som kalenderen), der «Kom ikke»/«Angre» bor.
      Trykk-respons: flaten under raden lyser opp fra boksens kant til kant (::before, 15 px ut på hver side) mens fingeren
      er nede, og tones ut etterpå. :active virker på iPhone fordi <head>-skriptet lytter på touchstart. */
   .siste-rad{position:relative;align-items:flex-start;padding:11px 0;flex-wrap:wrap;-webkit-tap-highlight-color:transparent;outline:none}
@@ -1101,10 +1101,12 @@
   .siste-hvem{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
   .siste-hvem .up-name,.siste-pris{line-height:20px}
   .siste-linje{display:flex;align-items:center;gap:8px;height:20px;min-width:0}
-  .siste-linje .up-svc{max-width:none;text-align:left;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .siste-linje .up-svc{flex-shrink:1;max-width:none;text-align:left;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .siste-pris{flex-shrink:0;font-size:14px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
   .siste-pris.fullfort{color:var(--good)}
   .siste-rad.komikke .siste-pris{color:var(--mut);text-decoration:line-through}
+  .siste-hoyre{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}
+  .siste-hoyre .tag{line-height:14px;white-space:nowrap}   /* 20 px høy, som tjenestelinja ved siden av */
   /* Ramme UTEN egen scroll (dagsgrupper, Henrik 03.12.2026): samme flate som Oversikts midlertidige kort (--surface, 1px
      --ov-seg-line, radius 12). Rammen går ut til 8 px fra skjermkanten (sidemargen 24 − 16); innholdet inni flukter med resten
      av siden (8 + 1 kant + 15 luft = 24). overflow:hidden klipper bare trykkflatene i de runde hjørnene — ingen scroll. */
@@ -1123,11 +1125,11 @@
   .siste-daghode .ikon{color:var(--mut);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
   .siste-dag.aapen .siste-daghode .ikon{transform:rotate(-90deg)}
   .siste-dagklipp{overflow:hidden}
-  /* Pila under de 3 siste dagene (Henrik 03.12.2026): sentrert chevron uten tekst og ramme — knapp, aria-expanded, «Vis eldre
-     dager». Snur når de eldre dagene vises. Sammenslått er pila slutten av lista. */
-  .siste-mer{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin:0;padding:0;border:0;background:none;
-    color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
-  .siste-mer .ikon{width:20px;height:20px;transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+  /* Pila under de 3 siste dagene (Henrik 03.12.2026): sentrert, uten ramme — knapp, aria-expanded. «Vis eldre» / «Vis færre»
+     (26.12.2026). Chevronen snur når de eldre dagene vises. Sammenslått er pila slutten av lista. */
+  .siste-mer{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;margin:0;padding:0;border:0;background:none;
+    font:inherit;font-size:13px;font-weight:500;letter-spacing:-.01em;color:var(--ink-2);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+  .siste-mer .ikon{transition:transform .34s cubic-bezier(.2,.8,.2,1)}
   .siste-mer[aria-expanded="true"] .ikon{transform:rotate(-90deg)}
   @media (hover:hover){ .siste-mer:hover{color:var(--ink)} }
   html.tastatur .siste-mer:focus{box-shadow:inset 0 0 0 2px #4d8bff;border-radius:8px}
@@ -2485,7 +2487,7 @@ var Aapner=(function(){
       </div>
     </section>
 
-    <!-- SISTE BOOKINGER (steg 2, 29.11.2026): timer som har skjedd (start ≤ nå), nyeste først, gruppert på dag. Fast liste,
+    <!-- SISTE BOOKINGER (steg 2, 29.11.2026): timer som er ferdige (sluttiden passert, eller «Kom ikke»), nyeste først, gruppert på dag. Fast liste,
          følger IKKE periodevelgeren. Kilde = samme /bookings-svar som I dag/Kommende (_bookingerKilde, 30 dager bakover).
          Rad: klokkeslett · navn / tjeneste · pris (gjennomstreket ved «Kom ikke»). Nederst på Oversikt, i en ramme UTEN egen
          scroll: de nyeste dagene fullt, eldre dager som kompakte dagsrader som åpnes én og én (renderSiste, 03.12.2026). Trykk på
@@ -5004,12 +5006,16 @@ function oppdaterSkjoldFlater(){
 // «Hentet inn av BarberHQ» (Oversikt + Vekst) er fjernet 27.11.2026. /attribution (api.attribution) leses nå bare av
 // Konto-kortet for Vekst (lastKontoHentet: period=maaned, og siste_12mnd når måneden er 0) og «N kunder kom tilbake» (loadRebookRes).
 // I DAG + KOMMENDE (Oversikt-redesign 17.11.2026). Begge bygges av samme /bookings-svar (_bookingerKilde).
-// I DAG: dagens IKKE-passerte timer — den neste stort, resten som rader. «N igjen» til høyre. Passerte timer
-//   vises ikke; er alle passert: «Ingen flere bookinger i dag.» Nedtellingen («om 1 t 20 min») regnes klientside
+// I DAG: dagens timer som ikke er ferdige — den som pågår, ellers den neste, stort; resten som rader. «N igjen» til høyre.
+//   Ferdige timer vises ikke; er alle ferdige: «Ingen flere bookinger i dag.» Nedtellingen («om 1 t 20 min») regnes klientside
 //   og tegnes på nytt hvert minutt (oversiktTikk). /bookings har med siste 30 dager, så passerte i dag er kjent.
 // KOMMENDE: dagene ETTER i dag, rullende 7 døgn frem, maks 20 rader. «N neste 7 dager» = alle i vinduet (ikke
 //   kappet). Rammefri scroll-beholder med fast max-height (dagens scroll-oppførsel). Dagsoverskriftene scroller med.
-var _upcoming=[];          // kommende (start > nå, 7 døgn frem, ikke avlyst) — også oppslagskilde for finnBooking
+// ÉN regel for hvor en time står (Henrik 26.12.2026): øverst (I dag / Kommende) til den er ferdig, så i Siste bookinger — aldri
+// begge steder, aldri ingen av dem. Ferdig = sluttiden er passert (samme grense som backend: ends_at < now()), eller «Kom ikke».
+function erFerdig(b){ return b.status==='ikke_mott' || new Date(b.end||b.start).getTime()<Date.now(); }
+function pagarNaa(b){ return !erFerdig(b) && new Date(b.start).getTime()<=Date.now(); }
+var _upcoming=[];          // ikke ferdig, ikke avlyst, 7 døgn frem — også oppslagskilde for finnBooking
 var _bookingerKilde=[];   // siste /bookings-svar, rått — settUpcoming bygger I dag + Kommende + «i morgen» av det
 // ÉN henting av bookingene for hele dashbordet (Oversikt, kalenderen, 5-minutters-hentingen, forgrunn): aldri to kall
 // samtidig — et kall som alt er på vei, deles. → liste | null (HTTP-feil); kaster ved nettverksfeil.
@@ -5056,7 +5062,7 @@ function settUpcoming(b){
   if(typeof oppdaterSmsTilbud==='function')oppdaterSmsTilbud();
   var horisont=now+7*86400000;   // 7 døgn frem
   // Ikke kappet her lenger: I dag skal ha ALLE dagens gjenværende, og Kommende kapper selv på 20 rader.
-  _upcoming=_bookingerKilde.filter(function(x){return new Date(x.start).getTime()>now && x.status!=='avlyst';})
+  _upcoming=_bookingerKilde.filter(function(x){return !erFerdig(x) && x.status!=='avlyst';})
              .sort(function(a,c){return new Date(a.start)-new Date(c.start);})
              .filter(function(x){return new Date(x.start).getTime()<=horisont;});   // behold start <= nå+7d
   renderUpcoming();
@@ -5099,7 +5105,8 @@ function renderIdag(){
   settIdagDato();   // datoen i I DAG følger arbeidsdagen (om natta kan den avhenge av bookingene, som nettopp kom)
   // Bøtt på ARBEIDSDAG (bkDag: backend arbeidsdag, ellers Oslo-dato) — en natt-time hører til kvelden før (15.12.2026).
   var idag=_bookingerKilde.filter(function(x){return x.status!=='avlyst' && bkDag(x)===today;});
-  var igjen=idag.filter(function(x){return new Date(x.start).getTime()>now;})
+  // En time som pågår, står her uansett hvilken dag den hører til (startet før dagskiftet, ikke ferdig ennå).
+  var igjen=_bookingerKilde.filter(function(x){return x.status!=='avlyst' && !erFerdig(x) && (bkDag(x)===today||pagarNaa(x));})
                 .sort(function(a,c){return new Date(a.start)-new Date(c.start);});
   if(ant) ant.textContent=igjen.length+' igjen';
   _idagRest=igjen.slice(1);   // resten av dagen står i boksen under («Senere i dag», renderUpcoming)
@@ -5114,12 +5121,12 @@ function renderIdag(){
       +'<span class="idag-tid">'+timeOnly(b.start)+'</span>'
       +'<div class="idag-hvem"><span class="idag-navn">'+esc(b.name)+nyMerke(b)+discountPill(b)+'</span>'+(svc?'<span class="idag-svc">'+svc+'</span>':'')+(bkNatt(b)?'<span class="idag-svc natt-merke">'+esc(nattTil(osloDayKey(b.start)).replace(/^./,function(c){return c.toUpperCase();}))+'</span>':'')+'</div>'
     +'</div>'
-    +'<p class="idag-om">Neste kunde · om '+tMinTekst(Math.ceil((start-now)/60000))+'</p>';
+    +'<p class="idag-om">'+(pagarNaa(b) ? 'Pågår nå'+(b.end?' · ferdig '+timeOnly(b.end):'') : 'Neste kunde · om '+tMinTekst(Math.ceil((start-now)/60000)))+'</p>';
 }
 function renderUpcoming(){
   renderIdag();
   var today=arbeidsIdagKey(), kalIdag=osloTodayKey();
-  var kommende=_upcoming.filter(function(x){return bkDag(x)>today;});
+  var kommende=_upcoming.filter(function(x){return bkDag(x)>today && !erFerdig(x) && !pagarNaa(x);});
   var byKey={}, keys=[];
   kommende.slice(0,20).forEach(function(x){var k=bkDag(x); if(!byKey[k]){byKey[k]=[];keys.push(k);} byKey[k].push(x);});
   var host=$("#upcomingList"); if(!host) return;
@@ -5157,18 +5164,18 @@ function komLedigeHtml(){
 document.addEventListener('click',function(e){ var k=e.target.closest&&e.target.closest('[data-kl-story]'); if(k&&window.aapneStory) window.aapneStory(); });
 var _idagRest=[];   // dagens timer etter «Neste kunde» (renderIdag) → «Senere i dag» i boksen
 // ── SISTE BOOKINGER (steg 2, utseende A4b valgt 29.11.2026) ──────────────────────────────────────────────
-// Timer som har skjedd (samme regel som «Kom ikke»: ikke avlyst, start ≤ nå), nyeste først, gruppert på Oslo-dag
+// Timer som er ferdige (erFerdig: sluttiden er passert, eller «Kom ikke»; ikke avlyst), nyeste først, gruppert på Oslo-dag
 // («I dag» / «I går» / «Fredag 27. nov»). Kilde: _bookingerKilde (GET /bookings, 30 dager bakover) — ingen egen henting.
 // Pris = det timen teller med i omsetningen (rabattert pris når backend har regnet den, ellers price_nok); grønn når
 // timen er over, dempet grå og gjennomstreket ved «Kom ikke»; mangler prisen, står ingenting. Raden har ingen knapper:
 // trykk åpner booking-detaljflaten (openDetalj, samme komponent som kalenderen), der «Kom ikke»/«Angre» bor.
 // Nederst på Oversikt, i en ramme UTEN egen scroll — dagsgrupper (Henrik valgte forslag 2, 03.12.2026). De 3 siste dagene MED
-// bookinger vises fullt (dager uten bookinger finnes ikke i lista og telles ikke). Under dem én sentrert pil (knapp, aria-expanded,
-// «Vis eldre dager»): et trykk viser de eldre dagene i 30-dagersvinduet som kompakte rader «Fre 27. nov · 4 timer · 1 650 kr»
+// bookinger vises fullt (dager uten bookinger finnes ikke i lista og telles ikke). Under dem én sentrert knapp (aria-expanded,
+// «Vis eldre» / «Vis færre»): et trykk viser de eldre dagene i 30-dagersvinduet som kompakte rader «Fre 27. nov · 4 timer · 1 650 kr»
 // (knapp, aria-expanded; trykk åpner bare den dagen), et nytt trykk skjuler dem. Høyden animeres. Antall = alle radene den dagen;
 // sum = prisene som teller (ikke «Kom ikke», rabattert pris der den finnes). «Det er alle bookingene fra de siste 30 dagene.» står
 // nederst bare når dagsradene vises; sammenslått er pila slutten. ≤ 3 dager → ingen pil. Alle dataene finnes i /bookings.
-var _sisteAntall=0, _sisteSig='', _sisteAapne={}, _sisteDagRader={}, _sisteRest=[], _sisteEldreApen=false;
+var _sisteVent=null, _sisteAntall=0, _sisteSig='', _sisteAapne={}, _sisteDagRader={}, _sisteRest=[], _sisteEldreApen=false;
 var SISTE_FULLE_DAGER=3;
 function sisteDagKort(k){ var s=sisteDagOverskrift(k); return (s==='I dag'||s==='I går')?s:s.replace(/^(\S{3})\S*/,'$1'); }   // «Fre 27. nov»
 function sisteDagSum(b){
@@ -5197,7 +5204,8 @@ function sisteRad(b){
     +'<span class="up-time">'+timeOnly(b.start)+'</span>'
     +'<div class="siste-hvem"><span class="up-name">'+esc(b.name)+'</span>'
       +'<span class="siste-linje">'+(b.service?'<span class="up-svc">'+esc(b.service)+'</span>':'')+nattMerke(b)+'</span></div>'
-    +'<span class="siste-pris'+(over&&!ki?' fullfort':'')+'">'+pris+'</span>'
+    +(ki ? '<span class="siste-hoyre">'+(pris?'<span class="siste-pris">'+pris+'</span>':'')+'<span class="tag komikke">Kom ikke</span></span>'
+         : '<span class="siste-pris'+(over?' fullfort':'')+'">'+pris+'</span>')
     +'</div>';
 }
 document.addEventListener('keydown',function(e){
@@ -5207,14 +5215,15 @@ function renderSiste(){
   var host=$("#sisteListe"); if(!host) return;
   // Hele kalenderdager: /bookings har «nå − 30 døgn», så den eldste dagen er bare delvis med → droppes (ellers for lavt antall/sum).
   var forst=osloDayKey(new Date(Date.now()-30*864e5));
-  var liste=_bookingerKilde.filter(function(b){ return kanMarkeresKomIkke(b) && bkDag(b)>forst; })
+  var liste=_bookingerKilde.filter(function(b){ return b.status!=='avlyst' && erFerdig(b) && bkDag(b)>forst; })
     .sort(function(a,c){return new Date(c.start)-new Date(a.start);});
   _sisteAntall=liste.length; oppdaterOversiktSeksjoner();
   if(!liste.length){ _sisteSig=''; host.innerHTML='<p class="siste-tom">Ingen bookinger de siste 30 dagene.</p>'; return; }
   // Uendret (minutt-tikken, forgrunn) → ikke tegn på nytt: åpne dager og en pågående animasjon får stå. Pris blir grønn når timen
-  // er over, så «over» er med i signaturen. Midt i en animasjon → neste tegning tar endringen.
+  // er over, så «over» er med i signaturen. Midt i en animasjon → tegnes rett etter den (timen er alt borte fra I dag).
   var naa=Date.now(), sig=osloTodayKey()+'|'+liste.map(function(b){ return b.id+':'+b.status+':'+(b.end&&new Date(b.end).getTime()<naa?1:0); }).join(',');
-  if(host.querySelector('.siste-dag.anim,.siste-eldre.anim')) return;
+  clearTimeout(_sisteVent);
+  if(host.querySelector('.siste-dag.anim,.siste-eldre.anim')){ _sisteVent=setTimeout(renderSiste,400); return; }
   if(sig===_sisteSig&&host.querySelector('.siste-ramme')) return;
   _sisteSig=sig;
   var byKey={}, keys=[];
@@ -5228,7 +5237,7 @@ function renderSiste(){
   var rest=keys.slice(fulle); _sisteRest=rest;
   if(rest.length){
     var apen=_sisteEldreApen;
-    html+='<button type="button" class="siste-mer" aria-expanded="'+apen+'" aria-controls="sisteEldre" aria-label="Vis eldre dager">'+ikonHtml('chevron','ned')+'</button>'
+    html+='<button type="button" class="siste-mer" aria-expanded="'+apen+'" aria-controls="sisteEldre"><span>'+sisteMerTekst(apen)+'</span>'+ikonHtml('chevron','ned')+'</button>'
       +'<div class="siste-eldre" id="sisteEldre"'+(apen?'>'+sisteEldreHtml(rest,byKey):' style="height:0;visibility:hidden">')+'</div>';
   }
   host.innerHTML='<div class="siste-ramme">'+html+'</div>';
@@ -5244,10 +5253,11 @@ function sisteEldreHtml(rest,byKey){
       +'<div class="siste-dagklipp" id="'+id+'"'+(aapen?'>'+b.map(sisteRad).join(''):' style="height:0;visibility:hidden">')+'</div></div>';
   }).join('')+'<p class="siste-slutt">Det er alle bookingene fra de siste 30 dagene.</p>';
 }
-// Pila: viser/skjuler de eldre dagene. Høyden animeres (animerHoyde), pila snur (CSS på aria-expanded).
+function sisteMerTekst(apen){ return apen?'Vis færre':'Vis eldre'; }
+// Knappen: viser/skjuler de eldre dagene. Høyden animeres (animerHoyde), pila snur (CSS på aria-expanded).
 function sisteEldreVeksle(mer){
   var boks=document.getElementById('sisteEldre'); if(!boks||boks.classList.contains('anim')) return;
-  var apne=!_sisteEldreApen; _sisteEldreApen=apne; mer.setAttribute('aria-expanded',String(apne)); boks.classList.add('anim');
+  var apne=!_sisteEldreApen; _sisteEldreApen=apne; mer.setAttribute('aria-expanded',String(apne)); mer.firstElementChild.textContent=sisteMerTekst(apne); boks.classList.add('anim');
   if(apne){
     if(!boks.firstChild) boks.innerHTML=sisteEldreHtml(_sisteRest,_sisteDagRader);
     boks.style.visibility='';
@@ -5347,7 +5357,9 @@ function bookPollStyr(){
     friskBookinger();
   },BOOK_POLL_MS);
 }
-document.addEventListener('visibilitychange',function(){ bookPollStyr(); if(document.visibilityState==='visible') friskOpp(); });
+document.addEventListener('visibilitychange',function(){ bookPollStyr(); if(document.visibilityState!=='visible') return;
+  if(_bookingerLastet) renderUpcoming();   // timer som ble ferdige mens appen lå i bakgrunnen, flytter ned før den nye hentingen svarer
+  friskOpp(); });
 window.addEventListener('pageshow',function(e){ if(e.persisted){ bookPollStyr(); friskOpp(); } });
 window.addEventListener('online',friskOpp);
 bookPollStyr();
@@ -5365,7 +5377,7 @@ setInterval(function(){
   if(_dagNokkel!==null&&osloTodayKey()!==_dagNokkel) friskOpp();   // datoen skiftet mens appen sto framme
   settIdagDato();
   var o=document.getElementById('oversikt');
-  if(o && o.classList.contains('active') && _bookingerKilde.length) renderUpcoming();   // en time som starter flytter seg fra I dag til Siste bookinger
+  if(o && o.classList.contains('active') && _bookingerKilde.length) renderUpcoming();   // en time som er ferdig, flytter fra I dag til Siste bookinger
 },60000);
 settIdagDato();
 setTimeout(sjekkDato,0);   // utgangspunktet for datoskifte (etter at resten av skriptet er lest)
@@ -5502,7 +5514,7 @@ async function settKomIkke(btn){
   var nystatus=paa?'ikke_mott':'bekreftet';
   // Status i ALLE delte kilder (bookingsvaret, Kommende, kalenderen), så åpne flater blir konsistente uten ny henting.
   [_bookingerKilde,_upcoming,CAL.alle].forEach(function(arr){var x=arr&&arr.find(function(y){return String(y.id)===String(id);});if(x)x.status=nystatus;});
-  renderSiste();                                     // Siste bookinger: prisen gjennomstreket / tilbake
+  renderUpcoming();                                  // «Kom ikke» flytter timen ned til Siste bookinger med en gang; «Angre» før sluttiden flytter den opp igjen
   if(CAL.open) renderGrid();                         // kalenderblokka får/mister .noshow
   if(bkDetalj.openId===String(id)) renderDetalj(id); // detaljflatens merkelapp + knapp bytter
   loadOversikt();                                    // tallene hentes på nytt fra backend
