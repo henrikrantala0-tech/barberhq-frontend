@@ -5382,19 +5382,17 @@ setInterval(function(){
 settIdagDato();
 setTimeout(sjekkDato,0);   // utgangspunktet for datoskifte (etter at resten av skriptet er lest)
 /* Beregn VISNINGS-status fra rå status + tid.
-   Regel: passert tid + ikke eksplisitt no-show => "fullfort" automatisk.
-   Kommende time => "booket". Eksplisitt noshow/venter overstyrer.
+   Regel: sluttiden passert (erFerdig) + ikke eksplisitt no-show => "fullfort" automatisk.
+   Kommende time og time som pågår => "booket". Eksplisitt noshow/venter overstyrer.
    NB: Dette endrer kun visningen i dashbordet. Den ekte status-verdien
    i databasen styres av backend — samme regel må finnes der for at
    auto-fullført skal telle i statistikk/omsetning/rebooking. */
-var COMPLETE_BUFFER_MIN=30; // tid etter start før timen regnes som ferdig
 function effectiveStatus(b){
   if(b.status==="noshow"||b.status==="ikke_mott")return "noshow";   // barberen har aktivt merket (ikke_mott = backend-verdi)
   if(b.status==="venter")return "venter";   // venter på bekreftelse
   if(b.status==="fullfort")return "fullfort";
   // status er "booket" (eller ukjent) -> avgjør på tid
-  var ferdigTid=new Date(b.start).getTime()+COMPLETE_BUFFER_MIN*60000;
-  return Date.now()>=ferdigTid ? "fullfort" : "booket";
+  return erFerdig(b) ? "fullfort" : "booket";   // sluttiden, som Oversikt og backend (før 26.12.2026: 30 min etter start)
 }
 function emptyHTML(t){return `<div class="empty"><i>○</i><p>${t}</p></div>`}
 

@@ -16,6 +16,7 @@
 //     tegner ikke på nytt (åpen dag står); «Kom ikke» tegner på nytt med samme dag åpen; «Oversikt» → til toppen, ingen ny lasting
 //   • rad: klokkeslett · navn / tjeneste · pris / «Kom ikke»; pris grønn når timen er over;
 //   • en time står øverst (I dag / Kommende) til sluttiden, så i Siste bookinger: aldri begge steder, aldri ingen av dem (Henrik 26.12.2026).
+//     Merkelappen i detaljene følger samme grense: «Booket» til sluttiden, så «Fullført» (før: 30 min etter start).
 //     «Kom ikke» før sluttiden flytter den ned med en gang, «Angre» opp igjen. Fulgt fra før start til etter slutt, også over midnatt;
 //     «Kom ikke» = 13 px som tjenesteteksten, uten ramme/flate, trykkflate ≥ 44 px
 //   • trykk → PATCH ikke_mott, «Kom ikke» blir «Angre», pris grå gjennomstreket, ingen merkelapp, radhøyden står, detaljflaten åpnes ikke,
@@ -274,6 +275,9 @@ await Promise.all([320,375].map(async bredde=>{ const alle=[41,42,43,44], st={bo
   const kl=async t=>{ await page.clock.setFixedTime(Z(t)); await page.evaluate(()=>renderUpcoming()); return hvor(page); };
   for(const [t,opp,ned,linje] of [['11:59:00',[42,43,44],[41],/^Pågår nå · ferdig 13:00$/],['12:00:00',[42,43,44],[41],/./],['12:00:01',[43,44],[42,41],/^Pågår nå · ferdig 13:40$/],['12:39:59',[43,44],[42,41],/^Pågår nå/],['12:40:01',[44],[43,42,41],/^Neste kunde · om 50 min$/],['13:29:59',[44],[43,42,41],/^Neste kunde · om 1 min$/],['13:30:00',[44],[43,42,41],/^Pågår nå · ferdig 15:00$/],['14:00:01',[],[44,43,42,41],/^$/]]){
     const h=await kl(t); sjekk(JSON.stringify(h.opp)===JSON.stringify(opp)&&JSON.stringify(h.ned)===JSON.stringify(ned)&&enGang(h,alle)&&linje.test(h.linje)&&h.igjen===opp.length+' igjen'&&h.svart===0,`${k}: kl. ${t} UTC står hver time ett sted, og alle ferdige er grønne`,JSON.stringify(h)); }
+  for(const [t,vil] of [['11:59:00','Booket'],['12:31:00','Booket'],['12:39:59','Booket'],['12:40:01','Fullført']]){ await kl(t);
+    const tag=await page.evaluate(id=>{ openDetalj(id); const x=document.querySelector('#bkDetailBackdrop .bk-detail-head .tag').textContent; lukkDetalj(); return x; },UUID(43));
+    sjekk(tag===vil,`${k}: 13:00–13:40-timen er «${vil}» kl. ${t} UTC`,tag); }
   // «Kom ikke» på timen som pågår: ned med en gang. «Angre» før sluttiden: opp igjen.
   let h=await kl('12:20:00'); sjekk(h.stor===43,`${k}: 13:00-timen pågår øverst kl. 13:20`,JSON.stringify(h));
   await page.click('#idagInnhold .idag-neste'); await page.click('#bkDetailBackdrop [data-ki="paa"]'); await page.waitForTimeout(400); h=await hvor(page);
