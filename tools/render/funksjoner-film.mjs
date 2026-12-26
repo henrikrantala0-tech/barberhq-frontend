@@ -30,7 +30,10 @@ const REPO = path.resolve(import.meta.dirname, '../..'), SITE = path.join(REPO, 
 const les = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const html = les(path.join(SITE, 'no/funksjoner.html')), js = les(path.join(SITE, 'no/funksjoner-film/film.js')), css = les(path.join(SITE, 'no/funksjoner-film/film.css'));
 const sjekker = [], sjekk = (navn, ok, d = '') => sjekker.push({ navn, ok: !!ok, d: typeof d === 'string' ? d : JSON.stringify(d) });
-const SLUTT = +js.match(/SLUTT = ([\d.]+)/)[1], LENGDE = { 320: 5731, 375: 5750, 1280: 6543 };   // hele siden før starten fulgte fingeren, 25.12.2026
+const SLUTT = +js.match(/SLUTT = ([\d.]+)/)[1], LENGDE = { 320: 5731, 375: 5750, 1280: 11133 };   // hele siden før starten fulgte fingeren, 25.12.2026. 1280: det rolige tempoet på PC, 26.12.2026
+// Tempoet (Henrik 26.12.2026): px scroll for filmen, og for dagtellingen i rebooking. Mobil er som før. På PC (mus) er alle scenene 1,8 ganger så lange, og
+// tellingen har 28 px per dag, altså 3–4 dager per musehakk (100 px).
+const FILM = { 320: 3791, 375: 3848, 1280: 9028 }, PC_ROLIG = 1.8, DAG_PX = 28;
 const HVILE = [['hero', 0], ['side', .62], ['varsel', 1.36], ['kal', 2.0], ['tall', 2.82], ['story', 3.28], ['sms', 3.70], ['reb', 4.20], ['linje', 4.64], ['verv', 5.19], ['lojal', 5.67], ['plan', 'plan']];
 
 // ── Statisk ──
@@ -80,17 +83,33 @@ const stille = page => page.evaluate(() => new Promise(ok => { let y = -1, n = 0
 // t er filmtid. 'plan' er avslutningen, som ligger i vanlig flyt etter lerretet; 'knapp' er der timen har landet på «Kom i gang gratis».
 const til = (page, t) => page.evaluate(t => { if (t === 'plan') { const s = document.querySelector('#slutten .tx'); let y = 0; for (let e = s; e; e = e.offsetParent) y += e.offsetTop; return scrollTo(0, y - 90); } scrollTo(0, bhqFilm.y(t === 'knapp' ? bhqFilm.dokk() + .05 : t)); }, t);
 // Hva kan leses når siden står stille på y, for hele filmen. Lesbar: alle linjene står i ro i masken, avsnittene er helt framme, alt er på skjermen.
-async function scrollingen(page, M) {
+async function scrollingen(page, M, pc) {
   const r = await page.evaluate(() => { const STEG = 10, slutt = bhqFilm.y(5.74), px = {}, tom = [], strek = {}, inne = e => { const q = e.getBoundingClientRect(); return q.top >= 60 && q.bottom <= innerHeight + 1; };
     const sc = [...document.querySelectorAll('#lerret [data-sc]')].map(s => ({ n: s.dataset.sc, l: [...s.querySelectorAll('.tx .l')], p: [...s.querySelectorAll('.tx p')] })).filter(s => s.l.length);
     for (let y = 0; y <= slutt; y += STEG) { bhqFilm.vis(bhqFilm.ved(y)); let noe = false; for (const s of sc) { const ro = s.l.every(e => inne(e) && Math.abs(new DOMMatrix(getComputedStyle(e.firstElementChild).transform).m42) < 1); if (ro) noe = true; if (ro && s.p.every(e => inne(e) && +getComputedStyle(e).opacity > .97)) { px[s.n] = (px[s.n] || 0) + STEG; (strek[s.n] = strek[s.n] || [y, y])[1] = y; } } if (!noe) tom.push(y); }
     bhqFilm.vis(bhqFilm.ved(scrollY)); const kort = sc.map(s => [s.n, px[s.n] || 0]); return { kort, tom, sprang: sc.slice(1).map((s, i) => { const a = strek[sc[i].n], b = strek[s.n], c = strek[sc[i + 2] && sc[i + 2].n]; return [s.n, a && b ? (c ? c[0] : slutt) - a[1] : 0]; }) }; });
-  sjekk(M + ': alle elleve scenene kan leses i minst 225 px', r.kort.length === 11 && r.kort.every(k => k[1] >= 225), r.kort);
+  const minst = pc ? 225 * PC_ROLIG : 225; sjekk(M + `: alle elleve scenene kan leses i minst ${minst} px`, r.kort.length === 11 && r.kort.every(k => k[1] >= minst), r.kort);
   sjekk(M + ': ingen stopp i filmen er uten lesbar overskrift', !r.tom.length, r.tom);
   sjekk(M + ': et sveip på 300 px kan ikke hoppe over en scene', r.sprang.every(k => k[1] > 300), r.sprang);   // avstanden fra scenen før slutter til scenen etter begynner
-  const midt = await page.evaluate(() => { const ut = []; for (const t of [...(innerWidth >= 900 ? [1.09, 1.6] : []), 2.3, 3.05, 3.98, 4.87]) ut.push([t, bhqFilm.y(t)]); return ut; }), feil = [];
+  const midt = await page.evaluate(() => { const ut = []; for (const t of [...(innerWidth >= 900 ? [1.09, 1.6] : []), 2.3, 3.05, matchMedia('(pointer:coarse)').matches || innerWidth < 900 ? 3.98 : 4.05, 4.87]) ut.push([t, bhqFilm.y(t)]); return ut; }), feil = [];   // PC: 3,98 er midt i dagtellingen, som er et hvilepunkt
   for (const [t, y] of midt) { await page.evaluate(y => scrollTo(0, y), y); await page.waitForTimeout(60); await stille(page); const v = await page.evaluate(() => [bhqFilm.t(), bhqFilm.ved(scrollY)]); if (Math.abs(v[0] - v[1]) > .001 || Math.abs(v[0] - t) < .05) feil.push([t, ...v]); }
   sjekk(M + ': stopp midt i en overgang legger seg til ro i nærmeste scene', !feil.length, feil); await page.evaluate(() => scrollTo(0, 0)); await stille(page);
+}
+// Dagtellingen i rebooking på PC: hver dag har like mange px begge veier, ingen dag hoppes over, og 35 kommer sammen med SMS-en
+async function tellingen(page, M) {
+  const r = await page.evaluate(() => { const st = document.getElementById('storttall'), sms = document.querySelector('.fl-sms2'), tall = () => parseInt(st.firstChild.textContent) * (/før/.test(st.lastChild.textContent) ? -1 : 1), harSms = () => { const c = getComputedStyle(sms); return c.visibility !== 'hidden' && +c.opacity > .95; };
+    const gaa = ys => { const px = {}, rekke = [], uten = [], for35 = []; let med = 0; for (const y of ys) { bhqFilm.vis(bhqFilm.ved(y)); const n = tall(); px[n] = (px[n] || 0) + 1; if (rekke.at(-1) !== n) rekke.push(n); if (n === 35 && !harSms()) uten.push(y); if (n < 35 && harSms()) for35.push(y); if (n === 35 && harSms()) med++; } return { px, rekke, uten, for35, med }; };
+    const fra = Math.ceil(bhqFilm.y(3.80)), til = Math.floor(bhqFilm.y(4.27)), ys = []; for (let y = fra; y <= til; y++) ys.push(y); const ned = gaa(ys), opp = gaa([...ys].reverse()); bhqFilm.vis(bhqFilm.ved(scrollY));
+    const a = bhqFilm.y(3.861), hakk = []; for (let y = a + 14; y + 100 < bhqFilm.y(4.02); y += 100) { bhqFilm.vis(bhqFilm.ved(y)); const f = tall(); bhqFilm.vis(bhqFilm.ved(y + 100)); hakk.push(tall() - f); } return { ned, opp, hakk }; });
+  const alle = Array.from({ length: 37 }, (_, i) => i - 1), dager = Object.entries(r.ned.px).filter(([n]) => +n >= 0 && +n < 35);
+  sjekk(M + ': dagtellingen viser hver dag fra «1 dag før» til 35, begge veier', String(r.ned.rekke) === String(alle) && String(r.opp.rekke) === String([...alle].reverse()), [r.ned.rekke, r.opp.rekke]);
+  sjekk(M + `: hver dag har ${DAG_PX} px scroll`, dager.length === 35 && dager.every(([, p]) => Math.abs(p - DAG_PX) <= 1), dager);
+  sjekk(M + ': ett musehakk er 3–4 dager', r.hakk.length >= 9 && r.hakk.every(n => n === 3 || n === 4), r.hakk);
+  sjekk(M + ': SMS-en kommer på 35, aldri før og aldri senere', !r.ned.uten.length && !r.ned.for35.length && !r.opp.uten.length && !r.opp.for35.length, [r.ned.uten.slice(0, 4), r.ned.for35.slice(0, 4)]);
+  sjekk(M + ': SMS-en står i minst 400 px', r.ned.med >= 400, r.ned.med + ' px');
+  // ekte scroll, ett hakk om gangen: tallet på skjermen er det samme som scrollposisjonen gir, også når siden står stille midt i tellingen
+  const feil = []; for (const k of [2, 5, 8, 5, 2]) { const v = await page.evaluate(k => { const y = bhqFilm.y(3.861) + 14 + k * 100; scrollTo(0, y); return Math.round((14 + k * 100) / 28 - 1.5); }, k); await page.waitForTimeout(60); await stille(page); const n = await page.evaluate(() => parseInt(document.getElementById('storttall').firstChild.textContent)); if (Math.abs(n - v) > 1) feil.push([k, v, n]); }
+  sjekk(M + ': tallet står på dagen man stopper på', !feil.length, feil); await page.evaluate(() => scrollTo(0, 0)); await stille(page);
 }
 // Starten følger fingeren (Henrik 25.12.2026): bildet beveger seg fra første piksel og jevnt hele veien, og det står der scrollen står, uten etterspill.
 // Bevegelsen er hvor mange px det raskeste på skjermen (kort, skille, timen, klokka, kalenderen) flytter seg per 10 px scroll.
@@ -118,15 +137,19 @@ async function fullforer(page, M) {
   sjekk(M + ': bevegelsene på slutten blir ferdige uansett hvor siden stopper', !feil.length, feil.slice(0, 6)); sjekk(M + ': timen har landet på knappen på slutten', landet); await page.evaluate(() => scrollTo(0, 0)); await stille(page);
 }
 // Vervingen: ferdig uansett hvor siden stopper, riktig rekkefølge når den spilles, og ingenting over en overskrift på vei inn og ut
-async function vervingen(page, M) {
+async function vervingen(page, M, pc) {
   const [fra, til2] = await page.evaluate(() => [bhqFilm.y(4.925), bhqFilm.y(5.2)]), feil = [];
   const naa = () => page.evaluate(() => { const o = s => +getComputedStyle(document.querySelector('.verv ' + s)).opacity, q = document.querySelector('.v-pille').getBoundingClientRect(), midt = s => { const r = document.querySelector('.v-valg ' + s).getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - (q.left + q.right) / 2) < 1.5; };
     return { emil: o('.b-emil'), jonas: o('.b-jonas'), hvem: o('.v-hvem'), rabatt: Math.min(o('.hvit-b'), o('.hvit-b i'), o('.hvit-b span:last-of-type')), ingen: o('.av-b'), begge: midt('.v-begge'), ny: midt('.v-ny'), flyttet: ['.b-emil', '.b-jonas', '.v-hvem'].some(s => { const c = getComputedStyle(document.querySelector('.verv ' + s)).transform; return c !== 'none' && Math.abs(new DOMMatrix(c).m41) + Math.abs(new DOMMatrix(c).m42) > .6; }) }; });
+  // På PC er scenen lengre, og Jonas' billett, valget og turen innom «Kun ny kunde» startes hver for seg av scrollen (4,99 · 5,055 · 5,12). Alt som har startet,
+  // skal være helt ferdig, og det som ikke har startet, skal ikke synes.
+  const helt = (r, t) => r.emil === 1 && r.jonas === +(t >= 4.99) && r.hvem === +(t >= 5.055) && r.rabatt === 1 && r.ingen === 0 && r.begge && !r.ny && (t < 5.055 || !r.flyttet);
   const ferdig = r => r.emil === 1 && r.jonas === 1 && r.hvem === 1 && r.rabatt === 1 && r.ingen === 0 && r.begge && !r.ny && !r.flyttet;
-  for (const a of [0, .35, .7, 1]) { await til(page, 4.64); await stille(page); await page.evaluate(y => scrollTo(0, y), Math.round(fra + (til2 - fra) * a)); await page.waitForTimeout(60); await stille(page); const r = await naa(); if (!ferdig(r)) feil.push([a, r]); }
+  for (const a of pc ? [0, .12, .35, .6, .7, .85, 1] : [0, .35, .7, 1]) { await til(page, 4.64); await stille(page); await page.evaluate(y => scrollTo(0, y), Math.round(fra + (til2 - fra) * a)); await page.waitForTimeout(60); await stille(page); const r = await naa(), t = await page.evaluate(() => bhqFilm.t()); if (!(pc ? helt(r, t) : ferdig(r))) feil.push([a, t, r]); }
   sjekk(M + ': billettene blir ferdige og hviler på «Begge» uansett hvor siden stopper', !feil.length, feil.slice(0, 2));
-  await til(page, 4.64); await stille(page); const foer = await naa(), spor = await page.evaluate(() => new Promise(ok => { const t0 = performance.now(), $ = s => document.querySelector('.verv ' + s), o = s => +getComputedStyle($(s)).opacity, ut = {}, naar = (n, v) => { if (v && !(n in ut)) ut[n] = Math.round(performance.now() - t0); }; let n = 0;
-    scrollTo(0, bhqFilm.y(5.02)); const f = () => { naar('melding', bhqFilm.t() > 4.89); naar('emil', o('.b-emil') > .5); naar('jonas', o('.b-jonas') > .5); naar('hvem', o('.v-hvem') > .5); naar('ny', $('.v-valg').classList.contains('ny') && o('.av-b') > .98 && o('.av-b i') > .98 && o('.hvit-b') < .02); naar('begge', ut.ny && !$('.v-valg').classList.contains('ny') && o('.av-b') < .02 && o('.hvit-b') > .98); n = window.bhqFilm.framme() ? n + 1 : 0; if (n > 8 || performance.now() - t0 > 15000) return ok(ut); requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+  await til(page, 4.64); await stille(page); const foer = await naa(), spor = await page.evaluate(() => new Promise(ok => { const t0 = performance.now(), $ = s => document.querySelector('.verv ' + s), o = s => +getComputedStyle($(s)).opacity, ut = {}, pc = !matchMedia('(pointer:coarse)').matches && innerWidth >= 900, naar = (n, v) => { if (v && !(n in ut)) ut[n] = Math.round(performance.now() - t0); }; let n = 0;
+    // PC: ett musehakk om gangen, som en som scroller. Mobil: ett sveip.
+    let y = bhqFilm.y(4.72), slutt = bhqFilm.y(5.15), ruller = pc; const hakk = () => { y = Math.min(slutt, y + 100); scrollTo(0, y); if (y < slutt) setTimeout(hakk, 260); else ruller = false; }; if (pc) hakk(); else scrollTo(0, bhqFilm.y(5.02)); const f = () => { naar('melding', bhqFilm.t() > 4.89); naar('emil', o('.b-emil') > .5); naar('jonas', o('.b-jonas') > .5); naar('hvem', o('.v-hvem') > .5); naar('ny', $('.v-valg').classList.contains('ny') && o('.av-b') > .98 && o('.av-b i') > .98 && o('.hvit-b') < .02); naar('begge', ut.ny && !$('.v-valg').classList.contains('ny') && o('.av-b') < .02 && o('.hvit-b') > .98); n = !ruller && window.bhqFilm.framme() ? n + 1 : 0; if (n > 8 || performance.now() - t0 > 15000) return ok(ut); requestAnimationFrame(f); }; requestAnimationFrame(f); }));
   const rekke = ['melding', 'emil', 'jonas', 'hvem', 'ny', 'begge']; sjekk(M + ': meldingen, Emil, Jonas, valget, «Kun ny kunde» og så «Begge», i den rekkefølgen', !foer.emil && !foer.jonas && !foer.hvem && rekke.every((k, i) => spor[k] >= 0 && (!i || spor[k] >= spor[rekke[i - 1]])) && ferdig(await naa()), { foer, spor });
   const over = await page.evaluate(() => { const ut = [], R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, snitt = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 2 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 3;
     const o = e => { let v = 1; for (let q = e; q && q.id !== 'lerret'; q = q.parentElement) { const c = getComputedStyle(q); if (c.visibility === 'hidden' || c.display === 'none') return 0; v *= +c.opacity; } return v; }, ting = [document.getElementById('timen'), ...document.querySelectorAll('.verv .bill, .v-hvem')];
@@ -145,8 +168,9 @@ const scenen = (page, navn) => page.evaluate(navn => { const nav = document.getE
 const FLATER = [[320, 568], [375, 812], [768, 1024], [1280, 800]], valg = process.argv[process.argv.indexOf('--motor') + 1];
 async function flate(b, w, h) {
   const M = `${b.browserType().name()} ${w}×${h}`, { ctx, page, feil } = await ny(b, w, h); await page.goto(SIDE); await klar(page); await page.addStyleTag({ content: '.pk-inn{animation:none!important}' });   // Vekst-kortet svever med klokka, ikke med scrollen
-  const hoyde = await page.evaluate(() => document.documentElement.scrollHeight); if (LENGDE[w]) sjekk(M + ': siden er høyst 5 % lengre enn 25.12.2026', hoyde <= LENGDE[w] * 1.05, `${hoyde} px`);
-  await starten(page, M, w < 900); await scrollingen(page, M); await fullforer(page, M); await vervingen(page, M);
+  const pc = w >= 900 && await page.evaluate(() => !matchMedia('(pointer:coarse)').matches), film = await page.evaluate(() => Math.round(bhqFilm.y(5.74) - bhqFilm.y(0))); if (FILM[w]) sjekk(M + ': filmen er like lang som godkjent, ' + FILM[w] + ' px', Math.abs(film - FILM[w]) <= 3, film + ' px');
+  const hoyde = await page.evaluate(() => document.documentElement.scrollHeight); if (LENGDE[w]) sjekk(M + ': siden er høyst 5 % lengre enn godkjent', hoyde <= LENGDE[w] * 1.05, `${hoyde} px`);
+  await starten(page, M, w < 900); await scrollingen(page, M, pc); if (pc) await tellingen(page, M); await fullforer(page, M); await vervingen(page, M, pc);
   const ned = {}, stiler = {}, scener = [], over = [];   // sakte ned, med stopp i hver scene
   let t0 = 0; for (const [n, t] of HVILE) { for (let k = 1; k <= 5; k++) { await til(page, t === 'plan' ? (k < 5 ? t0 + k * .1 : t) : t0 + (t - t0) * k / 5); await page.waitForTimeout(24); over.push(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)); } t0 = t; await stille(page); ned[n] = await page.screenshot(); stiler[n] = await stil(page); scener.push(await scenen(page, n)); }
   const daarlig = scener.filter(s => !(s.syn > .93 && s.topp >= s.nav - 1 && s.bunn <= s.vh + 1 && s.v >= 0 && s.h <= s.vw && !s.andre.length));

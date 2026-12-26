@@ -18,12 +18,17 @@ paths:
 - `film.js` regner ut alt fra scrollposisjonen (`t = uskru(scroll / U)`, tempoet står i `TAKT`). Ikke husk tilstand mellom bilder. Da blir
   reload, scroll tilbake og ankerlenker riktige av seg selv. Eneste unntak er `bruker`: perioden og dagen den besøkende selv har trykket på.
 - **Scrollingen (Henrik 25.12.2026):** `TAKT` gir hver scene et hvilepunkt i px, med korte overganger mellom. Hver scene skal kunne leses i minst
-  225 px, og et sveip på 300 px skal aldri hoppe over en scene. Stopper siden midt i en overgang,
+  225 px (405 på PC), og et sveip på 300 px skal aldri hoppe over en scene. Stopper siden midt i en overgang,
   legger filmen seg til ro i nærmeste hvilepunkt (`hvil`). Overskriften står til den neste kommer (`BYTT`). Vakta måler alt dette.
+- **Tempoet på PC (Henrik 26.12.2026):** med mus er alle scenene `PC_ROLIG` = 1,8 ganger så lange som på mobil. Dagtellingen i rebooking har i tillegg
+  egen avstand, `REB_DAG` = 28 px per dag, altså 3–4 dager per musehakk. Tellingen er et hvilepunkt, og SMS-en kommer på 35. Tempoet på PC endres bare
+  med disse to tallene. Mobil og nettbrett (`pointer:coarse`) røres aldri av dem. Brems eller overstyr aldri selve scrollingen.
+- For at PC ikke skal få tomme strekk, starter Jonas' billett, valget, «Kun ny kunde» og de to siste punktene i tidslinja hver for seg der. På mobil går
+  de på én klokke.
 - **Starten følger fingeren (Henrik 25.12.2026).** Fram til `START` (på mobil til og med overgangen til kalenderen, på desktop til og med «Siden er din»)
   beveger bildet seg fra første piksel og jevnt hele veien, uten hvilepunkter og uten etterslep. Bare overskriften har egen klokke (`txKl`), så det
   alltid står en lesbar en. Krav: ingen 50 px uten bevegelse, ingen med mer enn dobbelt så mye som snittet. Skillet mellom sidene går oppover med
-  fingeren. Hele siden er høyst 5 % lengre enn 25.12.2026 (`LENGDE` i vakta).
+  fingeren. Vakta måler filmen i px (`FILM`) og hele siden (`LENGDE`).
 - **En bevegelse som har startet, skal alltid bli ferdig av seg selv (Henrik 25.12.2026).** Billettene, stemplene, turen til knappen, «Start gratis»
   og kortene går på `klokke`: scrollen bestemmer bare om de har startet. I ro er de alltid helt av eller helt på, så reload blir riktig.
   Ingenting skal bli liggende over tekst. Nye bevegelser skal også ha klokke.

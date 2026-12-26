@@ -15,6 +15,10 @@
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var redusert = matchMedia('(prefers-reduced-motion: reduce)');
   var NAV = 69, SLUTT = 5.74, ANKER = 4.16;
+  /* Hvor rolig filmen går på PC (Henrik 26.12.2026): scrollavstanden i ALLE scenene ganges med dette tallet. 1 = som på mobil. Gjelder bare bred skjerm med
+     mus. Mobil og nettbrett (GROV) har alltid 1. Avslutningen etter filmen (t > SLUTT) er vanlig side og ganges ikke.
+     Dagtellingen i rebooking har i tillegg sin egen avstand (REB_DAG). Dette er de eneste to stedene tempoet på PC settes. */
+  var PC_ROLIG = 1.8, GROV = matchMedia('(pointer:coarse)').matches, PC = false;
   /* Tempoet: [til filmtid, px scroll på mobil, 1 = hvilepunkt]. I et hvilepunkt står teksten helt framme. Mellom to hvilepunkter ligger en kort
      overgang. Stopper siden midt i en overgang, legger filmen seg til ro i nærmeste hvilepunkt (hvil), så ingen stopp er uten tekst.
      Fram til START følger bildet fingeren hele veien, uten overganger og uten etterslep. Bare overskriften har egen klokke. På mobil er det de fire
@@ -22,8 +26,13 @@
   var PX = 560, START, TAKT, TEMPO, FORST = [[.42, 300, 1], [.98, 390, 1], [1.10, 186, 1], [1.28, 85, 1], [1.46, 115, 1], [1.64, 70, 1], [2.13, 380, 1]], FORST_B = [[.42, 300, 1], [.98, 370, 1], [1.27, 90], [1.45, 225, 1], [1.80, 90], [2.13, 245, 1]],
     RESTEN = [[2.50, 95], [2.71, 75, 1], [2.95, 150, 1], [3.19, 85], [3.39, 230, 1], [3.62, 80], [3.77, 230, 1], [4.12, 90],
     [4.27, 225, 1], [4.52, 85], [4.70, 240, 1], [4.99, 90], [5.21, 245, 1], [5.45, 85], [SLUTT, 260, 1]];
-  function settTakt(B) { START = B ? .98 : 2.13; TAKT = (B ? FORST_B : FORST).concat(RESTEN); TEMPO = TAKT.map(function (q, i) { var fra = i ? TAKT[i - 1][0] : 0; return [fra, q[1] / PX / (q[0] - fra)]; }).concat([[SLUTT, 1]]); }
-  function hvil(t) { for (var i = 1; i < TAKT.length; i++) if (!TAKT[i][2] && t > TAKT[i - 1][0] && t < TAKT[i][0]) return t - TAKT[i - 1][0] < TAKT[i][0] - t ? TAKT[i - 1][0] : TAKT[i][0]; return t; }
+  /* Dagtellingen i rebooking på PC: REB_DAG px scroll per dag, fra «1 dag før timen» til 35, uansett skjermhøyde. Den ligger i overgangen fra 3,77 til
+     4,12, og resten av overgangen har samme tempo som ellers. Tellingen er et hvilepunkt, så tallet står på dagen man stopper på. Er den kommet til 35,
+     går filmen alltid videre til SMS-en (2 = legg deg til ro framover). Mobil og nettbrett bruker RESTEN urørt. */
+  var REB_DAG = 28, REB = [3.861, 4.02];
+  function rebTakt() { var ut = []; RESTEN.forEach(function (q, i) { if (q[0] !== 4.12) { ut.push(q); return; } var fra = RESTEN[i - 1][0], p = q[1] / (q[0] - fra); ut.push([REB[0], (REB[0] - fra) * p], [REB[1], 36 * REB_DAG * PX / U, 1], [q[0], (q[0] - REB[1]) * p, 2]); }); return ut; }
+  function settTakt(B) { START = B ? .98 : 2.13; TAKT = (B ? FORST_B : FORST).concat(PC ? rebTakt() : RESTEN); TEMPO = TAKT.map(function (q, i) { var fra = i ? TAKT[i - 1][0] : 0; return [fra, q[1] / PX / (q[0] - fra)]; }).concat([[SLUTT, 1 / (PC ? PC_ROLIG : 1)]]); }
+  function hvil(t) { for (var i = 1; i < TAKT.length; i++) if (TAKT[i][2] === 2 && t > TAKT[i - 1][0] && t < TAKT[i][0]) return TAKT[i][0]; else if (!TAKT[i][2] && t > TAKT[i - 1][0] && t < TAKT[i][0]) return t - TAKT[i - 1][0] < TAKT[i][0] - t ? TAKT[i - 1][0] : TAKT[i][0]; return t; }
   function skru(t) { for (var s = 0, i = 0; i < TEMPO.length && t > TEMPO[i][0]; i++) s += (Math.min(t, i + 1 < TEMPO.length ? TEMPO[i + 1][0] : t) - TEMPO[i][0]) * TEMPO[i][1]; return s; }
   function uskru(s) { for (var i = 0; ; i++) { var l = i + 1 < TEMPO.length ? (TEMPO[i + 1][0] - TEMPO[i][0]) * TEMPO[i][1] : Infinity; if (s <= l) return TEMPO[i][0] + s / TEMPO[i][1]; s -= l; } }
 
@@ -85,8 +94,9 @@
   /* Overskriftene i de fire første scenene: scrollen bestemmer hvilken som gjelder, og byttet går av seg selv. q er −1 før teksten kommer, 0 når den
      står og 1 når den er borte. Den gamle er ute før den nye kommer inn. En overskrift som hoppes over i et raskt sveip, vises ikke. */
   var tekster = [], TI = .17, TU = .09;
+  // fri: 1 = bare inn på egen klokke, ut følger scrollen. 2 = omvendt
   function txKl(fra, til, inn, ut, fri) { var c = { fra: fra, til: til, inn: inn, ut: ut, fri: fri, q: -1 }; tekster.push(c); return c; }
-  function txTid(c, t) { return c.q < 0 ? c.inn + (1 + c.q) * TI : c.q > 0 ? c.ut + c.q * TU : c.fri ? Math.max(c.inn + TI, t) : c.inn + TI; }
+  function txTid(c, t) { return c.fri === 2 ? (c.q > 0 ? c.ut + c.q * TU : Math.min(t, c.ut)) : c.q < 0 ? c.inn + (1 + c.q) * TI : c.q > 0 ? c.ut + c.q * TU : c.fri ? Math.max(c.inn + TI, t) : c.inn + TI; }
   function txGaa(t, dt) { var gaar = false, opptatt = false; tekster.forEach(function (c) { var m = t < c.fra ? -1 : t >= c.til ? 1 : 0; if (dt == null || c.q * m === -1) c.q = m; if (!m || c.q === m) return; gaar = true; c.q = m > 0 ? Math.min(1, c.q + dt / 150) : Math.max(-1, c.q - dt / 150); if (Math.abs(c.q) < .7) opptatt = true; });
     tekster.forEach(function (c) { if (!c.q || t < c.fra || t >= c.til) return; gaar = true; if (!opptatt) c.q = c.q < 0 ? Math.min(0, c.q + dt / 260) : Math.max(0, c.q - dt / 200); }); return gaar; }
   var HVIL = 'translate3d(0px,0px,0px)';
@@ -234,7 +244,7 @@
 
   function oppsett() {
     W = lerret.clientWidth; H = $('[data-sc="hero"]').clientHeight; var LH = lerret.offsetHeight, B = W >= 900, lav = H < 640, brett = !B && W >= 600, m = $('[data-sc="hero"] .tx').offsetLeft;
-    var sp = (W - 2 * m - 64) / 2, vm = m + sp / 2, hm0 = W - m - sp / 2; U = B ? Math.max(620, Math.min(860, H * .88)) : Math.max(PX, Math.min(600, H * .70));
+    var sp = (W - 2 * m - 64) / 2, vm = m + sp / 2, hm0 = W - m - sp / 2; PC = B && !GROV; U = B ? Math.max(620, Math.min(860, H * .88)) * (PC ? PC_ROLIG : 1) : Math.max(PX, Math.min(600, H * .70));
     settTakt(B); var SPOR = Math.round(skru(SLUTT) * U); rot.style.setProperty('--spor', SPOR + 'px'); rot.style.setProperty('--anker', Math.round(skru(ANKER) * U) + 'px');
     spor = []; klokker = []; tekster = []; klNye = true; $$('[style]', film).forEach(function (e) { if (e === lys) return; ['transform', 'opacity', 'visibility', 'clipPath', 'borderRadius'].forEach(function (p) { e.style[p] = ''; }); });
     timen.innerHTML = ''; flater = {}; lerret.classList.remove('slipp');
@@ -245,12 +255,12 @@
     malRund(B ? 900 : 620); lysOppsett(B ? Math.round(W * .30) : 0, NAV, B ? W - Math.round(W * .30) : W, H - NAV);
 
     // Overskriften står til den neste kommer: hver inn-tid ligger rett etter ut-tiden før
-    var KLOKKET = B ? 2 : 4, BYTT = [['hero', .35], ['side', B ? 1.03 : .98], ['varsel', B ? 1.50 : 1.55], ['kal', 2.17], ['tall', 3.01], ['story', 3.43], ['sms', 3.90], ['reb', B ? 4.35 : 4.33], ['linje', 4.74], ['verv', B ? 5.215 : 5.25], ['lojal', 0]];
-    BYTT.forEach(function (q, i) { var inn = i ? BYTT[i - 1][1] + (B && q[0] === 'lojal' ? .07 : .02) : 0; tekst(q[0], inn, q[1], i < KLOKKET ? [txKl(i ? BYTT[i - 1][1] : -1, i < KLOKKET - 1 ? q[1] : 9, inn, q[1], i === KLOKKET - 1)] : null); });   // desktop: de to siste overskriftene står på samme sted, så den ene må ut først
+    var KLOKKET = B ? 2 : 4, BYTT = [['hero', .35], ['side', B ? 1.03 : .98], ['varsel', B ? 1.50 : 1.55], ['kal', 2.17], ['tall', 3.01], ['story', 3.43], ['sms', PC ? REB[0] + .001 : 3.90], ['reb', B ? 4.35 : 4.33], ['linje', 4.74], ['verv', B ? 5.215 : 5.25], ['lojal', 0]];
+    BYTT.forEach(function (q, i) { var inn = i ? BYTT[i - 1][1] + (B && q[0] === 'lojal' ? .07 : .02) : 0; tekst(q[0], inn, q[1], i < KLOKKET ? [txKl(i ? BYTT[i - 1][1] : -1, i < KLOKKET - 1 ? q[1] : 9, inn, q[1], i === KLOKKET - 1)] : PC && q[0] === 'sms' ? [txKl(-1, q[1], inn, q[1], 2)] : PC && q[0] === 'reb' ? [txKl(BYTT[i - 1][1], 9, inn, q[1], 1)] : null); });   // desktop: de to siste overskriftene står på samme sted, så den ene må ut først
 
     // På mobil glir siden opp bak «Ny booking.», og kalenderen trekker seg ut bak «Hele dagen». Skyggen under teksten holder den lesbar imens. Den følger
     // teksten, som har egen klokke, og skrives derfor også utenfor sporet (alltid). Ellers ble den stående når man scrollet opp igjen.
-    [['varsel', [[.98, 1], [1.05, 1], [1.085, 0]]], ['kal', [[1.64, 1], [1.95, 1], [2.08, 0]]]].forEach(function (q, i) { var c = tekster[i + 2], tx = $('[data-sc="' + q[0] + '"] .tx'); tx.style.removeProperty('--skygge'); if (c) K(tx, { v: q[1], fn: function (v, t, st) { st.setProperty('--skygge', f2(v.v * Math.max(0, 1 - Math.abs(c.q)))); } }, { synlig: 1, alltid: 1 }); });
+    [['varsel', [[.98, 1], [1.05, 1], [1.085, 0]]], ['kal', [[1.64, 1], [1.95, 1], [2.08, 0]]]].forEach(function (q, i) { var c = i + 2 < KLOKKET ? tekster[i + 2] : null, tx = $('[data-sc="' + q[0] + '"] .tx'); tx.style.removeProperty('--skygge'); if (c) K(tx, { v: q[1], fn: function (v, t, st) { st.setProperty('--skygge', f2(v.v * Math.max(0, 1 - Math.abs(c.q)))); } }, { synlig: 1, alltid: 1 }); });
 
     /* 0–1,1: tre barbere, tre sider. De ligger som en kortstokk der alle logoene og navnene synes, samles til én, og siden bytter eier:
        Grand Barber → BarberHQ → FadesByNoah → Grand Barber, der timen bookes. Så går kameraet ned til knappen. */
@@ -316,16 +326,17 @@
     var stort = $('#storttall'); stort.firstChild.textContent = '35'; stort.lastChild.textContent = 'dager siden sist'; var stp = B ? Math.min(320, H * .38) : Math.min(W * .60, H * (lav ? .205 : .27)); rot.style.setProperty('--st', stp + 'px'); stort.dataset.s = ''; var sty = B ? NAV + H * .09 : NAV + H * .045, liy = sty + stort.offsetHeight + (B ? 30 : lav ? 16 : 26), lx = m, lw = W - 2 * m;
     var luft = over('reb') - liy, by1 = B ? liy - b2 - 44 : liy + Math.max(lav ? 16 : 26, (luft - b2) * .42), bx = B ? W - m - bw : m, s1 = { x: bx, y: by1, w: bw, h: b1, r: 24 }, s2 = { x: B ? bx : W - m - bw, y: by1, w: bw, h: b2, r: 24 };
     var prikk = function (p) { return { x: lx + lw * p - 8, y: liy - 8, w: 16, h: 16, r: 8 }; };
-    K(stort, { x: [[3.46, m], [3.47, m]], y: [[3.48, sty + 40], [3.62, sty, 'ut'], [4.27, sty], [4.36, sty - 40, 'inn']], o: [[3.48, 0], [3.58, 1], [4.27, 1], [4.35, 0]], v: [[3.861, -1], [4.02, 35, 's']],
+    K(stort, { x: [[3.46, m], [3.47, m]], y: [[3.48, sty + 40], [3.62, sty, 'ut'], [4.27, sty], [4.36, sty - 40, 'inn']], o: [[3.48, 0], [3.58, 1], [4.27, 1], [4.35, 0]], v: PC ? [[REB[0], -1.5], [REB[1], 34.49, 'lin'], [REB[1] + .001, 35]] : [[3.861, -1], [4.02, 35, 's']],   // PC: like mange px på hver dag, og 35 idet SMS-en kommer
       fn: function (v) { var d = Math.round(v.v), s = String(Math.abs(d)), l = d < 0 ? 'dag før timen' : d === 0 ? 'timen er i dag' : d === 1 ? 'dag siden sist' : 'dager siden sist'; if (stort.dataset.s !== s + l) { stort.dataset.s = s + l; stort.firstChild.textContent = s; stort.lastChild.textContent = l; } } });
-    linjal.style.width = lw + 'px'; K(linjal, { x: [[3.5, lx], [3.51, lx]], y: [[3.5, liy], [3.51, liy]], o: [[3.76, 0], [3.84, 1], [4.24, 1], [4.33, 0]], v: [[3.861, 0], [4.02, 1, 's']], fn: function (v, t, st) { st.setProperty('--p', f2(v.v * 100) + '%'); } });
+    linjal.style.width = lw + 'px'; K(linjal, { x: [[3.5, lx], [3.51, lx]], y: [[3.5, liy], [3.51, liy]], o: [[3.76, 0], [3.84, 1], [4.24, 1], [4.33, 0]], v: [[3.861, 0], [4.02, 1, PC ? 'lin' : 's']], fn: function (v, t, st) { st.setProperty('--p', f2(v.v * 100) + '%'); } });
 
     /* Tidslinjen: SMS-en flyr inn som første melding, så kommer den siste, og så blir det stille. Boblene krympes (k) til alt får plass. */
     var tl = $('#tidslinje'), bk = B ? .78 : lav ? .84 : .92, ly = 0; tl.style.width = (B ? sp - 12 : W - 2 * m) + 'px'; [['--bw', bw], ['--bf', B ? 21 : 16.5], ['--by', B ? 20 : 14], ['--bx', B ? 26 : 18]].forEach(function (q) { tl.style.setProperty(q[0], q[1]); });
     for (; ; bk -= .04) { tl.style.setProperty('--k', f2(bk)); ly = B ? Math.round((H + NAV - tl.offsetHeight) / 2) : Math.round(under('linje') + (lav ? 14 : 30)); if (bk <= .7 || (ly + tl.offsetHeight <= H - 14 && tl.scrollWidth <= tl.offsetWidth)) break; } bk = f2(bk);
     K(tl, { x: [[4.3, m], [4.31, m]], y: [[4.3, ly], [4.31, ly]], o: [[4.32, 0], [4.33, 1], [4.70, 1], [4.76, 0]] }, { synlig: 1 });
-    $$('li', tl).forEach(function (e, i) { var a = [4.34, 4.38, 4.43, 4.49][i]; K(e, { o: [[a, 0], [a + .06, 1]], v: [[a + .03, 0], [a + .08, 1, 'io']], fn: function (v, t, st) { st.setProperty('--l', f2(v.v)); } }, { synlig: 1 });
-      $$('b,span,.boble', e).forEach(function (d, j) { if (!e.classList.contains('en') || j < 2) K(d, { y: [[a, 16 + j * 8], [a + .09, 0, 'ut']] }, { synlig: 1 }); }); });
+    /* På PC er scenen lengre: de to siste punktene kommer mens man scroller (egen klokke), så det aldri blir et strekk der ingenting skjer. */
+    $$('li', tl).forEach(function (e, i) { var a = (PC ? [4.34, 4.38, 4.51, 4.61] : [4.34, 4.38, 4.43, 4.49])[i], o = PC && i > 1 ? { synlig: 1, kl: [klokke(a, a, a + .09, 420)] } : { synlig: 1 }; K(e, { o: [[a, 0], [a + .06, 1]], v: [[a + .03, 0], [a + .08, 1, 'io']], fn: function (v, t, st) { st.setProperty('--l', f2(v.v)); } }, o);
+      $$('b,span,.boble', e).forEach(function (d, j) { if (!e.classList.contains('en') || j < 2) K(d, { y: [[a, 16 + j * 8], [a + .09, 0, 'ut']] }, o); }); });
     var pf = plassI(tl, $('.en .boble', tl)), mld = { x: m + pf.x, y: ly + pf.y, w: bw * bk, h: b2 * bk, r: 24 * bk };
 
     /* Lojalitet: billettene samler seg og blir ti ringer. Den tiende er timen. */
@@ -341,12 +352,13 @@
     var vb = $('.verv'), bw3 = B ? Math.min(430, sp - 12) : Math.min(W - 2 * m, 430), rom = (B ? H : over('verv')) - NAV, bs = B ? 1.32 : Math.min(1.3, bw3 / 324); vb.classList.toggle('tett', lav); vb.style.width = bw3 + 'px';
     for (; ; bs -= .02) { vb.style.setProperty('--b', f2(bs)); if (bs <= .6 || vb.offsetHeight <= rom - (B ? 90 : lav ? 18 : 48)) break; }
     var vx = Math.round(B ? W - m - bw3 : (W - bw3) / 2), vy = Math.round(NAV + (rom - vb.offsetHeight) * (B ? .5 : .44)), be = $('.b-emil', vb), bj = $('.b-jonas', vb), valg = $('.v-valg', vb), lenke = $('.lenke', vb), lp = plassI(vb, lenke), jp = plassI(vb, bj), ls = getComputedStyle(lenke), lr = parseFloat(ls.borderTopLeftRadius), lh = parseFloat(ls.borderBottomRightRadius);
-    var ml = { x: vx + lp.x, y: vy + lp.y, w: lp.w, h: lp.h, r: lr }, vmid = [vx + bw3 / 2, vy + (plassI(vb, be).y + jp.y + jp.h) / 2], v1 = klokke(4.92, 100, 101.3, 1300, 320), v2 = klokke(4.92, 100, 104, 4000); v2.hopp = true;
+    var ml = { x: vx + lp.x, y: vy + lp.y, w: lp.w, h: lp.h, r: lr }, vmid = [vx + bw3 / 2, vy + (plassI(vb, be).y + jp.y + jp.h) / 2], v1 = klokke(4.92, 100, 101.3, 1300, 320), v2 = klokke(PC ? 5.12 : 4.92, PC ? 101.9 : 100, 104, PC ? 2100 : 4000); v2.hopp = true;
+    var vJ = PC ? klokke(4.99, 100.46, 101.1, 640, 320) : v1, vV = PC ? klokke(5.055, 100.86, 101.3, 440, 320) : v1;   // på PC kommer Jonas' billett og valget hver for seg mens man scroller
     K(vb, { x: [[4.8, vx], [5.21, vx], [5.33, Math.round(stx + sb / 2 - bw3 / 2), 's']], y: [[4.8, vy], [5.21, vy], [5.33, Math.round(sty2 + hs2 / 2 - jp.y), 's']], s: [[5.21, 1], [5.33, .62, 's']], o: [[4.84, 0], [4.845, 1], [5.21, 1], [5.262, 0]] });
     K($('.v-fra', vb), { o: [[4.86, 0], [4.92, 1], [5.21, 1], [5.225, 0]], y: [[4.86, 10], [4.93, 0, 'ut']] });
     K(be, { o: [[100.1, 0], [100.28, 1]], x: [[100.1, -46], [100.66, 0, 'ut']], y: [[100.1, 54], [100.66, 0, 'ut']], rz: [[100.1, -13], [100.72, 0, 'sprett']] }, { kl: [v1] });
-    K(bj, { o: [[100.46, 0], [100.64, 1]], x: [[100.46, 46], [101.02, 0, 'ut']], y: [[100.46, 54], [101.02, 0, 'ut']], rz: [[100.46, 12], [101.08, 0, 'sprett']] }, { kl: [v1] });
-    K($('.v-hvem', vb), { o: [[100.86, 0], [101.12, 1]], y: [[100.86, 16], [101.24, 0, 'ut']] }, { kl: [v1] });
+    K(bj, { o: [[100.46, 0], [100.64, 1]], x: [[100.46, 46], [101.02, 0, 'ut']], y: [[100.46, 54], [101.02, 0, 'ut']], rz: [[100.46, 12], [101.08, 0, 'sprett']] }, { kl: [vJ] });
+    K($('.v-hvem', vb), { o: [[100.86, 0], [101.12, 1]], y: [[100.86, 16], [101.24, 0, 'ut']] }, { kl: [vV] });
     var pa = plassI(valg, $('.v-begge', valg)), pb2 = plassI(valg, $('.v-ny', valg)), TIL = 101.95, TBK = 103.55, tur = function (a, b) { return [[TIL, a], [TIL + .3, b, 'io'], [TBK, b], [TBK + .3, a, 'io']]; };
     K($('.v-pille', valg), { x: tur(pa.x, pb2.x), y: [[TIL, pa.y], [TIL + .01, pa.y]], w: tur(pa.w, pb2.w), h: [[TIL, pa.h], [TIL + .01, pa.h]], n: tur(0, 1), fn: function (v) { valg.classList.toggle('ny', v.n > .5); } }, { synlig: 1, kl: [v2] });
     K($('.av-b', bj), { o: [[TIL + .08, 0], [TIL + .38, 1], [TBK + .08, 1], [TBK + .38, 0]] }, { kl: [v2] }); K($('.hvit-b', bj), { o: [[TIL + .38, 1], [TIL + .381, 0], [TBK + .079, 0], [TBK + .08, 1]] }, { kl: [v2] });   // den hvite er borte bak den mørke, ellers lyser kanten
@@ -365,7 +377,7 @@
 
     /* Formene til timen, i rekkefølge: [t fra, t til, form] */
     var p0 = prikk(0), p1 = prikk(1), tom = { x: 0, y: 0, w: 0, h: 0 }, ap = [[1.085, kn], [B ? 1.12 : 1.086, kn], [B ? 1.28 : 1.27, va], [1.46, vb0], [1.64, blk], [1.645, blk], [2.955, tom], [3.16, sm], [3.42, sm], [3.60, s1], [3.77, s1], [3.86, p0], [3.861, p0], [4.02, p1], [4.13, s2], [4.29, s2], [4.47, mld], [4.70, mld], [4.89, ml], [5.21, ml], [5.34, t10], [5.70, t10]];
-    var T = { x: [], y: [], w: [], h: [], r: [] }; tomK = {}; ap.forEach(function (a) { for (var q in T) { var ny = [a[0], q === 'x' || q === 'y' ? Math.round(a[1][q]) : a[1][q] || 0, a[0] === 1.46 || !B && a[0] < 1.7 ? 'lin' : a[0] === 4.02 ? 's' : 'io']; T[q].push(ny); if (a[1] === tom) tomK[q] = ny; } });
+    var T = { x: [], y: [], w: [], h: [], r: [] }; tomK = {}; ap.forEach(function (a) { for (var q in T) { var ny = [a[0], q === 'x' || q === 'y' ? Math.round(a[1][q]) : a[1][q] || 0, a[0] === 1.46 || !B && a[0] < 1.7 ? 'lin' : a[0] === 4.02 ? (PC ? 'lin' : 's') : 'io']; T[q].push(ny); if (a[1] === tom) tomK[q] = ny; } });
     if (B) { for (var im = 0; T.x[im][0] !== 4.89;) im++; T.y[im] = [4.79, Math.round(ml.y), 'io']; T.x.splice(im, 0, [4.765, Math.round(mld.x)]); }   // desktop: SMS-en går opp før den krysser siden, så den aldri ligger over en overskrift
     var D = LA1 - LA0, m1 = LA0 + D * .42, m2 = LA0 + D * .74, dd = t10.w, xr = Math.round(ct.x + ct.w - dd), yr = Math.round(ct.y + (ct.h - dd) / 2);
     T.x.push([m1, xr, 's'], [m2, xr], [LA1, Math.round(ct.x), 's']); T.y.push([m2, yr, 's'], [LA1, Math.round(ct.y), 's']); T.w.push([m2, dd], [LA1, ct.w, 's']); T.h.push([m2, dd], [LA1, ct.h, 's']); T.r.push([m2, dd / 2], [LA1, ct.r]);
@@ -387,8 +399,8 @@
 
     /* Den runde gløden følger timen, og i vervingen ligger den bak billettene. I stolpene er den av, der kommer lyset fra det som vises. Høyden holdes under menyen, så gløden aldri kuttes. */
     var mid = function (r) { return [r.x + r.w / 2, r.y + r.h / 2]; }, L = [[0, [sx, B ? H * .55 : H * .62], .95, B ? 1.25 : .95], [.6, [sx, B ? sy : H * .6], .6, 1], [1.10, mid(kn), .55, .8], [1.26, mid(va), 1, B ? 1.1 : .85], [1.46, mid(vb0), .85, .9], [1.66, mid(blk), .8, 1], [2.0, [kcx, ky], .5, 1.1], [2.36, [st0.x + st0.w / 2, st0.y + st0.h / 2], 0, .9], [3.05, mid(sm), 0, .8], [3.22, mid(sm), .95, B ? 1.15 : .95],
-      [3.42, mid(sm), .75, 1], [3.60, mid(s1), .6, .85], [3.86, mid(p0), .6, .55], [4.02, mid(p1), .75, .65], [4.13, mid(s2), .9, .9], [4.47, mid(mld), .6, .9], [4.70, mid(mld), .6, .9], [4.90, vmid, .95, B ? 1 : .95], [5.21, vmid, .95, B ? 1 : .95], [5.36, mid(t10), 0, .5], [5.60, mid(t10), 0, .45], [5.66, mid(t10), .9, .5], [5.72, mid(t10), 0, .5]];
-    var gl = { x: [], y: [], sx: [], sy: [], o: [] }; L.forEach(function (l) { var y = l[1][1], sy = Math.min(l[3], Math.max(.2, (y - NAV) / (GLO / 2 * .9))); gl.x.push([l[0], l[1][0]]); gl.y.push([l[0], y]); gl.o.push([l[0], l[2]]); gl.sx.push([l[0], l[3]]); gl.sy.push([l[0], sy]); }); K($('.glo'), gl);
+      [3.42, mid(sm), .75, 1], [3.60, mid(s1), .6, .85], [3.86, mid(p0), .6, .55], [4.02, mid(p1), .75, .65, PC ? 'lin' : 's'], [4.13, mid(s2), .9, .9], [4.47, mid(mld), .6, .9], [4.70, mid(mld), .6, .9], [4.90, vmid, .95, B ? 1 : .95], [5.21, vmid, .95, B ? 1 : .95], [5.36, mid(t10), 0, .5], [5.60, mid(t10), 0, .45], [5.66, mid(t10), .9, .5], [5.72, mid(t10), 0, .5]];
+    var gl = { x: [], y: [], sx: [], sy: [], o: [] }; L.forEach(function (l) { var y = l[1][1], sy = Math.min(l[3], Math.max(.2, (y - NAV) / (GLO / 2 * .9))); gl.x.push([l[0], l[1][0], l[4]]); gl.y.push([l[0], y]); gl.o.push([l[0], l[2]]); gl.sx.push([l[0], l[3]]); gl.sy.push([l[0], sy]); }); K($('.glo'), gl);
     settTom(); rot.classList.add('film-klar');
   }
   function settTom() { if (!tomK) return; var r = boksen(29, 2.955, bruker ? LA[bruker.p] : LA.maaned); r.r = 2; for (var q in tomK) tomK[q][1] = q === 'x' || q === 'y' ? Math.round(r[q]) : r[q]; }
@@ -429,7 +441,7 @@
     if (Math.abs(d) > 1.2) klNye = true; if (treg < 1 || Math.abs(d) > 1.2 || Math.abs(d) < .0006) naa = mt; else naa += d * (1 - Math.exp(-dt / treg));
     var l = lev(dt), k = !klNye && klGaa(naa, dt); if (l) forrigeT = null; iRo = !l && naa === mt; tegn(naa); iRo = true; if (l || k || naa !== mt) rulle = requestAnimationFrame(ramme);
   }
-  var GROV = matchMedia('(pointer:coarse)').matches, TREG = GROV ? 45 : 95;
+  var TREG = GROV ? 45 : 95;
   function vekk() { if (!rulle && paa) { sistTid = performance.now(); rulle = requestAnimationFrame(ramme); } }
   function rullet() { ro = false; clearTimeout(roTid); roTid = setTimeout(function () { ro = true; vekk(); }, 140); vekk(); }
   function start() {
