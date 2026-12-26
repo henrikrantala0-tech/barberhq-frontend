@@ -1576,7 +1576,8 @@
   /* SMS-påminnelse på Gratis uten SMS: blå tekstlenke under beskrivelsen (ikke understreket). */
   #vekst .paam-kjop{margin:-10px 0 0;padding:0 0 12px}
   #vekst .acc-body > .paam-kjop{margin:4px 0 -6px;padding:0}   /* «Få rebooking med Vekst» nederst i raden (Gratis), 44 px trykkflate */
-  #vekst .acc-body > .paam-kjop a{min-height:44px}
+  #vekst .acc-body > .paam-kjop a,#vekst .paam-kjop.vekst-lenke a{min-height:44px}
+  #vekst .paam-kjop.vekst-lenke{margin:0;padding:0}   /* «Få verving med Vekst» / «Få lojalitetsprogram med Vekst» der kundelista ellers står */
   #vekst .paam-kjop a{display:inline-flex;align-items:center;min-height:32px;color:var(--info);text-decoration:none;font-size:13px;font-weight:500}
   #vekst .acc > .sett-err{margin:-6px 0 14px}
   /* Rebooking (25.12.2026): «3 kunder kom tilbake denne måneden» (på) eller «23 kunder er klare for ny klipp nå» (av) + tidslinjen
@@ -4961,9 +4962,13 @@ function fjernHandlingsLaas(host){
   host.querySelectorAll('input[type=checkbox]').forEach(visBryter);   // ulåst → deriv lagret verdi tilbake
   var m=host.querySelector('.laas-merke'); if(m)m.remove();
 }
-// Basis: en funksjons-seksjons KUNDE-liste hentes aldri (ingen ekte tall) — vis en kort, lesbar
-// lås-note i stedet for «Laster …», uten å hente noe. Kalles fra loadernes erBasis-gren.
-function basisLaasListe(el){ if(el) el.innerHTML='<p class="wb-empty">Med i Vekst. Oppgrader for å bruke dette.</p>'; }
+// Basis: en funksjons-seksjons KUNDE-liste hentes aldri (ingen ekte tall) — vis samme lenke som Rebooking
+// («Få rebooking med Vekst» → Vekst-kortet på Konto) der lista ellers står. Kalles fra loadernes erBasis-gren.
+function basisLaasListe(el,tekst){
+  if(!el) return;
+  el.innerHTML='<p class="paam-kjop vekst-lenke"><a class="m-ikon" href="#">'+tekst+ikonHtml('pil-h')+'</a></p>';
+  el.querySelector('a').addEventListener('click',function(e){ e.preventDefault(); aapneKontoSeksjon('kontoVekst'); });
+}
 // Funksjons-seksjonene får HANDLINGS-lås (lesbar + indikator), IKKE skjold. Attribusjon/«Drevet av»/
 // momentum beholder settSkjold (måling = teaser) via sine egne render-funksjoner. Samme vei inn som
 // før (skjoldVekstFlater) → dekkes av billing-race-helingen i oppdaterSkjoldFlater.
@@ -8634,7 +8639,7 @@ async function hentVervInnst(){
 }
 async function loadVerving(){
   if(billingUkjent()){ if(_billingFeilet) visBillingFeil($("#vervSendList")); return; }   // delt billing-gate: billing-feil → synlig feil+retry, ikke stille «Laster»
-  if(erBasis()){ basisLaasListe($("#vervSendList")); return; }   // Basis: aldri henting av kundedata — lesbar lås-note (handlings-lås gir indikator + disable)
+  if(erBasis()){ basisLaasListe($("#vervSendList"),'Få verving med Vekst'); return; }   // Basis: aldri henting av kundedata — lenke til Vekst (handlings-lås gir indikator + disable)
   if(!_vervLagret) visVervInnst();   // tomt til vi vet, ikke standardverdiene fra markupen
   try{
     await hentVervInnst();
@@ -8896,12 +8901,12 @@ function showToast(msg){
 var _loyal=null;
 async function loadLoyalty(){
   // Basis: handlings-lås av skjoldVekstFlater (lesbar + indikator) — INGEN fetch, INGEN eksempeltall.
-  // Lekker aldri ekte tall til basis. Oversikt-lista får en lesbar lås-note i stedet for «Laster …».
+  // Lekker aldri ekte tall til basis. Oversikt-lista får en lenke til Vekst i stedet for «Laster …».
   if(billingUkjent()){ if(_billingFeilet) visBillingFeil($("#loyalOversikt")); return; }   // delt billing-gate: billing-feil → synlig feil+retry, ikke stille «Laster»
-  if(erBasis()){ basisLaasListe($("#loyalOversikt")); renderLoyalBasisPreview(); return; } // Basis: statisk låst forhåndsvisning (Alt. A), INGEN fetch
+  if(erBasis()){ basisLaasListe($("#loyalOversikt"),'Få lojalitetsprogram med Vekst'); renderLoyalBasisPreview(); return; } // Basis: statisk låst forhåndsvisning (Alt. A), INGEN fetch
   try{
     _loyal=await api.loyalty();          // null = 403/feil → renderLoyalOversikt(null) viser feilstate (alt på plass)
-    if(erBasis()){ basisLaasListe($("#loyalOversikt")); renderLoyalBasisPreview(); return; } // billing kom under fetch → forkast _loyal, vis statisk låst preview (aldri ekte tall)
+    if(erBasis()){ basisLaasListe($("#loyalOversikt"),'Få lojalitetsprogram med Vekst'); renderLoyalBasisPreview(); return; } // billing kom under fetch → forkast _loyal, vis statisk låst preview (aldri ekte tall)
     renderLoyalSett(_loyal);
     renderLoyalOversikt(_loyal);
     // «Legg til»-flaten kun når programmet er PÅ. Kandidatene er d.eligible fra SAMME rute

@@ -329,7 +329,7 @@ for(const b of [320,375]){
       const f=[];
       if(!skjold.length||!skjold.every(x=>x==='Oppgrader til Vekst|Oppgrader til Vekst')) f.push(`skjold ${JSON.stringify(skjold)}`);
       if(!badge.length||!badge.every(x=>x==='Med i Vekst')) f.push(`lås-merke ${JSON.stringify(badge)}`);
-      if(liste!=='Med i Vekst. Oppgrader for å bruke dette.') f.push(`lås-liste «${liste}»`);
+      if(liste!=='Få verving med Vekst') f.push(`lås-liste «${liste}»`);
       if(lock403!=='Rebooking er med i Vekst. Oppgrader') f.push(`403-lås «${lock403}»`);
       push('2.4 lås-flatene (Gratis)', f, errs);
     }
