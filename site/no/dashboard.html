@@ -257,7 +257,7 @@
   .stats[hidden]{display:none}
   .stat{background:var(--surface);padding:18px 20px}
   .stat .l{font-size:11.5px;color:var(--mut);font-weight:500;letter-spacing:.02em;text-transform:uppercase;display:flex;align-items:center;gap:5px}
-  /* Setningscase-variant (Vekst: «Kunder i snitt per måned») — de øvrige stat-etikettene er versaler. */
+  /* Setningscase-variant (Vekst: «Besøk i snitt per måned») — de øvrige stat-etikettene er versaler. */
   .stat .l.l-plain{text-transform:none}
   .stat .v{font-size:30px;font-weight:800;letter-spacing:-.04em;margin-top:7px;line-height:1;font-variant-numeric:tabular-nums}
   .stat .v .u{font-size:15px;font-weight:300;color:inherit;margin-right:3px;letter-spacing:0}   /* «kr» arver tallets farge (Henrik 17.11) */
@@ -1190,7 +1190,7 @@
   .trend{display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:8px 0 0;border-bottom:1px solid var(--line);min-height:150px;width:100%}
   /* Tom-tilstand (0 måneder med data): ingen akselinje under forklaringsteksten. */
   .trend[hidden]{display:none}
-  /* Vekst måneds-diagram: «Kunder per måned» — stolpene: se «STOLPENE — GRAFSTIL» under */
+  /* Vekst måneds-diagram: «Besøk per måned» — stolpene: se «STOLPENE — GRAFSTIL» under */
   /* flex:1 → kolonnene deler containerbredden likt, men max-width:96px kapper dem på desktop
      (170px-stolper ble for fete) — resten blir luft via .trend justify-center. .mbar under har
      ingen max-width: den fyller kolonnen (uten det ble det luft rundt en kappet stolpe). */
@@ -1269,8 +1269,8 @@
   /* Uttoningen dekker aldri mer enn halve stolpen (Henrik 14.12.2026): på en lav stolpe (1 kunde = 7 px) dekket 22 px hele stolpen,
      så den nesten forsvant. */
   #trend .stolpe:not(.null){--gs-fade-lag:linear-gradient(to top,color-mix(in srgb,var(--bg) 55%,transparent) 0,transparent min(22px,50%))}
-  /* «Kunder per uke»: fargeovergangen på inneværende uke følger STOLPENS egen høyde, ikke grafens (Henrik 14.12.2026) — en uke med
-     1 kunde fikk ellers bare den mørkeste bunnen av overgangen. «Kunder per måned» beholder toppen = beste måned i visningen. */
+  /* «Besøk per uke»: fargeovergangen på inneværende uke følger STOLPENS egen høyde, ikke grafens (Henrik 14.12.2026) — en uke med
+     1 kunde fikk ellers bare den mørkeste bunnen av overgangen. «Besøk per måned» beholder toppen = beste måned i visningen. */
   html:not([data-grafstil="enkel"]) #trend.uker .stolpe.gs-aktiv,html[data-grafstil="kontur"] #trend.uker .stolpe.gs-aktiv::before{background-size:100% 100%}
   html[data-grafstil="gradient"] #trend .stolpe.gs-avs,html[data-grafstil="enkel"] #trend .stolpe:not(.rekord){--gs-fade-lag:none}
   /* Svak 3D (Henrik 04.12.2026, valgt): litt lysere midte, litt mørkere kanter — i Gradient (gradientstolpene og aksentstolpene i
@@ -2506,7 +2506,7 @@ var Aapner=(function(){
     <p class="panel-h">Vekst</p>
     <p class="block-s">Hvordan praksisen din vokser over tid.</p>
     <div class="stats" id="vekstStats"></div>
-    <p class="block-h" style="margin-top:28px" id="vekstTrendH">Kunder per måned</p>
+    <p class="block-h" style="margin-top:28px" id="vekstTrendH">Besøk per måned</p>
     <!-- Teksten settes av renderMonthChart — «Siste seks måneder» løy så lenge
          barbereren hadde færre enn seks måneder med data. [oversettelse: sv/da/en] -->
     <p class="block-s" id="trendSub">Siste seks måneder.</p>
@@ -2516,7 +2516,7 @@ var Aapner=(function(){
       <div class="chart-caret" id="trendCaret"></div>
       <div class="chart-hud trend-hud" id="trendHud" role="status" aria-live="polite">
         <div class="hud-day" id="trendHudDag"></div>
-        <div class="hud-main"><span class="hud-kr" id="trendHudN"></span><span class="hud-cuts">kunder</span></div>
+        <div class="hud-main"><span class="hud-kr" id="trendHudN"></span><span class="hud-cuts">besøk</span></div>
         <div class="hud-pills"><span class="hud-new" id="trendHudNye"></span><span class="hud-ret" id="trendHudGj"></span></div>
         <div class="trend-endring" id="trendHudEndring"></div>
       </div>
@@ -2524,7 +2524,7 @@ var Aapner=(function(){
     <!-- Bare i ukevisningen uten data (renderUkeChart). [oversettelse: sv/da/en] -->
     <p class="vekst-tomlinje" id="vekstTomLinje" hidden>Her kommer kundene dine, uke for uke.</p>
 
-    <!-- DEL — «Lag story»-generatoren (ledige timer). Rett under «Kunder per måned», før Automatikk (Henrik 27.11.2026);
+    <!-- DEL — «Lag story»-generatoren (ledige timer). Rett under «Besøk per måned», før Automatikk (Henrik 27.11.2026);
          uten data (ingen fullførte klipp) er tallene og diagrammet borte, og fanen starter her. ÅPEN ØY: tilgjengelig på
          BÅDE Gratis og Vekst (story-endepunktene svarer uten krevVekst). Utenfor skjoldVekstFlater-lista, så den låses
          ALDRI. Én rad: tekst til venstre, knapp til høyre. -->
@@ -4326,7 +4326,7 @@ function kpiCardsHtml(count,rev){
   return '<div class="ovs-kpi-kol">'
       +'<span class="ovs-kpi-l">Kunder</span>'
       +'<span class="ovs-kpi-v info" id="kpiCount">'+count+'</span>'
-      +'<span class="ovs-kpi-s">fullførte timer</span>'   // hvert besøk = én kunde, som Vekst (Henrik 04.12.2026) — aldri «klipp»
+      +'<span class="ovs-kpi-s">fullførte timer</span>'   // hvert besøk = én kunde på Oversikt (Henrik 04.12.2026) — aldri «klipp»
     +'</div>'
     +'<div class="ovs-kpi-kol">'
       +'<span class="ovs-kpi-l" title="Anslaget baseres på fullførte timer × gjennomsnittspris. Kunder som ikke kom, og kommende bookinger er ikke inkludert.">Estimert omsetning</span>'
@@ -4703,7 +4703,7 @@ function colForX(x){
 function fillHud(d){
   $("#hudDay").textContent=d.dlabel;
   $("#hudKr").textContent=d.kr.toLocaleString("no-NO")+" kr";
-  $("#hudCuts").textContent="· "+d.count+(d.count===1?" kunde":" kunder");   // besøk = kunder (som Vekst), aldri «klipp»
+  $("#hudCuts").textContent="· "+d.count+(d.count===1?" kunde":" kunder");   // Oversikt sier «kunder» om besøk (Vekst: «besøk»), aldri «klipp»
   $("#hudNew").textContent=d.new+" nye";
   $("#hudRet").textContent=d.returning+" gjengangere";
 }
@@ -6386,9 +6386,9 @@ function skjulLagtTil(){clearTimeout(BKNY.okT);var t=$("#bkLagtTil");if(t)t.hidd
 
 function monthLbl(ym){ return MONTHS[(+String(ym).slice(5,7))-1] || ""; } // "2026-07" → "juli"
 
-// Vekst teller BESØK og kaller dem «kunder», som Oversikt (Henrik 04.12.2026): months[].klipp — en kunde som kommer to ganger i
-// samme måned teller som 2. Skillet mellom kunder og klipp vises ingen steder. «Kommer tilbake» er uendret (ulike kunder som
-// kommer igjen). Eldre backend uten klipp → customers.
+// Vekst teller BESØK og kaller dem «besøk» (Henrik 26.12.2026): months[].klipp — en kunde som kommer to ganger i samme måned
+// teller som 2. Bare «Kommer tilbake» teller personer («85 av 131 kunder»). Oversikt sier fortsatt «Kunder».
+// Eldre backend uten klipp → customers.
 function vekstVerdi(r){ return r ? (typeof r.klipp==='number' ? r.klipp : (r.customers||0)) : 0; }
 // Rekorden: beste AVSLUTTEDE måned i hele historikken. Går inneværende måned forbi, beholder den gradienten ut måneden og blir
 // gull først når den er over (da er den ikke lenger «nå» og tas med her). Krever minst 2 måneder med data — med én måned er den
@@ -6397,8 +6397,8 @@ function vekstRekord(data,naaYm){
   if(!data || data.length<2) return null;
   return data.filter(function(r){ return r.ym!==naaYm; }).reduce(function(b,r){ var v=vekstVerdi(r); return (!b||v>b.v)?{ym:r.ym,v:v}:b; },null);
 }
-// KPI: snitt kunder/måned over AVSLUTTEDE måneder fra første måned med data (Henrik 04.12.2026, som snittet per uke: inneværende
-// måned er ikke med, tomme måneder etter start teller som 0, måneder før start finnes ikke) + kunder totalt (completed_all_time =
+// KPI: snitt besøk/måned over AVSLUTTEDE måneder fra første måned med data (Henrik 04.12.2026, som snittet per uke: inneværende
+// måned er ikke med, tomme måneder etter start teller som 0, måneder før start finnes ikke) + besøk totalt (completed_all_time =
 // alle fullførte besøk). Regnes her, ikke i backend (/stats gir bare months[]).
 function renderVekstKpi(stats){
   if(vekstUkeVisning(stats)) return renderUkeKpi(stats);
@@ -6417,9 +6417,9 @@ function renderVekstKpi(stats){
   // «Beste måned» = samme rekord som gullstolpen (avsluttede måneder, minst 2 måneder med data). [oversettelse: sv/da/en]
   var snittSub=rec?('<div class="sub mut">Beste måned: '+monthLbl(rec.ym)+' med '+rec.v+'</div>'):'';
   wrap.innerHTML=
-     '<div class="stat"><div class="l l-plain">Kunder i snitt per måned</div><div class="v info">'+avg+'</div>'+snittSub+'</div>'
+     '<div class="stat"><div class="l l-plain">Besøk i snitt per måned</div><div class="v info">'+avg+'</div>'+snittSub+'</div>'
     +kommerTilbakeStat(stats)
-    +'<div class="stat"><div class="l l-plain">Kunder totalt</div><div class="v info">'+totalt.toLocaleString("no-NO")+'</div><div class="sub mut">gjennom hele historikken</div></div>';
+    +'<div class="stat"><div class="l l-plain">Besøk totalt</div><div class="v info">'+totalt.toLocaleString("no-NO")+'</div><div class="sub mut">gjennom hele historikken</div></div>';
 }
 // «Kommer tilbake» (steg 6, 29.11.2026): rad to i boksen. Andelen av kundene med første fullførte besøk for minst 6 uker
 // siden som har et senere besøk (fullført eller booket) — regnet i backend (/stats.kommer_tilbake {tilbake, av},
@@ -6447,7 +6447,7 @@ function ymKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,
 // Alle månedene fra og med fra til og med til (YYYY-MM, ASC).
 function vekstMndFra(fra,til){ var ut=[], y=+fra.slice(0,4), m=+fra.slice(5,7); while(true){ var k=y+'-'+String(m).padStart(2,'0'); if(k>til) break; ut.push(k); if(++m>12){ m=1; y++; } } return ut; }
 
-// «Kunder per måned» (Vekst): fra første måned med data, maks de siste 6 kalendermånedene, null-fylt (Henrik 04.12.2026: måneder
+// «Besøk per måned» (Vekst): fra første måned med data, maks de siste 6 kalendermånedene, null-fylt (Henrik 04.12.2026: måneder
 // før barberen startet vises ikke; tomme måneder etter start står som 0-strek). Stolpene tegnes av grafStolpe (samme som Oversikt). Toppen av
 // gradienten = beste måned i visningen. Inneværende måned er aktiv (gradient/stråle, ingen toppkant, spor opp til beste måned,
 // ingen tekst under); rekorden er gull (vekstRekord). Tallet står over hver stolpe. Trykk på en stolpe → trykk-kortet (vekstVelg).
@@ -6461,7 +6461,7 @@ function renderMonthChart(stats){
   var data=(stats&&stats.months)||[];         // months[] er ASC, KUN måneder med data (backend-filter)
   var sub=$("#trendSub"), h1=$("#vekstTrendH"), tl=$("#vekstTomLinje");
   if(tl) tl.hidden=true;
-  if(h1){ h1.hidden=false; h1.textContent='Kunder per måned'; }
+  if(h1){ h1.hidden=false; h1.textContent='Besøk per måned'; }
   el.hidden=false;
   // Ankeret er inneværende måned: completed_all_time teller kun fortid (ends_at < now), så ingen datamåned ligger i framtiden.
   var anchor=new Date(), slots=vekstMndFra(data[0].ym, ymKey(anchor)).slice(-6);
@@ -6501,7 +6501,7 @@ function renderMonthChart(stats){
 }
 
 // ── Vekst for nye barbere: UKER FØRST, SÅ MÅNEDER (Henrik 04.12.2026, godkjent prototype) ──
-// Til barberen har to HELE kalendermåneder med data, viser Vekst «Kunder per uke»: én stolpe per uke (mandag–søndag) fra første
+// Til barberen har to HELE kalendermåneder med data, viser Vekst «Besøk per uke»: én stolpe per uke (mandag–søndag) fra første
 // uke med data, regnet fra /stats daily[] (count = besøk, som months[].klipp; new = nye). «Hel måned» = avsluttet måned ETTER den
 // første måneden med data (den første er nesten alltid påbegynt midt i). Ukevisningen varer da høyst ~13 uker, og daily[] (90
 // dager) dekker alltid de 12 som vises. Maks 8 uker under 720 px (etikett «U48» på hver stolpe), 12 ellers; den eldste faller ut.
@@ -6532,8 +6532,8 @@ function vekstUker(daily){
   dager.forEach(function(d){ var i=idx[ukeMandag(ukeDato(d.day)).getTime()]; if(i==null) return; ut[i].c+=d.count||0; ut[i].nye+=d.new||0; });
   return ut;
 }
-// KPI i ukevisningen: «Kunder i snitt per uke» over AVSLUTTEDE uker (alle, ikke bare de som får plass i grafen — tallet skal ikke
-// avhenge av skjermbredden) + «Beste uke: uke 48 med 17». Første uke: «Kunder denne uka» + «din første uke». [oversettelse: sv/da/en]
+// KPI i ukevisningen: «Besøk i snitt per uke» over AVSLUTTEDE uker (alle, ikke bare de som får plass i grafen — tallet skal ikke
+// avhenge av skjermbredden) + «Beste uke: uke 48 med 17». Første uke: «Besøk denne uka» + «din første uke». [oversettelse: sv/da/en]
 function renderUkeKpi(stats){
   var wrap=$("#vekstStats"); if(!wrap) return;
   var totalt=(stats&&stats.completed_all_time)||0;
@@ -6543,17 +6543,17 @@ function renderUkeKpi(stats){
   var best=ferdige.reduce(function(b,w){ return (w.c>0&&(!b||w.c>b.c))?w:b; }, null);
   if(best){
     var snitt=Math.round(ferdige.reduce(function(a,w){ return a+w.c; },0)/ferdige.length);
-    forste='<div class="stat"><div class="l l-plain">Kunder i snitt per uke</div><div class="v info">'+snitt+'</div><div class="sub mut">Beste uke: uke '+ukeNr(best.start)+' med '+best.c+'</div></div>';
-  } else forste='<div class="stat"><div class="l l-plain">Kunder denne uka</div><div class="v info">'+denne.c+'</div><div class="sub mut">din første uke</div></div>';
+    forste='<div class="stat"><div class="l l-plain">Besøk i snitt per uke</div><div class="v info">'+snitt+'</div><div class="sub mut">Beste uke: uke '+ukeNr(best.start)+' med '+best.c+'</div></div>';
+  } else forste='<div class="stat"><div class="l l-plain">Besøk denne uka</div><div class="v info">'+denne.c+'</div><div class="sub mut">din første uke</div></div>';
   wrap.innerHTML=forste+kommerTilbakeStat(stats)
-    +'<div class="stat"><div class="l l-plain">Kunder totalt</div><div class="v info">'+totalt.toLocaleString("no-NO")+'</div><div class="sub mut">gjennom hele historikken</div></div>';
+    +'<div class="stat"><div class="l l-plain">Besøk totalt</div><div class="v info">'+totalt.toLocaleString("no-NO")+'</div><div class="sub mut">gjennom hele historikken</div></div>';
 }
 function renderUkeChart(stats){
   var el=$("#trend"), sub=$("#trendSub"), h1=$("#vekstTrendH"), tl=$("#vekstTomLinje");
   _vekstModus='uke';
   var u=vekstUker(stats&&stats.daily).slice(-(window.innerWidth<720?8:12));
   var ingenData=u.length===1 && !!u[0].tom, forsteUke=u.length===1;
-  if(h1){ h1.hidden=false; h1.textContent='Kunder per uke'; }
+  if(h1){ h1.hidden=false; h1.textContent='Besøk per uke'; }
   if(sub){ sub.hidden=false; sub.textContent=forsteUke?'Din første uke.':'Siste '+u.length+' uker.'; }
   if(tl) tl.hidden=!ingenData;
   el.hidden=false;
@@ -6616,7 +6616,7 @@ function vekstTempo(kunder){
   }
   return ut;
 }
-// Trykk-kortet (Vekst): måned, «N kunder», nye og gjengangere (besøk av kunder som har vært her før), endring fra forrige måned
+// Trykk-kortet (Vekst): måned, «N besøk», nye og gjengangere (besøk av kunder som har vært her før), endring fra forrige måned
 // — for inneværende måned «Holder tempoet: ca. X» (eller «på D dager» de første 7 dagene). Samme komponent og plassering som Oversikt.
 function vekstVelg(i){
   var el=$("#trend"), wrap=$("#trendWrap"); if(!el||!wrap) return;
@@ -6625,20 +6625,20 @@ function vekstVelg(i){
   if(i<0 || !_vekstKol[i] || _vekstKol[i].tom){ _vekstSel=-1; wrap.classList.remove('sel'); el.classList.remove('valgt'); return; }
   var k=_vekstKol[i], en=$("#trendHudEndring"), nye, gj, d;
   if(_vekstModus==='uke'){
-    // Uke: «uke 49 · 30.11–6.12», «N kunder», nye/gjengangere, endring fra forrige uke — inneværende uke: «Uka er ikke over ennå».
+    // Uke: «uke 49 · 30.11–6.12», «N besøk», nye/gjengangere, endring fra forrige uke — inneværende uke: «Uka er ikke over ennå».
     var slutt=new Date(k.start.getTime()); slutt.setUTCDate(slutt.getUTCDate()+6);
     $("#trendHudDag").textContent='uke '+ukeNr(k.start)+' · '+ukeDM(k.start)+'–'+ukeDM(slutt);
     nye=k.nye||0;
     if(k.naa) en.textContent='Uka er ikke over ennå';
     else if(!k.forrige) en.textContent='';
-    else { d=k.c-k.forrige.c; var fu='uke '+ukeNr(k.forrige.start); en.textContent=d===0 ? 'Like mange som '+fu : (d>0?'+':'−')+Math.abs(d)+' kunder fra '+fu; }
+    else { d=k.c-k.forrige.c; var fu='uke '+ukeNr(k.forrige.start); en.textContent=d===0 ? 'Like mange som '+fu : (d>0?'+':'−')+Math.abs(d)+' besøk fra '+fu; }
   } else {
     var r=k.r||{}, mn=MONTHS[+k.ym.slice(5,7)-1], fm=MONTHS[+k.forrigeYm.slice(5,7)-1].slice(0,3);
     $("#trendHudDag").textContent=mn+' '+k.ym.slice(0,4);
     nye=r.nye||0;
     if(k.naa){ var tp=vekstTempo(k.c); en.textContent=tp.dag<=7 ? 'på '+tp.dag+(tp.dag===1?' dag':' dager') : (tp.tempo?'Holder tempoet: ca. '+tp.tempo:''); }
     else if(k.forrige==null) en.textContent='';
-    else { d=k.c-k.forrige; en.textContent=d===0 ? 'Like mange som '+fm : (d>0?'+':'−')+Math.abs(d)+' kunder fra '+fm; }
+    else { d=k.c-k.forrige; en.textContent=d===0 ? 'Like mange som '+fm : (d>0?'+':'−')+Math.abs(d)+' besøk fra '+fm; }
   }
   $("#trendHudN").textContent=k.c;
   gj=Math.max(0,k.c-nye);

@@ -55,7 +55,7 @@ async function vekst([bredde, tema, s]) {
   const v = () => page.evaluate(() => ({ t: document.getElementById('vekstStats').textContent.replace(/\s+/g, ' ').trim(), graf: document.getElementById('trend').offsetParent !== null, h: document.getElementById('vekstTrendH').offsetParent !== null }));
   let l = await v(); sjekk(l.t === FEIL && !l.graf && !l.h, `${T}: feil, ingen graf`, JSON.stringify(l)); await bilde(page, `vekst-feil-${bredde}-${tema}`, '#vekstStats');
   st.stats = 'ok'; await page.click('#vekstStats .retry-lenke'); await page.waitForTimeout(700); l = await v();
-  sjekk(/Kunder totalt214/.test(l.t) && l.graf && l.h, `${T}: «Prøv igjen» → tallene og grafen`, JSON.stringify(l));
+  sjekk(/Besøk totalt214/.test(l.t) && l.graf && l.h, `${T}: «Prøv igjen» → tallene og grafen`, JSON.stringify(l));
   sjekk(!d.feil.length, `${T}: ingen JS-feil`, d.feil.join()); await d.ctx.close();
 }
 await Promise.all([[320, 'dark'], [375, 'light'], [375, 'dark']].map(oversikt));

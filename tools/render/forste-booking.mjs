@@ -17,7 +17,7 @@
 //     enhet (sett lagres per barber); en annen barbers «sett» i samme nettleser gjelder ikke; hjemskjerm-kortet kommer
 //   • prod-feilen 21.12.2026: gammel første booking + ny innlogging (med/uten gammel nøkkel) → ingen linje; over 3 døgn → ingen;
 //     uten forste_booking_at → aldri
-//   • Vekst-fanen: «Lag story» (DEL) rett under «Kunder per måned», før Automatikk; uten data er tallene borte, og «Kunder per
+//   • Vekst-fanen: «Lag story» (DEL) rett under «Besøk per måned», før Automatikk; uten data er tallene borte, og «Kunder per
 //     uke» står med en tom aktiv stolpe + «Her kommer kundene dine, uke for uke.» over «Lag story» (Henrik 04.12.2026)
 //   • INGEN request mot prod: alt under /api/** mockes, resten avbrytes og telles
 // Skjermbilder (mørk, 320/375/1280): oversikt-ny, oversikt-etter, vekst-uten, vekst-med → .render-ut/forste-booking/
@@ -278,7 +278,7 @@ for(const [navn,stats,bill] of [['vekst-uten',STATS_TOM,billing()],['vekst-med',
   await page.evaluate(()=>switchPanel('vekst')); await page.waitForTimeout(600);
   const t=await vekst(page), k=`${navn} ${bredde}`;
   if(navn==='vekst-uten'){
-    sjekk(JSON.stringify(t.rekke)===JSON.stringify(['vekstTrendH','trendSub','trend','vekstTomLinje','vkDelH','vkAutoH','vkPersH']),`${k}: ingen tall; «Kunder per uke» med tom stolpe + én linje → Lag story → Automatikk → Personlig`,t.rekke.join(','));
+    sjekk(JSON.stringify(t.rekke)===JSON.stringify(['vekstTrendH','trendSub','trend','vekstTomLinje','vkDelH','vkAutoH','vkPersH']),`${k}: ingen tall; «Besøk per uke» med tom stolpe + én linje → Lag story → Automatikk → Personlig`,t.rekke.join(','));
     sjekk(!/Her ser du kundene dine/.test(t.tekst),`${k}: tom-teksten er borte`);
   }else{
     sjekk(JSON.stringify(t.rekke)===JSON.stringify(['vekstStats','vekstTrendH','trendSub','trend','vkDelH','vkAutoH','vkPersH']),`${k}: tall → diagram → Lag story → Automatikk`,t.rekke.join(','));

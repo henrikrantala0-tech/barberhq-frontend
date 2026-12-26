@@ -104,7 +104,7 @@ for (const shape of ['trial','basis']) {
       }
       rad.push({ shape, bredde, flate:'Oversikt · '+label, ...m, jsfeil: errs.length ? errs.join(';').slice(0,40) : 'ingen' });
     }
-    // Vekst-fanens «Kunder per måned»-diagram (#trend .mlbl) — samme label-familie, færre punkter.
+    // Vekst-fanens «Besøk per måned»-diagram (#trend .mlbl) — samme label-familie, færre punkter.
     await page.evaluate(()=>switchPanel('vekst'));
     await page.waitForSelector('#trend .mlbl', { timeout:20000 }).catch(() => {});
     const mt = await page.evaluate(eval(KOLLISJON), '#trend .mlbl');

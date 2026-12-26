@@ -6,16 +6,16 @@
 //     Kontur-fyllet, ingen gull i Oversikt, ingen sideveis scroll.
 //   • Toppen av gradienten i Oversikt = medianen av de fem beste dagene i daily[] (en unormal toppdag påvirker den ikke);
 //     i Vekst = beste måned i visningen.
-//   • Vekst teller besøk (months[].klipp) og kaller dem «kunder» overalt: «Kunder per måned», «Kunder i snitt per måned»,
-//     «Kommer tilbake», «Kunder totalt»; trykk-kortet «N kunder», nye/gjengangere, endring fra forrige måned og «Holder tempoet».
+//   • Vekst teller besøk (months[].klipp) og kaller dem «besøk» overalt (26.12.2026), bare «Kommer tilbake» er personer: «Besøk per måned», «Besøk i snitt per måned»,
+//     «Kommer tilbake», «Besøk totalt»; trykk-kortet «N besøk», nye/gjengangere, endring fra forrige måned og «Holder tempoet».
 //     Ordet «klipp» står ingen steder i Vekst-grafen, kortene eller trykk-kortet.
 //   • Rekorden = beste AVSLUTTEDE måned (9c-gull #d4a03f); går inneværende måned forbi, beholder den gradienten.
-//   • «Kunder i snitt per måned» = avsluttede måneder fra første måned med data (tomme med, inneværende ikke); grafen starter på
+//   • «Besøk i snitt per måned» = avsluttede måneder fra første måned med data (tomme med, inneværende ikke); grafen starter på
 //     første måned med data (maks 6), aldri tomme måneder før start.
-//   • Nye barbere: UKER FØRST, SÅ MÅNEDER — under to hele kalendermåneder «Kunder per uke» (daily[], mandag–søndag, «U48», maks 8
+//   • Nye barbere: UKER FØRST, SÅ MÅNEDER — under to hele kalendermåneder «Besøk per uke» (daily[], mandag–søndag, «U48», maks 8
 //     under 720 px / 12 ellers, samme stilregler, ingen gull, toppen = beste uke), første uke uten spor, ingen data = tom aktiv
-//     stolpe + én linje, kortene «Kunder i snitt per uke»/«Beste uke» og «Kunder denne uka», trykk-kortet per uke; ved to hele
-//     måneder byttes det til «Kunder per måned» med gull.
+//     stolpe + én linje, kortene «Besøk i snitt per uke»/«Beste uke» og «Besøk denne uka», trykk-kortet per uke; ved to hele
+//     måneder byttes det til «Besøk per måned» med gull.
 //   • Konto → Utseende → Grafstil: tre fliser på én rad (også 320), valget gjelder med en gang og lagres med PUT /settings
 //     {grafstil}; feil → tilbake + melding; piltaster; eldre backend uten feltet → raden skjult, Gradient, ingen PUT.
 //   • Første tegning venter på /profile (ingen Gradient-blink for en Kontur-barber).
@@ -161,13 +161,13 @@ async function klipp(page, sel, fil) {
   const t = await page.evaluate(() => ({ h:document.getElementById('vekstTrendH').textContent, kpi:[...document.querySelectorAll('#vekstStats .l')].map(e => e.textContent.trim()),
     // toLocaleString gir hardt mellomrom i «1 440» → normaliseres
     v:[...document.querySelectorAll('#vekstStats .v')].map(e => e.textContent.replace(/\s/g, ' ').trim()), sub:(document.querySelector('#vekstStats .sub') || {}).textContent }));
-  sjekk('Vekst: «Kunder per måned» og kortene «Kunder i snitt per måned», «Kommer tilbake», «Kunder totalt»', t.h === 'Kunder per måned' && JSON.stringify(t.kpi) === JSON.stringify(['Kunder i snitt per måned', 'Kommer tilbake', 'Kunder totalt']), JSON.stringify(t));
+  sjekk('Vekst: «Besøk per måned» og kortene «Besøk i snitt per måned», «Kommer tilbake», «Besøk totalt»', t.h === 'Besøk per måned' && JSON.stringify(t.kpi) === JSON.stringify(['Besøk i snitt per måned', 'Kommer tilbake', 'Besøk totalt']), JSON.stringify(t));
   sjekk('Vekst: snitt = besøk ÷ AVSLUTTEDE måneder fra første måned, tomme med (jul–nov: 610 ÷ 5 = 122; ikke desember), beste måned = rekorden (oktober med 180), totalt 1 440', t.v[0] === '122' && t.sub === 'Beste måned: oktober med 180' && t.v[2] === '1 440', JSON.stringify(t));
   const kort = async i => { await page.evaluate(i => { document.querySelectorAll('#trend .mcol')[i].click(); }, i); await page.waitForTimeout(100);
     return page.evaluate(() => ({ sel:document.getElementById('trendWrap').classList.contains('sel'), dag:document.getElementById('trendHudDag').textContent, n:document.getElementById('trendHudN').textContent,
       enh:document.querySelector('#trendHud .hud-cuts').textContent, nye:document.getElementById('trendHudNye').textContent, gj:document.getElementById('trendHudGj').textContent, en:document.getElementById('trendHudEndring').textContent })); };
   const nov = await kort(4);
-  sjekk('trykk-kortet (nov): «160 kunder», 20 nye, 140 gjengangere, «−20 kunder fra okt»', nov.sel && nov.dag === 'november 2026' && nov.n === '160' && nov.enh === 'kunder' && nov.nye === '20 nye' && nov.gj === '140 gjengangere' && nov.en === '−20 kunder fra okt', JSON.stringify(nov));
+  sjekk('trykk-kortet (nov): «160 besøk», 20 nye, 140 gjengangere, «−20 besøk fra okt»', nov.sel && nov.dag === 'november 2026' && nov.n === '160' && nov.enh === 'besøk' && nov.nye === '20 nye' && nov.gj === '140 gjengangere' && nov.en === '−20 besøk fra okt', JSON.stringify(nov));
   await page.waitForTimeout(600);   // /hours er hentet
   const des = await kort(5);
   sjekk('trykk-kortet (des, inneværende): «90 kunder» og «Holder tempoet: ca. …»', des.n === '90' && /^Holder tempoet: ca\. \d+$/.test(des.en), JSON.stringify(des));
@@ -224,7 +224,7 @@ for (const stil of ['gradient', 'kontur', 'enkel']) for (const tema of ['dark', 
   if (stil !== 'enkel') sjekk(`${tag}: fargeovergangen på inneværende uke følger stolpens egen høyde`, lav.str === '100% 100%', lav.str);
   sjekk(`${tag}: uttoningen nederst dekker høyst halve stolpen`, // stolper med aksent-fade (avsluttede i Gradient, alle i Enkel) har bevisst ingen
     (stil === 'enkel' || lav.fade.some(f => f.trim() !== 'none')) && lav.fade.filter(f => f.trim() !== 'none').every(f => /transparent min\(22px, ?50%\)/.test(f)), lav.fade.join(' | '));
-  sjekk(`${tag}: «Kunder per uke», 7 stolper U45–U51, tallene = besøk per uke`, m.h === 'Kunder per uke' && m.sub === 'Siste 7 uker.' && JSON.stringify(m.lbl) === JSON.stringify(e7.map(w => 'U' + w.uke))
+  sjekk(`${tag}: «Besøk per uke», 7 stolper U45–U51, tallene = besøk per uke`, m.h === 'Besøk per uke' && m.sub === 'Siste 7 uker.' && JSON.stringify(m.lbl) === JSON.stringify(e7.map(w => 'U' + w.uke))
     && JSON.stringify(m.tall) === JSON.stringify(e7.map(w => String(w.c))), JSON.stringify(m));
   const best = Math.max(...e7.map(w => w.c));
   sjekk(`${tag}: toppen = beste uke (${best}) — den stolpen er full høyde, ingen gull`, m.gh === 120 && m.hoyde[e7.findIndex(w => w.c === best)] === 120 && m.gull === 0 && vk.every(b => !b.rekord), JSON.stringify([m.gh, m.hoyde, m.gull]));
@@ -236,14 +236,14 @@ for (const stil of ['gradient', 'kontur', 'enkel']) for (const tema of ['dark', 
 { const { ctx, page, errs } = await aapne({ stats:UKER7 }); await vekst(page);
   const m = await page.evaluate(LES_UKE), ferdige = e7.slice(0, -1), b = ferdige.reduce((x, w) => w.c > x.c ? w : x);
   const snitt = Math.round(ferdige.reduce((a, w) => a + w.c, 0) / ferdige.length);
-  sjekk(`uker: kortene «Kunder i snitt per uke» (${snitt}, avsluttede uker) med «Beste uke: uke ${b.uke} med ${b.c}», «Kommer tilbake» (9 av 14 → 64 %), «Kunder totalt»`, JSON.stringify(m.kpi) === '["Kunder i snitt per uke","Kommer tilbake","Kunder totalt"]' && m.v[1] === '64 %'
+  sjekk(`uker: kortene «Besøk i snitt per uke» (${snitt}, avsluttede uker) med «Beste uke: uke ${b.uke} med ${b.c}», «Kommer tilbake» (9 av 14 → 64 %), «Besøk totalt»`, JSON.stringify(m.kpi) === '["Besøk i snitt per uke","Kommer tilbake","Besøk totalt"]' && m.v[1] === '64 %'
     && m.v[0] === String(snitt) && m.kpiSub[0] === `Beste uke: uke ${b.uke} med ${b.c}` && m.v[2] === UKER7.completed_all_time.toLocaleString('no-NO').replace(/\s/g, ' '), JSON.stringify(m));
   const kort = async i => { await page.evaluate(i => document.querySelectorAll('#trend .mcol')[i].click(), i); await page.waitForTimeout(100);
     return page.evaluate(() => ({ sel:document.getElementById('trendWrap').classList.contains('sel'), dag:document.getElementById('trendHudDag').textContent, n:document.getElementById('trendHudN').textContent,
       nye:document.getElementById('trendHudNye').textContent, gj:document.getElementById('trendHudGj').textContent, en:document.getElementById('trendHudEndring').textContent })); };
   const w5 = e7[5], w4 = e7[4], k5 = await kort(5), d = w5.c - w4.c;
   const dm = k => { const s = new Date(k + 'T00:00:00Z'), e = new Date(s); e.setUTCDate(e.getUTCDate() + 6); return `${s.getUTCDate()}.${s.getUTCMonth() + 1}–${e.getUTCDate()}.${e.getUTCMonth() + 1}`; };
-  const enForv = d === 0 ? `Like mange som uke ${w4.uke}` : `${d > 0 ? '+' : '−'}${Math.abs(d)} kunder fra uke ${w4.uke}`;
+  const enForv = d === 0 ? `Like mange som uke ${w4.uke}` : `${d > 0 ? '+' : '−'}${Math.abs(d)} besøk fra uke ${w4.uke}`;
   sjekk(`trykk-kortet (uke ${w5.uke}): «uke ${w5.uke} · ${dm(w5.start)}», ${w5.c} kunder, nye/gjengangere, «${enForv}»`, k5.sel && k5.dag === `uke ${w5.uke} · ${dm(w5.start)}` && k5.n === String(w5.c)
     && k5.nye === `${w5.nye} nye` && k5.gj === `${w5.c - w5.nye} gjengangere` && k5.en === enForv, JSON.stringify(k5));
   const k6 = await kort(6); sjekk('trykk-kortet (inneværende uke): «Uka er ikke over ennå»', k6.en === 'Uka er ikke over ennå' && k6.dag.startsWith('uke 51 · 14.12–20.12'), JSON.stringify(k6));
@@ -258,25 +258,25 @@ for (const stil of ['gradient', 'kontur', 'enkel']) for (const tema of ['dark', 
     await ctx.close(); } }
 // Første uke: bare den aktive stolpen, uten spor
 for (const tema of ['dark', 'light']) { const { ctx, page, errs } = await aapne({ tema, stats:FORSTE }); await vekst(page); const m = await page.evaluate(LES_UKE), vk = await page.evaluate(LES, '#trend');
-  sjekk(`første uke (${tema}): én aktiv stolpe, ingen spor, «Din første uke.», kortet «Kunder denne uka» + «din første uke»`, vk.length === 1 && vk[0].aktiv && m.spor === 0 && m.sub === 'Din første uke.'
-    && JSON.stringify(m.kpi) === '["Kunder denne uka","Kunder totalt"]' && m.v[0] === String(forventUker(FORSTE)[0].c) && m.kpiSub[0] === 'din første uke' && m.linje === null, JSON.stringify([m, vk.map(b => b.kl)]));
+  sjekk(`første uke (${tema}): én aktiv stolpe, ingen spor, «Din første uke.», kortet «Besøk denne uka» + «din første uke»`, vk.length === 1 && vk[0].aktiv && m.spor === 0 && m.sub === 'Din første uke.'
+    && JSON.stringify(m.kpi) === '["Besøk denne uka","Besøk totalt"]' && m.v[0] === String(forventUker(FORSTE)[0].c) && m.kpiSub[0] === 'din første uke' && m.linje === null, JSON.stringify([m, vk.map(b => b.kl)]));
   await klipp(page, '#vekstStats|#trendWrap', `TESTDATA-uker-forste-${tema}-375.png`);
   sjekk(`første uke (${tema}): ingen pageerror`, errs.length === 0, errs.join(' | ')); await ctx.close(); }
 // Ingen data: tom aktiv stolpe + én linje, ingen kort
 for (const bredde of [320, 375]) { const { ctx, page, errs } = await aapne({ bredde, stats:STATS_TOM }); await vekst(page); const m = await page.evaluate(LES_UKE);
-  sjekk(`ingen data ${bredde}: «Kunder per uke» med en tom aktiv stolpe og «Her kommer kundene dine, uke for uke.», ingen kort`, m.h === 'Kunder per uke' && m.tomStolpe === 1 && m.hoyde.length === 0
+  sjekk(`ingen data ${bredde}: «Besøk per uke» med en tom aktiv stolpe og «Her kommer kundene dine, uke for uke.», ingen kort`, m.h === 'Besøk per uke' && m.tomStolpe === 1 && m.hoyde.length === 0
     && m.linje === 'Her kommer kundene dine, uke for uke.' && !m.kpiVis && m.lbl.length === 1 && m.side === 0, JSON.stringify(m));
   const t = await page.evaluate(() => { document.querySelector('#trend .mcol').click(); return document.getElementById('trendWrap').classList.contains('sel'); });
   sjekk(`ingen data ${bredde}: den tomme stolpen åpner ikke trykk-kortet`, !t);
   if (bredde === 375) await klipp(page, '#vekstTrendH|#vekstTomLinje', `TESTDATA-uker-tom-dark-375.png`);
   sjekk(`ingen data ${bredde}: ingen pageerror`, errs.length === 0, errs.join(' | ')); await ctx.close(); }
-// Byttet: én hel måned (nov) → fortsatt uker; to hele måneder (okt + nov) → «Kunder per måned» med gull på beste avsluttede måned
+// Byttet: én hel måned (nov) → fortsatt uker; to hele måneder (okt + nov) → «Besøk per måned» med gull på beste avsluttede måned
 { const { ctx, page } = await aapne({ stats:UKER12 }); await vekst(page);
-  sjekk('byttet: data fra oktober (én hel måned, november) → fortsatt uker', (await page.evaluate(LES_UKE)).h === 'Kunder per uke'); await ctx.close(); }
+  sjekk('byttet: data fra oktober (én hel måned, november) → fortsatt uker', (await page.evaluate(LES_UKE)).h === 'Besøk per uke'); await ctx.close(); }
 for (const tema of ['dark', 'light']) { const { ctx, page, errs } = await aapne({ tema, stats:BYTTE }); await vekst(page); const m = await page.evaluate(LES_UKE), vk = await page.evaluate(LES, '#trend');
   const avs = BYTTE.months.filter(x => x.ym !== '2026-12'), rek = avs.reduce((a, x) => x.klipp > a.klipp ? x : a), snittM = Math.round(avs.reduce((a, x) => a + x.klipp, 0) / avs.length);
-  sjekk(`byttet (${tema}): data fra september (to hele måneder) → «Kunder per måned» som starter i september (sep–des, ingen måneder før start), gull på beste avsluttede måned (${rek.ym}, ${rek.klipp}), «Kunder i snitt per måned» ${snittM} (sep–nov, ikke desember), «Kommer tilbake»`,
-    m.h === 'Kunder per måned' && m.sub === 'Siste 4 måneder.' && m.lbl.join() === 'sep,okt,nov,des' && m.linje === null && JSON.stringify(m.kpi) === '["Kunder i snitt per måned","Kommer tilbake","Kunder totalt"]' && m.v[0] === String(snittM)
+  sjekk(`byttet (${tema}): data fra september (to hele måneder) → «Besøk per måned» som starter i september (sep–des, ingen måneder før start), gull på beste avsluttede måned (${rek.ym}, ${rek.klipp}), «Besøk i snitt per måned» ${snittM} (sep–nov, ikke desember), «Kommer tilbake»`,
+    m.h === 'Besøk per måned' && m.sub === 'Siste 4 måneder.' && m.lbl.join() === 'sep,okt,nov,des' && m.linje === null && JSON.stringify(m.kpi) === '["Besøk i snitt per måned","Kommer tilbake","Besøk totalt"]' && m.v[0] === String(snittM)
     && vk.filter(b => b.rekord).length === 1 && vk.find(b => b.rekord).tall === String(rek.klipp), JSON.stringify([m.h, m.lbl, m.kpi, vk.map(b => [b.tall, b.rekord])]));
   await klipp(page, '#vekstStats|#trendWrap', `TESTDATA-uker-byttet-${tema}-375.png`);
   sjekk(`byttet (${tema}): ingen pageerror`, errs.length === 0, errs.join(' | ')); await ctx.close(); }

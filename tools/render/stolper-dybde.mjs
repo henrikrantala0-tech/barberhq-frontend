@@ -125,7 +125,7 @@ for (const bredde of [320,375,1280]) {
   await pg.setContent(`<html><body style="margin:0;background:#0a0a0a;font-family:Inter,system-ui,sans-serif;color:#fff">
     <div style="padding:14px 30px 4px;font-size:15px;font-weight:600">Stolper ${bredde} px — myk 3D (G), mørk</div>
     <div style="display:grid;grid-template-columns:${w}px ${w}px;gap:24px 30px;padding:12px 30px 24px">
-      ${celle('Oversikt (Siste uke)', ovFil)}${celle('Vekst (Kunder per måned)', vkFil)}
+      ${celle('Oversikt (Siste uke)', ovFil)}${celle('Vekst (Besøk per måned)', vkFil)}
     </div></body></html>`);
   await pg.waitForTimeout(150);
   await pg.screenshot({ path:path.join(OUT, `stolper-${bredde}.png`), fullPage:true }); await c2.close();

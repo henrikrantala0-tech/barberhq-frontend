@@ -15,7 +15,8 @@ paths:
 - På Oversikt står en time øverst til sluttiden, så i Siste bookinger (`erFerdig`, Henrik 26.12.2026). «Kom ikke» flytter den ned med
   en gang. Aldri begge steder, aldri ingen av dem.
 - Oversikt følger uke-rekorden, Vekst følger måned-rekorden. Aldri begge på samme flate.
-- Vekst viser uker til det finnes to hele måneder med data, deretter måneder. Grafen teller besøk, men kaller dem «kunder».
+- Vekst viser uker til det finnes to hele måneder med data, deretter måneder. Alt som teller besøk i
+  Vekst, heter «besøk» (Henrik 26.12.2026). Bare «85 av 131 kunder» er personer. Oversikt sier fortsatt «Kunder».
 - Barberen velger mellom tre grafstiler i Konto, og gull markerer rekordmåneden i Vekst. Hvordan det ser ut, er fritt.
 - I kalenderen betyr blått bare «i dag».
 - «Få din første booking» teller bare bookinger fra bookingsiden, ikke dem barberen legger inn.
